@@ -161,7 +161,7 @@ export async function mount(root, ctx) {
         el('button', { class: 'btn', text: 'Atualizar', onclick: refresh }),
         el('button', { class: 'btn primary', text: 'Escrever', onclick: () => { S.compose = { to: '', subject: '', body: '' }; paint(); } }),
         el('button', { class: 'btn', text: 'Sair da conta', onclick: () => { S.acc = null; S.list = []; S.folders = []; try { localStorage.removeItem(KEY); } catch { /* ok */ } paint(); } })),
-      el('div', { style: 'flex:1;display:grid;grid-template-columns:170px minmax(220px,34%) 1fr;min-height:0' },
+      el('div', { class: 'mail-cols', style: 'flex:1;display:grid;min-height:0' },
         sidebar(),
         el('div', { style: 'overflow:auto;border-right:1px solid var(--bd)' }, list()),
         viewer())));

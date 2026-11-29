@@ -229,3 +229,26 @@ input[type="checkbox"] { accent-color: var(--ac); }
 .sh-tab:hover { color: var(--text); } .sh-tab.add { font-size: 15px; padding: 2px 10px; } .sh-tab.del { margin-left: 6px; font-size: 11px; }
 .sh-status { font-size: 11px; white-space: nowrap; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- janelas estreitas: barras quebram linha em vez de cortar botões */
+.ed-bar { flex-wrap: wrap; row-gap: 6px; min-width: 0; }
+.ed-bar > * { min-width: 0; }
+.ed-bar input[type=search], .ed-bar input[type=text], .ed-bar input:not([type]) { flex: 1 1 120px; min-width: 90px; }
+.ed-bar .crumbs { flex: 1 1 160px; overflow: hidden; }
+.ai-in .row { flex-wrap: wrap; row-gap: 6px; }
+button.list-item { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+button.list-item > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.split > div { min-width: 0; }
+@container (max-width: 520px) { .split { grid-template-columns: minmax(120px, 38%) 1fr; } .ai { grid-template-columns: 1fr; } .ai-side { display: none; } .kv { grid-template-columns: 1fr; } }
+/* Notas: três colunas viram duas e depois uma (a lista de pastas some primeiro, o editor fica) */
+@container (max-width: 760px) { .notes { grid-template-columns: 0 220px 1fr; } .notes > .side { padding: 0; overflow: hidden; border: 0; } }
+@container (max-width: 520px) { .notes { grid-template-columns: 0 0 1fr; } .notes > div:nth-child(2) { padding: 0; overflow: hidden; border: 0; } }
+.ai-top { flex-wrap: wrap; row-gap: 6px; } .ai-top > * { min-width: 0; }
+.list-item.row { flex-wrap: wrap; row-gap: 6px; }
+/* Courier: pastas · lista · leitura; em janela estreita as pastas saem e ficam lista e leitura */
+.mail-cols { grid-template-columns: 170px minmax(220px, 34%) 1fr; } .mail-cols > * { min-width: 0; }
+@container (max-width: 640px) { .mail-cols { grid-template-columns: 0 minmax(140px, 42%) 1fr; } .mail-cols > :first-child { overflow: hidden; padding: 0; border: 0; } }
+.fluxo-addcard { text-align: left; padding: 7px 8px; border-radius: 8px; color: var(--muted); background: transparent; }
+.fluxo-addcard:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+.fluxo-composer { display: flex; flex-direction: column; gap: 6px; }
+.fluxo-compose { width: 100%; resize: none; border-radius: 8px; padding: 8px 10px; font: inherit; background: var(--s1); box-shadow: 0 1px 1px rgba(0,0,0,.12); }
