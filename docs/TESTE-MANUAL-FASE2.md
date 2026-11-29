@@ -1,0 +1,48 @@
+# Teste manual da Fase 2 (janela real do Tauri)
+
+Rodar `cd src-tauri && cargo tauri dev`. Marque cada linha com ✅, ❌ (e a mensagem) ou "pulado".
+Para ver erros: clique direito na janela → Inspecionar Elemento → Console.
+
+## Cofre
+- [ ] Criar cofre com senha curta (< 10) → recusa com mensagem
+- [ ] Criar cofre com senha válida → abre vazio
+- [ ] Nova entrada (título, usuário, gerar senha) → salva e aparece na lista
+- [ ] Copiar senha → cola em outro app; após 30 s a área de transferência fica vazia
+- [ ] Bloquear → desbloquear com senha errada ("Senha mestra incorreta") e com a certa
+- [ ] Editar a entrada deixando a senha vazia → a senha antiga continua
+
+## Acervo e Lixeira
+- [ ] Navegar pela pasta pessoal; tentar abrir `~/.ssh` → "Acesso negado: pasta protegida"
+- [ ] Criar pasta, renomear, copiar e mover um arquivo
+- [ ] Mover para a Lixeira dois arquivos com o mesmo nome em seguida → os dois aparecem na Lixeira
+- [ ] Restaurar ambos → voltam (o segundo com "cópia" no nome)
+- [ ] Esvaziar Lixeira → pede confirmação
+
+## Notas, Leitor, Editor
+- [ ] Criar nota, escrever com `[[link]]` e `#tag`, fechar e reabrir → conteúdo salvo
+- [ ] Excluir nota → pede confirmação e a nota aparece na Lixeira (restaurável)
+- [ ] Abrir um PDF local no Leitor; "✨ Nova" envia o texto (se a Nova estiver configurada)
+- [ ] Editor: abrir .md, editar, salvar, reabrir
+
+## Browser e Segurança
+- [ ] Nova aba, digitar um endereço e uma busca; voltar/avançar/recarregar
+- [ ] Trocar de aba, fechar aba; esperar 3 min sem usar uma aba → ela hiberna e volta ao clicar
+- [ ] Modo Limpo liga/desliga
+- [ ] Segurança → Apagar dados de navegação → pede confirmação
+- [ ] **Isolamento**: numa aba web, abrir o Inspetor e rodar
+      `window.__TAURI_INTERNALS__?.invoke('vault_status')` → deve falhar (comando negado ou indefinido)
+- [ ] Tor (precisa de `brew install tor`): ligar → a menubar só mostra "Tor" depois da verificação
+
+## Ajustes e mesa
+- [ ] Trocar tema, cor de destaque, papel de parede; ocultar Dock
+- [ ] Arrastar janela à borda/canto/topo (magnetismo); clique direito na mesa; Merlim fixa app no Dock
+
+## Courier, Morse, Chamada, Torrents (precisam de conta/rede)
+- [ ] Courier: salvar senha de app (Cofre desbloqueado), listar caixa de entrada, abrir mensagem com imagens (devem aparecer bloqueadas)
+- [ ] Morse: com o Cofre desbloqueado, ver a própria `npub`; enviar mensagem para outra `npub` sua
+- [ ] Chamada: gerar sala e abrir o link
+- [ ] Torrents: adicionar um magnet de distribuição Linux; ver progresso
+
+## Nova (precisa do Ollama)
+- [ ] Sem Ollama → mensagem explicando como instalar, app não quebra
+- [ ] Com Ollama e um modelo → conversa em streaming; cancelar no meio funciona

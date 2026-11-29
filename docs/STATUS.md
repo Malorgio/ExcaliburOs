@@ -39,6 +39,18 @@ Feito (decisão #9, design híbrido): nomes do APP-CATALOG na UI (Avalon, Nova, 
 Também feito: magnetismo de janelas (meia tela, quartos, maximizar no topo, com prévia); menu de contexto da mesa; Merlim (catálogo real, fixar na Dock por botão ou arrastando, memória via `system_stats`); auditoria de simulações (nenhuma no app; "Apagar dados de navegação" passou a pedir confirmação); contraste AA medido com `node tools/contrast.mjs` nos dois temas (o texto secundário do tema claro falhava com 4.49:1 e 4.14:1 e foi corrigido; todos os pares agora passam).
 A aparência básica foi aprovada por Felipe na janela real; magnetismo, menu da mesa e Merlim só foram testados na pré-visualização com stub. Limites: o script de contraste cobre os tokens, não cada tela; o fundo translúcido da menubar não entra na conta; o Merlim não aparece no Dock de quem já tinha salvo uma ordem do Dock (abre pelo menu da mesa).
 
+## Fase 2 — andamento (branch `fase-2`)
+Revisão de código + testes automatizados (cargo test: 19/19; clippy -D warnings verde com e sem features). Bugs reais encontrados e corrigidos:
+- **Cofre**: arquivo gravado com permissão 0644 (legível por outros usuários) → 0600 + fsync; senha mestra zerada após uso; 6 testes (ida e volta, senha errada, arquivo adulterado/truncado, sem texto claro no disco, permissão).
+- **Lixeira**: dois itens de mesmo nome apagados no mesmo segundo se sobrescreviam (perda de dados); enviar a própria Lixeira causava recursão infinita. `~/Library/Keychains` agora é pasta protegida.
+- **Notas**: excluir apagava de vez (agora vai para a Lixeira); comandos não passavam por `files::scoped` (symlink no vault alcançava `.ssh`); gravação agora atômica.
+- **Leitor**: `pdf_text` aceitava `cache/../..` e symlinks (lia PDFs fora do cache); download de PDF carregava tudo na memória antes do limite de 100 MB.
+- **Courier**: HTML da mensagem agora leva CSP própria (o sanitizador por regex deixava passar `url()` em CSS, `srcset`, `poster`).
+- **Segurança**: "Apagar dados de navegação" não pedia confirmação.
+Verificado lendo o código do Tauri 2.12.7 (`webview/mod.rs` 2076-2084): páginas remotas nas abas não conseguem chamar comandos do app (não há capability remota). Ainda vale o teste manual de isolamento.
+**Nada da Fase 2 foi exercitado na janela real ainda.** Roteiro: `docs/TESTE-MANUAL-FASE2.md`. Bloqueado por dependência externa: Nova (Ollama não instalado), Escudo Tor (`tor` não instalado), Courier/Morse/Torrents (contas e rede).
+Limitações anotadas: vdo.ninja recebe a senha da sala na query string (Jitsi usa o fragmento); abrir o Morse conecta aos 3 relays Nostr; o contador de rastreadores só conta bloqueios de navegação (fetch/XHR/scripts bloqueados pelo script injetado não entram).
+
 ## Histórico: estado antes da Fase 0
 **(Texto original do handoff.)** `cargo check` nunca rodou. O ambiente de escrita não tinha acesso ao crates.io. Nada foi compilado, executado ou testado. O que foi verificado: sintaxe Rust com `rustfmt` (apenas parse) e sintaxe JS com `node --check`. Toda afirmação de "funciona" abaixo é **não verificada**.
 

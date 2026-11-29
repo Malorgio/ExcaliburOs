@@ -15,6 +15,7 @@
 - [x] Magnetismo de janelas, menu de contexto da mesa, Merlim, Avalon no layout novo — evidência: pré-visualização com stub: arrastar à borda = meia tela (512 de 1024 px), canto = quarto, topo = maximiza, arrastar desencaixa e restaura 880x600; clique direito na mesa troca o papel de parede (`wp-grid`); Merlim fixa/remove da Dock por botão e por arrastar (DragEvent), lê `system_stats`; 15 apps do Dock abrem sem erro de JS. Não testado na janela real
 - [x] Remover simulações (APP-CATALOG, seção final) — evidência: auditoria dos `toast` de sucesso: todos vêm depois de um `invoke` real; Wi‑Fi/Bluetooth/atualização/SMS só existem no protótipo, não no app. Corrigido: "Apagar dados de navegação" agora pede confirmação
 ## Fase 2 — Apps essenciais reais
+- Revisão + testes automatizados feitos (ver STATUS, "Fase 2 — andamento"); itens abaixo só viram [x] depois do roteiro `docs/TESTE-MANUAL-FASE2.md` na janela real.
 - [ ] Browser (abas, hibernação, Tor verificado, Modo Limpo, favoritos/histórico, downloads)
 - [ ] Nova (AI Star) com Ollama; Cofre; Acervo+Lixeira; Notas; Leitor; Editor
 - [ ] Courier, Morse, Chamada de vídeo, Segurança, Ajustes, Torrents (UI)
