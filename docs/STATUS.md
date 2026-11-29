@@ -48,7 +48,10 @@ Revisão de código + testes automatizados (cargo test: 19/19; clippy -D warning
 - **Courier**: HTML da mensagem agora leva CSP própria (o sanitizador por regex deixava passar `url()` em CSS, `srcset`, `poster`).
 - **Segurança**: "Apagar dados de navegação" não pedia confirmação.
 Verificado lendo o código do Tauri 2.12.7 (`webview/mod.rs` 2076-2084): páginas remotas nas abas não conseguem chamar comandos do app (não há capability remota). Ainda vale o teste manual de isolamento.
-**Nada da Fase 2 foi exercitado na janela real ainda.** Roteiro: `docs/TESTE-MANUAL-FASE2.md`. Bloqueado por dependência externa: Nova (Ollama não instalado), Escudo Tor (`tor` não instalado), Courier/Morse/Torrents (contas e rede).
+**Nova**: bug corrigido — acentos partidos entre pacotes de rede viravam "�" no streaming. Teste ao vivo contra Ollama 0.40.19 + `qwen2.5:0.5b` (`cargo test ollama_live -- --ignored`): 11 pacotes, resposta "Ação, coração e informação são palavras." sem caractere de substituição.
+**Escudo Tor**: teste ao vivo com tor 0.4.9.17 do Homebrew (`cargo test tor_live -- --ignored`): o processo sobe e check.torproject.org confirma `IsTor: true`. Limitação: a primeira verificação logo após ligar falha (a porta SOCKS abre antes do circuito ficar pronto); funciona ~10 s depois. A UI mostra "Não foi possível verificar", sem afirmar proteção.
+Ambiente: Homebrew 7.0.17, tor e ollama instalados; o Ollama roda com `ollama serve` (não ficou como serviço de login).
+**Nada da Fase 2 foi exercitado na janela real ainda.** Roteiro: `docs/TESTE-MANUAL-FASE2.md`. Ainda dependem de contas/rede: Courier, Morse, Torrents.
 Limitações anotadas: vdo.ninja recebe a senha da sala na query string (Jitsi usa o fragmento); abrir o Morse conecta aos 3 relays Nostr; o contador de rastreadores só conta bloqueios de navegação (fetch/XHR/scripts bloqueados pelo script injetado não entram).
 
 ## Histórico: estado antes da Fase 0

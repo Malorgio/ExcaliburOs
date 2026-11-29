@@ -31,7 +31,7 @@ Para ver erros: clique direito na janela → Inspecionar Elemento → Console.
 - [ ] Segurança → Apagar dados de navegação → pede confirmação
 - [ ] **Isolamento**: numa aba web, abrir o Inspetor e rodar
       `window.__TAURI_INTERNALS__?.invoke('vault_status')` → deve falhar (comando negado ou indefinido)
-- [ ] Tor (precisa de `brew install tor`): ligar → a menubar só mostra "Tor" depois da verificação
+- [ ] Tor (instalado): ligar → a menubar só mostra "Tor" depois da verificação (se a 1ª verificação falhar, tente de novo após ~10 s)
 
 ## Ajustes e mesa
 - [ ] Trocar tema, cor de destaque, papel de parede; ocultar Dock
@@ -44,5 +44,5 @@ Para ver erros: clique direito na janela → Inspecionar Elemento → Console.
 - [ ] Torrents: adicionar um magnet de distribuição Linux; ver progresso
 
 ## Nova (precisa do Ollama)
-- [ ] Sem Ollama → mensagem explicando como instalar, app não quebra
-- [ ] Com Ollama e um modelo → conversa em streaming; cancelar no meio funciona
+- [ ] Sem Ollama (pare a aba "ollama serve") → mensagem explicando como instalar, app não quebra
+- [ ] Com Ollama rodando: Ajustes → Nova → modelo `qwen2.5:0.5b`; conversa → conversa em streaming; cancelar no meio funciona
