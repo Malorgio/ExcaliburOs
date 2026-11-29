@@ -123,6 +123,20 @@ export async function run() {
     return `conv ${conv}`;
   });
 
+  await step('Morse: agenda de contatos no banco local', async () => {
+    const npub = 'npub10elfcs4fr0l0r8af98jlmgdh9c8tcxjvz9qkw038js35mp4dma8qzvjptg';
+    await rejects(invoke('contact_save', { npub: npub.slice(0, -1) + 'h', name: 'Ana' }), /inválida/);
+    await rejects(invoke('contact_save', { npub, name: '' }), /nome/);
+    await invoke('contact_save', { npub, name: 'Ana' });
+    await invoke('contact_save', { npub, name: 'Ana Souza' });
+    let l = await invoke('contacts_list');
+    assert(l.length === 1 && l[0].name === 'Ana Souza', JSON.stringify(l));
+    await invoke('contact_delete', { npub });
+    l = await invoke('contacts_list');
+    assert(l.length === 0, JSON.stringify(l));
+    return 'salvar, renomear, excluir; npub com checksum errado recusada';
+  });
+
   await step('Nova: streaming real com Ollama', async () => {
     const st = await invoke('ai_status');
     if (!st.reachable) throw new Error(`Ollama inacessível: ${st.error}`);

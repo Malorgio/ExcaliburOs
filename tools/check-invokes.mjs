@@ -11,7 +11,7 @@ const walk = (d, ext) => readdirSync(d).flatMap((f) => {
   return statSync(p).isDirectory() ? walk(p, ext) : p.endsWith(ext) ? [p] : [];
 });
 const camel = (s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
-const INJECTED = /^(AppHandle|State<|tauri::State|Window|tauri::Window|Webview|tauri::Webview)/;
+const INJECTED = /^(AppHandle|tauri::AppHandle|State<|tauri::State|Window|tauri::Window|Webview|tauri::Webview)/;
 
 // --- Rust: nome do comando -> { required:Set, optional:Set }
 const cmds = new Map();

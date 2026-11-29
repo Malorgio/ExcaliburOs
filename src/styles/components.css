@@ -111,3 +111,4 @@ input[type="checkbox"] { accent-color: var(--ac); }
 .bw-tool .ib { position: relative; } .dl-badge { position: absolute; top: -3px; right: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--accent); color: var(--ac-ink); font-size: 9px; line-height: 14px; text-align: center; }
 .mail-folders { overflow: auto; border-right: 1px solid var(--bd); padding: 6px; display: flex; flex-direction: column; gap: 2px; } .mail-folders .list-item { text-align: left; border-radius: var(--radius-sm); } .mail-folders .list-item.sel, .list-item.sel { background: var(--accent-soft); color: var(--text); }
 .att-list { display: flex; flex-wrap: wrap; gap: 6px; } .att-list .chip .x { margin-left: 6px; color: var(--muted); }
+.chat-msg { max-width: 75%; margin: 4px 0; padding: 8px 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); } .chat-msg.mine { margin-left: auto; background: var(--accent-soft); }
