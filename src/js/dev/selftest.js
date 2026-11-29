@@ -177,8 +177,8 @@ export async function run() {
     return `${p.result}: ${decodeURIComponent(p.detail || '')}`.slice(0, 160);
   });
 
-  // Pedidos reais de câmera não entram aqui: o macOS pergunta (TCC) antes do WebKit consultar o app,
-  // então o resultado dependeria de uma decisão do usuário. Ver docs/TESTE-MANUAL-FASE2.md.
+  // Pedidos reais de câmera não entram aqui: no autoteste o getUserMedia nunca chegou ao tratador
+  // (provável bloqueio da autorização de câmera do macOS para o processo, sem diálogo). Ver docs/TESTE-MANUAL-FASE2.md.
   await step('Permissões por site: salvar, listar, validar e remover', async () => {
     await rejects(invoke('site_perm_set', { site: 'example.com', kind: 'geolocation', decision: 'allow' }), /inválida/);
     await rejects(invoke('site_perm_set', { site: 'a b/c', kind: 'camera', decision: 'allow' }), /inválido/);
