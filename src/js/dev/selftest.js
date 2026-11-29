@@ -177,6 +177,21 @@ export async function run() {
     return `${p.result}: ${decodeURIComponent(p.detail || '')}`.slice(0, 160);
   });
 
+  // Pedidos reais de câmera não entram aqui: o macOS pergunta (TCC) antes do WebKit consultar o app,
+  // então o resultado dependeria de uma decisão do usuário. Ver docs/TESTE-MANUAL-FASE2.md.
+  await step('Permissões por site: salvar, listar, validar e remover', async () => {
+    await rejects(invoke('site_perm_set', { site: 'example.com', kind: 'geolocation', decision: 'allow' }), /inválida/);
+    await rejects(invoke('site_perm_set', { site: 'a b/c', kind: 'camera', decision: 'allow' }), /inválido/);
+    await invoke('site_perm_set', { site: 'Meet.Jit.Si', kind: 'camera', decision: 'allow' });
+    await invoke('site_perm_set', { site: 'meet.jit.si', kind: 'camera', decision: 'block' });
+    let l = await invoke('site_perms_list');
+    assert(l.length === 1 && l[0].site === 'meet.jit.si' && l[0].decision === 'block', JSON.stringify(l));
+    await invoke('site_perm_delete', { site: 'meet.jit.si', kind: 'camera' });
+    l = await invoke('site_perms_list');
+    assert(l.length === 0, JSON.stringify(l));
+    return 'ok';
+  });
+
   await step('Browser: download vai para ~/Downloads/Excalibur', async () => {
     const id = results.__tab;
     assert(id, 'sem aba');

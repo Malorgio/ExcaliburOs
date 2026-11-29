@@ -5,10 +5,15 @@ import { el, clear, toast, errMsg, confirmBox } from '../util.js';
 let timer = null;
 
 export async function mount(root) {
-  const S = { stats: { blocked: 0, tor: false }, check: null, clean: false, busy: false };
+  const S = { stats: { blocked: 0, tor: false }, check: null, clean: false, busy: false, perms: [] };
   const box = el('div', { class: 'page col', style: 'max-width:560px' });
   root.append(box);
-  const refresh = async () => { try { S.stats = await invoke('get_stats'); } catch { /* ignora */ } paint(); };
+  const refresh = async () => {
+    try { S.stats = await invoke('get_stats'); } catch { /* ignora */ }
+    try { S.perms = await invoke('site_perms_list'); } catch { /* ignora */ }
+    paint();
+  };
+  const KIND = { camera: 'Câmera', microphone: 'Microfone' };
 
   const row = (title, desc, ctl) => el('div', { class: 'list-item row' }, el('div', { class: 'grow' }, el('div', { text: title }), el('div', { class: 'muted', style: 'font-size:11px', text: desc })), ctl);
 
@@ -30,6 +35,11 @@ export async function mount(root) {
       row('Rastreadores bloqueados', `${S.stats.blocked} requisições bloqueadas nesta sessão.`, el('span')),
       row('Apagar dados de navegação', 'Fecha abas web e remove histórico e cache do navegador.',
         el('button', { class: 'btn danger', text: 'Apagar', onclick: async () => { if (!(await confirmBox('Fechar todas as abas web e apagar histórico e cache do navegador? Isso não pode ser desfeito.', { ok: 'Apagar' }))) return; try { await invoke('privacy_wipe'); toast('Dados apagados.'); } catch (e) { toast(errMsg(e), true); } } })),
+      el('h3', { text: 'Permissões por site' }),
+      el('div', { class: 'muted', style: 'font-size:11px', text: 'Câmera e microfone nas abas do Browser. Sem uma decisão salva, o pedido é negado e o Browser pergunta. Outros recursos (localização, notificações) são sempre negados.' }),
+      ...(S.perms.length ? S.perms.map((p) => row(`${p.site}`, `${KIND[p.kind] || p.kind}: ${p.decision === 'allow' ? 'permitido' : 'bloqueado'}`,
+        el('button', { class: 'btn', text: 'Remover', 'aria-label': `Remover regra de ${p.site}`, onclick: async () => { try { await invoke('site_perm_delete', { site: p.site, kind: p.kind }); refresh(); } catch (e) { toast(errMsg(e), true); } } })))
+        : [el('div', { class: 'empty', style: 'padding:8px', text: 'Nenhum site com permissão salva.' })]),
       el('div', { class: 'muted', style: 'font-size:11px', text: 'Limites: o bloqueio é por lista de domínios e script injetado, não é à prova de fingerprinting. Tor só cobre as abas do Excalibur Browser, não os outros apps (IA, e-mail, chat, Dropbox).' }));
   }
   await refresh();

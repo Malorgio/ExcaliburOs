@@ -26,10 +26,14 @@ export async function mount(root, ctx) {
   bDl.append(dlBadge);
   const bMore = btn('⋯', 'Mais', (e) => moreMenu(e));
   const form = el('form', { onsubmit: (e) => { e.preventDefault(); go(url.value); url.blur(); } }, url);
+  // Pedido de câmera/microfone de um site (ver src-tauri/src/permissions.rs). Fica fora da área da
+  // página nativa, que cobriria qualquer coisa desenhada dentro de `content`.
+  const permBar = el('div', { class: 'perm-bar', role: 'alert', hidden: true });
 
   root.append(el('div', { class: 'bw' },
     el('div', { class: 'bw-tabs' }, tabsBox, btn('+', 'Nova aba (⌘T)', () => newTab())),
     el('div', { class: 'bw-tool' }, bBack, bFwd, bRel, form, bStar, bClean, bTor, bDl, bMore),
+    permBar,
     content));
   content.append(idle);
   url.addEventListener('focus', () => url.select());
@@ -200,12 +204,42 @@ export async function mount(root, ctx) {
     }
   });
   downloads = await invoke('downloads_list').catch(() => []); paintDl();
+
+  // ---------- permissões por site: o pedido já foi negado; aqui o usuário decide para as próximas vezes
+  const KIND = { camera: 'a câmera', microphone: 'o microfone' };
+  let pending = null; // { tab, site, kinds:Set }
+  const paintPerm = () => {
+    clear(permBar);
+    permBar.hidden = !pending;
+    if (!pending) { sync(); return; }
+    const what = [...pending.kinds].map((k) => KIND[k] || k).join(' e ');
+    const decideAll = async (decision) => {
+      const p = pending; pending = null; paintPerm();
+      try {
+        for (const kind of p.kinds) await invoke('site_perm_set', { site: p.site, kind, decision });
+        if (decision === 'allow') { toast(`${p.site} pode usar ${what}. Recarregando a página…`); call('tab_history', { id: p.tab, action: 'reload' }).catch(() => {}); }
+        else toast(`${p.site} bloqueado para ${what}.`);
+      } catch (e) { toast(errMsg(e), true); }
+    };
+    permBar.append(el('span', { class: 'grow', text: `${pending.site} quer usar ${what}. O pedido foi negado; permitir neste site?` }),
+      el('button', { class: 'btn primary', text: 'Permitir', onclick: () => decideAll('allow') }),
+      el('button', { class: 'btn', text: 'Bloquear', onclick: () => decideAll('block') }),
+      el('button', { class: 'btn', text: 'Agora não', 'aria-label': 'Fechar aviso', onclick: () => { pending = null; paintPerm(); } }));
+    sync();
+  };
+  const un3 = await listen('permission-request', (e) => {
+    const { tab, site, kind } = e.payload;
+    if (pending && pending.site === site && pending.tab === tab) pending.kinds.add(kind);
+    else pending = { tab, site, kinds: new Set([kind]) };
+    paintPerm();
+  });
+
   inst = {
     ctx, newTab, go, focusUrl: () => { url.focus(); },
     dbg: () => S.dbg,
     closeActiveTab: () => { const t = active(); if (t) call('tab_close', { id: t.id }); else ctx.win.close(); },
     cleanup: async () => {
-      un1(); un2(); ro.disconnect(); clearTimeout(S.raf);
+      un1(); un2(); un3(); ro.disconnect(); clearTimeout(S.raf);
       wm.bus.removeEventListener('geometry', onGeo); wm.bus.removeEventListener('change', onGeo);
       if (S.home) await unmountHome();
       await invoke('browser_suspend').catch(() => {}); // fecha os WebViews; as abas ficam salvas como hibernadas
