@@ -75,7 +75,20 @@ pub struct TorCheck {
     pub note: String,
 }
 
+/// Verifica pela check.torproject.org. Logo após ligar, o Tor abre a porta SOCKS antes de o circuito
+/// estar pronto: falhas de rede são repetidas por até ~30 s (uma resposta `IsTor: false` não é repetida).
 pub async fn verify(enabled: bool) -> TorCheck {
+    let start = std::time::Instant::now();
+    loop {
+        let c = verify_once(enabled).await;
+        if !c.socks_up || c.routed_through_tor.is_some() || start.elapsed() > Duration::from_secs(30) {
+            return c;
+        }
+        tokio::time::sleep(Duration::from_secs(3)).await;
+    }
+}
+
+async fn verify_once(enabled: bool) -> TorCheck {
     let socks_up = tauri::async_runtime::spawn_blocking(socks_reachable).await.unwrap_or(false);
     let mut out = TorCheck { enabled, socks_up, routed_through_tor: None, exit_ip: None, note: String::new() };
     if !socks_up {
@@ -84,7 +97,7 @@ pub async fn verify(enabled: bool) -> TorCheck {
     }
     let client = match reqwest::Client::builder()
         .proxy(reqwest::Proxy::all(SOCKS_REMOTE_DNS).expect("proxy fixo válido"))
-        .timeout(Duration::from_secs(15))
+        .timeout(Duration::from_secs(10))
         .build()
     {
         Ok(c) => c,
@@ -122,14 +135,10 @@ mod tests {
     async fn tor_live_start_and_verify() {
         let mut child = tokio::task::spawn_blocking(ensure_running).await.unwrap().expect("tor deve iniciar");
         assert!(socks_reachable());
-        let mut ok = None;
-        // o primeiro circuito pode demorar: tenta por até ~60 s
-        for _ in 0..6 {
-            let c = verify(true).await;
-            println!("routed={:?} exit={:?} nota={}", c.routed_through_tor, c.exit_ip, c.note);
-            if c.routed_through_tor.is_some() { ok = c.routed_through_tor; break; }
-            tokio::time::sleep(Duration::from_secs(10)).await;
-        }
+        // uma única chamada logo após iniciar: o próprio verify espera o circuito
+        let c = verify(true).await;
+        println!("routed={:?} exit={:?} nota={}", c.routed_through_tor, c.exit_ip, c.note);
+        let ok = c.routed_through_tor;
         stop(&mut child);
         assert_eq!(ok, Some(true));
     }
