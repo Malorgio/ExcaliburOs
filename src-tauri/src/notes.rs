@@ -101,9 +101,16 @@ pub fn notes_list() -> Vec<NoteMeta> {
     v
 }
 
+/// Caminho relativo do vault -> absoluto, com a mesma barreira do Acervo (`files::scoped`):
+/// symlinks dentro do vault não podem levar para fora da home nem para pastas protegidas.
+fn resolve(rel: &str) -> Result<PathBuf, String> {
+    let p = safe_path(rel)?;
+    crate::files::scoped(&p.to_string_lossy())
+}
+
 #[tauri::command]
 pub fn notes_read(path: String) -> Result<String, String> {
-    std::fs::read_to_string(safe_path(&path)?).map_err(es)
+    std::fs::read_to_string(resolve(&path)?).map_err(es)
 }
 
 #[tauri::command]
@@ -112,7 +119,11 @@ pub fn notes_write(path: String, content: String) -> Result<(), String> {
     if let Some(parent) = p.parent() {
         std::fs::create_dir_all(parent).map_err(es)?;
     }
-    std::fs::write(p, content).map_err(es)
+    let p = crate::files::scoped(&p.to_string_lossy())?;
+    // grava em arquivo temporário e troca: uma queda no meio não corrompe a nota
+    let tmp = p.with_file_name(format!(".{}.excalibur-tmp", p.file_name().map(|n| n.to_string_lossy()).unwrap_or_default()));
+    std::fs::write(&tmp, content).map_err(es)?;
+    std::fs::rename(tmp, p).map_err(es)
 }
 
 #[tauri::command]
@@ -127,19 +138,21 @@ pub fn notes_create(name: String, folder: Option<String>) -> Result<String, Stri
         None => format!("{clean}.md"),
     };
     let p = safe_path(&rel)?;
-    if p.exists() {
-        return Ok(rel);
-    }
     if let Some(parent) = p.parent() {
         std::fs::create_dir_all(parent).map_err(es)?;
+    }
+    let p = crate::files::scoped(&p.to_string_lossy())?;
+    if p.exists() {
+        return Ok(rel);
     }
     std::fs::write(&p, format!("# {clean}\n\n")).map_err(es)?;
     Ok(rel)
 }
 
+/// Move a nota para a Lixeira do Excalibur (restaurável), nunca apaga direto.
 #[tauri::command]
 pub fn notes_delete(path: String) -> Result<(), String> {
-    std::fs::remove_file(safe_path(&path)?).map_err(es)
+    crate::files::trash_scoped(&resolve(&path)?)
 }
 
 #[tauri::command]
@@ -302,5 +315,29 @@ mod tests {
         assert!(safe_path("../x.md").is_err());
         assert!(safe_path("/etc/passwd").is_err());
         assert!(safe_path("a/b.md").is_ok());
+    }
+
+    #[test]
+    fn symlink_inside_vault_cannot_reach_protected_dir() {
+        let root = std::env::temp_dir().join(format!("exc-notes-{}", std::process::id())).canonicalize().unwrap_or_else(|_| {
+            let d = std::env::temp_dir().join(format!("exc-notes-{}", std::process::id()));
+            std::fs::create_dir_all(&d).unwrap();
+            d.canonicalize().unwrap()
+        });
+        let home = root.join("home");
+        let vault = home.join("Documents/ExcaliburVault");
+        std::fs::create_dir_all(&vault).unwrap();
+        std::fs::create_dir_all(home.join(".ssh")).unwrap();
+        std::fs::write(home.join(".ssh/id"), "chave").unwrap();
+        #[cfg(unix)]
+        {
+            let _ = std::fs::remove_file(vault.join("atalho"));
+            std::os::unix::fs::symlink(home.join(".ssh"), vault.join("atalho")).unwrap();
+            let p = vault.join(Path::new("atalho/id"));
+            assert!(crate::files::scoped_in(&p.to_string_lossy(), &home, &[home.join(".ssh")]).is_err());
+        }
+        let ok = vault.join("pasta/nota.md");
+        std::fs::create_dir_all(ok.parent().unwrap()).unwrap();
+        assert!(crate::files::scoped_in(&ok.to_string_lossy(), &home, &[home.join(".ssh")]).is_ok());
     }
 }

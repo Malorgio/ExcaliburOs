@@ -36,7 +36,7 @@ pub fn scoped(input: &str) -> Result<PathBuf, String> {
     scoped_in(input, &home(), &denied())
 }
 
-fn scoped_in(input: &str, home: &Path, denied: &[PathBuf]) -> Result<PathBuf, String> {
+pub(crate) fn scoped_in(input: &str, home: &Path, denied: &[PathBuf]) -> Result<PathBuf, String> {
     let raw = if let Some(rest) = input.strip_prefix("~/") { home.join(rest) } else if input == "~" { home.to_path_buf() } else { PathBuf::from(input) };
     if !raw.is_absolute() {
         return Err("Caminho deve ser absoluto.".into());
@@ -265,6 +265,11 @@ pub struct TrashItem {
     pub original: String,
     pub deleted_at: u64,
     pub is_dir: bool,
+}
+
+/// Envia um caminho já validado por `scoped` para a Lixeira do Excalibur (usado pelas Notas).
+pub fn trash_scoped(p: &Path) -> Result<(), String> {
+    move_to_trash(p, &trash_dir(), &home()).map(|_| ())
 }
 
 #[tauri::command]

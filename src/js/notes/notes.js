@@ -93,8 +93,8 @@ export async function mount(root, ctx) {
   }
   async function removeNote() {
     if (!S.current) return;
-    if (!(await confirmBox(`Excluir a nota “${titleEl.textContent}” permanentemente?`, { ok: 'Excluir' }))) return;
-    try { await invoke('notes_delete', { path: S.current }); S.current = null; S.dirty = false; area.value = ''; titleEl.textContent = 'Nenhuma nota aberta'; await refresh(); toast('Nota excluída.'); } catch (e) { toast(errMsg(e), true); }
+    if (!(await confirmBox(`Mover a nota “${titleEl.textContent}” para a Lixeira? Você pode restaurá-la depois.`, { ok: 'Mover para a Lixeira' }))) return;
+    try { await invoke('notes_delete', { path: S.current }); S.current = null; S.dirty = false; area.value = ''; titleEl.textContent = 'Nenhuma nota aberta'; await refresh(); toast('Nota movida para a Lixeira.'); } catch (e) { toast(errMsg(e), true); }
   }
   function toggleFav() {
     if (!S.current) return;
