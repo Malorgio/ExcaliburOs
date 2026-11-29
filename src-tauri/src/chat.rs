@@ -101,7 +101,7 @@ mod imp {
         let (c, keys) = client(state).await?;
         let me = keys.public_key();
         let filter = Filter::new().kind(Kind::GiftWrap).pubkey(me).limit(200);
-        let events = c.fetch_events(vec![filter], Duration::from_secs(8)).await.map_err(es)?;
+        let events = c.fetch_events(filter, Duration::from_secs(8)).await.map_err(es)?;
         let mut out = Vec::new();
         for ev in events {
             if let Ok(gift) = UnwrappedGift::from_gift_wrap(&keys, &ev).await {
