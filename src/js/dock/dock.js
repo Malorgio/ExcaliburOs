@@ -96,6 +96,12 @@ export function init(settings) {
     const hasOffice = settings.dock_order.includes('office');
     const map = (a) => (a === 'home' ? 'browser' : a === 'editor' && !hasOffice ? 'office' : a);
     pinned = [...new Set(settings.dock_order.map(map))].filter((a) => APPS[a]);
+    // apps novos entram uma vez no Dock de quem já tinha um Dock salvo (depois, removê-los é respeitado)
+    for (const [id, after] of [['studio', 'office']]) {
+      let seen = false;
+      try { seen = localStorage.getItem('exc.dock.seen.' + id) === '1'; localStorage.setItem('exc.dock.seen.' + id, '1'); } catch { seen = true; }
+      if (!seen && !pinned.includes(id)) { const i = pinned.indexOf(after); pinned.splice(i < 0 ? pinned.length : i + 1, 0, id); persist(); }
+    }
   }
   render();
   wm.bus.addEventListener('change', render);

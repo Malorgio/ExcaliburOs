@@ -425,6 +425,42 @@ export async function runUi() {
     return `${back.sheets[0].cells.length} células de volta do .xlsx; =SOMA guardada como SUM; reaberta pelo Acervo`;
   });
 
+  await step('Estúdio › Vetor: desenhar, salvar .svg e PNG, reabrir', async () => {
+    const w = await focusApp('Estúdio');
+    (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova ilustração'), 4000, 'botão Nova ilustração')).click();
+    const art = await waitFor(() => w.querySelector('.vt-art'), 4000, 'prancheta');
+    await sleep(300);
+    const r = art.getBoundingClientRect();
+    const ev = (t, x, y) => art.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: r.left + x, clientY: r.top + y, button: 0, pointerId: 1 }));
+    const drag = (tool, x1, y1, x2, y2) => { w.querySelector(`[data-tool=${tool}]`).click(); ev('pointerdown', x1, y1); ev('pointermove', x2, y2); ev('pointerup', x2, y2); };
+    drag('rect', r.width * 0.1, r.height * 0.1, r.width * 0.4, r.height * 0.3);
+    drag('ellipse', r.width * 0.5, r.height * 0.1, r.width * 0.8, r.height * 0.4);
+    drag('line', r.width * 0.1, r.height * 0.6, r.width * 0.9, r.height * 0.7);
+    const layers = [...w.querySelectorAll('.vt-layer-list .nm')].map((x) => x.textContent);
+    assert(layers.join() === 'Linha,Elipse,Retângulo', `camadas: ${layers}`);
+    const ed = w.querySelector('.studio').excEditor;
+    const { toSvg } = await import('../studio/vetor-core.js');
+    const { renderPng } = await import('../studio/vetor.js');
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+    const svgPath = `${home}/Documents/ilustracao.svg`, pngPath = `${home}/Documents/ilustracao.png`;
+    await invoke('fs_write_text', { path: svgPath, content: toSvg(ed.getDoc()) });
+    await invoke('studio_write_bytes', { path: pngPath, data: await renderPng(ed.getDoc(), 0.5) });
+    const png = await invoke('studio_read_bytes', { path: pngPath });
+    assert(png.mime === 'image/png' && atob(png.data.slice(0, 8)).slice(1, 4) === 'PNG', 'PNG inválido');
+    await rejects(invoke('studio_write_bytes', { path: `${home}/Documents/x.sh`, data: 'AA==' }), /não permitido/);
+    // reabre pelo Acervo (openFile) numa nova janela do Estúdio
+    const { open } = await import('../windows/wm.js');
+    const w2 = open('studio', { payload: { path: svgPath } }).el;
+    await waitFor(() => w2.querySelectorAll('.vt-layer-list .nm').length === 3, 4000, 'camadas reabertas');
+    for (const x of [w2, w]) {
+      x.querySelector('.win-ctl .c').click();
+      const d = await waitFor(() => !document.body.contains(x) || [...document.querySelectorAll('button')].find((b) => b.textContent === 'Fechar sem salvar'), 3000, 'fechar');
+      if (d !== true && d.click) d.click();
+      await waitFor(() => !document.body.contains(x), 3000, 'janela fechada');
+    }
+    return `3 formas desenhadas; .svg e PNG (${Math.round(png.data.length * 0.75 / 1024)} KB) gravados e reabertos`;
+  });
+
   await step('UI: Cofre — nova entrada pelo formulário', async () => {
     document.querySelector('#dock button[aria-label="Cofre"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');

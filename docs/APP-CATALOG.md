@@ -43,7 +43,7 @@ O HTML renomeia apps em camadas sucessivas e termina com colisões. Resolução 
 | `inspire` | **Mosaico** | ▦ `#647a67` | Mural com categorias, salvar, coleções (simulado, imagens do Unsplash) | — | Ver `specs/NEW-FEATURES.md` §1 |
 | `expenses` | **Controle** | ＄ `#3f7664` | Despesas/receitas, por categoria, 50/30/20, exportar CSV | parcial (`controle.rs` + `controle.js`: lançamentos em centavos, resumo, 50/30/20, CSV; autoteste) | Gráfico por mês/ano; metas por categoria; teste manual |
 | `calendar` | **Agenda** | ▦ `#3f7664` | Mês + agenda do dia + novo evento; popover no relógio da menubar | — | SQLite; ICS import/export; lembretes (notificação nativa) |
-| `studio` | **Estúdio** | ✧ `#7c3aed` | Editor de peças: formatos, texto/formas/imagem, propriedades, camadas, exportar PNG, bancos de mídia gratuitos (links externos) | — | Editor em canvas/SVG com camadas e export PNG real; vídeo/áudio fica fora |
+| `studio` | **Estúdio** | pena | Editor de peças: formatos, texto/formas/imagem, propriedades, camadas, exportar PNG | parcial: **Vetor** real (`studio/` + `estudio.rs`); Foto, Página, Som, Filme, Efeitos "em breve" (decisão #17) | Gradientes, grupos, booleanas, texto em várias linhas; os outros cinco módulos |
 | `kamelot` | **Kamelot** | — | Hub "Espaço criativo": Tipografia, Mosaico, Notas, Leitor, Acervo | — | Opcional: atalhos agrupados; pode ser só uma aba do Avalon |
 | `player` | **Player** | ♫ | Biblioteca local, adicionar áudio, tocar | — | `<audio>` com arquivos do Acervo; fila; nada é enviado |
 | `transfer` | **Transmitir** | ⇄ `#6686a8` | Cliente SFTP/FTP duas colunas (simulado) | — | Fase tardia: `russh`/`ssh2`; credenciais no Cofre |
