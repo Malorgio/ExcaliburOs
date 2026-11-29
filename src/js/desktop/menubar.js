@@ -27,31 +27,48 @@ export function init({ openSettings, openSearch, about }) {
     return b;
   };
 
+  const setTheme = async (theme) => {
+    try { const s = await invoke('settings_set', { patch: { theme } }); document.dispatchEvent(new CustomEvent('exc-apply', { detail: s })); } catch { /* Ajustes mostra o erro */ }
+  };
+  const currentTheme = () => document.documentElement.dataset.theme || 'auto';
+
+  // Só itens que fazem algo de verdade. Editar fica no menu nativo do macOS (⌘C/⌘V/⌘Z já funcionam).
   const renderLeft = () => {
     const f = wm.focusedWin();
-    const appName = f ? APPS[f.appId].title : 'Desktop';
+    const appName = f ? APPS[f.appId].title : 'Excalibur';
     left.replaceChildren(
-      menuBtn('EXCALIBUR', [
+      menuBtn(appName, [
         { label: 'Sobre o Excalibur', action: about },
         'sep',
         { label: 'Ajustes…', action: openSettings },
-        { label: 'Busca universal', kbd: '⌘K', action: openSearch },
-      ], 'mb-logo strong'),
-      menuBtn(appName, () => {
+      ], 'strong'),
+      menuBtn('Arquivo', () => {
         const w = wm.focusedWin();
         return [
           { label: 'Nova janela', disabled: !w || APPS[w.appId].single, action: () => wm.open(w.appId) },
-          { label: 'Minimizar', disabled: !w, action: () => wm.minimize(w.id) },
-          { label: w?.state === 'max' ? 'Restaurar' : 'Maximizar', disabled: !w, action: () => wm.toggleMax(w.id) },
           'sep',
           { label: 'Fechar janela', kbd: '⌘W', disabled: !w, action: () => wm.close(w.id) },
         ];
-      }, 'strong'),
-      menuBtn('Janelas', () => {
-        const ws = wm.list();
-        if (!ws.length) return [{ label: 'Nenhuma janela aberta', disabled: true }];
-        return ws.map((w) => ({ label: (w.state === 'min' ? '(min) ' : '') + w.titleEl.textContent, action: () => { wm.restore(w.id); wm.focus(w.id); } }));
       }),
+      menuBtn('Visualizar', () => {
+        const t = currentTheme();
+        return [['auto', 'Tema automático'], ['light', 'Tema claro'], ['dark', 'Tema escuro']]
+          .map(([v, n]) => ({ label: (t === v ? '✓ ' : '   ') + n, action: () => setTheme(v) }));
+      }),
+      menuBtn('Janela', () => {
+        const w = wm.focusedWin();
+        const ws = wm.list();
+        return [
+          { label: 'Minimizar', disabled: !w, action: () => wm.minimize(w.id) },
+          { label: w?.state === 'max' ? 'Restaurar' : 'Maximizar', disabled: !w, action: () => wm.toggleMax(w.id) },
+          'sep',
+          ...(ws.length ? ws.map((x) => ({ label: (x.state === 'min' ? '(min) ' : '') + x.titleEl.textContent, action: () => { wm.restore(x.id); wm.focus(x.id); } }))
+            : [{ label: 'Nenhuma janela aberta', disabled: true }]),
+        ];
+      }),
+      menuBtn('Ajuda', [
+        { label: 'Busca universal', kbd: '⌘K', action: openSearch },
+      ]),
     );
   };
   wm.bus.addEventListener('change', renderLeft);

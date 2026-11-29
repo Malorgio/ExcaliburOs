@@ -5,7 +5,7 @@
 #windows > * { pointer-events: auto; }
 
 /* barra superior */
-#menubar { position: fixed; top: 0; left: 0; right: 0; height: var(--menubar-h); z-index: 100000; display: flex; align-items: center; gap: 2px; padding: 0 10px 0 78px; background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); font-size: 12px; }
+#menubar { position: fixed; top: 0; left: 0; right: 0; height: var(--menubar-h); z-index: 100000; display: flex; align-items: center; gap: 2px; padding: 0 10px 0 78px; background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); font-size: 13px; }
 .mb-btn { height: 22px; padding: 0 9px; border-radius: 5px; color: var(--text); white-space: nowrap; }
 .mb-btn:hover, .mb-btn.open { background: var(--s2); } .mb-btn.strong { font-weight: 600; }
 .mb-logo { color: var(--accent); font-weight: 700; letter-spacing: .08em; }
