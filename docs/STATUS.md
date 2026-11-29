@@ -26,7 +26,13 @@ Limitações encontradas:
 ### Teste manual dos apps do Dock (`cargo tauri dev`)
 | App | Abre? | Observação |
 |---|---|---|
-| (pendente — preencher após teste na janela) | | |
+| _Janela real do Tauri_ | **não verificado** | Depende de teste manual na janela (sem permissão de captura de tela). |
+
+### Pré-visualização do frontend no navegador (com stub do Tauri, NÃO é o app real)
+Servido de uma cópia de `src/` com um `window.__TAURI__` falso (respostas vazias). Prova só que o JS carrega e as janelas montam; **não** prova que os comandos Rust funcionam.
+- Boot: menubar, Dock (14 itens) e janela Início montam; 0 erros de JS.
+- Clique em cada item do Dock → abre 1 janela nova, 0 erros de JS, nenhum toast de erro: Início, Excalibur Browser, AI Star, Explorer de Arquivos, Obsidian Notes, Document Reader, Document Editor, Mail, Encrypted Chat, Video Call, Password Vault, Privacidade / Tor Shield, Configurações, Lixeira.
+- Observações: os nomes no Dock ainda são os antigos (não os do APP-CATALOG/design) → Fase 1. Torrents não tem item no Dock (só abre via arquivo `.torrent`). O Encrypted Chat mostra `null` como identidade com o stub (resposta falsa), não necessariamente bug.
 
 ## Histórico: estado antes da Fase 0
 **(Texto original do handoff.)** `cargo check` nunca rodou. O ambiente de escrita não tinha acesso ao crates.io. Nada foi compilado, executado ou testado. O que foi verificado: sintaxe Rust com `rustfmt` (apenas parse) e sintaxe JS com `node --check`. Toda afirmação de "funciona" abaixo é **não verificada**.
