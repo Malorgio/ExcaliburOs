@@ -32,3 +32,6 @@
 .toast { background: var(--glass); border: 1px solid var(--border); border-left: 3px solid var(--accent); padding: 9px 14px; border-radius: 8px; max-width: 340px; animation: tin .18s ease-out; }
 .toast.err { border-left-color: var(--danger); } @keyframes tin { from { opacity: 0; transform: translateY(-6px); } }
 .menu .ck { width: 12px; flex: none; margin-right: -10px; } .menu .ck + span { flex: 1; }
+.menu .lb { flex: 1; white-space: nowrap; } .menu .arrow { color: var(--muted); margin-left: -8px; } .menu .it:hover .arrow, .menu .it:focus .arrow { color: var(--ac-ink); }
+.menu .it:focus { outline: none; background: var(--accent); color: var(--ac-ink); } .menu .it:focus .kbd { color: var(--ac-ink); }
+.menu .it.sub-open:not(:focus):not(:hover) { background: var(--accent-soft); }

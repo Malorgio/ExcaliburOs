@@ -24,6 +24,8 @@ export function init({ openSettings, openSearch, about }) {
       const r = b.getBoundingClientRect();
       popMenu(r.left, r.bottom + 2, typeof items === 'function' ? items() : items, { onClose: () => b.classList.remove('open') });
     };
+    // como no macOS: com um menu aberto, passar o mouse em outro título abre o outro
+    b.onmouseenter = () => { const o = left.querySelector('.mb-btn.open'); if (o && o !== b) { o.classList.remove('open'); b.click(); } };
     return b;
   };
 
@@ -36,12 +38,18 @@ export function init({ openSettings, openSearch, about }) {
   const renderLeft = () => {
     const f = wm.focusedWin();
     const appName = f ? APPS[f.appId].title : 'Excalibur';
-    left.replaceChildren(
+    let appMenus = null;
+    try { appMenus = f?.ctx?.menus?.() || null; } catch { appMenus = null; }
+    const has = (label) => appMenus?.some((m) => m.label === label);
+    left.replaceChildren(...[
       menuBtn(appName, [
         { label: 'Sobre o Excalibur', action: about },
         'sep',
         { label: 'Ajustes…', action: openSettings },
       ], 'strong'),
+      // app com menus próprios (módulos do Estúdio): os menus do original substituem Arquivo/Visualizar;
+      // Janela e Ajuda do Excalibur só entram se o app não tiver os seus
+      ...(appMenus ? appMenus.map((m) => menuBtn(m.label, m.items)) : [
       menuBtn('Arquivo', () => {
         const w = wm.focusedWin();
         return [
@@ -55,7 +63,8 @@ export function init({ openSettings, openSearch, about }) {
         return [['auto', 'Tema automático'], ['light', 'Tema claro'], ['dark', 'Tema escuro']]
           .map(([v, n]) => ({ label: n, checked: t === v, action: () => setTheme(v) }));
       }),
-      menuBtn('Janela', () => {
+      ]),
+      has('Janela') ? null : menuBtn('Janela', () => {
         const w = wm.focusedWin();
         const ws = wm.list();
         return [
@@ -66,10 +75,10 @@ export function init({ openSettings, openSearch, about }) {
             : [{ label: 'Nenhuma janela aberta', disabled: true }]),
         ];
       }),
-      menuBtn('Ajuda', [
+      has('Ajuda') ? null : menuBtn('Ajuda', [
         { label: 'Busca universal', kbd: '⌘K', action: openSearch },
       ]),
-    );
+    ].filter(Boolean));
   };
   wm.bus.addEventListener('change', renderLeft);
   renderLeft();
