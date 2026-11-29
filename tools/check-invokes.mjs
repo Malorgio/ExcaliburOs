@@ -30,6 +30,16 @@ for (const f of walk(join(root, 'src-tauri/src'), '.rs')) {
     }
     cmds.set(m[1], { required, optional, file: f.replace(root, '') });
   }
+  // comandos gerados por macro local: cmd!(nome(arg: Tipo, ...) -> Retorno => ...)
+  for (const m of src.matchAll(/\bcmd!\(\s*(\w+)\(([^)]*)\)/g)) {
+    const required = new Set(), optional = new Set();
+    for (const raw of m[2].split(/,(?![^<]*>)/)) {
+      const p = raw.trim(); if (!p) continue;
+      const [name, ...ty] = p.split(':');
+      (ty.join(':').trim().startsWith('Option<') ? optional : required).add(camel(name.trim()));
+    }
+    cmds.set(m[1], { required, optional, file: f.replace(root, '') });
+  }
 }
 
 /** Extrai o objeto literal que começa em src[i] === '{' (respeita aninhamento, strings e templates). */

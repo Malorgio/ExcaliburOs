@@ -273,6 +273,44 @@ export async function runUi() {
     return `${info.length} linhas com ícone SVG e tipo em pt-BR`;
   });
 
+  await step('Merlim: remover e fixar um app fechado muda o Dock', async () => {
+    const w = await focusApp('Merlim');
+    const dockHas = (l) => [...document.querySelectorAll('#dock button')].some((b) => b.getAttribute('aria-label') === l);
+    const pin = () => [...w.querySelectorAll('.merlim-app')].find((c) => c.querySelector('.merlim-name')?.textContent === 'Leitor').querySelector('.merlim-pin');
+    document.querySelectorAll('#windows .win[aria-label="Leitor"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(600);
+    assert(dockHas('Leitor'), 'Leitor deveria começar no Dock');
+    pin().click(); await sleep(300);
+    assert(!dockHas('Leitor') && pin().textContent === 'Fixar na Dock', 'não saiu do Dock');
+    pin().click(); await sleep(300);
+    assert(dockHas('Leitor') && pin().textContent === 'Remover da Dock', 'não voltou ao Dock');
+    const tops = [...w.querySelectorAll('.merlim-pin')].map((b) => Math.round(b.getBoundingClientRect().top));
+    const rows = new Map(); [...w.querySelectorAll('.merlim-app')].forEach((c, i) => { const r = Math.round(c.getBoundingClientRect().top); rows.set(r, [...(rows.get(r) || []), tops[i]]); });
+    assert([...rows.values()].every((t) => new Set(t).size === 1), 'botões desalinhados na mesma linha');
+    return 'removido e fixado de novo; botões alinhados por linha';
+  });
+
+  await step('Fluxo: quadro, cartões e mover entre listas', async () => {
+    const id = await invoke('fluxo_board_create', { title: 'Lançamento' });
+    let b = await invoke('fluxo_board_get', { id });
+    const [afazer, fazendo] = b.lists.map((l) => l.id);
+    const c1 = await invoke('fluxo_card_create', { list: afazer, title: 'Escrever release notes' });
+    await invoke('fluxo_card_create', { list: afazer, title: 'Gerar .app' });
+    await invoke('fluxo_card_update', { id: c1, patch: { label: 'vermelho', due: '2026-12-01', notes: 'ver STATUS.md' } });
+    await invoke('fluxo_card_move', { id: c1, toList: fazendo, index: 0 });
+    b = await invoke('fluxo_board_get', { id });
+    assert(b.lists[0].cards.map((c) => c.title).join() === 'Gerar .app' && b.lists[1].cards[0].label === 'vermelho', JSON.stringify(b));
+    const w = await focusApp('Fluxo');
+    let cols = null;
+    for (let i = 0; i < 25 && !cols; i++) { const c = [...w.querySelectorAll('.fluxo-list')]; if (c.length === 3) cols = c; else await sleep(200); }
+    assert(cols, `colunas não apareceram; janela: ${w.querySelector('.win-body').innerText.slice(0, 200).replace(/\n/g, ' | ')} | quadros: ${JSON.stringify(await invoke('fluxo_boards'))}`);
+    assert(cols[1].textContent.includes('Escrever release notes') && cols[1].querySelector('[data-label="vermelho"]'), 'cartão não aparece na coluna certa');
+    const md = await invoke('fluxo_export', { id });
+    const txt = await invoke('fs_read_text', { path: md });
+    assert(txt.includes('## Fazendo') && txt.includes('- [ ] Escrever release notes #vermelho (prazo: 2026-12-01)'), txt);
+    return '3 colunas na interface; exportado em Markdown';
+  });
+
   await step('UI: Cofre — nova entrada pelo formulário', async () => {
     document.querySelector('#dock button[aria-label="Cofre"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');
