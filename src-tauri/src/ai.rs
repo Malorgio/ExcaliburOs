@@ -76,7 +76,7 @@ fn build_messages(app: &AppHandle, conv: i64) -> Result<Vec<Value>, String> {
     let history = db::conv_messages(app.clone(), conv)?;
     let mut msgs: Vec<Value> = vec![json!({
         "role": "system",
-        "content": "Você é o AI Star, assistente do Excalibur. Responda em português, com Markdown quando útil. \
+        "content": "Você é a Nova, assistente do Excalibur. Responda em português, com Markdown quando útil. \
 Use somente o contexto fornecido pelo usuário quando ele existir e diga quando algo não estiver nele."
     })];
     // contexto (autorizado pelo usuário) da última mensagem do usuário
@@ -113,7 +113,7 @@ pub async fn ai_send(
     let s = settings::load(&app);
     let model = model.filter(|m| !m.is_empty()).unwrap_or(s.ai_model.clone());
     if model.is_empty() {
-        return Err("Nenhum modelo selecionado. Abra Configurações → IA e modelos.".into());
+        return Err("Nenhum modelo selecionado. Abra Ajustes → Nova e escolha um modelo.".into());
     }
     if state.ai_jobs.lock().map_err(es)?.contains_key(&conv.to_string()) {
         return Err("Já existe uma resposta sendo gerada nesta conversa.".into());
@@ -161,6 +161,30 @@ async fn run(app: AppHandle, conv: i64, url: String, body: Value, key: Option<St
     let _ = app.emit("ai-done", json!({"conv": conv, "id": id, "error": err, "cancelled": cancel.load(Ordering::Relaxed)}));
 }
 
+/// Consome as linhas completas de `buf` (bytes SSE) e devolve os trechos de texto e se chegou `[DONE]`.
+/// Trabalha em bytes: um caractere UTF-8 partido entre dois pacotes de rede só é decodificado
+/// quando a linha inteira chegou (antes, "ç"/"ã" na fronteira viravam "�").
+fn drain_sse(buf: &mut Vec<u8>) -> (Vec<String>, bool) {
+    let mut out = Vec::new();
+    while let Some(pos) = buf.iter().position(|&b| b == b'\n') {
+        let line: Vec<u8> = buf.drain(..=pos).collect();
+        let line = String::from_utf8_lossy(&line);
+        let Some(data) = line.trim().strip_prefix("data:") else { continue };
+        let data = data.trim();
+        if data == "[DONE]" {
+            return (out, true);
+        }
+        if let Ok(v) = serde_json::from_str::<Value>(data) {
+            if let Some(t) = v["choices"][0]["delta"]["content"].as_str() {
+                if !t.is_empty() {
+                    out.push(t.to_string());
+                }
+            }
+        }
+    }
+    (out, false)
+}
+
 async fn stream(app: &AppHandle, conv: i64, url: &str, body: Value, key: Option<String>, cancel: &AtomicBool) -> Result<String, (String, String)> {
     let mut full = String::new();
     let c = client().map_err(|e| (String::new(), e))?;
@@ -175,29 +199,50 @@ async fn stream(app: &AppHandle, conv: i64, url: &str, body: Value, key: Option<
         return Err((String::new(), format!("O provedor respondeu HTTP {code}: {}", text.chars().take(300).collect::<String>())));
     }
     let mut bytes = resp.bytes_stream();
-    let mut buf = String::new();
+    let mut buf: Vec<u8> = Vec::new();
     while let Some(chunk) = bytes.next().await {
         if cancel.load(Ordering::Relaxed) {
             return Ok(full);
         }
         let chunk = chunk.map_err(|e| (full.clone(), format!("Conexão interrompida: {e}")))?;
-        buf.push_str(&String::from_utf8_lossy(&chunk));
-        while let Some(pos) = buf.find('\n') {
-            let line: String = buf.drain(..=pos).collect();
-            let Some(data) = line.trim().strip_prefix("data:") else { continue };
-            let data = data.trim();
-            if data == "[DONE]" {
-                return Ok(full);
-            }
-            if let Ok(v) = serde_json::from_str::<Value>(data) {
-                if let Some(t) = v["choices"][0]["delta"]["content"].as_str() {
-                    if !t.is_empty() {
-                        full.push_str(t);
-                        let _ = app.emit("ai-chunk", json!({"conv": conv, "text": t}));
-                    }
-                }
-            }
+        buf.extend_from_slice(&chunk);
+        let (parts, done) = drain_sse(&mut buf);
+        for t in parts {
+            full.push_str(&t);
+            let _ = app.emit("ai-chunk", json!({"conv": conv, "text": t}));
+        }
+        if done {
+            return Ok(full);
         }
     }
     Ok(full)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sse_keeps_accents_split_across_packets() {
+        let line = "data: {\"choices\":[{\"delta\":{\"content\":\"Ação\"}}]}\n".as_bytes();
+        // corta no meio do "ç" (2 bytes) para simular dois pacotes de rede
+        let cut = line.windows(2).position(|w| w == "ç".as_bytes()).unwrap() + 1;
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&line[..cut]);
+        let (a, done_a) = drain_sse(&mut buf);
+        assert!(a.is_empty() && !done_a, "linha incompleta não é processada");
+        buf.extend_from_slice(&line[cut..]);
+        buf.extend_from_slice(b"data: [DONE]\n");
+        let (b, done_b) = drain_sse(&mut buf);
+        assert_eq!(b, vec!["Ação".to_string()]);
+        assert!(done_b);
+    }
+
+    #[test]
+    fn local_endpoint_detection() {
+        assert!(is_local("http://127.0.0.1:11434/v1"));
+        assert!(is_local("http://localhost:11434/v1"));
+        assert!(!is_local("https://api.example.com/v1"));
+        assert!(!is_local("http://127.0.0.1.evil.com/v1"));
+    }
 }
