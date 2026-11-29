@@ -7,19 +7,19 @@ const I = {
   browser: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
   ai: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
   files: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>',
+  notes: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.5v3M15 2.5v3M8.5 11h7M8.5 14.5h7M8.5 18h4"/>',
   // Leitor: livro aberto (desenho de Sari Braga, Noun Project), redesenhado na grade 24 com traço 1.5
   reader: '<path d="M4 5L12 8.4L20 5V15.3C20 17.3 17.2 19.6 12 19.6C6.8 19.6 4 17.3 4 15.3Z"/><path d="M12 8.4V19.6"/>',
   editor: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   office: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
-  chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+  chat: '<path d="M12 4.5c4.4 0 8 3 8 6.8s-3.6 6.8-8 6.8c-1 0-2-.15-2.9-.45L4.5 19.5l1.2-3.6C4.6 14.7 4 13.1 4 11.3 4 7.5 7.6 4.5 12 4.5z"/><path d="M8.3 11.3h.01M11 11.3h4.7"/>',
   meet: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
   vault: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
   privacy: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
   // engrenagem de 8 dentes na grade 24, mesmo traço dos demais
   settings: '<path d="M18.69 9.93L21.02 10.17L21.02 13.83L18.69 14.07L18.19 15.27L19.67 17.08L17.08 19.67L15.27 18.19L14.07 18.69L13.83 21.02L10.17 21.02L9.93 18.69L8.73 18.19L6.92 19.67L4.33 17.08L5.81 15.27L5.31 14.07L2.98 13.83L2.98 10.17L5.31 9.93L5.81 8.73L4.33 6.92L6.92 4.33L8.73 5.81L9.93 5.31L10.17 2.98L13.83 2.98L14.07 5.31L15.27 5.81L17.08 4.33L19.67 6.92L18.19 8.73Z"/><circle cx="12" cy="12" r="3"/>',
-  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  trash: '<path d="M4 6.5h16"/><path d="M9.5 6.5V5A1.5 1.5 0 0 1 11 3.5h2A1.5 1.5 0 0 1 14.5 5v1.5"/><path d="M6 6.5l.9 12.1a2 2 0 0 0 2 1.9h6.2a2 2 0 0 0 2-1.9L18 6.5"/><path d="M10 10.5v6M14 10.5v6"/>',
   torrents: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
   expenses: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16.5 14.5h1.5"/><path d="M6 6l9-3 1.2 3"/>',
   fluxo: '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M9.2 4v16M14.8 4v16"/><path d="M5.6 7.5h1.6M11.2 7.5h1.6M16.8 7.5h1.6M5.6 10.5h1.6M11.2 10.5h1.6"/>',
@@ -30,7 +30,7 @@ const app = (title, icon, load, size, extra = {}) => ({ title, icon: I[icon], lo
 export const APPS = {
   apps: app('Merlim', 'apps', () => import('../workspace/merlim.js'), [760, 560], { group: 0 }),
   // Avalon = navegador + tela inicial: sem aba ativa mostra a Avalon (busca, recentes); as abas vivem na mesma janela.
-  browser: app('Avalon', 'home', () => import('../navigation/browser.js'), [1100, 720], { group: 0 }),
+  browser: app('Avalon', 'browser', () => import('../navigation/browser.js'), [1100, 720], { group: 0 }),
   ai: app('Nova', 'ai', () => import('../ai/star.js'), [980, 680], { group: 1 }),
   files: app('Acervo', 'files', () => import('../files/explorer.js'), [900, 600], { group: 2 }),
   notes: app('Notas', 'notes', () => import('../notes/notes.js'), [1000, 640], { group: 2 }),
