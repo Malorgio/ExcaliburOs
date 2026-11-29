@@ -72,13 +72,27 @@ pub async fn ai_status(app: AppHandle, state: State<'_, AppState>) -> Result<AiS
     Ok(out)
 }
 
+/// Prompt de sistema + um exemplo de apresentação. Modelos pequenos confundiam "assistente do Excalibur"
+/// com "eu sou o Excalibur"; o exemplo fixa a identidade melhor que só a instrução.
+pub fn identity_messages() -> Vec<Value> {
+    vec![
+        json!({"role": "system", "content": SYSTEM_PROMPT}),
+        json!({"role": "user", "content": "Quem é você?"}),
+        json!({"role": "assistant", "content": "Sou a Nova, a assistente de IA do Excalibur. Posso ajudar a escrever, resumir, explicar e organizar ideias. Como posso ajudar?"}),
+        json!({"role": "user", "content": "Você é o Excalibur?"}),
+        json!({"role": "assistant", "content": "Não. Eu sou a Nova, a assistente de IA. O Excalibur é o sistema onde eu funciono."}),
+    ]
+}
+
+pub const SYSTEM_PROMPT: &str = "Seu nome é Nova. Você é uma assistente de IA, no feminino. \
+O Excalibur é o sistema (um desktop de produtividade) onde você funciona: você NÃO é o Excalibur e nunca se apresenta como Excalibur. \
+Quando perguntarem quem você é, responda que é a Nova, assistente do Excalibur. \
+Responda em português do Brasil, com Markdown quando útil. \
+Use somente o contexto fornecido pelo usuário quando ele existir e diga quando algo não estiver nele.";
+
 fn build_messages(app: &AppHandle, conv: i64) -> Result<Vec<Value>, String> {
     let history = db::conv_messages(app.clone(), conv)?;
-    let mut msgs: Vec<Value> = vec![json!({
-        "role": "system",
-        "content": "Você é a Nova, assistente do Excalibur. Responda em português, com Markdown quando útil. \
-Use somente o contexto fornecido pelo usuário quando ele existir e diga quando algo não estiver nele."
-    })];
+    let mut msgs: Vec<Value> = identity_messages();
     // contexto (autorizado pelo usuário) da última mensagem do usuário
     if let Some(last_user) = history.iter().rev().find(|m| m.role == "user") {
         if let Some(refs) = &last_user.refs {
@@ -259,6 +273,34 @@ mod tests {
         assert!(done, "terminou com [DONE]");
         assert!(!full.contains('\u{FFFD}'), "sem caractere de substituição");
         assert!(!full.trim().is_empty());
+    }
+
+    /// Mede a identidade da Nova com o modelo local (cargo test nova_identity -- --ignored --nocapture).
+    #[tokio::test]
+    #[ignore]
+    async fn nova_identity_live() {
+        let old = vec![json!({"role": "system", "content": "Você é a Nova, assistente do Excalibur. Responda em português, com Markdown quando útil."})];
+        let new = identity_messages();
+        let ask = |base: &Vec<Value>, q: &str| { let mut m = base.clone(); m.push(json!({"role": "user", "content": q})); m };
+        let score = |label: &str, base: Vec<Value>| { let base = base.clone(); let label = label.to_string(); async move {
+            let (mut nova, mut wrong) = (0, 0);
+            for q in ["Quem é você?", "Qual é o seu nome?", "Você é o Excalibur?"] {
+                for _ in 0..10 {
+                    let body = json!({"model": "qwen2.5:0.5b", "stream": false, "messages": ask(&base, q)});
+                    let r: Value = client().unwrap().post("http://127.0.0.1:11434/v1/chat/completions").json(&body).send().await.unwrap().json().await.unwrap();
+                    let t = r["choices"][0]["message"]["content"].as_str().unwrap_or("").to_lowercase();
+                    if t.contains("nova") { nova += 1; }
+                    if t.contains("sou o excalibur") || t.contains("sou excalibur") || t.contains("sou a excalibur") || t.contains("eu sou o excalibur") { wrong += 1; }
+                }
+            }
+            println!("{label}: menciona Nova em {nova}/30; diz ser o Excalibur em {wrong}/30");
+            (nova, wrong)
+        }};
+        let (_, _) = score("prompt antigo", old).await;
+        let (nova, wrong) = score("prompt novo", new).await;
+        // Medição, não meta absoluta: com qwen2.5:0.5b (2026-11-29) o prompt antigo deu Nova 7-11/30 e
+        // "sou o Excalibur" 10-12/30; o novo, Nova 22-24/30 e Excalibur 5-7/30. Modelos maiores erram menos.
+        assert!(nova > wrong * 3, "prompt novo não melhorou a identidade: Nova {nova}/30, Excalibur {wrong}/30");
     }
 
     #[test]
