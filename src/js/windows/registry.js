@@ -3,6 +3,7 @@
 
 const I = {
   home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  apps: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
   browser: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
   ai: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
   files: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -23,6 +24,7 @@ const app = (title, icon, load, size, extra = {}) => ({ title, icon: I[icon], lo
 
 export const APPS = {
   home: app('Avalon', 'home', () => import('../workspace/home.js'), [880, 600], { group: 0 }),
+  apps: app('Merlim', 'apps', () => import('../workspace/merlim.js'), [760, 560], { group: 0 }),
   browser: app('Excalibur Browser', 'browser', () => import('../navigation/browser.js'), [1100, 720], { group: 1 }),
   ai: app('Nova', 'ai', () => import('../ai/star.js'), [980, 680], { group: 1 }),
   files: app('Acervo', 'files', () => import('../files/explorer.js'), [900, 600], { group: 2 }),
@@ -39,5 +41,5 @@ export const APPS = {
   torrents: app('Torrents', 'torrents', () => import('../files/torrents.js'), [720, 480], { group: 2, dock: false }),
 };
 
-export const DEFAULT_DOCK = ['home', 'browser', 'ai', 'files', 'notes', 'reader', 'editor', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'];
+export const DEFAULT_DOCK = ['home', 'apps', 'browser', 'ai', 'files', 'notes', 'reader', 'editor', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'];
 export const iconSvg = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[id] || ''}</svg>`;

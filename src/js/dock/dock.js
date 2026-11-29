@@ -103,3 +103,22 @@ export function init(settings) {
 }
 
 export const setPinned = (list) => { pinned = list.filter((a) => APPS[a]); render(); };
+
+/** Fixar/desafixar a partir de outros apps (Merlim). */
+export const DRAG_TYPE = 'application/x-excalibur-app';
+export const isPinned = (appId) => pinned.includes(appId);
+export function togglePin(appId) {
+  if (!APPS[appId]) return;
+  pinned = pinned.includes(appId) ? pinned.filter((a) => a !== appId) : [...pinned, appId];
+  persist(); render();
+}
+// Arrastar um app do Merlim até a Dock fixa o app no fim.
+dock.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes(DRAG_TYPE)) { e.preventDefault(); dock.classList.add('drop'); } });
+dock.addEventListener('dragleave', () => dock.classList.remove('drop'));
+dock.addEventListener('drop', (e) => {
+  dock.classList.remove('drop');
+  const id = e.dataTransfer.getData(DRAG_TYPE);
+  if (!id || !APPS[id] || pinned.includes(id)) return;
+  e.preventDefault();
+  pinned = [...pinned, id]; persist(); render();
+});
