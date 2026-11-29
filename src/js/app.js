@@ -84,7 +84,7 @@ async function boot() {
     }
   });
 
-  wm.open('home');
+  wm.open('browser'); // Avalon
   // Autoteste de ponta a ponta: o flag só existe em builds com a feature `selftest`.
   if (window.__EXC_SELFTEST__) import('./dev/selftest.js');
 }

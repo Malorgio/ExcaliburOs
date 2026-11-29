@@ -115,6 +115,7 @@ pub fn run() {
             browser::tab_close,
             browser::tab_navigate,
             browser::tab_history,
+            browser::tab_home,
             browser::tabs_snapshot,
             browser::get_stats,
             browser::suggest,

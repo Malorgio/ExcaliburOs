@@ -24,9 +24,9 @@ const I = {
 const app = (title, icon, load, size, extra = {}) => ({ title, icon: I[icon], load, size, single: true, dock: true, group: 0, ...extra });
 
 export const APPS = {
-  home: app('Avalon', 'home', () => import('../workspace/home.js'), [880, 600], { group: 0 }),
   apps: app('Merlim', 'apps', () => import('../workspace/merlim.js'), [760, 560], { group: 0 }),
-  browser: app('Excalibur Browser', 'browser', () => import('../navigation/browser.js'), [1100, 720], { group: 1 }),
+  // Avalon = navegador + tela inicial: sem aba ativa mostra a Avalon (busca, recentes); as abas vivem na mesma janela.
+  browser: app('Avalon', 'home', () => import('../navigation/browser.js'), [1100, 720], { group: 0 }),
   ai: app('Nova', 'ai', () => import('../ai/star.js'), [980, 680], { group: 1 }),
   files: app('Acervo', 'files', () => import('../files/explorer.js'), [900, 600], { group: 2 }),
   notes: app('Notas', 'notes', () => import('../notes/notes.js'), [1000, 640], { group: 2 }),
@@ -42,5 +42,5 @@ export const APPS = {
   torrents: app('Torrents', 'torrents', () => import('../files/torrents.js'), [720, 480], { group: 2, dock: false }),
 };
 
-export const DEFAULT_DOCK = ['home', 'apps', 'browser', 'ai', 'files', 'notes', 'reader', 'editor', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'];
+export const DEFAULT_DOCK = ['browser', 'apps', 'ai', 'files', 'notes', 'reader', 'editor', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'];
 export const iconSvg = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[id] || ''}</svg>`;

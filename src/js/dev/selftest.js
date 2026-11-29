@@ -157,7 +157,7 @@ export async function run() {
 
   await step('Browser: abrir aba, carregar página, fechar', async () => {
     // abas só têm WebView com a janela do Browser aberta
-    document.querySelector('#dock button[aria-label="Excalibur Browser"]').click();
+    document.querySelector('#dock button[aria-label="Avalon"]').click();
     await sleep(1500);
     const loaded = waitEvent('tabs-changed', (s) => s.tabs.some((t) => t.url.startsWith('https://example.com')), 30000);
     const snap = await invoke('tab_new', { url: 'https://example.com' });
@@ -319,49 +319,75 @@ async function focusApp(label) {
   if (focusedWin()?.getAttribute('aria-label') !== label) dockBtn(label).click();
   return waitFor(() => focusedWin()?.getAttribute('aria-label') === label && focusedWin(), 4000, label);
 }
-async function searchFromAvalon(q) {
+/** Garante a tela inicial da Avalon visível (sem aba ativa) e devolve o campo de busca. */
+async function avalonHome() {
   const w = await focusApp('Avalon');
-  const input = w.querySelector('.search input');
+  if (!w.querySelector('.search input')) {
+    [...w.querySelectorAll('button')].find((b) => b.getAttribute('aria-label')?.startsWith('Nova aba')).click();
+  }
+  return waitFor(() => w.querySelector('.search input'), 5000, 'busca da Avalon');
+}
+async function searchFromAvalon(q) {
+  const input = await avalonHome();
   input.value = q;
   input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Excalibur Browser', 5000, 'Browser abrir');
   for (let i = 0; i < 60; i++) { const s = await tabState(); if (s.shown.length) return s; await sleep(250); }
   return tabState();
 }
 
 export async function runLeakScenarios() {
-  await step('Abas: busca pela Avalon mostra a página no Browser', async () => {
+  await step('Avalon: busca abre a aba na própria janela da Avalon', async () => {
     const s = await searchFromAvalon('https://example.com');
+    const wins = [...document.querySelectorAll('#windows .win')].map((x) => x.getAttribute('aria-label'));
     assert(s.shown.length === 1 && s.visible, JSON.stringify(s) + ' ui=' + JSON.stringify((await import('../navigation/browser.js'))._debug()));
+    assert(wins.filter((x) => x === 'Avalon').length === 1 && !wins.includes('Excalibur Browser'), `janelas: ${wins}`);
     return JSON.stringify(s);
   });
-  await step('Abas: voltar para a Avalon esconde a página', async () => {
-    await focusApp('Avalon'); await sleep(600);
+  await step('Avalon: "+" volta para a tela inicial e esconde a página', async () => {
+    const w = focusedWin();
+    [...w.querySelectorAll('button')].find((b) => b.getAttribute('aria-label')?.startsWith('Nova aba')).click();
+    await waitFor(() => w.querySelector('.search input'), 4000, 'tela inicial');
+    await sleep(400);
+    const s = await tabState();
+    assert(s.shown.length === 0 && s.active === null && s.existing.length === 1, JSON.stringify(s));
+    w.querySelector('.tab')?.click(); // volta para a aba
+    for (let i = 0; i < 20 && !(await tabState()).shown.length; i++) await sleep(200);
+    return 'aba continua aberta na barra; ' + JSON.stringify(await tabState());
+  });
+  await step('Abas: outro app por cima esconde a página', async () => {
+    await focusApp('Notas'); await sleep(600);
     const s = await tabState();
     assert(s.shown.length === 0, `página continua visível: ${JSON.stringify(s)}`);
     return JSON.stringify(s);
   });
-  await step('Abas: minimizar o Browser esconde a página', async () => {
-    await focusApp('Excalibur Browser'); await sleep(600);
+  await step('Abas: minimizar a Avalon esconde a página', async () => {
+    await focusApp('Avalon'); await sleep(600);
     focusedWin().querySelector('.win-ctl .m').click(); await sleep(600);
     const s = await tabState();
     assert(s.shown.length === 0, JSON.stringify(s));
     return JSON.stringify(s);
   });
-  await step('Abas: fechar o Browser remove as páginas', async () => {
-    await focusApp('Excalibur Browser'); await sleep(600);
+  await step('Abas: fechar a Avalon remove as páginas', async () => {
+    await focusApp('Avalon'); await sleep(600);
     focusedWin().querySelector('.win-ctl .c').click(); await sleep(1200);
     const s = await tabState();
     assert(s.existing.length === 0 && s.shown.length === 0, JSON.stringify(s));
     return JSON.stringify(s);
   });
-  await step('Abas: fechar o Browser durante a abertura de uma aba', async () => {
+  await step('Avalon: reabrir restaura as abas sem carregar nada', async () => {
     const w = await focusApp('Avalon');
-    const input = w.querySelector('.search input');
+    await waitFor(() => w.querySelector('.search input'), 5000, 'tela inicial');
+    await sleep(800);
+    const s = await tabState();
+    const tabs = w.querySelectorAll('.tab').length;
+    assert(tabs >= 1 && s.existing.length === 0 && s.active === null, `abas na barra: ${tabs}; ${JSON.stringify(s)}`);
+    return `${tabs} aba(s) hibernada(s) na barra, nenhum WebView criado`;
+  });
+  await step('Abas: fechar a Avalon durante a abertura de uma aba', async () => {
+    const input = await avalonHome();
     input.value = 'https://example.org';
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    const b = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Excalibur Browser' && focusedWin(), 5000, 'Browser');
-    b.querySelector('.win-ctl .c').click();
+    focusedWin().querySelector('.win-ctl .c').click();
     await sleep(4000);
     const s = await tabState();
     assert(s.shown.length === 0 && s.existing.length === 0, `WebView órfão depois de fechar: ${JSON.stringify(s)}`);

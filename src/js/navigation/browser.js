@@ -1,4 +1,5 @@
-// Excalibur Browser: abas, barra unificada, favoritos, histórico, Modo Limpo, Tor e envio ao AI Star.
+// Avalon: navegador + tela inicial. Sem aba ativa mostra a Avalon (busca, recentes); abas, barra unificada,
+// favoritos, histórico, downloads, permissões por site, Modo Limpo, Tor e envio à Nova.
 // As abas são WebViews nativos posicionados sobre a área de conteúdo desta janela.
 import { invoke, listen } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox } from '../util.js';
@@ -44,7 +45,8 @@ export async function mount(root, ctx) {
     const t = active();
     if (t) await call('tab_navigate', { id: t.id, input }); else await call('tab_new', { url: input });
   }
-  const newTab = (u) => call('tab_new', { url: u ?? '' });
+  // sem endereço = volta para a tela inicial da Avalon (a busca de lá cria a aba)
+  const newTab = (u) => (u ? call('tab_new', { url: u }) : call('tab_home').then(() => setTimeout(() => S.home?.root.querySelector('.search input')?.focus(), 150)));
   const hist = (action) => { const t = active(); if (t && !t.hibernated) call('tab_history', { id: t.id, action }).catch(() => {}); };
   async function toggleBookmark() {
     const t = active(); if (!t) return;

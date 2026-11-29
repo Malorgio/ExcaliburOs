@@ -39,7 +39,11 @@ function fit(w) {
   Object.assign(w.el.style, { left: '0px', top: '0px', width: a.width + 'px', height: a.height - dockReserve + 'px' });
 }
 
+// ids antigos: `home` virou parte da Avalon (`browser`)
+const ALIAS = { home: 'browser' };
+
 export function open(appId, opts = {}) {
+  appId = ALIAS[appId] || appId;
   const app = APPS[appId];
   if (!app) return null;
   if (app.single) {

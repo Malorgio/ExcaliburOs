@@ -20,7 +20,7 @@ export function init({ settings }) {
     const cur = settings().wallpaper;
     const open = (id) => () => wm.open(id);
     popMenu(e.clientX, e.clientY, [
-      { label: 'Abrir Avalon', action: open('home') },
+      { label: 'Abrir Avalon', action: open('browser') },
       ...(APPS.apps ? [{ label: 'Abrir Merlim', action: open('apps') }] : []),
       { label: 'Abrir Acervo', action: open('files') },
       'sep',

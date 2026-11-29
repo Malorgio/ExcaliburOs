@@ -90,7 +90,8 @@ export function setAutohide(on) {
 }
 
 export function init(settings) {
-  if (settings.dock_order?.length) pinned = settings.dock_order.filter((a) => APPS[a]);
+  // ordens salvas antes da Avalon virar o navegador: `home` -> `browser`, sem repetir
+  if (settings.dock_order?.length) pinned = [...new Set(settings.dock_order.map((a) => (a === 'home' ? 'browser' : a)))].filter((a) => APPS[a]);
   render();
   wm.bus.addEventListener('change', render);
   document.getElementById('dock-hot').addEventListener('mouseenter', () => { clearTimeout(hideTimer); dock.classList.remove('hidden'); });
