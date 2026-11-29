@@ -23,3 +23,5 @@
 .rz.se { bottom: -3px; right: -3px; width: 12px; height: 12px; cursor: nwse-resize; } .rz.sw { bottom: -3px; left: -3px; width: 12px; height: 12px; cursor: nesw-resize; }
 body.dragging-win * { -webkit-user-select: none !important; user-select: none !important; }
 body.dragging-win .win-body { pointer-events: none; }
+.snap-ghost { position: absolute; border-radius: 12px; background: color-mix(in srgb, var(--ac) 16%, transparent); border: 1px solid color-mix(in srgb, var(--ac) 55%, transparent); pointer-events: none; transition: left .12s, top .12s, width .12s, height .12s; }
+@media (prefers-reduced-motion: reduce) { .snap-ghost { transition: none; } }

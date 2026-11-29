@@ -143,22 +143,76 @@ export async function close(id) {
 }
 
 // ---------- arrastar / redimensionar
+// Magnetismo (DESIGN-SYSTEM.md): soltar com o ponteiro na borda esquerda/direita = meia tela;
+// nos cantos = quarto; na borda de cima = maximizar. Uma prévia mostra o encaixe antes de soltar.
+const SNAP_EDGE = 14, SNAP_CORNER = 64;
+let ghost = null;
+
+function snapZone(x, y) {
+  const a = area();
+  const lx = x - a.left, ly = y - a.top, H = a.height - dockReserve;
+  const L = lx <= SNAP_EDGE, R = lx >= a.width - SNAP_EDGE, T = ly <= SNAP_EDGE;
+  if ((L || R) && ly <= SNAP_CORNER) return L ? 'nw' : 'ne';
+  if ((L || R) && ly >= H - SNAP_CORNER) return L ? 'sw' : 'se';
+  if (L) return 'w';
+  if (R) return 'e';
+  if (T) return 'max';
+  return null;
+}
+
+function zoneRect(z) {
+  const a = area(), W = a.width, H = a.height - dockReserve, hw = Math.round(W / 2), hh = Math.round(H / 2);
+  return {
+    max: [0, 0, W, H], w: [0, 0, hw, H], e: [hw, 0, W - hw, H],
+    nw: [0, 0, hw, hh], ne: [hw, 0, W - hw, hh], sw: [0, hh, hw, H - hh], se: [hw, hh, W - hw, H - hh],
+  }[z];
+}
+
+function showGhost(z) {
+  if (!z) { ghost?.remove(); ghost = null; return; }
+  if (!ghost) { ghost = el('div', { class: 'snap-ghost', 'aria-hidden': 'true' }); layer.append(ghost); }
+  const [l, t, w, h] = zoneRect(z);
+  Object.assign(ghost.style, { left: l + 'px', top: t + 'px', width: w + 'px', height: h + 'px', zIndex: zTop + 1 });
+}
+
 function startDrag(e, w) {
   if (e.target.closest('button') || w.state === 'max' || e.button !== 0) return;
-  const s = w.el.style, ox = e.clientX - parseFloat(s.left), oy = e.clientY - parseFloat(s.top);
+  const s = w.el.style;
+  // Janela encaixada volta ao tamanho anterior ao ser arrastada, mantendo o ponteiro na mesma proporção da barra.
+  if (w.snapPrev) {
+    const ratio = (e.clientX - w.el.getBoundingClientRect().left) / parseFloat(s.width);
+    s.width = w.snapPrev.width; s.height = w.snapPrev.height;
+    s.left = (e.clientX - area().left - ratio * parseFloat(s.width)) + 'px';
+    w.snapPrev = null;
+  }
+  const ox = e.clientX - parseFloat(s.left), oy = e.clientY - parseFloat(s.top);
+  let zone = null;
   document.body.classList.add('dragging-win');
   const move = (ev) => {
     const a = area(), ww = parseFloat(s.width);
     s.left = Math.min(a.width - 80, Math.max(80 - ww, ev.clientX - ox)) + 'px';
     s.top = Math.min(a.height - 40, Math.max(0, ev.clientY - oy)) + 'px';
+    const z = snapZone(ev.clientX, ev.clientY);
+    if (z !== zone) { zone = z; showGhost(z); }
     emit('geometry', { id: w.id });
   };
-  const up = () => { document.body.classList.remove('dragging-win'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); emit('geometry', { id: w.id }); };
+  const up = () => {
+    document.body.classList.remove('dragging-win'); removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+    showGhost(null);
+    if (zone === 'max') toggleMax(w.id);
+    else if (zone) {
+      const [l, t, ww, hh] = zoneRect(zone);
+      w.snapPrev = { width: s.width, height: s.height };
+      Object.assign(s, { left: l + 'px', top: t + 'px', width: ww + 'px', height: hh + 'px' });
+    }
+    emit('geometry', { id: w.id });
+  };
   addEventListener('pointermove', move); addEventListener('pointerup', up);
 }
 
 function startResize(e, w, d) {
   if (w.state === 'max' || e.button !== 0) return;
+  w.snapPrev = null; // redimensionar à mão desfaz o encaixe
   e.preventDefault();
   const s = w.el.style;
   const st = { x: e.clientX, y: e.clientY, l: parseFloat(s.left), t: parseFloat(s.top), w: parseFloat(s.width), h: parseFloat(s.height) };
