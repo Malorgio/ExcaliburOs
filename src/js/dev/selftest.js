@@ -383,6 +383,40 @@ export async function runLeakScenarios() {
     assert(tabs >= 1 && s.existing.length === 0 && s.active === null, `abas na barra: ${tabs}; ${JSON.stringify(s)}`);
     return `${tabs} aba(s) hibernada(s) na barra, nenhum WebView criado`;
   });
+  await step('Chamada: sala abre dentro da própria janela, não na Avalon', async () => {
+    const tabsBefore = (await tabState()).existing.length;
+    const w = await focusApp('Chamada de vídeo');
+    [...w.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Criar sala e entrar').click();
+    let st = null;
+    for (let i = 0; i < 40; i++) { st = await invoke('meet_state'); if (st.open && st.visible) break; await sleep(250); }
+    assert(st.open && st.visible && /^https:\/\/vdo\.ninja\//.test(st.url || ''), JSON.stringify(st));
+    const s = await tabState();
+    assert(s.existing.length === tabsBefore, `abriu aba na Avalon: ${JSON.stringify(s)}`);
+    assert(w.querySelector('.meet-stage') && w.textContent.includes('Sair da chamada'), 'tela da chamada');
+    return `${st.url} dentro da janela da Chamada; nenhuma aba criada`;
+  });
+  await step('Chamada: outro app por cima esconde a chamada', async () => {
+    await focusApp('Notas'); await sleep(500);
+    const st = await invoke('meet_state');
+    assert(st.open && !st.visible, JSON.stringify(st));
+    await focusApp('Chamada de vídeo'); await sleep(500);
+    const back = await invoke('meet_state');
+    assert(back.visible, `não voltou a aparecer: ${JSON.stringify(back)}`);
+    return 'escondida e reexibida';
+  });
+  await step('Chamada: link de outro site é recusado', async () => {
+    await rejects(invoke('meet_open', { url: 'https://evil.com/?vdo.ninja' }), /Só são aceitos/);
+    await rejects(invoke('meet_open', { url: 'https://vdo.ninja.evil.com/' }), /Só são aceitos/);
+    return 'recusados';
+  });
+  await step('Chamada: fechar a janela encerra a chamada', async () => {
+    const w = await focusApp('Chamada de vídeo');
+    w.querySelector('.win-ctl .c').click();
+    await sleep(1200);
+    const st = await invoke('meet_state');
+    assert(!st.open, `WebView da chamada continua: ${JSON.stringify(st)}`);
+    return 'WebView fechado (câmera/microfone liberados)';
+  });
   await step('Abas: fechar a Avalon durante a abertura de uma aba', async () => {
     const input = await avalonHome();
     input.value = 'https://example.org';

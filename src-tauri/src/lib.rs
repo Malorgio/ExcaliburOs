@@ -9,6 +9,7 @@ mod db;
 mod downloads;
 mod files;
 mod mail;
+mod meet;
 mod notes;
 mod permissions;
 mod pdf;
@@ -194,6 +195,10 @@ pub fn run() {
             vault::vault_generate,
             // chat / reunião
             chat::meet_create,
+            meet::meet_open,
+            meet::meet_set_rect,
+            meet::meet_close,
+            meet::meet_state,
             chat::chat_identity,
             chat::chat_send,
             chat::chat_fetch,
