@@ -22,13 +22,24 @@ fn client(tor: bool) -> Result<reqwest::Client, String> {
     b.build().map_err(es)
 }
 
+const MAX_PDF: usize = 100 * 1024 * 1024;
+
+/// Baixa em pedaços e para ao passar de 100 MB (não carrega um arquivo gigante inteiro na memória).
 async fn download(url: &str, tor: bool) -> Result<Vec<u8>, String> {
+    use futures_util::StreamExt;
     let resp = client(tor)?.get(url).send().await.map_err(es)?.error_for_status().map_err(es)?;
-    let bytes = resp.bytes().await.map_err(es)?;
-    if bytes.len() > 100 * 1024 * 1024 {
+    if resp.content_length().is_some_and(|n| n as usize > MAX_PDF) {
         return Err("PDF acima de 100 MB".into());
     }
-    Ok(bytes.to_vec())
+    let mut out = Vec::new();
+    let mut stream = resp.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        out.extend_from_slice(&chunk.map_err(es)?);
+        if out.len() > MAX_PDF {
+            return Err("PDF acima de 100 MB".into());
+        }
+    }
+    Ok(out)
 }
 
 pub fn text_from_bytes(bytes: &[u8]) -> Result<String, String> {
@@ -74,12 +85,39 @@ pub async fn pdf_prepare(source: String, tor: bool) -> Result<PreparedPdf, Strin
     Ok(PreparedPdf { path: path.to_string_lossy().into(), name })
 }
 
+/// Só aceita arquivos que, depois de resolvidos (sem `..` nem symlinks), estejam dentro do cache.
+fn in_cache(p: &std::path::Path, cache: &std::path::Path) -> Result<PathBuf, String> {
+    let real = p.canonicalize().map_err(|_| "Arquivo não encontrado no cache.".to_string())?;
+    let c = cache.canonicalize().map_err(es)?;
+    if real.starts_with(&c) { Ok(real) } else { Err("Caminho fora do cache de PDFs.".into()) }
+}
+
 #[tauri::command]
 pub async fn pdf_text(path: String) -> Result<String, String> {
-    let p = PathBuf::from(&path);
-    if !p.starts_with(cache_dir()) {
-        return Err("Caminho fora do cache de PDFs.".into());
-    }
+    let p = in_cache(&PathBuf::from(&path), &cache_dir())?;
     let bytes = tokio::fs::read(&p).await.map_err(es)?;
     tauri::async_runtime::spawn_blocking(move || text_from_bytes(&bytes)).await.map_err(es)?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pdf_text_rejects_paths_leaving_the_cache() {
+        let root = std::env::temp_dir().join(format!("exc-pdf-{}", std::process::id()));
+        let cache = root.join("cache");
+        std::fs::create_dir_all(&cache).unwrap();
+        std::fs::write(root.join("fora.pdf"), b"%PDF-1.4").unwrap();
+        std::fs::write(cache.join("ok.pdf"), b"%PDF-1.4").unwrap();
+        assert!(in_cache(&cache.join("../fora.pdf"), &cache).is_err(), "..");
+        assert!(in_cache(&root.join("fora.pdf"), &cache).is_err(), "absoluto fora");
+        #[cfg(unix)]
+        {
+            let _ = std::fs::remove_file(cache.join("link.pdf"));
+            std::os::unix::fs::symlink(root.join("fora.pdf"), cache.join("link.pdf")).unwrap();
+            assert!(in_cache(&cache.join("link.pdf"), &cache).is_err(), "symlink");
+        }
+        assert!(in_cache(&cache.join("ok.pdf"), &cache).is_ok());
+    }
 }
