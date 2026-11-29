@@ -1,34 +1,67 @@
 // Torrents P2P (librqbit). O Excalibur não indica conteúdo; use apenas material que você tem direito de baixar.
+// Arquivos vão para ~/Downloads/Excalibur. Remover "com arquivos" manda os arquivos para a Lixeira do Excalibur.
 import { invoke } from '../api.js';
-import { el, clear, toast, errMsg, fmtBytes } from '../util.js';
+import { el, clear, toast, errMsg, fmtBytes, confirmBox } from '../util.js';
 
 let timer = null;
+let addFn = null;
 
-export async function mount(root) {
+const STATE = { initializing: 'Verificando', live: 'Baixando', paused: 'Pausado', error: 'Erro' };
+
+export async function mount(root, ctx) {
   const box = el('div', { class: 'page col' });
   const list = el('div', { class: 'col' });
   const src = el('input', { placeholder: 'magnet:?xt=… ou URL .torrent', style: 'flex:1', 'aria-label': 'Origem do torrent' });
+  const addSource = async (v) => {
+    try { await invoke('torrent_add', { source: v }); toast('Torrent adicionado.'); refresh(); } catch (e) { toast(errMsg(e), true); }
+  };
   const add = async () => {
     const v = src.value.trim();
     if (!/^(magnet:|https?:\/\/)/i.test(v)) return toast('Use um link magnet: ou http(s) para um .torrent.', true);
-    try { await invoke('torrent_add', { source: v }); src.value = ''; refresh(); } catch (e) { toast(errMsg(e), true); }
+    src.value = '';
+    addSource(v);
   };
+  addFn = addSource;
   src.addEventListener('keydown', (e) => e.key === 'Enter' && add());
   box.append(el('h2', { text: 'Torrents' }), el('div', { class: 'row' }, src, el('button', { class: 'btn primary', text: 'Adicionar', onclick: add })), list,
-    el('div', { class: 'muted', style: 'font-size:11px', text: 'Sem VPN/Tor neste módulo: seu IP fica visível aos pares do enxame. Os arquivos vão para a pasta de downloads configurada na biblioteca. Baixe apenas conteúdo legal (ex.: distribuições Linux, Internet Archive).' }));
+    el('div', { class: 'muted', style: 'font-size:11px', text: 'Sem VPN/Tor neste módulo: seu IP fica visível aos pares do enxame. Os arquivos vão para Downloads/Excalibur. Baixe apenas conteúdo legal (ex.: distribuições Linux, Internet Archive).' }));
   root.append(box);
+
+  const act = async (cmd, args, ok) => { try { await invoke(cmd, args); if (ok) toast(ok); refresh(); } catch (e) { toast(errMsg(e), true); } };
+
+  async function remove(r) {
+    if (!(await confirmBox(`Remover “${r.name}” da lista?`, { ok: 'Remover', danger: false }))) return;
+    const withFiles = r.progress > 0 && await confirmBox(`Mover também os arquivos de “${r.name}” para a Lixeira do Excalibur? Você pode restaurá-los depois.`, { ok: 'Mover para a Lixeira' });
+    try {
+      const n = await invoke('torrent_remove', { id: r.id, trashFiles: !!withFiles });
+      toast(withFiles ? (n ? 'Removido; arquivos na Lixeira.' : 'Removido (nenhum arquivo encontrado).') : 'Removido da lista; arquivos mantidos.');
+      refresh();
+    } catch (e) { toast(errMsg(e), true); }
+  }
 
   async function refresh() {
     let rows = [];
     try { rows = await invoke('torrent_list'); } catch (e) { clear(list).append(el('div', { class: 'muted', text: errMsg(e) })); return; }
     clear(list);
     if (!rows.length) return list.append(el('div', { class: 'empty', style: 'padding:20px;text-align:center', text: 'Nenhum torrent.' }));
-    rows.forEach((r) => list.append(el('div', { class: 'list-item col' },
-      el('div', { text: r.name }),
-      el('progress', { max: '100', value: String(Math.round(r.progress)), 'aria-label': 'Progresso' }),
-      el('div', { class: 'muted', style: 'font-size:11px', text: `${r.finished ? 'Concluído' : r.state} · ${r.progress.toFixed(1)}% · ${fmtBytes(r.total_bytes)}` }))));
+    rows.forEach((r) => {
+      const state = r.finished ? 'Concluído' : (r.paused ? 'Pausado' : (STATE[r.state] || r.state));
+      list.append(el('div', { class: 'list-item col' },
+        el('div', { class: 'row', style: 'align-items:center' },
+          el('div', { class: 'grow', text: r.name, style: 'font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }),
+          r.paused
+            ? el('button', { class: 'btn', text: 'Retomar', 'aria-label': `Retomar ${r.name}`, onclick: () => act('torrent_resume', { id: r.id }) })
+            : el('button', { class: 'btn', text: 'Pausar', 'aria-label': `Pausar ${r.name}`, disabled: r.finished, onclick: () => act('torrent_pause', { id: r.id }) }),
+          el('button', { class: 'btn', text: 'Remover', 'aria-label': `Remover ${r.name}`, onclick: () => remove(r) })),
+        el('progress', { max: '100', value: String(Math.round(r.progress)), 'aria-label': 'Progresso' }),
+        el('div', { class: 'muted', style: 'font-size:11px', text: `${state} · ${r.progress.toFixed(1)}% · ${fmtBytes(r.total_bytes)}${r.error ? ' · ' + r.error : ''}` })));
+    });
   }
   await refresh();
   timer = setInterval(refresh, 2000);
+  // .torrent aberto pelo Acervo
+  if (ctx?.payload?.source) addSource(ctx.payload.source);
 }
-export function unmount() { clearInterval(timer); timer = null; }
+
+export function onOpen(opts) { if (opts?.payload?.source && addFn) addFn(opts.payload.source); }
+export function unmount() { clearInterval(timer); timer = null; addFn = null; }
