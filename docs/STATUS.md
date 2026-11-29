@@ -12,7 +12,7 @@ Toolchain: Apple clang 21.0.0 (CLT), rustc 1.100.1, tauri-cli 2.13.0, Node v26.1
 - `node --check` em todos os `src/js/**/*.js` → sem erro de sintaxe.
 - `cargo tauri dev` → compila e o processo `target/debug/excalibur` fica de pé sem panic no log.
 
-**Não verificado**: se a janela realmente mostra menubar, Dock e Avalon, e se os apps do Dock abrem. O terminal não tem permissão de Gravação de Tela/Acessibilidade no macOS, então não houve captura. Depende de teste manual (ver tabela abaixo).
+**Atualização:** Felipe confirmou a janela real (menubar, Dock, Avalon). Ainda não há registro app por app na janela real. O terminal não tem permissão de Gravação de Tela/Acessibilidade no macOS, então não houve captura. Depende de teste manual (ver tabela abaixo).
 
 Correções feitas (um commit cada): nostr-sdk 0.37→0.44 (0.37 não resolve: `negentropy 0.3` retirado; 0.45 removeu `Client::new(signer)` e `send_private_msg`), features `nip44`/`nip59` e `fetch_events(filter, timeout)`; `lopdf` precisa da feature `nom_parser`; `tauri` precisa de `protocol-asset` (exigido pelo `assetProtocol`); escopo de `MutexGuard` em `browser.rs` e `lib.rs`; `with_torrents` do librqbit 8.1 recebe `Fn` (linhas agora retornadas pela closure); 7 avisos do clippy; ícones gerados de `src-tauri/app-icon.png`.
 
@@ -36,7 +36,7 @@ Servido de uma cópia de `src/` com um `window.__TAURI__` falso (respostas vazia
 
 ## Fase 1 — andamento (branch `fase-1`)
 Feito (decisão #9, design híbrido): nomes do APP-CATALOG na UI (Avalon, Nova, Acervo, Notas, Leitor, Editor de Documentos, Courier, Morse, Chamada de vídeo, Cofre, Segurança, Ajustes, Lixeira, Torrents; "Obsidian" removido); janelas com semáforo colorido em foco, título à esquerda, raio 12px; menubar com nome do app + Arquivo/Visualizar/Janela/Ajuda, só ações reais (tema troca pelo menu); Dock em placa lisa branca/preta, ícones monocromáticos, destaque só no ativo; Avalon com título e busca, recentes 2x2; papel de parede Ondas como padrão (Rust valida `waves`).
-Verificado só na pré-visualização com stub (sem backend). Falta: conferir na janela real; magnetismo de janelas; menu de contexto da mesa; Merlim; remover demais simulações; contraste AA medido com ferramenta.
+Verificado na pré-visualização com stub e aprovado visualmente por Felipe na janela real. Falta: magnetismo de janelas; menu de contexto da mesa; Merlim; remover demais simulações; contraste AA medido com ferramenta.
 
 ## Histórico: estado antes da Fase 0
 **(Texto original do handoff.)** `cargo check` nunca rodou. O ambiente de escrita não tinha acesso ao crates.io. Nada foi compilado, executado ou testado. O que foi verificado: sintaxe Rust com `rustfmt` (apenas parse) e sintaxe JS com `node --check`. Toda afirmação de "funciona" abaixo é **não verificada**.

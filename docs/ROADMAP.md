@@ -6,12 +6,12 @@
 - [x] Corrigir API drift (lista em STATUS.md) — evidência: commits da branch `fase-0`; só compilação, sem teste em execução
 - [x] Gerar ícones (`cargo tauri icon`) — evidência: `src-tauri/icons/*` gerados de `app-icon.png`; `generate_context!` compila
 - [x] `cargo test` verde (adblock, notes, vault, mail sanitize) — evidência: 7 passed; 0 failed. `cargo clippy -- -D warnings` verde
-- [ ] `cargo tauri dev`: janela abre, menubar/Dock aparecem, Avalon abre — parcial: compila e o processo roda sem panic; janela não verificada visualmente
+- [x] `cargo tauri dev`: janela abre, menubar/Dock aparecem, Avalon abre — evidência: processo roda sem panic; Felipe confirmou visualmente na janela real (2026-11-29). Teste app por app na janela real ainda não registrado
 - [x] Módulos JS dos 6 apps ausentes criados (sintaxe ok; falta executar) — evidência: `node --check` + comandos registrados no lib.rs
 - [x] Aplicar ao vivo tema/cor/papel de parede/autohide ao salvar Ajustes (testado com stub no Chromium)
 ## Fase 1 — Design unificado
 - [x] Migrar CSS para tokens finais, temas claro/escuro/auto, cor de destaque (wallpapers: liso/aurora/pontos; os 4 wallpapers CSS do design e os da tela de bloqueio ainda faltam)
-- [x] Design híbrido (decisão #9): nomes do APP-CATALOG, janelas e menubar do protótipo, Dock liso branco/preto, Avalon sem letreiro, Ondas como padrão — evidência: commits da branch `fase-1`; pré-visualização com stub nos temas claro e escuro, 14 apps do Dock abrem sem erro de JS; `cargo clippy -- -D warnings` e `cargo test` (7/7) verdes. **Não** conferido na janela real do Tauri.
+- [x] Design híbrido (decisão #9): nomes do APP-CATALOG, janelas e menubar do protótipo, Dock liso branco/preto, Avalon sem letreiro, Ondas como padrão — evidência: commits da branch `fase-1`; pré-visualização com stub nos temas claro e escuro, 14 apps do Dock abrem sem erro de JS; `cargo clippy -- -D warnings` e `cargo test` (7/7) verdes. Felipe conferiu a aparência na janela real (2026-11-29).
 - [ ] Magnetismo de janelas, menu de contexto da mesa, Merlim, Avalon no layout novo (Avalon no layout novo: feito em parte; falta magnetismo, menu de contexto da mesa e Merlim)
 - [ ] Remover simulações (APP-CATALOG, seção final)
 ## Fase 2 — Apps essenciais reais
