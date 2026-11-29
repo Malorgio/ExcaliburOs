@@ -31,7 +31,7 @@ O HTML renomeia apps em camadas sucessivas e termina com colisões. Resolução 
 | `notes` | **Notas** | ✎ `#8b5cf6` | Lista, tags, favoritas, editor rico | código (`notes/notes.js` + `notes.rs`) | Backlinks/grafo testados; editor rich-text além de Markdown (opcional) |
 | `reader` | **Leitor** | ▥ `#ef4444` | PDF com páginas, marcadores, zoom, girar, imprimir, baixar | código (`documents/reader.js`) | Hoje só embed nativo; paginação/zoom/rotação via `#page=&zoom=` (como o protótipo faz), sumário PDF |
 | `editor` | **Editor de Documentos** | ✎ | (não existe separado no protótipo) | código (`documents/editor.js`) | Testar; tabela/imagem; histórico |
-| `mail` | **Courier** | ✉ `#64748b` | Pastas (Caixa de entrada, Enviados, Rascunhos, Arquivados), compor, "envio real indisponível" | parcial (`mail.rs` real; **sem `mail.js`**) | UI completa; pastas IMAP; anexos; rascunhos; envio só com confirmação |
+| `mail` | **Courier** | ✉ `#64748b` | Pastas (Caixa de entrada, Enviados, Rascunhos, Arquivados), compor, "envio real indisponível" | parcial (`mail.rs` + `mail.js`: pastas, rascunhos, leitura sanitizada; testado com servidor IMAP falso, não com conta real) | Anexos; teste com conta real |
 | `chat` | **Morse** | ✆ `#16a34a` | Conversas (Equipe de produto…) | parcial (`chat.rs` real; **sem `chat.js`**) | UI; contatos npub; grupos; arquivos; **remover o fluxo falso de "Conectar" por telefone/SMS** |
 | `meet` | **Chamada de vídeo** | 🎥 | — | parcial (`chat.rs::meet_create`; **sem `meet.js`**) | UI que cria sala vdo.ninja/Jitsi e abre em aba; honestidade sobre transporte de terceiros |
 | `vault` | **Cofre** | ⚿ `#0f766e` | Senha mestra, lista, gerar, copiar | código (`workspace/vault.js` + `vault.rs`) | Testar; exportação segura; categorias já no backend |
