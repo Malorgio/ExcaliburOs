@@ -93,7 +93,7 @@ pub fn resolve_input(input: &str) -> String {
     }
     let looks_like_host = !t.contains(' ')
         && t.contains('.')
-        && t.split('.').last().map(|s| s.len() >= 2).unwrap_or(false);
+        && t.split('.').next_back().map(|s| s.len() >= 2).unwrap_or(false);
     if looks_like_host || t.starts_with("localhost") {
         return format!("https://{t}");
     }

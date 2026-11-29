@@ -109,7 +109,7 @@ mod imp {
                     out.push(Msg {
                         from: gift.sender.to_bech32().unwrap_or_default(),
                         text: gift.rumor.content.clone(),
-                        at: gift.rumor.created_at.as_u64(),
+                        at: gift.rumor.created_at.as_secs(),
                         mine: gift.sender == me,
                     });
                 }

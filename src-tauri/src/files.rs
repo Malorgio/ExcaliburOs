@@ -294,7 +294,7 @@ pub fn trash_list() -> Vec<TrashItem> {
             Some(TrashItem { name: id.split_once('-').map(|x| x.1.to_string()).unwrap_or(id.clone()), id, original: meta.original, deleted_at: meta.deleted_at, is_dir: e.path().is_dir() })
         })
         .collect();
-    v.sort_by(|a, b| b.deleted_at.cmp(&a.deleted_at));
+    v.sort_by_key(|t| std::cmp::Reverse(t.deleted_at));
     v
 }
 

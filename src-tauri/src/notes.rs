@@ -97,7 +97,7 @@ pub fn notes_list() -> Vec<NoteMeta> {
             NoteMeta { name: stem(&p), tags: tags_of(&text), path: rel, folder, modified }
         })
         .collect();
-    v.sort_by(|a, b| b.modified.cmp(&a.modified));
+    v.sort_by_key(|n| std::cmp::Reverse(n.modified));
     v
 }
 
@@ -257,8 +257,8 @@ pub fn notes_graph() -> Graph {
     let mut nodes: Vec<GraphNode> = Vec::new();
     for (p, _) in &notes {
         let key = stem(p).to_lowercase();
-        if !index.contains_key(&key) {
-            index.insert(key, nodes.len());
+        if let std::collections::hash_map::Entry::Vacant(slot) = index.entry(key) {
+            slot.insert(nodes.len());
             nodes.push(GraphNode { id: stem(p), path: Some(rel_of(p)), links: 0 });
         }
     }

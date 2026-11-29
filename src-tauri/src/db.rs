@@ -153,6 +153,7 @@ pub fn msgs_truncate(app: AppHandle, conv: i64, from_id: i64) -> Result<(), Stri
     with(&app, |c| c.execute("DELETE FROM messages WHERE conv=?1 AND id>=?2", params![conv, from_id]).map(|_| ()))
 }
 
+#[allow(dead_code)] // comando ainda não registrado em lib.rs
 #[tauri::command]
 pub fn db_stats(state: State<'_, AppState>) -> bool {
     state.db.lock().map(|g| g.is_some()).unwrap_or(false)

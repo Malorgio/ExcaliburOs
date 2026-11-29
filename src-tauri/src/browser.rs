@@ -109,7 +109,7 @@ fn build_tab_webview(app: &AppHandle, tab_id: &str, url: &str) -> Result<(), Str
     let (id_nav, id_load) = (tab_id.to_string(), tab_id.to_string());
 
     let mut b = WebviewBuilder::new(format!("tab-{tab_id}"), WebviewUrl::External(parsed))
-        .initialization_script(&scripts::privacy_script(&token))
+        .initialization_script(scripts::privacy_script(&token))
         // Sem armazenamento persistente: cookies/cache somem quando o WebView é fechado.
         .incognito(true)
         .on_navigation(move |u: &Url| match u.scheme() {
