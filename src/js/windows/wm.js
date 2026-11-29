@@ -74,7 +74,9 @@ export function open(appId, opts = {}) {
 
   win.ctx = { ...ctxBase, win: { id, setTitle: (t) => { titleEl.textContent = t ? `${t} — ${app.title}` : app.title; }, close: () => close(id) }, payload: opts.payload, query: new URLSearchParams(opts.query || ''), getText: null };
   focus(id);
-  app.load()
+  // `ready` resolve quando o mount termina: fechar a janela antes disso precisa esperar por ele,
+  // senão o mount continua depois do fechamento e deixa recursos órfãos (ex.: abas nativas do Browser).
+  win.ready = app.load()
     .then((mod) => { win.mod = mod; return mod.mount(body, win.ctx); })
     .catch((e) => { body.replaceChildren(el('div', { class: 'page', text: 'Falha ao carregar o aplicativo: ' + errMsg(e) })); });
   emit('change');
@@ -131,7 +133,7 @@ export function toggleMax(id) {
 export async function close(id) {
   const w = wins.get(id);
   if (!w) return;
-  try { await w.mod?.unmount?.(w.ctx); } catch { /* ignora */ }
+  // some da tela na hora; o unmount só roda depois que o mount terminar (ver `ready` em open)
   w.el.remove();
   wins.delete(id);
   if (focusedId === id) {
@@ -140,6 +142,8 @@ export async function close(id) {
     wins.forEach((x) => x.el.classList.toggle('focused', x.id === focusedId));
   }
   emit('change');
+  try { await w.ready; } catch { /* o próprio open já mostrou o erro */ }
+  try { await w.mod?.unmount?.(w.ctx); } catch { /* ignora */ }
 }
 
 // ---------- arrastar / redimensionar

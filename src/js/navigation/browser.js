@@ -161,9 +161,11 @@ export async function mount(root, ctx) {
   }
 
   // ---------- posição do WebView nativo = área de conteúdo desta janela (recortada pela Dock)
+  // setTimeout (e não requestAnimationFrame): o WebKit pausa o rAF com a janela do app coberta,
+  // e aí a aba nativa ficaria com a visibilidade antiga.
   function sync() {
-    cancelAnimationFrame(S.raf);
-    S.raf = requestAnimationFrame(() => {
+    clearTimeout(S.raf);
+    S.raf = setTimeout(() => {
       const w = wm.topVisible();
       const r = content.getBoundingClientRect();
       let x1 = Math.max(r.left, 0), y1 = Math.max(r.top, 28), x2 = Math.min(r.right, innerWidth), y2 = Math.min(r.bottom, innerHeight);
@@ -174,11 +176,12 @@ export async function mount(root, ctx) {
         if (x2 > d.left && x1 < d.right && y2 > d.top - 4) y2 = Math.min(y2, d.top - 4);
       }
       const ok = !!active() && !active().hibernated && w?.ctx === ctx && !wm.overlayActive() && x2 - x1 > 20 && y2 - y1 > 20;
+      S.dbg = { active: active()?.id, hibernated: active()?.hibernated, top: w?.appId, topIsMe: w?.ctx === ctx, overlay: wm.overlayActive(), rect: [x1, y1, x2 - x1, y2 - y1], ok };
       const key = [x1, y1, x2 - x1, y2 - y1, ok].join();
       if (key === S.last) return;
       S.last = key;
       invoke('browser_set_rect', { x: x1, y: y1, w: Math.max(0, x2 - x1), h: Math.max(0, y2 - y1), visible: ok }).catch(() => {});
-    });
+    }, 0);
   }
   const onGeo = () => sync();
   wm.bus.addEventListener('geometry', onGeo);
@@ -198,10 +201,11 @@ export async function mount(root, ctx) {
   });
   downloads = await invoke('downloads_list').catch(() => []); paintDl();
   inst = {
-    newTab, go, focusUrl: () => { url.focus(); },
+    ctx, newTab, go, focusUrl: () => { url.focus(); },
+    dbg: () => S.dbg,
     closeActiveTab: () => { const t = active(); if (t) call('tab_close', { id: t.id }); else ctx.win.close(); },
     cleanup: async () => {
-      un1(); un2(); ro.disconnect(); cancelAnimationFrame(S.raf);
+      un1(); un2(); ro.disconnect(); clearTimeout(S.raf);
       wm.bus.removeEventListener('geometry', onGeo); wm.bus.removeEventListener('change', onGeo);
       if (S.home) await unmountHome();
       await invoke('browser_suspend').catch(() => {}); // fecha os WebViews; as abas ficam salvas como hibernadas
@@ -223,4 +227,7 @@ function handle(p) {
 
 export function onOpen(opts) { handle(opts?.payload); }
 export function closeActiveTab() { inst?.closeActiveTab(); }
-export async function unmount() { const i = inst; inst = null; await i?.cleanup(); }
+// Diagnóstico (autoteste): entradas da última decisão de mostrar/esconder a aba nativa.
+export function _debug() { return inst?.dbg?.() ?? null; }
+// `ctx` evita que o unmount atrasado de uma janela já fechada desmonte uma janela nova do Browser.
+export async function unmount(ctx) { if (inst && ctx && inst.ctx !== ctx) return; const i = inst; inst = null; await i?.cleanup(); }
