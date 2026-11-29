@@ -254,6 +254,25 @@ export async function runUi() {
     });
   }
 
+  await step('Acervo: cada formato aparece com seu ícone e tipo', async () => {
+    const home = (await invoke('vault_path')).replace(/\/Documents\/ExcaliburVault$/, '');
+    for (const n of ['foto.png', 'relatorio.pdf', 'planilha.xlsx', 'musica.mp3', 'codigo.rs', 'pacote.zip']) {
+      await invoke('fs_write_text', { path: `${home}/teste/${n}`, content: 'x' });
+    }
+    const w = await focusApp('Acervo');
+    const mod = await import('../files/explorer.js');
+    if (mod.onOpen) mod.onOpen({ payload: { path: `${home}/teste` } });
+    const rows = await waitFor(() => { const r = [...w.querySelectorAll('tbody tr')]; return r.some((x) => x.textContent.includes('relatorio.pdf')) && r; }, 5000, 'lista da pasta');
+    const info = rows.map((r) => [r.querySelector('.name-cell span:last-child')?.textContent, r.children[1]?.textContent, !!r.querySelector('.fi svg')]);
+    const want = { 'foto.png': 'Imagem', 'relatorio.pdf': 'PDF', 'planilha.xlsx': 'Planilha', 'musica.mp3': 'Áudio', 'codigo.rs': 'Código', 'pacote.zip': 'Arquivo compactado' };
+    for (const [name, type] of Object.entries(want)) {
+      const row = info.find((x) => x[0] === name);
+      assert(row && row[1] === type && row[2], `${name}: ${JSON.stringify(row)}`);
+    }
+    assert(!w.textContent.includes('···') && !/\bTXT\b|\bIMG\b/.test(w.querySelector('tbody').textContent), 'rótulos antigos ainda aparecem');
+    return `${info.length} linhas com ícone SVG e tipo em pt-BR`;
+  });
+
   await step('UI: Cofre — nova entrada pelo formulário', async () => {
     document.querySelector('#dock button[aria-label="Cofre"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');

@@ -114,3 +114,9 @@ input[type="checkbox"] { accent-color: var(--ac); }
 .chat-msg { max-width: 75%; margin: 4px 0; padding: 8px 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); } .chat-msg.mine { margin-left: auto; background: var(--accent-soft); }
 .perm-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--warn-bg); border-bottom: 1px solid var(--warn-bd); color: var(--text); font-size: 12px; } .perm-bar[hidden] { display: none; }
 .meet-stage { flex: 1; min-height: 0; background: #000; color: #ccc; }
+/* ícones de arquivo do Acervo (mesmo traço do Dock) */
+.gi .ico, .name-cell .fi { display: inline-grid; place-items: center; color: color-mix(in srgb, var(--fg) 80%, transparent); }
+.gi .ico svg, .name-cell .fi svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.gi .ico { font-size: 0; margin-bottom: 4px; } .gi .ico svg { width: 40px; height: 40px; stroke-width: 1.2; }
+.name-cell { display: flex; align-items: center; gap: 8px; } .name-cell .fi svg { width: 18px; height: 18px; }
+.gi.row-sel .ico, tr.row-sel .fi { color: var(--accent); }

@@ -4,7 +4,10 @@ import { el, clear, debounce, toast, errMsg, ask, confirmBox, fmtBytes, fmtDate 
 import { popMenu } from '../desktop/menu.js';
 
 let inst = null;
-const ICON = { pasta: '▣', markdown: 'MD', texto: 'TXT', html: 'HTML', pdf: 'PDF', imagem: 'IMG', torrent: 'TOR', arquivo: '···' };
+import { fileIconSvg, fileTypeLabel } from './icons.js';
+
+// ícone SVG estático do registro de formatos (src/js/files/icons.js)
+const icon = (e, cls) => { const s = el('span', { class: cls }); s.innerHTML = fileIconSvg(e); return s; };
 
 export async function mount(root, ctx) {
   const S = { loc: null, path: null, entries: [], sel: null, view: 'list', sort: ['name', 1], hidden: false, hist: [], fwd: [], clip: null, places: [], dbx: false, query: '', results: null };
@@ -100,14 +103,14 @@ export async function mount(root, ctx) {
       return n;
     };
     if (S.view === 'grid') {
-      listBox.append(el('div', { class: 'grid-view' }, ...rows.map((e) => bind(el('div', { class: 'gi' + (S.sel?.path === e.path ? ' row-sel' : '') }, el('div', { class: 'ico', text: ICON[e.kind] || '···' }), el('div', { class: 'nm', text: e.name })), e))));
+      listBox.append(el('div', { class: 'grid-view' }, ...rows.map((e) => bind(el('div', { class: 'gi' + (S.sel?.path === e.path ? ' row-sel' : '') }, icon(e, 'ico'), el('div', { class: 'nm', text: e.name })), e))));
       return;
     }
     const th = (label, key) => el('th', { text: label + (S.sort[0] === key ? (S.sort[1] > 0 ? ' ▲' : ' ▼') : ''), onclick: () => { S.sort = [key, S.sort[0] === key ? -S.sort[1] : 1]; paint(); } });
     listBox.append(el('table', { class: 'tbl' },
       el('thead', {}, el('tr', {}, th('Nome', 'name'), th('Tipo', 'kind'), th('Tamanho', 'size'), th('Modificado', 'modified'), el('th', { text: 'Local' }))),
       el('tbody', {}, ...rows.map((e) => bind(el('tr', { class: S.sel?.path === e.path ? 'row-sel' : '' },
-        el('td', { text: `${ICON[e.kind] || '···'}  ${e.name}` }), el('td', { class: 'muted', text: e.kind }), el('td', { class: 'muted', text: e.is_dir ? '' : fmtBytes(e.size) }), el('td', { class: 'muted', text: fmtDate(e.modified) }), el('td', { class: 'muted', text: e.cloud ? 'Nuvem' : 'Este Mac' })), e)))));
+        el('td', { class: 'name-cell' }, icon(e, 'fi'), el('span', { text: e.name })), el('td', { class: 'muted', text: fileTypeLabel(e) }), el('td', { class: 'muted', text: e.is_dir ? '' : fmtBytes(e.size) }), el('td', { class: 'muted', text: fmtDate(e.modified) }), el('td', { class: 'muted', text: e.cloud ? 'Nuvem' : 'Este Mac' })), e)))));
   }
 
   async function open(e) {
