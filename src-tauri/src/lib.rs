@@ -206,7 +206,7 @@ pub fn run() {
             let st = handle.state::<AppState>();
             if let Ok(mut child) = st.tor_child.lock() {
                 tor::stop(&mut child);
-            }
+            };
         }
     });
 }
