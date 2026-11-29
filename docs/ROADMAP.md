@@ -11,7 +11,8 @@
 - [x] Aplicar ao vivo tema/cor/papel de parede/autohide ao salvar Ajustes (testado com stub no Chromium)
 ## Fase 1 — Design unificado
 - [x] Migrar CSS para tokens finais, temas claro/escuro/auto, cor de destaque (wallpapers: liso/aurora/pontos; os 4 wallpapers CSS do design e os da tela de bloqueio ainda faltam)
-- [ ] Magnetismo de janelas, menu de contexto da mesa, Merlim, Avalon no layout novo
+- [x] Design híbrido (decisão #9): nomes do APP-CATALOG, janelas e menubar do protótipo, Dock liso branco/preto, Avalon sem letreiro, Ondas como padrão — evidência: commits da branch `fase-1`; pré-visualização com stub nos temas claro e escuro, 14 apps do Dock abrem sem erro de JS; `cargo clippy -- -D warnings` e `cargo test` (7/7) verdes. **Não** conferido na janela real do Tauri.
+- [ ] Magnetismo de janelas, menu de contexto da mesa, Merlim, Avalon no layout novo (Avalon no layout novo: feito em parte; falta magnetismo, menu de contexto da mesa e Merlim)
 - [ ] Remover simulações (APP-CATALOG, seção final)
 ## Fase 2 — Apps essenciais reais
 - [ ] Browser (abas, hibernação, Tor verificado, Modo Limpo, favoritos/histórico, downloads)

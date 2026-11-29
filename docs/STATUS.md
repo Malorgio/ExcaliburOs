@@ -34,6 +34,10 @@ Servido de uma cópia de `src/` com um `window.__TAURI__` falso (respostas vazia
 - Clique em cada item do Dock → abre 1 janela nova, 0 erros de JS, nenhum toast de erro: Início, Excalibur Browser, AI Star, Explorer de Arquivos, Obsidian Notes, Document Reader, Document Editor, Mail, Encrypted Chat, Video Call, Password Vault, Privacidade / Tor Shield, Configurações, Lixeira.
 - Observações: os nomes no Dock ainda são os antigos (não os do APP-CATALOG/design) → Fase 1. Torrents não tem item no Dock (só abre via arquivo `.torrent`). O Encrypted Chat mostra `null` como identidade com o stub (resposta falsa), não necessariamente bug.
 
+## Fase 1 — andamento (branch `fase-1`)
+Feito (decisão #9, design híbrido): nomes do APP-CATALOG na UI (Avalon, Nova, Acervo, Notas, Leitor, Editor de Documentos, Courier, Morse, Chamada de vídeo, Cofre, Segurança, Ajustes, Lixeira, Torrents; "Obsidian" removido); janelas com semáforo colorido em foco, título à esquerda, raio 12px; menubar com nome do app + Arquivo/Visualizar/Janela/Ajuda, só ações reais (tema troca pelo menu); Dock em placa lisa branca/preta, ícones monocromáticos, destaque só no ativo; Avalon com título e busca, recentes 2x2; papel de parede Ondas como padrão (Rust valida `waves`).
+Verificado só na pré-visualização com stub (sem backend). Falta: conferir na janela real; magnetismo de janelas; menu de contexto da mesa; Merlim; remover demais simulações; contraste AA medido com ferramenta.
+
 ## Histórico: estado antes da Fase 0
 **(Texto original do handoff.)** `cargo check` nunca rodou. O ambiente de escrita não tinha acesso ao crates.io. Nada foi compilado, executado ou testado. O que foi verificado: sintaxe Rust com `rustfmt` (apenas parse) e sintaxe JS com `node --check`. Toda afirmação de "funciona" abaixo é **não verificada**.
 
