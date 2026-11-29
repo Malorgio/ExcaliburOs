@@ -28,7 +28,7 @@ export function applySettings(s) {
   if (s.theme === 'light' || s.theme === 'dark') root.dataset.theme = s.theme; else delete root.dataset.theme;
   if (/^#[0-9a-fA-F]{6}$/.test(s.accent || '')) { root.style.setProperty('--ac', s.accent); root.style.setProperty('--ac-ink', inkFor(s.accent)); }
   else { root.style.removeProperty('--ac'); root.style.removeProperty('--ac-ink'); } // volta à cor do tema
-  const wp = ['waves', 'plain', 'aurora', 'grid'].includes(s.wallpaper) ? s.wallpaper : 'waves';
+  const wp = ['plain', 'grid'].includes(s.wallpaper) ? s.wallpaper : 'grid';
   document.getElementById('desktop').className = 'wp-' + wp;
   dock.setAutohide(!!s.dock_autohide);
   document.dispatchEvent(new CustomEvent('exc-settings', { detail: s }));
@@ -63,7 +63,7 @@ Object.assign(wm.ctxBase, {
 });
 
 async function boot() {
-  try { applySettings(await invoke('settings_get')); } catch { applySettings({ accent: '', theme: 'auto', wallpaper: 'waves', dock_order: [], dock_autohide: false }); }
+  try { applySettings(await invoke('settings_get')); } catch { applySettings({ accent: '', theme: 'auto', wallpaper: 'grid', dock_order: [], dock_autohide: false }); }
   dock.init(settings);
   spotlight.init({ openApp: wm.open, navigate: wm.ctxBase.navigate, openFile });
   deskMenu.init({ settings: () => settings });

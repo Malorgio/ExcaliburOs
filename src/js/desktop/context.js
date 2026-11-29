@@ -4,7 +4,7 @@ import { APPS } from '../windows/registry.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from './menu.js';
 
-const WALLPAPERS = [['waves', 'Ondas'], ['plain', 'Liso'], ['aurora', 'Aurora'], ['grid', 'Pontos']];
+const WALLPAPERS = [['grid', 'Pontos'], ['plain', 'Cor sólida']];
 
 async function setWallpaper(wallpaper) {
   try {

@@ -33,7 +33,7 @@ export async function mount(root) {
           el('button', { class: 'btn', text: 'Usar a cor do tema', disabled: !s.accent, onclick: () => save({ accent: '' }) }))),
       el('label', { class: 'col' }, el('span', { text: 'Papel de parede' }),
         el('select', { 'aria-label': 'Papel de parede', onchange: (e) => save({ wallpaper: e.target.value }) },
-          ...[['waves', 'Ondas'], ['plain', 'Liso'], ['aurora', 'Aurora'], ['grid', 'Pontos']].map(([v, n]) => el('option', { value: v, text: n, selected: s.wallpaper === v })))),
+          ...[['grid', 'Pontos'], ['plain', 'Cor sólida']].map(([v, n]) => el('option', { value: v, text: n, selected: s.wallpaper === v })))),
       toggle('Ocultar o Dock automaticamente', 'dock_autohide'),
       el('h3', { text: 'Navegador' }),
       field('Hibernar abas inativas após (segundos)', 'hibernate_secs', 'number', 'Abas ativas e com mídia tocando nunca hibernam.'),

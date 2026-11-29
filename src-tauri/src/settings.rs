@@ -15,7 +15,7 @@ pub struct Settings {
     pub accent: String,
     /// "auto" | "light" | "dark"
     pub theme: String,
-    /// "plain" | "aurora" | "grid"
+    /// "grid" (Pontos, padrão) | "plain" (Cor sólida)
     pub wallpaper: String,
     pub dock_autohide: bool,
     pub dock_order: Vec<String>,
@@ -30,7 +30,7 @@ impl Default for Settings {
         Self {
             accent: String::new(),
             theme: "auto".into(),
-            wallpaper: "waves".into(),
+            wallpaper: "grid".into(),
             dock_autohide: false,
             dock_order: vec![],
             hibernate_secs: 180,
@@ -78,8 +78,8 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
         }
     }
     let mut s: Settings = serde_json::from_value(cur).map_err(es)?;
-    if !["waves", "plain", "aurora", "grid"].contains(&s.wallpaper.as_str()) {
-        s.wallpaper = "waves".into(); // valores antigos ("dark"…) viram o padrão
+    if !["plain", "grid"].contains(&s.wallpaper.as_str()) {
+        s.wallpaper = "grid".into(); // valores antigos ("waves", "aurora", "dark"…) viram o padrão
     }
     if !["auto", "light", "dark"].contains(&s.theme.as_str()) {
         return Err("Tema inválido.".into());

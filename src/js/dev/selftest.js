@@ -36,12 +36,12 @@ export async function run() {
   if (!results[0].ok) return finish();
 
   await step('Ajustes: salvar e ler', async () => {
-    const s = await invoke('settings_set', { patch: { wallpaper: 'grid', theme: 'dark' } });
-    assert(s.wallpaper === 'grid' && s.theme === 'dark', JSON.stringify(s));
+    const s = await invoke('settings_set', { patch: { wallpaper: 'plain', theme: 'dark' } });
+    assert(s.wallpaper === 'plain' && s.theme === 'dark', JSON.stringify(s));
     const g = await invoke('settings_get');
-    assert(g.wallpaper === 'grid', 'não persistiu');
+    assert(g.wallpaper === 'plain', 'não persistiu');
     const bad = await invoke('settings_set', { patch: { wallpaper: 'xyz' } });
-    assert(bad.wallpaper === 'waves', 'valor inválido deveria voltar ao padrão');
+    assert(bad.wallpaper === 'grid', 'valor inválido deveria voltar ao padrão');
     return 'ok';
   });
 

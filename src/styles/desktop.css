@@ -1,5 +1,5 @@
 #desktop { position: fixed; inset: 0; background: var(--bg); }
-#desktop.wp-aurora { background: radial-gradient(900px 500px at 15% 10%, color-mix(in srgb, var(--ac) 12%, transparent), transparent 60%), radial-gradient(700px 500px at 90% 90%, color-mix(in srgb, var(--ac) 8%, transparent), transparent 60%), var(--bg); }
+/* Pontos (padrão, decisão #16) e Cor sólida (#desktop sem classe extra = var(--bg)) */
 #desktop.wp-grid { background: radial-gradient(circle, var(--bd) 1px, transparent 1px) 0 0 / 24px 24px, var(--bg); }
 #windows { position: fixed; top: var(--menubar-h); left: 0; right: 0; bottom: 0; pointer-events: none; }
 #windows > * { pointer-events: auto; }
@@ -31,10 +31,4 @@
 #toasts { position: fixed; top: calc(var(--menubar-h) + 10px); right: 12px; z-index: 100003; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast { background: var(--glass); border: 1px solid var(--border); border-left: 3px solid var(--accent); padding: 9px 14px; border-radius: 8px; max-width: 340px; animation: tin .18s ease-out; }
 .toast.err { border-left-color: var(--danger); } @keyframes tin { from { opacity: 0; transform: translateY(-6px); } }
-/* Ondas (padrão, decisão #9): camadas elípticas derivadas da cor de destaque; acompanham tema e destaque. */
-#desktop.wp-waves { background:
-  radial-gradient(85vw 24vh at 18% 100%, color-mix(in srgb, var(--ac) 55%, var(--bg)) 99.5%, transparent 100%),
-  radial-gradient(95vw 42vh at 88% 100%, color-mix(in srgb, var(--ac) 22%, var(--bg)) 99.5%, transparent 100%),
-  radial-gradient(75vw 16vh at 8% 0%, var(--s2) 99.5%, transparent 100%),
-  var(--bg); }
 .menu .ck { width: 12px; flex: none; margin-right: -10px; } .menu .ck + span { flex: 1; }
