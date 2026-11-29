@@ -20,6 +20,7 @@ CREATE INDEX IF NOT EXISTS messages_conv ON messages(conv, id);
 CREATE TABLE IF NOT EXISTS contacts(npub TEXT PRIMARY KEY, name TEXT NOT NULL, ts INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS chat_sent(id INTEGER PRIMARY KEY, peer TEXT NOT NULL, text TEXT NOT NULL, ts INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS chat_sent_peer ON chat_sent(peer, ts);
+CREATE TABLE IF NOT EXISTS site_perms(site TEXT NOT NULL, kind TEXT NOT NULL, decision TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(site, kind));
 ";
 
 pub fn with<T>(app: &AppHandle, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T, String> {

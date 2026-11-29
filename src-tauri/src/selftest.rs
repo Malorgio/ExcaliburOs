@@ -105,3 +105,4 @@ pub fn selftest_tab_state(app: AppHandle) -> Result<serde_json::Value, String> {
         Err("Autoteste indisponível neste build.".into())
     }
 }
+

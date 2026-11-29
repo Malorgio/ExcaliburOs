@@ -10,6 +10,7 @@ mod downloads;
 mod files;
 mod mail;
 mod notes;
+mod permissions;
 mod pdf;
 mod scripts;
 mod selftest;
@@ -212,6 +213,9 @@ pub fn run() {
             // torrent
             torrent::torrent_add,
             torrent::torrent_list,
+            permissions::site_perms_list,
+            permissions::site_perm_set,
+            permissions::site_perm_delete,
             torrent::torrent_pause,
             torrent::torrent_resume,
             torrent::torrent_remove,

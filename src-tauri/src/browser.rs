@@ -145,6 +145,11 @@ fn build_tab_webview(app: &AppHandle, tab_id: &str, url: &str) -> Result<(), Str
             "about" | "blob" | "data" => true,
             _ => false,
         })
+        // sem isto o wry concede câmera/microfone a qualquer página automaticamente
+        .on_permission_request({
+            let app_perm = app.clone();
+            move |wv, kind| crate::permissions::handle(&app_perm, &wv, kind)
+        })
         .on_download({
             let app_dl = app.clone();
             move |_wv, event| match event {
