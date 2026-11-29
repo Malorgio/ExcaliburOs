@@ -208,6 +208,9 @@ pub fn run() {
             // torrent
             torrent::torrent_add,
             torrent::torrent_list,
+            torrent::torrent_pause,
+            torrent::torrent_resume,
+            torrent::torrent_remove,
             // downloads do navegador
             downloads::downloads_list,
             downloads::downloads_clear,
