@@ -132,6 +132,17 @@ fn build_tab_webview(app: &AppHandle, tab_id: &str, url: &str) -> Result<(), Str
             "about" | "blob" | "data" => true,
             _ => false,
         })
+        .on_download({
+            let app_dl = app.clone();
+            move |_wv, event| match event {
+                tauri::webview::DownloadEvent::Requested { url, destination } => crate::downloads::on_requested(&app_dl, &url, destination),
+                tauri::webview::DownloadEvent::Finished { url, success, .. } => {
+                    crate::downloads::on_finished(&app_dl, &url, success);
+                    true
+                }
+                _ => true,
+            }
+        })
         .on_page_load(move |wv, payload| {
             if let PageLoadEvent::Finished = payload.event() {
                 let url = payload.url().to_string();

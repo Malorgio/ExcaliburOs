@@ -6,6 +6,7 @@ mod ai;
 mod browser;
 mod chat;
 mod db;
+mod downloads;
 mod files;
 mod mail;
 mod notes;
@@ -203,9 +204,13 @@ pub fn run() {
             // torrent
             torrent::torrent_add,
             torrent::torrent_list,
+            // downloads do navegador
+            downloads::downloads_list,
+            downloads::downloads_clear,
             // autoteste (só funciona com a feature `selftest`)
             selftest::selftest_report,
             selftest::selftest_probe_tab,
+            selftest::selftest_download_in_tab,
         ])
         .build(tauri::generate_context!())
         .expect("erro ao construir o Excalibur");

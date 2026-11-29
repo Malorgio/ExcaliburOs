@@ -60,3 +60,24 @@ pub fn selftest_probe_tab(app: AppHandle, id: String) -> Result<(), String> {
         Err("Autoteste indisponível neste build.".into())
     }
 }
+
+/// Dispara, DENTRO de uma aba web, um download de um arquivo gerado na página (link `download` + blob).
+#[tauri::command]
+pub fn selftest_download_in_tab(app: AppHandle, id: String) -> Result<(), String> {
+    #[cfg(feature = "selftest")]
+    {
+        let wv = app.get_webview(&format!("tab-{id}")).ok_or("aba sem WebView")?;
+        let js = r#"(function(){
+  var b = new Blob(['conteúdo de teste do Excalibur'], { type: 'application/octet-stream' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = 'teste ação.bin';
+  document.body.appendChild(a); a.click();
+})();"#;
+        wv.eval(js).map_err(|e| e.to_string())
+    }
+    #[cfg(not(feature = "selftest"))]
+    {
+        let _ = (app, id);
+        Err("Autoteste indisponível neste build.".into())
+    }
+}

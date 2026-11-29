@@ -157,8 +157,22 @@ export async function run() {
     await invoke('selftest_probe_tab', { id });
     const p = await probe;
     assert(p.result !== 'allowed', `PÁGINA REMOTA CONSEGUIU CHAMAR vault_status: ${p.detail}`);
-    await invoke('tab_close', { id });
     return `${p.result}: ${decodeURIComponent(p.detail || '')}`.slice(0, 160);
+  });
+
+  await step('Browser: download vai para ~/Downloads/Excalibur', async () => {
+    const id = results.__tab;
+    assert(id, 'sem aba');
+    const done = waitEvent('downloads-changed', (l) => l.some((d) => d.status !== 'baixando'), 20000);
+    await invoke('selftest_download_in_tab', { id });
+    const list = await done;
+    const d = list.find((x) => x.status !== 'baixando');
+    assert(d.status === 'concluído', `status ${d.status}: ${JSON.stringify(d)}`);
+    assert(d.path.startsWith(`${home}/Downloads/Excalibur/`), d.path);
+    const txt = await invoke('fs_read_text', { path: d.path });
+    assert(txt === 'conteúdo de teste do Excalibur', `conteúdo: ${txt}`);
+    await invoke('tab_close', { id });
+    return d.name;
   });
 
   await step('Sistema: consumo medido', async () => {

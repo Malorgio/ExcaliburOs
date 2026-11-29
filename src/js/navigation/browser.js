@@ -1,7 +1,7 @@
 // Excalibur Browser: abas, barra unificada, favoritos, histórico, Modo Limpo, Tor e envio ao AI Star.
 // As abas são WebViews nativos posicionados sobre a área de conteúdo desta janela.
 import { invoke, listen } from '../api.js';
-import { el, clear, toast, errMsg } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox } from '../util.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from '../desktop/menu.js';
 
@@ -21,12 +21,15 @@ export async function mount(root, ctx) {
   const bStar = btn('☆', 'Favoritar esta página', toggleBookmark);
   const bClean = btn('◐', 'Modo Limpo: oculta feeds infinitos e recomendações', () => call('toggle_clean_mode', { enable: !S.snap.clean }));
   const bTor = btn('◉', 'Escudo Tor', () => toggleTor());
+  const bDl = btn('⤓', 'Downloads', (e) => downloadsMenu(e));
+  const dlBadge = el('span', { class: 'dl-badge', hidden: true });
+  bDl.append(dlBadge);
   const bMore = btn('⋯', 'Mais', (e) => moreMenu(e));
   const form = el('form', { onsubmit: (e) => { e.preventDefault(); go(url.value); url.blur(); } }, url);
 
   root.append(el('div', { class: 'bw' },
     el('div', { class: 'bw-tabs' }, tabsBox, btn('+', 'Nova aba (⌘T)', () => newTab())),
-    el('div', { class: 'bw-tool' }, bBack, bFwd, bRel, form, bStar, bClean, bTor, bMore),
+    el('div', { class: 'bw-tool' }, bBack, bFwd, bRel, form, bStar, bClean, bTor, bDl, bMore),
     content));
   content.append(idle);
   url.addEventListener('focus', () => url.select());
@@ -79,7 +82,34 @@ export async function mount(root, ctx) {
       { label: 'HISTÓRICO RECENTE', disabled: true },
       ...(hs.length ? hs.map((h) => ({ label: (h.title || h.url).slice(0, 38), action: open(h.url) })) : [{ label: 'Vazio', disabled: true }]),
       'sep',
-      { label: 'Limpar histórico e sessão…', action: async () => { await call('privacy_wipe'); toast('Histórico apagado e abas recarregadas sem cookies.'); } },
+      { label: 'Limpar histórico e sessão…', action: async () => {
+        if (!(await confirmBox('Apagar o histórico e recarregar as abas sem cookies? Isso não pode ser desfeito.', { ok: 'Apagar' }))) return;
+        await call('privacy_wipe'); toast('Histórico apagado e abas recarregadas sem cookies.');
+      } },
+    ]);
+  }
+
+  // ---------- downloads (vão para ~/Downloads/Excalibur; ver src-tauri/src/downloads.rs)
+  let downloads = [];
+  const paintDl = () => {
+    const n = downloads.filter((d) => d.status === 'baixando').length;
+    dlBadge.hidden = !n; dlBadge.textContent = String(n);
+    bDl.classList.toggle('on', n > 0);
+  };
+  function downloadsMenu(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const icon = { baixando: '⤓', 'concluído': '✓', falhou: '✕' };
+    const items = downloads.slice().reverse().slice(0, 12).map((d) => ({
+      label: `${icon[d.status] || ''} ${d.name}${d.status === 'falhou' ? ' (falhou)' : d.status === 'baixando' ? ' (baixando…)' : ''}`.slice(0, 48),
+      disabled: d.status !== 'concluído',
+      action: () => ctx.openFile(d.path),
+    }));
+    const folder = downloads[0]?.path.replace(/\/[^/]*$/, '');
+    popMenu(r.right - 260, r.bottom + 2, [
+      ...(items.length ? items : [{ label: 'Nenhum download nesta sessão', disabled: true }]),
+      'sep',
+      { label: 'Abrir pasta no Acervo', disabled: !folder, action: () => ctx.openApp('files', { payload: { path: folder } }) },
+      { label: 'Limpar lista (os arquivos ficam)', disabled: !downloads.some((d) => d.status !== 'baixando'), action: () => call('downloads_clear') },
     ]);
   }
 
@@ -156,11 +186,22 @@ export async function mount(root, ctx) {
   const ro = new ResizeObserver(sync); ro.observe(content);
 
   const un1 = await listen('tabs-changed', (e) => apply(e.payload));
+  const un2 = await listen('downloads-changed', (e) => {
+    const before = new Map(downloads.map((d) => [d.id, d.status]));
+    downloads = e.payload; paintDl();
+    for (const d of downloads) {
+      if (before.get(d.id) === d.status) continue;
+      if (d.status === 'baixando' && !before.has(d.id)) toast('Baixando ' + d.name + '…');
+      else if (d.status === 'concluído') toast('Download concluído: ' + d.name);
+      else if (d.status === 'falhou') toast('Download falhou: ' + d.name, true);
+    }
+  });
+  downloads = await invoke('downloads_list').catch(() => []); paintDl();
   inst = {
     newTab, go, focusUrl: () => { url.focus(); },
     closeActiveTab: () => { const t = active(); if (t) call('tab_close', { id: t.id }); else ctx.win.close(); },
     cleanup: async () => {
-      un1(); ro.disconnect(); cancelAnimationFrame(S.raf);
+      un1(); un2(); ro.disconnect(); cancelAnimationFrame(S.raf);
       wm.bus.removeEventListener('geometry', onGeo); wm.bus.removeEventListener('change', onGeo);
       if (S.home) await unmountHome();
       await invoke('browser_suspend').catch(() => {}); // fecha os WebViews; as abas ficam salvas como hibernadas
