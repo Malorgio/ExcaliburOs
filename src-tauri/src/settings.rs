@@ -17,7 +17,11 @@ pub struct Settings {
     pub theme: String,
     /// "grid" (Pontos, padrão) | "plain" (Cor sólida)
     pub wallpaper: String,
+    /// Cor do fundo liso (#RRGGBB); vazio = cor do tema.
+    pub desktop_color: String,
     pub dock_autohide: bool,
+    /// "bottom" (padrão) | "left" | "right"
+    pub dock_position: String,
     pub dock_order: Vec<String>,
     pub hibernate_secs: u64,
     pub ai_endpoint: String,
@@ -31,7 +35,9 @@ impl Default for Settings {
             accent: String::new(),
             theme: "auto".into(),
             wallpaper: "grid".into(),
+            desktop_color: String::new(),
             dock_autohide: false,
+            dock_position: "bottom".into(),
             dock_order: vec![],
             hibernate_secs: 180,
             // Ollama (local). Qualquer endpoint compatível com a API /v1 de chat pode ser usado.
@@ -61,6 +67,10 @@ pub fn load(app: &AppHandle) -> Settings {
     s
 }
 
+fn is_hex(c: &str) -> bool {
+    c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|c| c.is_ascii_hexdigit())
+}
+
 #[tauri::command]
 pub fn settings_get(app: AppHandle) -> Settings {
     load(&app)
@@ -84,12 +94,14 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
     if !["auto", "light", "dark"].contains(&s.theme.as_str()) {
         return Err("Tema inválido.".into());
     }
-    if !s.accent.is_empty()
-        && (!s.accent.starts_with('#')
-            || s.accent.len() != 7
-            || !s.accent[1..].chars().all(|c| c.is_ascii_hexdigit()))
-    {
+    if !s.accent.is_empty() && !is_hex(&s.accent) {
         return Err("Cor de destaque inválida (use #RRGGBB).".into());
+    }
+    if !s.desktop_color.is_empty() && !is_hex(&s.desktop_color) {
+        return Err("Cor do fundo inválida (use #RRGGBB).".into());
+    }
+    if !["bottom", "left", "right"].contains(&s.dock_position.as_str()) {
+        s.dock_position = "bottom".into();
     }
     if !(30..=86_400).contains(&s.hibernate_secs) {
         return Err("Tempo de hibernação deve ficar entre 30s e 24h.".into());
@@ -101,4 +113,15 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
     std::fs::write(&tmp, serde_json::to_vec_pretty(&s).map_err(es)?).map_err(es)?;
     std::fs::rename(tmp, path(&app)?).map_err(es)?;
     Ok(s)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn cores_hex() {
+        assert!(super::is_hex("#1a2B3c"));
+        assert!(!super::is_hex("#12345"));
+        assert!(!super::is_hex("red"));
+        assert!(!super::is_hex("#12345g"));
+    }
 }

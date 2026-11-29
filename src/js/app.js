@@ -29,8 +29,11 @@ export function applySettings(s) {
   if (/^#[0-9a-fA-F]{6}$/.test(s.accent || '')) { root.style.setProperty('--ac', s.accent); root.style.setProperty('--ac-ink', inkFor(s.accent)); }
   else { root.style.removeProperty('--ac'); root.style.removeProperty('--ac-ink'); } // volta à cor do tema
   const wp = ['plain', 'grid'].includes(s.wallpaper) ? s.wallpaper : 'grid';
-  document.getElementById('desktop').className = 'wp-' + wp;
+  const desk = document.getElementById('desktop');
+  desk.className = 'wp-' + wp;
+  desk.style.backgroundColor = /^#[0-9a-fA-F]{6}$/.test(s.desktop_color || '') ? s.desktop_color : '';
   dock.setAutohide(!!s.dock_autohide);
+  dock.setPosition(s.dock_position);
   document.dispatchEvent(new CustomEvent('exc-settings', { detail: s }));
 }
 // Ajustes (e qualquer app) pede para reaplicar sem depender de import circular.
