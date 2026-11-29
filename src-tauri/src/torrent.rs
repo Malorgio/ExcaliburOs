@@ -49,8 +49,8 @@ mod imp {
     pub async fn list() -> Result<Vec<TorrentRow>, String> {
         let guard = SESSION.lock().await;
         let Some(s) = guard.as_ref() else { return Ok(vec![]) };
-        let mut rows = Vec::new();
-        s.with_torrents(|iter| {
+        let rows = s.with_torrents(|iter| {
+            let mut rows = Vec::new();
             for (id, handle) in iter {
                 let stats = handle.stats();
                 let pct = if stats.total_bytes > 0 {
@@ -67,6 +67,7 @@ mod imp {
                     state: stats.state.to_string(),
                 });
             }
+            rows
         });
         Ok(rows)
     }
