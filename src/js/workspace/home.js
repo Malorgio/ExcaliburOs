@@ -61,7 +61,7 @@ export async function mount(root, ctx) {
   }).catch(() => none(notesCol, 'Vault indisponível.'));
 
   invoke('conv_list').then((cs) => {
-    if (!cs.length) none(chatsCol, 'Nenhuma conversa com o AI Star.');
+    if (!cs.length) none(chatsCol, 'Nenhuma conversa com a Nova.');
     cs.slice(0, 4).forEach((c) => chatsCol.append(row(c.title, fmtDate(c.ts), () => ctx.openApp('ai', { payload: { conv: c.id } }))));
   }).catch(() => none(chatsCol, 'Sem conversas.'));
   recent('exc.recentChats').slice(0, 2).forEach((c) => chatsCol.append(row(c.label || c.npub.slice(0, 14) + '…', 'Chat', () => ctx.openApp('chat', { query: 'to=' + encodeURIComponent(c.npub) }))));

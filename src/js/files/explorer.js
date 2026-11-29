@@ -72,12 +72,12 @@ export async function mount(root, ctx) {
       el('div', { class: 'list-item' + (isDbx() ? ' active' : ''), onclick: openDropbox }, el('div', { text: 'Dropbox' }), el('div', { class: 'muted', style: 'font-size:11px', text: S.dbx ? 'Conectado' : 'Não conectado' })),
       el('div', { class: 'muted', style: 'font-size:11px;margin:12px 0 4px', text: 'SISTEMA' }),
       el('div', { class: 'list-item', text: 'Lixeira', onclick: () => ctx.openApp('trash') }),
-      el('div', { class: 'list-item', text: 'Torrents P2P', onclick: () => ctx.openApp('torrents') }));
+      el('div', { class: 'list-item', text: 'Torrents', onclick: () => ctx.openApp('torrents') }));
   }
 
   async function openDropbox() {
     S.dbx = await invoke('dropbox_connected').catch(() => false);
-    if (!S.dbx) { toast('Dropbox não conectado: Configurações → Contas (Cofre desbloqueado).', true); return renderSide(); }
+    if (!S.dbx) { toast('Dropbox não conectado: Ajustes → Contas (Cofre desbloqueado).', true); return renderSide(); }
     go('dropbox', '/');
   }
 
@@ -123,7 +123,7 @@ export async function mount(root, ctx) {
     const local = !e.cloud;
     return [
       { label: 'Abrir', action: () => open(e) },
-      { label: 'Enviar ao AI Star', disabled: e.is_dir, action: () => toAi(e) },
+      { label: 'Enviar à Nova', disabled: e.is_dir, action: () => toAi(e) },
       'sep',
       { label: 'Copiar', disabled: !local, action: () => { S.clip = { op: 'copy', path: e.path }; paint(); } },
       { label: 'Mover (recortar)', disabled: !local, action: () => { S.clip = { op: 'move', path: e.path }; paint(); } },

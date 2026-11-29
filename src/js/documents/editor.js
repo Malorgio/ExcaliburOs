@@ -24,7 +24,7 @@ export async function mount(root, ctx) {
   const top = el('div', { class: 'ed-bar' },
     btn('Abrir…', 'Abrir arquivo local', async () => { const p = await pickFile([{ name: 'Texto', extensions: ['md', 'markdown', 'txt', 'json', 'csv', 'html'] }]); if (p) openPath(p); }),
     btn('Vault…', 'Abrir documento do Vault', vaultMenu), btn('Salvar como…', '', saveAs), btn('Histórico', 'Versões anteriores', historyMenu),
-    el('div', { class: 'grow' }), btn('Preview', '', () => { S.preview = !S.preview; layout(); }), btn('PDF', 'Exportar para PDF (impressão do sistema)', exportPdf), btn('✨ AI Star', '', () => ctx.openApp('ai', { payload: { context: { label: 'Documento: ' + S.name, text: area.value } } })));
+    el('div', { class: 'grow' }), btn('Preview', '', () => { S.preview = !S.preview; layout(); }), btn('PDF', 'Exportar para PDF (impressão do sistema)', exportPdf), btn('✨ Nova', '', () => ctx.openApp('ai', { payload: { context: { label: 'Documento: ' + S.name, text: area.value } } })));
   const pane = el('div', { style: 'flex:1;display:flex;min-height:0' }, area, prev);
   root.append(el('div', { style: 'display:flex;flex-direction:column;height:100%' }, top, fmt, pane));
 

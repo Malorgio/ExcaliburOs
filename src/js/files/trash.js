@@ -8,7 +8,7 @@ export async function mount(root, ctx) {
     if (!(await confirmBox('Excluir PERMANENTEMENTE todos os itens da Lixeira? Isso não pode ser desfeito.', { ok: 'Esvaziar' }))) return;
     try { await invoke('trash_empty'); toast('Lixeira esvaziada.'); await load(); } catch (e) { toast(errMsg(e), true); }
   } });
-  root.append(el('div', { style: 'display:flex;flex-direction:column;height:100%' }, el('div', { class: 'ed-bar' }, el('span', { class: 'grow muted', text: 'Itens excluídos pelo Explorer' }), emptyBtn), list));
+  root.append(el('div', { style: 'display:flex;flex-direction:column;height:100%' }, el('div', { class: 'ed-bar' }, el('span', { class: 'grow muted', text: 'Itens excluídos pelo Acervo' }), emptyBtn), list));
 
   async function load() {
     const items = await invoke('trash_list').catch(() => []);

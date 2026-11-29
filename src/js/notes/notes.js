@@ -24,7 +24,7 @@ export async function mount(root, ctx) {
   const bar = el('div', { class: 'ed-bar' }, titleEl, btnFav, btnMode,
     el('button', { class: 'btn', text: 'Grafo', onclick: toggleGraph }),
     el('button', { class: 'btn', text: 'PDF', title: 'Exportar via impressão do sistema', onclick: exportPdf }),
-    el('button', { class: 'btn', text: '✨ AI Star', onclick: () => S.current ? ctx.openApp('ai', { payload: { context: { label: 'Nota: ' + titleEl.textContent, text: area.value } } }) : toast('Abra uma nota primeiro.', true) }),
+    el('button', { class: 'btn', text: '✨ Nova', onclick: () => S.current ? ctx.openApp('ai', { payload: { context: { label: 'Nota: ' + titleEl.textContent, text: area.value } } }) : toast('Abra uma nota primeiro.', true) }),
     el('button', { class: 'btn danger', text: 'Excluir', onclick: removeNote }));
 
   root.append(el('div', { class: 'notes' },

@@ -17,7 +17,7 @@ export async function mount(root, ctx) {
   const bar = el('div', { class: 'ed-bar' }, btn('Abrir…', '', pick), el('span', { class: 'grow muted', text: 'Nenhum documento' }),
     find, btn('−', 'Diminuir texto', () => zoom(-10)), btn('+', 'Aumentar texto', () => zoom(10)), bDark,
     btn('Anotar', 'Anota a seleção atual (ou digite uma anotação)', annotate), btn('Painel', 'Sumário e anotações', () => { side.style.display = side.style.display === 'none' ? 'block' : 'none'; }),
-    btn('✨ AI Star', '', toAi));
+    btn('✨ Nova', '', toAi));
   root.append(el('div', { class: 'pdfv', style: 'display:flex;flex-direction:column;height:100%' }, bar, el('div', { style: 'flex:1;display:flex;min-height:0' }, body, side)));
   const title = bar.querySelector('.grow');
 

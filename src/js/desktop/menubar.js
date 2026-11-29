@@ -34,7 +34,7 @@ export function init({ openSettings, openSearch, about }) {
       menuBtn('EXCALIBUR', [
         { label: 'Sobre o Excalibur', action: about },
         'sep',
-        { label: 'Configurações…', action: openSettings },
+        { label: 'Ajustes…', action: openSettings },
         { label: 'Busca universal', kbd: '⌘K', action: openSearch },
       ], 'mb-logo strong'),
       menuBtn(appName, () => {

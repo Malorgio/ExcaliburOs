@@ -18,7 +18,7 @@ export async function mount(root, ctx) {
   const msgs = el('div', { class: 'ai-msgs' });
   const col = el('div', { class: 'ai-col' });
   const chips = el('div', { class: 'refs' });
-  const input = el('textarea', { rows: '2', placeholder: 'Pergunte algo ao AI Star… (Enter envia, Shift+Enter quebra linha)', 'aria-label': 'Mensagem' });
+  const input = el('textarea', { rows: '2', placeholder: 'Pergunte algo à Nova… (Enter envia, Shift+Enter quebra linha)', 'aria-label': 'Mensagem' });
   const sendBtn = el('button', { class: 'btn primary', text: 'Enviar', onclick: () => send() });
   const stopBtn = el('button', { class: 'btn', text: 'Parar', hidden: true, onclick: () => invoke('ai_cancel', { conv: S.conv }) });
   const ctxBtn = el('button', { class: 'btn', text: '+ Contexto', title: 'Adicionar conteúdo autorizado por você', onclick: (e) => contextMenu(e) });
@@ -32,7 +32,7 @@ export async function mount(root, ctx) {
       msgs,
       el('div', { class: 'ai-in' }, el('div', { class: 'box' }, chips, input, el('div', { class: 'row' }, ctxBtn, el('div', { class: 'row' }, stopBtn, sendBtn)))))));
 
-  ctx.getText = () => S.msgs.map((m) => `${m.role === 'user' ? 'Você' : 'AI Star'}: ${m.content}`).join('\n\n');
+  ctx.getText = () => S.msgs.map((m) => `${m.role === 'user' ? 'Você' : 'Nova'}: ${m.content}`).join('\n\n');
 
   // ---------- status do provedor
   async function loadStatus() {
@@ -65,7 +65,7 @@ export async function mount(root, ctx) {
   // ---------- render
   function bubble(m) {
     const node = el('div', { class: 'm ' + m.role });
-    node.append(el('div', { class: 'who', text: m.role === 'user' ? 'Você' : 'AI Star' }));
+    node.append(el('div', { class: 'who', text: m.role === 'user' ? 'Você' : 'Nova' }));
     if (m.role === 'user') {
       node.append(el('div', { class: 'bubble', text: m.content }));
       let refs = [];
@@ -80,7 +80,7 @@ export async function mount(root, ctx) {
         el('button', { text: 'Copiar', onclick: () => copy(m.content) }),
         el('button', { text: 'Regenerar', onclick: () => regenerate(m) }),
         el('button', { text: 'Salvar como nota', onclick: () => saveNote(m) }),
-        el('button', { text: 'Abrir no Editor', onclick: () => ctx.openApp('editor', { payload: { text: m.content, name: 'Resposta do AI Star.md' } }) })));
+        el('button', { text: 'Abrir no Editor', onclick: () => ctx.openApp('editor', { payload: { text: m.content, name: 'Resposta da Nova.md' } }) })));
     }
     return node;
   }
@@ -97,7 +97,7 @@ export async function mount(root, ctx) {
     if (!S.msgs.length && !S.streaming) {
       const s = S.status;
       col.append(el('div', { class: 'ai-empty' },
-        el('h2', { text: 'AI Star' }),
+        el('h2', { text: 'Nova' }),
         s && !s.reachable
           ? el('div', { class: 'col' }, el('div', { text: 'Nenhum modelo de IA disponível no momento.' }),
               el('div', { class: 'muted', text: `O Excalibur funciona normalmente sem IA. Para conversar, rode um modelo local (por exemplo, Ollama em ${s.endpoint || 'http://127.0.0.1:11434'}) ou configure outro endpoint compatível em Configurações → IA e modelos.` }),
@@ -108,7 +108,7 @@ export async function mount(root, ctx) {
     if (S.streaming) {
       const b = el('div', { class: 'bubble md typing' });
       b.innerHTML = renderMarkdown(S.stream);
-      col.append(el('div', { class: 'm assistant', id: 'live' }, el('div', { class: 'who', text: 'AI Star' }), b));
+      col.append(el('div', { class: 'm assistant', id: 'live' }, el('div', { class: 'who', text: 'Nova' }), b));
     }
     sendBtn.hidden = S.streaming; stopBtn.hidden = !S.streaming;
     sendBtn.disabled = !S.status?.reachable || !model.value;
@@ -153,7 +153,7 @@ export async function mount(root, ctx) {
 
   async function saveNote(m) {
     try {
-      const title = 'AI Star ' + new Date().toISOString().slice(0, 16).replace('T', ' ').replace(':', '.');
+      const title = 'Nova ' + new Date().toISOString().slice(0, 16).replace('T', ' ').replace(':', '.');
       const path = await invoke('notes_create', { name: title, folder: 'IA' });
       await invoke('notes_write', { path, content: `# ${title}\n\n#ia\n\n${m.content}\n` });
       toast('Nota criada: ' + path);

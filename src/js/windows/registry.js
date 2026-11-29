@@ -22,21 +22,21 @@ const I = {
 const app = (title, icon, load, size, extra = {}) => ({ title, icon: I[icon], load, size, single: true, dock: true, group: 0, ...extra });
 
 export const APPS = {
-  home: app('Início', 'home', () => import('../workspace/home.js'), [880, 600], { group: 0 }),
+  home: app('Avalon', 'home', () => import('../workspace/home.js'), [880, 600], { group: 0 }),
   browser: app('Excalibur Browser', 'browser', () => import('../navigation/browser.js'), [1100, 720], { group: 1 }),
-  ai: app('AI Star', 'ai', () => import('../ai/star.js'), [980, 680], { group: 1 }),
-  files: app('Explorer de Arquivos', 'files', () => import('../files/explorer.js'), [900, 600], { group: 2 }),
-  notes: app('Obsidian Notes', 'notes', () => import('../notes/notes.js'), [1000, 640], { group: 2 }),
-  reader: app('Document Reader', 'reader', () => import('../documents/reader.js'), [820, 680], { group: 2, single: false }),
-  editor: app('Document Editor', 'editor', () => import('../documents/editor.js'), [820, 640], { group: 2, single: false }),
-  mail: app('Mail', 'mail', () => import('../communication/mail.js'), [980, 640], { group: 3 }),
-  chat: app('Encrypted Chat', 'chat', () => import('../communication/chat.js'), [860, 600], { group: 3 }),
-  meet: app('Video Call', 'meet', () => import('../communication/meet.js'), [560, 420], { group: 3 }),
-  vault: app('Password Vault', 'vault', () => import('../workspace/vault.js'), [760, 560], { group: 4 }),
-  privacy: app('Privacidade / Tor Shield', 'privacy', () => import('../settings/privacy.js'), [640, 640], { group: 4 }),
-  settings: app('Configurações', 'settings', () => import('../settings/settings.js'), [760, 600], { group: 5 }),
+  ai: app('Nova', 'ai', () => import('../ai/star.js'), [980, 680], { group: 1 }),
+  files: app('Acervo', 'files', () => import('../files/explorer.js'), [900, 600], { group: 2 }),
+  notes: app('Notas', 'notes', () => import('../notes/notes.js'), [1000, 640], { group: 2 }),
+  reader: app('Leitor', 'reader', () => import('../documents/reader.js'), [820, 680], { group: 2, single: false }),
+  editor: app('Editor de Documentos', 'editor', () => import('../documents/editor.js'), [820, 640], { group: 2, single: false }),
+  mail: app('Courier', 'mail', () => import('../communication/mail.js'), [980, 640], { group: 3 }),
+  chat: app('Morse', 'chat', () => import('../communication/chat.js'), [860, 600], { group: 3 }),
+  meet: app('Chamada de vídeo', 'meet', () => import('../communication/meet.js'), [560, 420], { group: 3 }),
+  vault: app('Cofre', 'vault', () => import('../workspace/vault.js'), [760, 560], { group: 4 }),
+  privacy: app('Segurança', 'privacy', () => import('../settings/privacy.js'), [640, 640], { group: 4 }),
+  settings: app('Ajustes', 'settings', () => import('../settings/settings.js'), [760, 600], { group: 5 }),
   trash: app('Lixeira', 'trash', () => import('../files/trash.js'), [640, 460], { group: 5 }),
-  torrents: app('Torrents P2P', 'torrents', () => import('../files/torrents.js'), [720, 480], { group: 2, dock: false }),
+  torrents: app('Torrents', 'torrents', () => import('../files/torrents.js'), [720, 480], { group: 2, dock: false }),
 };
 
 export const DEFAULT_DOCK = ['home', 'browser', 'ai', 'files', 'notes', 'reader', 'editor', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'];

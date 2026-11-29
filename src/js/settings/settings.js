@@ -22,7 +22,7 @@ export async function mount(root) {
 
   function paint() {
     clear(box);
-    box.append(el('h2', { text: 'Configurações' }),
+    box.append(el('h2', { text: 'Ajustes' }),
       el('h3', { text: 'Aparência' }),
       el('label', { class: 'col' }, el('span', { text: 'Tema' }),
         el('select', { 'aria-label': 'Tema', onchange: (e) => save({ theme: e.target.value }) },
@@ -38,7 +38,7 @@ export async function mount(root) {
       el('h3', { text: 'Navegador' }),
       field('Hibernar abas inativas após (segundos)', 'hibernate_secs', 'number', 'Abas ativas e com mídia tocando nunca hibernam.'),
       toggle('Iniciar com o Modo Limpo ligado', 'clean_mode_default'),
-      el('h3', { text: 'AI Star' }),
+      el('h3', { text: 'Nova' }),
       field('Endpoint compatível com OpenAI', 'ai_endpoint', 'text', 'Padrão: Ollama local. Endereços fora do seu computador são marcados como externos no chat.'),
       field('Modelo', 'ai_model'),
       el('h3', { text: 'Uso de recursos (medido)' }),

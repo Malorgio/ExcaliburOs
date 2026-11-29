@@ -70,7 +70,7 @@ export async function mount(root, ctx) {
     const [bm, hs] = await Promise.all([invoke('bookmarks_list').catch(() => []), invoke('history_list', { limit: 12 }).catch(() => [])]);
     const open = (u) => () => newTab(u);
     popMenu(r.right - 240, r.bottom + 2, [
-      { label: 'Enviar página ao AI Star', action: sendToAi },
+      { label: 'Enviar página à Nova', action: sendToAi },
       { label: 'Leitura em tema escuro', disabled: !active() || active().hibernated, action: () => call('apply_dark_reader', { id: active().id }) },
       'sep',
       { label: 'FAVORITOS', disabled: true },

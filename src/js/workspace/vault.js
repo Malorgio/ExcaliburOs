@@ -67,7 +67,7 @@ export async function mount(root, ctx) {
           el('button', { class: 'btn', text: 'Editar', onclick: () => { S.editing = e; paint(); } }),
           el('button', { class: 'btn danger', text: '×', title: 'Excluir', onclick: async () => { if (await confirmBox(`Excluir “${e.title}” do cofre?`, { ok: 'Excluir' })) { await call('vault_delete_entry', { id: e.id }); refresh(); } } })))
           : [el('div', { class: 'empty', style: 'text-align:center;padding:30px', text: 'Nenhuma entrada.' })],
-        el('div', { class: 'muted', style: 'padding:14px;font-size:11px', text: 'Sem preenchimento automático e sem exportação nesta versão. Senhas nunca são enviadas ao AI Star.' })));
+        el('div', { class: 'muted', style: 'padding:14px;font-size:11px', text: 'Sem preenchimento automático e sem exportação nesta versão. Senhas nunca são enviadas à Nova.' })));
   }
 
   function paint(keepFocus = false) {
