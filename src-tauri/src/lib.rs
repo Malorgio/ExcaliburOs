@@ -8,6 +8,7 @@ mod chat;
 mod db;
 mod downloads;
 mod files;
+mod fluxo;
 mod mail;
 mod meet;
 mod notes;
@@ -219,6 +220,21 @@ pub fn run() {
             // torrent
             torrent::torrent_add,
             torrent::torrent_list,
+            // Fluxo (quadros)
+            fluxo::fluxo_boards,
+            fluxo::fluxo_board_create,
+            fluxo::fluxo_board_get,
+            fluxo::fluxo_board_rename,
+            fluxo::fluxo_board_delete,
+            fluxo::fluxo_list_create,
+            fluxo::fluxo_list_rename,
+            fluxo::fluxo_list_delete,
+            fluxo::fluxo_list_move,
+            fluxo::fluxo_card_create,
+            fluxo::fluxo_card_update,
+            fluxo::fluxo_card_move,
+            fluxo::fluxo_card_delete,
+            fluxo::fluxo_export,
             permissions::site_perms_list,
             permissions::site_perm_set,
             permissions::site_perm_delete,

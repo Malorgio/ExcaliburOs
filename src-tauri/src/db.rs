@@ -32,6 +32,7 @@ pub fn with<T>(app: &AppHandle, f: impl FnOnce(&Connection) -> rusqlite::Result<
         let c = Connection::open(dir.join("excalibur.db")).map_err(es)?;
         c.execute_batch("PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;").map_err(es)?;
         c.execute_batch(SCHEMA).map_err(es)?;
+        c.execute_batch(crate::fluxo::SCHEMA).map_err(es)?;
         *g = Some(c);
     }
     f(g.as_ref().ok_or("db indisponível")?).map_err(es)
