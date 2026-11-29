@@ -10,7 +10,7 @@
 .mb-btn:hover, .mb-btn.open { background: var(--s2); } .mb-btn.strong { font-weight: 600; }
 .mb-logo { color: var(--accent); font-weight: 700; letter-spacing: .08em; }
 .mb-spacer { flex: 1; height: 100%; }
-.mb-status { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+.mb-status { display: flex; align-items: center; gap: 12px; color: var(--muted); white-space: nowrap; flex: none; }
 .mb-status .net { display: flex; align-items: center; gap: 5px; } .mb-status .net.ok { color: var(--accent); }
 .mb-status svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .menu { position: fixed; z-index: 100001; min-width: 210px; background: var(--glass); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 8px; padding: 4px; box-shadow: 0 12px 30px rgba(0,0,0,.5); }

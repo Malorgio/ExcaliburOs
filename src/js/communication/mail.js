@@ -1,24 +1,41 @@
 // Courier: IMAP/SMTP reais (provedores predefinidos). Senha de app guardada no Cofre; HTML sanitizado, imagens remotas bloqueadas.
+// Pastas vêm do servidor (papéis especiais identificados); rascunhos ficam na pasta de Rascunhos do provedor.
 import { invoke } from '../api.js';
-import { el, clear, toast, errMsg } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox } from '../util.js';
 
 const KEY = 'excalibur.mail.account'; // só e-mail + provedor, nunca senha
 
 export async function mount(root) {
-  const S = { acc: null, presets: [], list: [], sel: null, body: null, busy: false, compose: false };
+  const S = { acc: null, presets: [], folders: [], folder: 'INBOX', list: [], sel: null, body: null, busy: false, compose: null };
   try { S.acc = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* sem armazenamento */ }
   const box = el('div', { style: 'height:100%' });
   root.append(box);
   const fail = (e) => { S.busy = false; toast(errMsg(e), true); paint(); };
+  const who = () => ({ email: S.acc.email, preset: S.acc.preset });
+  const current = () => S.folders.find((f) => f.name === S.folder);
+  const inDrafts = () => current()?.role === 'drafts';
 
-  async function inbox() {
-    S.busy = true; paint();
-    try { S.list = await invoke('mail_inbox', { email: S.acc.email, preset: S.acc.preset, limit: 30 }); } catch (e) { return fail(e); }
+  async function loadFolders() {
+    try { S.folders = await invoke('mail_folders', { ...who() }); } catch (e) { toast(errMsg(e), true); S.folders = [{ name: 'INBOX', label: 'Caixa de entrada', role: 'inbox' }]; }
+    if (!S.folders.some((f) => f.name === S.folder)) S.folder = S.folders[0]?.name || 'INBOX';
+  }
+  async function loadList() {
+    S.busy = true; S.sel = null; S.body = null; paint();
+    try { S.list = await invoke('mail_list', { ...who(), folder: S.folder, limit: 30 }); } catch (e) { return fail(e); }
     S.busy = false; paint();
   }
+  async function refresh() { S.busy = true; paint(); await loadFolders(); await loadList(); }
+
   async function open(h) {
+    if (inDrafts()) {
+      try {
+        const d = await invoke('mail_draft_open', { ...who(), folder: S.folder, uid: h.uid });
+        S.compose = { ...d, draftUid: h.uid, original: JSON.stringify(d) }; paint();
+      } catch (e) { toast(errMsg(e), true); }
+      return;
+    }
     S.sel = h; S.body = null; paint();
-    try { S.body = await invoke('mail_read', { email: S.acc.email, preset: S.acc.preset, uid: h.uid }); } catch (e) { return fail(e); }
+    try { S.body = await invoke('mail_read', { ...who(), folder: S.folder, uid: h.uid }); } catch (e) { return fail(e); }
     paint();
   }
 
@@ -32,35 +49,80 @@ export async function mount(root) {
           await invoke('mail_save_credentials', { email: email.value.trim(), password: pw.value });
           S.acc = { email: email.value.trim(), preset: sel.value }; pw.value = '';
           try { localStorage.setItem(KEY, JSON.stringify(S.acc)); } catch { /* ok */ }
-          inbox();
+          refresh();
         } catch (e) { toast(errMsg(e), true); }
       } }),
       el('div', { class: 'muted', text: 'A senha é guardada somente no Cofre (precisa estar desbloqueado). Use uma senha de aplicativo do provedor. A conexão IMAP/SMTP vai direto ao provedor, sem servidor intermediário.' }));
   }
 
+  // ---------- compositor (nova mensagem ou rascunho reaberto)
   function composer() {
-    const to = el('input', { placeholder: 'Para', style: 'width:100%', 'aria-label': 'Para' });
-    const sub = el('input', { placeholder: 'Assunto', style: 'width:100%', 'aria-label': 'Assunto' });
-    const txt = el('textarea', { rows: '10', placeholder: 'Mensagem (texto simples)', style: 'width:100%', 'aria-label': 'Mensagem' });
-    return el('div', { class: 'page col' }, el('h2', { text: 'Nova mensagem' }), to, sub, txt,
-      el('div', { class: 'row', style: 'justify-content:flex-end' },
-        el('button', { class: 'btn', text: 'Cancelar', onclick: () => { S.compose = false; paint(); } }),
-        el('button', { class: 'btn primary', text: 'Enviar', onclick: async () => {
-          if (!to.value.trim()) return toast('Informe o destinatário.', true);
-          try { await invoke('mail_send', { email: S.acc.email, preset: S.acc.preset, to: to.value.trim(), subject: sub.value, body: txt.value }); toast('Mensagem enviada.'); S.compose = false; paint(); }
-          catch (e) { toast(errMsg(e), true); }
-        } })));
+    const c = S.compose;
+    const to = el('input', { placeholder: 'Para', style: 'width:100%', 'aria-label': 'Para', value: c.to || '' });
+    const sub = el('input', { placeholder: 'Assunto', style: 'width:100%', 'aria-label': 'Assunto', value: c.subject || '' });
+    const txt = el('textarea', { rows: '12', placeholder: 'Mensagem (texto simples)', style: 'width:100%', 'aria-label': 'Mensagem' });
+    txt.value = c.body || '';
+    const data = () => ({ to: to.value.trim(), subject: sub.value, body: txt.value });
+    const changed = () => JSON.stringify(data()) !== (c.original || JSON.stringify({ to: '', subject: '', body: '' }));
+    const close = async (reload) => { S.compose = null; paint(); if (reload && inDrafts()) loadList(); };
+
+    const saveDraft = async () => {
+      try {
+        await invoke('mail_draft_save', { ...who(), ...data(), replaceUid: c.draftUid ?? null });
+        toast(c.draftUid ? 'Rascunho atualizado na pasta Rascunhos.' : 'Rascunho salvo na pasta Rascunhos.');
+        close(true);
+      } catch (e) { toast(errMsg(e), true); }
+    };
+    const send = async () => {
+      if (!to.value.trim()) return toast('Informe o destinatário.', true);
+      try {
+        await invoke('mail_send', { ...who(), ...data(), draftUid: c.draftUid ?? null });
+        toast('Mensagem enviada.'); close(true);
+      } catch (e) { toast(errMsg(e), true); }
+    };
+    const cancel = async () => {
+      if (changed() && (data().to || data().subject || data().body)) {
+        if (await confirmBox('Salvar esta mensagem como rascunho antes de fechar?', { ok: 'Salvar rascunho', danger: false })) return saveDraft();
+      }
+      close(false);
+    };
+    const discard = async () => {
+      if (!(await confirmBox('Descartar este rascunho? Ele será apagado da pasta Rascunhos do provedor.', { ok: 'Descartar' }))) return;
+      try { await invoke('mail_draft_discard', { ...who(), uid: c.draftUid }); toast('Rascunho descartado.'); close(true); } catch (e) { toast(errMsg(e), true); }
+    };
+
+    return el('div', { class: 'page col' }, el('h2', { text: c.draftUid ? 'Rascunho' : 'Nova mensagem' }), to, sub, txt,
+      el('div', { class: 'row', style: 'justify-content:flex-end;gap:8px' },
+        c.draftUid ? el('button', { class: 'btn danger', text: 'Descartar rascunho', onclick: discard }) : null,
+        el('div', { class: 'grow' }),
+        el('button', { class: 'btn', text: 'Cancelar', onclick: cancel }),
+        el('button', { class: 'btn', text: 'Salvar rascunho', onclick: saveDraft }),
+        el('button', { class: 'btn primary', text: 'Enviar', onclick: send })));
   }
 
   function viewer() {
-    if (!S.sel) return el('div', { class: 'empty', style: 'padding:30px;text-align:center', text: 'Selecione uma mensagem.' });
+    if (!S.sel) return el('div', { class: 'empty', style: 'padding:30px;text-align:center', text: inDrafts() ? 'Abra um rascunho para continuar editando.' : 'Selecione uma mensagem.' });
     if (!S.body) return el('div', { class: 'empty', style: 'padding:30px', text: 'Carregando…' });
-    // HTML já sanitizado no Rust; ainda assim isolado em iframe sem scripts.
+    // HTML já sanitizado no Rust e com CSP própria; ainda assim isolado em iframe sem scripts.
     const f = el('iframe', { sandbox: '', title: 'Mensagem', style: 'width:100%;flex:1;border:0;background:#fff' });
     f.srcdoc = S.body.html;
     return el('div', { style: 'display:flex;flex-direction:column;height:100%' },
       el('div', { style: 'padding:10px' }, el('strong', { text: S.sel.subject || '(sem assunto)' }), el('div', { class: 'muted', text: S.sel.from })),
       S.body.blocked_remote ? el('div', { class: 'muted', style: 'padding:0 10px 6px', text: `${S.body.blocked_remote} imagem(ns) remota(s) bloqueada(s) para proteger sua privacidade.` }) : null, f);
+  }
+
+  function sidebar() {
+    return el('nav', { class: 'mail-folders', 'aria-label': 'Pastas' }, ...S.folders.map((f) =>
+      el('button', { class: 'list-item' + (f.name === S.folder ? ' sel' : ''), 'aria-current': f.name === S.folder ? 'true' : null, text: f.label,
+        onclick: () => { if (f.name !== S.folder) { S.folder = f.name; loadList(); } } })));
+  }
+
+  function list() {
+    if (S.busy) return el('div', { class: 'empty', style: 'padding:20px', text: 'Carregando…' });
+    if (!S.list.length) return el('div', { class: 'empty', style: 'padding:20px', text: inDrafts() ? 'Nenhum rascunho.' : 'Pasta vazia.' });
+    return S.list.map((h) => el('button', { class: 'list-item' + (S.sel?.uid === h.uid ? ' sel' : ''), style: 'display:block;width:100%;text-align:left', onclick: () => open(h) },
+      el('div', { text: h.subject || '(sem assunto)', style: 'font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }),
+      el('div', { class: 'muted', style: 'font-size:11px', text: h.from + ' · ' + h.date })));
   }
 
   function paint() {
@@ -69,21 +131,17 @@ export async function mount(root) {
     if (S.compose) return box.append(composer());
     box.append(el('div', { style: 'display:flex;flex-direction:column;height:100%' },
       el('div', { class: 'ed-bar' }, el('span', { class: 'muted', text: S.acc.email }), el('div', { class: 'grow' }),
-        el('button', { class: 'btn', text: 'Atualizar', onclick: inbox }),
-        el('button', { class: 'btn primary', text: 'Escrever', onclick: () => { S.compose = true; paint(); } }),
-        el('button', { class: 'btn', text: 'Sair da conta', onclick: () => { S.acc = null; S.list = []; try { localStorage.removeItem(KEY); } catch { /* ok */ } paint(); } })),
-      el('div', { style: 'flex:1;display:grid;grid-template-columns:minmax(220px,36%) 1fr;min-height:0' },
-        el('div', { style: 'overflow:auto;border-right:1px solid var(--bd)' },
-          S.busy ? el('div', { class: 'empty', style: 'padding:20px', text: 'Carregando…' })
-            : S.list.length ? S.list.map((h) => el('button', { class: 'list-item', style: 'display:block;width:100%;text-align:left', onclick: () => open(h) },
-              el('div', { text: h.subject || '(sem assunto)', style: 'font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }),
-              el('div', { class: 'muted', style: 'font-size:11px', text: h.from + ' · ' + h.date })))
-              : el('div', { class: 'empty', style: 'padding:20px', text: 'Caixa de entrada vazia.' })),
+        el('button', { class: 'btn', text: 'Atualizar', onclick: refresh }),
+        el('button', { class: 'btn primary', text: 'Escrever', onclick: () => { S.compose = { to: '', subject: '', body: '' }; paint(); } }),
+        el('button', { class: 'btn', text: 'Sair da conta', onclick: () => { S.acc = null; S.list = []; S.folders = []; try { localStorage.removeItem(KEY); } catch { /* ok */ } paint(); } })),
+      el('div', { style: 'flex:1;display:grid;grid-template-columns:170px minmax(220px,34%) 1fr;min-height:0' },
+        sidebar(),
+        el('div', { style: 'overflow:auto;border-right:1px solid var(--bd)' }, list()),
         viewer())));
   }
 
   try { S.presets = await invoke('mail_presets'); } catch (e) { toast(errMsg(e), true); }
   paint();
-  if (S.acc) inbox();
+  if (S.acc) refresh();
 }
 export function unmount() {}
