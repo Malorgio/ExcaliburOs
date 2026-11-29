@@ -30,6 +30,7 @@ Para ver erros: clique direito na janela → Inspecionar Elemento → Console.
 - [ ] Nova aba, digitar um endereço e uma busca; voltar/avançar/recarregar
 - [ ] Trocar de aba, fechar aba; esperar 3 min sem usar uma aba → ela hiberna e volta ao clicar
 - [ ] Modo Limpo liga/desliga
+- [ ] Downloads: baixar um arquivo de um site → contador no botão ⤓, aviso de concluído, arquivo em ~/Downloads/Excalibur abre pela lista
 - [ ] Segurança → Apagar dados de navegação → pede confirmação
 - [ ] **Isolamento**: numa aba web, abrir o Inspetor e rodar
       `window.__TAURI_INTERNALS__?.invoke('vault_status')` → deve falhar (comando negado ou indefinido)
