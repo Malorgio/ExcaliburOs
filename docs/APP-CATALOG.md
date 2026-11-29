@@ -22,9 +22,9 @@ O HTML renomeia apps em camadas sucessivas e termina com colisões. Resolução 
 
 | id | Nome | Glifo / cor (do HTML) | O que o protótipo mostra | Status atual | O que falta para `real` |
 |---|---|---|---|---|---|
-| `home` | **Avalon** | ⌂ `#1fa97a` | Saudação, busca de apps/⌘K, grade de apps, relógio, rodapé Config/Ajuda/Mensagens (layout "ChromeOS launcher") | código (`workspace/home.js`, layout antigo) | Redesenhar como launcher do design; arquivos/notas recentes reais; sem feeds |
+| `browser` (apelido `home`) | **Avalon** (tela inicial + navegador) | ⌂ `#1fa97a` | Saudação, busca de apps/⌘K, grade de apps, relógio, rodapé Config/Ajuda/Mensagens (layout "ChromeOS launcher") | código (`workspace/home.js`, layout antigo) | Redesenhar como launcher do design; arquivos/notas recentes reais; sem feeds |
 | `apps` | **Merlim** | ▦ `#475569` | Catálogo com "Arraste para a Dock", memória e "Sistema Online ›" | parcial (`workspace/merlim.js`: registro real, fixar/arrastar p/ Dock, `system_stats`) | Testar na janela real; status de memória por módulo |
-| `browser` | **Excalibur Browser** | globo | (não existe no protótipo: só DuckDuckGo em link externo) | código (`navigation/browser.js` + `browser.rs`) | Compilar/testar WebViews filhos, hibernação, Tor, downloads, permissões por site, favoritos/histórico UI |
+| ~~`browser`~~ | ~~Excalibur Browser~~ (fundido na Avalon, decisão #10) | — | — | código (`navigation/browser.js` + `browser.rs`) | Compilar/testar WebViews filhos, hibernação, Tor, downloads, permissões por site, favoritos/histórico UI |
 | `ai` | **Nova** (AI Star) | ✦ `#14b8a6` | Chat; config de provedor/endpoint/chave | código (`ai/star.js` + `ai.rs`, SSE streaming) | Testar com Ollama; "referências" aos docs usados; renomear p/ Nova na UI mantendo "AI Star" no código |
 | `files` | **Acervo** | ▤ `#2f9e6b` | Finder: Locais (Macintosh HD, Dropbox), Tags, lista/grade, breadcrumbs, "pasta nova", preview | código (`files/explorer.js` + `files.rs`) | Tags, Dropbox OAuth real (hoje token manual), compartilhar, ícones de pasta no estilo do design |
 | `trash` | **Lixeira** | ⌫ | Roteada via Acervo | código (`files/trash.js`) | OK; falta teste |
