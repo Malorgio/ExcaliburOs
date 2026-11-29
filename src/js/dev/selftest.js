@@ -311,6 +311,31 @@ export async function runUi() {
     return '3 colunas na interface; exportado em Markdown';
   });
 
+  await step('Controle: lançar pelo formulário, totais, 50/30/20 e CSV', async () => {
+    const w = await focusApp('Controle');
+    const fill = async (descr, valor, tipo, cat) => {
+      const f = await waitFor(() => w.querySelector('.ctl-form'), 4000, 'formulário');
+      const set = (sel, v) => { const i = f.querySelector(sel); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+      set('input[aria-label="Descrição"]', descr); set('input[aria-label="Valor em reais"]', valor);
+      set('select[aria-label="Tipo"]', tipo); set('select[aria-label="Categoria"]', cat);
+      f.requestSubmit();
+      await waitFor(() => w.querySelector('.ctl-list')?.textContent.includes(descr), 4000, `linha ${descr}`);
+    };
+    await fill('Salário', '5.000,00', 'in', 'Outros');
+    await fill('Aluguel', '1800', 'out', 'Moradia');
+    await fill('Cinema', '60,5', 'out', 'Lazer');
+    const metrics = [...w.querySelectorAll('.ctl-metrics strong')].map((x) => x.textContent.replace(/\s/g, ' '));
+    assert(/1\.860,50/.test(metrics[0]) && /5\.000,00/.test(metrics[1]) && /3\.139,50/.test(metrics[2]), `métricas: ${metrics}`);
+    const plan = [...w.querySelectorAll('.ctl-lower .ctl-panel')[1].querySelectorAll('.ctl-row')].map((r) => r.textContent.replace(/\s/g, ' '));
+    assert(plan[0].includes('Necessidades') && /1\.800,00 de R\$ 2\.500,00/.test(plan[0]), `50/30/20: ${plan}`);
+    const csvPath = await invoke('controle_export');
+    const csv = await invoke('fs_read_text', { path: csvPath });
+    assert(csv.includes('Salário,receita,Outros,5000.00') && csv.includes('Cinema,despesa,Lazer,60.50'), csv);
+    const r = await invoke('controle_import', { path: csvPath });
+    assert(r.imported === 3 && r.skipped.length === 0, JSON.stringify(r));
+    return `métricas ${metrics.join(' | ')}; CSV exportado e reimportado`;
+  });
+
   await step('UI: Cofre — nova entrada pelo formulário', async () => {
     document.querySelector('#dock button[aria-label="Cofre"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');
