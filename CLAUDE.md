@@ -62,6 +62,10 @@ cargo tauri dev        # precisa do tauri-cli v2: cargo install tauri-cli --vers
 cargo tauri build
 # JS: sem build. Validar sintaxe de um módulo:
 node --input-type=module --check < src/js/app.js
+node --test tests/js                 # testes de funções JS puras
+node tools/check-invokes.mjs         # invoke() do JS x assinaturas dos comandos Rust
+node tools/contrast.mjs              # contraste AA dos tokens de tema
+tools/selftest.sh                    # autoteste no app real, HOME temporário (precisa do Ollama)
 ```
 
 Pré-requisitos no Mac: Xcode Command Line Tools, Rust estável ≥ 1.77, `brew install tor` (opcional, Escudo Tor), Ollama (opcional, IA local).

@@ -51,7 +51,10 @@ Verificado lendo o código do Tauri 2.12.7 (`webview/mod.rs` 2076-2084): página
 **Nova**: bug corrigido — acentos partidos entre pacotes de rede viravam "�" no streaming. Teste ao vivo contra Ollama 0.40.19 + `qwen2.5:0.5b` (`cargo test ollama_live -- --ignored`): 11 pacotes, resposta "Ação, coração e informação são palavras." sem caractere de substituição.
 **Escudo Tor**: teste ao vivo com tor 0.4.9.17 do Homebrew (`cargo test tor_live -- --ignored`): o processo sobe e check.torproject.org confirma `IsTor: true`. Limitação: a primeira verificação logo após ligar falha (a porta SOCKS abre antes do circuito ficar pronto); funciona ~10 s depois. A UI mostra "Não foi possível verificar", sem afirmar proteção.
 Ambiente: Homebrew 7.0.17, tor e ollama instalados; o Ollama roda com `ollama serve` (não ficou como serviço de login).
-**Nada da Fase 2 foi exercitado na janela real ainda.** Roteiro: `docs/TESTE-MANUAL-FASE2.md`. Ainda dependem de contas/rede: Courier, Morse, Torrents.
+**Autoteste no app real** (`tools/selftest.sh`, feature `selftest`, HOME temporário): 12/12 — Ajustes, Cofre (ciclo completo; `vault_list` não devolve senha), Acervo (incl. `.ssh` e `/etc/hosts` negados), Lixeira (mesmo nome 2x + restaurar), Notas (excluir vai à Lixeira), banco local, Nova com streaming do Ollama, Browser carregando https://example.com, **isolamento** (página na aba tentou `vault_status` e recebeu "not allowed"), `system_stats` (215 MB no processo principal). Isso exercita IPC + Rust de verdade, mas **não clica na interface**.
+Outras checagens: `node tools/check-invokes.mjs` (181 chamadas JS conferidas contra 90 comandos Rust, 0 divergências); `node --test tests/js` (7 testes do Markdown); Tor: a verificação agora espera o circuito (antes a 1ª sempre falhava).
+Ainda não feito: o roteiro manual de cliques na interface.
+O roteiro de cliques na interface ainda não foi executado. Roteiro: `docs/TESTE-MANUAL-FASE2.md`. Ainda dependem de contas/rede: Courier, Morse, Torrents.
 Limitações anotadas: vdo.ninja recebe a senha da sala na query string (Jitsi usa o fragmento); abrir o Morse conecta aos 3 relays Nostr; o contador de rastreadores só conta bloqueios de navegação (fetch/XHR/scripts bloqueados pelo script injetado não entram).
 
 ## Histórico: estado antes da Fase 0

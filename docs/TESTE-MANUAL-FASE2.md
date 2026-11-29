@@ -1,5 +1,7 @@
 # Teste manual da Fase 2 (janela real do Tauri)
 
+Já coberto automaticamente pelo autoteste (`tools/selftest.sh`): a lógica por trás de Cofre, Acervo, Lixeira, Notas, Nova, abertura de aba e isolamento. Este roteiro confere a **interface** (cliques, mensagens, layout).
+
 Rodar `cd src-tauri && cargo tauri dev`. Marque cada linha com ✅, ❌ (e a mensagem) ou "pulado".
 Para ver erros: clique direito na janela → Inspecionar Elemento → Console.
 
