@@ -40,7 +40,7 @@ O HTML renomeia apps em camadas sucessivas e termina com colisões. Resolução 
 | `git` | **Repositórios** | ⑂ `#303030` | Novo repo, publicar, alterações/histórico/arquivos (simulado) | — | Ver `specs/NEW-FEATURES.md` §3 |
 | `typeface` | **Fonte** | Aa `#475569` | Lista de famílias, amostra, tamanho, salvar; coleções, favoritos, comparar (simulado, carrega Google CDN) | — | Ver `specs/NEW-FEATURES.md` §2 |
 | `inspire` | **Mosaico** | ▦ `#647a67` | Mural com categorias, salvar, coleções (simulado, imagens do Unsplash) | — | Ver `specs/NEW-FEATURES.md` §1 |
-| `expenses` | **Controle** | ＄ `#3f7664` | Despesas/receitas, por categoria, 50/30/20, exportar CSV | — | SQLite local; CSV real; gráficos em canvas |
+| `expenses` | **Controle** | ＄ `#3f7664` | Despesas/receitas, por categoria, 50/30/20, exportar CSV | parcial (`controle.rs` + `controle.js`: lançamentos em centavos, resumo, 50/30/20, CSV; autoteste) | Gráfico por mês/ano; metas por categoria; teste manual |
 | `calendar` | **Agenda** | ▦ `#3f7664` | Mês + agenda do dia + novo evento; popover no relógio da menubar | — | SQLite; ICS import/export; lembretes (notificação nativa) |
 | `studio` | **Estúdio** | ✧ `#7c3aed` | Editor de peças: formatos, texto/formas/imagem, propriedades, camadas, exportar PNG, bancos de mídia gratuitos (links externos) | — | Editor em canvas/SVG com camadas e export PNG real; vídeo/áudio fica fora |
 | `kamelot` | **Kamelot** | — | Hub "Espaço criativo": Tipografia, Mosaico, Notas, Leitor, Acervo | — | Opcional: atalhos agrupados; pode ser só uma aba do Avalon |
