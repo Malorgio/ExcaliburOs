@@ -1,7 +1,35 @@
 # Estado real do projeto (auditoria)
 
-## O que NÃO foi feito
-**`cargo check` nunca rodou.** O ambiente de escrita não tinha acesso ao crates.io. Nada foi compilado, executado ou testado. O que foi verificado: sintaxe Rust com `rustfmt` (apenas parse) e sintaxe JS com `node --check`. Toda afirmação de "funciona" abaixo é **não verificada**.
+## Fase 0 — resultado (2026-11-29, macOS 27.2.1 arm64)
+Toolchain: Apple clang 21.0.0 (CLT), rustc 1.100.1, tauri-cli 2.13.0, Node v26.13.1. Branch `fase-0`.
+
+**Compila** (evidência: comandos rodados em `src-tauri/`):
+- `cargo check --no-default-features` → verde (só avisos de código não usado em `mail.rs` quando a feature está desligada).
+- `cargo check --no-default-features --features nostr` / `--features torrent` / `--features mail` → verdes, um por vez.
+- `cargo check` (default = as 3 features) → verde.
+- `cargo clippy -- -D warnings` → verde (com features default; **não** rodado com `--no-default-features`, que ainda gera avisos de dead code em `mail.rs`).
+- `cargo test` → 7/7 ok: adblock (3), notes (2), vault (1), mail sanitize (1). **Não existem** testes de `files` nem de cripto do cofre (STATUS antigo dizia "embrionários").
+- `node --check` em todos os `src/js/**/*.js` → sem erro de sintaxe.
+- `cargo tauri dev` → compila e o processo `target/debug/excalibur` fica de pé sem panic no log.
+
+**Não verificado**: se a janela realmente mostra menubar, Dock e Avalon, e se os apps do Dock abrem. O terminal não tem permissão de Gravação de Tela/Acessibilidade no macOS, então não houve captura. Depende de teste manual (ver tabela abaixo).
+
+Correções feitas (um commit cada): nostr-sdk 0.37→0.44 (0.37 não resolve: `negentropy 0.3` retirado; 0.45 removeu `Client::new(signer)` e `send_private_msg`), features `nip44`/`nip59` e `fetch_events(filter, timeout)`; `lopdf` precisa da feature `nom_parser`; `tauri` precisa de `protocol-asset` (exigido pelo `assetProtocol`); escopo de `MutexGuard` em `browser.rs` e `lib.rs`; `with_torrents` do librqbit 8.1 recebe `Fn` (linhas agora retornadas pela closure); 7 avisos do clippy; ícones gerados de `src-tauri/app-icon.png`.
+
+Limitações encontradas:
+- **Compilar ≠ funcionar**: Nostr, torrent, IMAP/SMTP, Tor, IA, Dropbox nunca foram exercitados em execução.
+- `rust-version = "1.77"` no Cargo.toml faz o resolvedor segurar versões antigas (ex.: `tauri-runtime-wry 2.12.5` com 2.13 disponível). Não alterado nesta fase.
+- `librqbit` resolveu 8.1.1 (9.x existe); `async-imap` 0.10 (0.12 existe); `reqwest` 0.12 (0.13 existe). Ficaram como estão porque compilam.
+- `db::db_stats` é um `#[tauri::command]` não registrado em `lib.rs`; marcado `#[allow(dead_code)]`.
+- Homebrew não instalado (pede senha de admin); `tor` e Ollama ausentes → Escudo Tor e IA local não testáveis.
+
+### Teste manual dos apps do Dock (`cargo tauri dev`)
+| App | Abre? | Observação |
+|---|---|---|
+| (pendente — preencher após teste na janela) | | |
+
+## Histórico: estado antes da Fase 0
+**(Texto original do handoff.)** `cargo check` nunca rodou. O ambiente de escrita não tinha acesso ao crates.io. Nada foi compilado, executado ou testado. O que foi verificado: sintaxe Rust com `rustfmt` (apenas parse) e sintaxe JS com `node --check`. Toda afirmação de "funciona" abaixo é **não verificada**.
 
 ## Existe (escrito, não executado)
 Backend: browser/abas/hibernação, adblock, tor, db (SQLite), ai (SSE), files + Lixeira + Dropbox (token manual), settings, system, vault, notes, pdf, chat (Nostr + links de vídeo), mail, torrent.
@@ -9,12 +37,12 @@ Frontend: shell (menubar, janelas, Dock, spotlight), wm.js, apps: browser, AI St
 
 ## Falta
 - ~~Módulos JS ausentes~~ **Criados** (mail, chat, meet, privacy, settings, torrents): só checados com `node --check`; cada comando Rust chamado está registrado em `lib.rs`. Nunca executados. Lacunas conhecidas: Ajustes agora reaplica tema/cor/papel de parede/autohide ao salvar (evento `exc-apply`), mas só foi exercitado com stub no navegador, não no Tauri; Courier sem pastas/anexos/rascunhos; Morse sem grupos/arquivos e com `npub` colado à mão (sem agenda de contatos); Torrents sem pausar/remover e sem escolher pasta de destino.
-- **Ícones**: `tauri.conf.json` referencia `src-tauri/icons/*` inexistentes → o build falha até gerar (`cargo tauri icon <png 1024>`).
+- ~~**Ícones** inexistentes~~ **Gerados** na Fase 0.
 - ~~CSS na paleta antiga~~ **Migrado** para os tokens finais com tema claro/escuro/automático (`tokens.css`, aliases dos nomes antigos mantidos). Verificado **visualmente** com Playwright + stub do Tauri nos dois temas (captura da janela Configurações). Falta: revisar contraste AA com ferramenta, e passar os apps um a um (só Configurações foi vista).
 - Apps do design não portados: Controle, Agenda, Estúdio, Kamelot, Player, Transmitir, Guia, Merlim, tela de bloqueio, Mosaico, Fonte, Repositórios.
 - Downloads do navegador, permissões por site, anotações em PDF, pastas/anexos/rascunhos de e‑mail, grupos/arquivos no chat, autofill/exportação do Cofre, compartilhamento Dropbox, limites de memória por módulo, `desktop.rs`.
 
-## Riscos de compilação (provável API drift — conferir primeiro)
+## Riscos de compilação (resolvidos na Fase 0 — ver topo)
 1. **nostr-sdk 0.37** (`chat.rs`): `UnwrappedGift::from_gift_wrap`, `fetch_events(vec![filter], …)`, `send_private_msg(to, text, Vec::<Tag>::new())` — assinaturas chutadas.
 2. **librqbit 8** (`torrent.rs`): API de `Session`/`add_torrent`.
 3. **async-imap 0.10 + async-native-tls**, `lettre` features TLS (`mail.rs`).

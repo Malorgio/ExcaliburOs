@@ -1,12 +1,12 @@
 # Roadmap (marque [x] com evidência)
 
 ## Fase 0 — Compilar e abrir (bloqueia tudo)
-- [ ] Instalar toolchain (Xcode CLT, Rust, `cargo install tauri-cli --version "^2"`)
-- [ ] `cargo check --no-default-features` verde; depois `nostr`, `torrent`, `mail` um a um
-- [ ] Corrigir API drift (lista em STATUS.md)
-- [ ] Gerar ícones (`cargo tauri icon`) 
-- [ ] `cargo test` verde (adblock, notes, vault, mail sanitize)
-- [ ] `cargo tauri dev`: janela abre, menubar/Dock aparecem, Avalon abre
+- [x] Instalar toolchain (Xcode CLT, Rust, `cargo install tauri-cli --version "^2"`) — evidência: clang 21.0.0, rustc 1.100.1, `cargo tauri --version` = 2.13.0
+- [x] `cargo check --no-default-features` verde; depois `nostr`, `torrent`, `mail` um a um — evidência: `cargo check --no-default-features [--features X]` "Finished" para cada uma e para o default
+- [x] Corrigir API drift (lista em STATUS.md) — evidência: commits da branch `fase-0`; só compilação, sem teste em execução
+- [x] Gerar ícones (`cargo tauri icon`) — evidência: `src-tauri/icons/*` gerados de `app-icon.png`; `generate_context!` compila
+- [x] `cargo test` verde (adblock, notes, vault, mail sanitize) — evidência: 7 passed; 0 failed. `cargo clippy -- -D warnings` verde
+- [ ] `cargo tauri dev`: janela abre, menubar/Dock aparecem, Avalon abre — parcial: compila e o processo roda sem panic; janela não verificada visualmente
 - [x] Módulos JS dos 6 apps ausentes criados (sintaxe ok; falta executar) — evidência: `node --check` + comandos registrados no lib.rs
 - [x] Aplicar ao vivo tema/cor/papel de parede/autohide ao salvar Ajustes (testado com stub no Chromium)
 ## Fase 1 — Design unificado
