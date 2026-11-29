@@ -52,9 +52,15 @@
 .mailbody { background: #fff; color: #111; border-radius: 8px; padding: 14px; -webkit-user-select: text; user-select: text; } .blocked-img { color: #888; font-size: 11px; }
 
 @media print {
-  body * { visibility: hidden; } .preview, .preview * { visibility: visible; }
-  .preview { position: fixed; inset: 0; background: #fff; color: #111; overflow: visible; }
+  body * { visibility: hidden; } body:not(.printing-doc) .preview, body:not(.printing-doc) .preview * { visibility: visible; }
+  body:not(.printing-doc) .preview { position: fixed; inset: 0; background: #fff; color: #111; overflow: visible; }
   .preview a, .wikilink { color: #111; }
+  /* Escritório › Documento: só a folha, nas margens da própria página */
+  @page { size: A4; margin: 25mm 20mm; }
+  body.printing-doc .doc-paper.print-target, body.printing-doc .doc-paper.print-target * { visibility: visible; }
+  body.printing-doc .doc-paper.print-target { position: absolute; inset: 0 auto auto 0; width: auto; min-height: 0; padding: 0; margin: 0; box-shadow: none; }
+  body.printing-doc .doc-paper hr.page-break { break-after: page; border: 0; height: 0; margin: 0; }
+  body.printing-doc .doc-paper hr.page-break::after { display: none; }
 }
 
 .btn.danger { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-fg); } .btn.danger:hover { border-color: var(--danger); }
@@ -157,3 +163,37 @@ input[type="checkbox"] { accent-color: var(--ac); }
 /* reage à largura da janela do Controle, não à da tela */
 @container (max-width: 720px) { .ctl-form { grid-template-columns: 1fr 1fr; } .ctl-lower { grid-template-columns: 1fr; } }
 @container (max-width: 460px) { .ctl-metrics { grid-template-columns: 1fr; } }
+
+/* ---------- Escritório */
+.win-body > .office { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.office-home { padding: 28px 32px; overflow: auto; }
+.office-home h2 { font-size: 20px; margin-bottom: 4px; }
+.office-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 18px; }
+.office-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); color: var(--text); }
+.office-tile:hover:not(:disabled) { border-color: var(--accent); }
+.office-tile svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.office-tile span { font-size: 12px; } .office-tile .tag { margin-top: 4px; font-size: 10.5px; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 1px 7px; }
+.office-tile.soon { opacity: .55; cursor: default; }
+
+.doc-editor { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.doc-toolbar { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--s2); }
+.doc-toolbar .grp { display: flex; gap: 2px; align-items: center; }
+.doc-toolbar .grp + .grp { padding-left: 10px; border-left: 1px solid var(--border); }
+.doc-toolbar .ib { min-width: 26px; height: 26px; padding: 0 6px; border-radius: 6px; color: var(--text); font-size: 13px; }
+.doc-toolbar .ib.txt { font-size: 12px; } .doc-toolbar .ib:hover { background: var(--card); }
+.doc-toolbar .ib.fb { font-weight: 700; } .doc-toolbar .ib.fi { font-style: italic; font-family: Georgia, serif; } .doc-toolbar .ib.fu { text-decoration: underline; } .doc-toolbar .ib.fs { text-decoration: line-through; }
+.doc-toolbar select { height: 26px; font-size: 12px; max-width: 130px; }
+.doc-toolbar input[type=color] { width: 26px; height: 26px; padding: 2px; border-radius: 6px; }
+.doc-desk { flex: 1; min-height: 0; overflow: auto; background: var(--s2); padding: 24px 16px 40px; }
+/* folha A4: 210 × 297 mm, margens de 25 mm (alto/baixo) e 20 mm (lados), as mesmas do @page de impressão */
+.doc-paper { width: 210mm; max-width: 100%; min-height: 297mm; margin: 0 auto; padding: 25mm 20mm; box-sizing: border-box; background: #fff; color: #111; box-shadow: 0 1px 3px rgba(0,0,0,.15), 0 6px 24px rgba(0,0,0,.08); outline: none;
+  font: 11pt/1.4 Calibri, Carlito, "Helvetica Neue", Arial, sans-serif; -webkit-user-select: text; user-select: text; word-wrap: break-word; }
+.doc-paper:focus-visible { box-shadow: 0 0 0 2px var(--accent), 0 6px 24px rgba(0,0,0,.08); }
+.doc-paper p { margin: 0 0 8pt; } .doc-paper h1 { font-size: 16pt; color: #1f3763; margin: 12pt 0 6pt; } .doc-paper h2 { font-size: 13pt; color: #2f5496; margin: 10pt 0 4pt; } .doc-paper h3 { font-size: 12pt; color: #1f3763; margin: 8pt 0 4pt; }
+.doc-paper blockquote { margin: 10pt 36pt; font-style: italic; color: #404040; }
+.doc-paper ul, .doc-paper ol { margin: 0 0 8pt; padding-left: 24pt; } .doc-paper a { color: #0563c1; text-decoration: underline; }
+.doc-paper table { border-collapse: collapse; width: 100%; margin: 0 0 8pt; } .doc-paper td { border: 1px solid #999; padding: 3pt 5pt; vertical-align: top; } .doc-paper td p { margin: 0; }
+.doc-paper .doc-img img { max-width: 100%; height: auto; }
+.doc-paper hr.page-break { border: 0; border-top: 1px dashed #bbb; margin: 16pt -20mm; position: relative; overflow: visible; }
+.doc-paper hr.page-break::after { content: "Quebra de página"; position: absolute; left: 50%; top: -8px; transform: translateX(-50%); background: #fff; color: #888; font: 10px system-ui; padding: 0 6px; }
+.doc-status { padding: 4px 12px; font-size: 11px; border-top: 1px solid var(--border); }

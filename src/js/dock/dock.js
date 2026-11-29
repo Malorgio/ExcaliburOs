@@ -91,7 +91,12 @@ export function setAutohide(on) {
 
 export function init(settings) {
   // ordens salvas antes da Avalon virar o navegador: `home` -> `browser`, sem repetir
-  if (settings.dock_order?.length) pinned = [...new Set(settings.dock_order.map((a) => (a === 'home' ? 'browser' : a)))].filter((a) => APPS[a]);
+  if (settings.dock_order?.length) {
+    // migrações: `home` virou a Avalon (`browser`); o Editor de Documentos virou o Escritório
+    const hasOffice = settings.dock_order.includes('office');
+    const map = (a) => (a === 'home' ? 'browser' : a === 'editor' && !hasOffice ? 'office' : a);
+    pinned = [...new Set(settings.dock_order.map(map))].filter((a) => APPS[a]);
+  }
   render();
   wm.bus.addEventListener('change', render);
   document.getElementById('dock-hot').addEventListener('mouseenter', () => { clearTimeout(hideTimer); dock.classList.remove('hidden'); });

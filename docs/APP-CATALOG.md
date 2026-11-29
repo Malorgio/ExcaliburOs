@@ -30,7 +30,8 @@ O HTML renomeia apps em camadas sucessivas e termina com colisões. Resolução 
 | `trash` | **Lixeira** | ⌫ | Roteada via Acervo | código (`files/trash.js`) | OK; falta teste |
 | `notes` | **Notas** | ✎ `#8b5cf6` | Lista, tags, favoritas, editor rico | código (`notes/notes.js` + `notes.rs`) | Backlinks/grafo testados; editor rich-text além de Markdown (opcional) |
 | `reader` | **Leitor** | ▥ `#ef4444` | PDF com páginas, marcadores, zoom, girar, imprimir, baixar | código (`documents/reader.js`) | Hoje só embed nativo; paginação/zoom/rotação via `#page=&zoom=` (como o protótipo faz), sumário PDF |
-| `editor` | **Editor de Documentos** | ✎ | (não existe separado no protótipo) | código (`documents/editor.js`) | Testar; tabela/imagem; histórico |
+| `office` | **Escritório** | ▤ | (pedido de Felipe; substitui o Editor de Documentos no Dock) | parcial: **Documento** real (`office/` + `documento.rs`); Planilha, Apresentação e PDF "em breve" | .xlsx, .pptx, PDF; cabeçalho/rodapé, comentários e controle de alterações no .docx |
+| `editor` | **Editor de Texto** | ✎ | (não existe separado no protótipo) | código (`documents/editor.js`); fora do Dock | Markdown/texto/código; abre pelo Acervo |
 | `mail` | **Courier** | ✉ `#64748b` | Pastas (Caixa de entrada, Enviados, Rascunhos, Arquivados), compor, "envio real indisponível" | parcial (`mail.rs` + `mail.js`: pastas, rascunhos, leitura sanitizada, anexos; testado com servidor IMAP falso, não com conta real) | Anexos em rascunhos; teste com conta real |
 | `chat` | **Morse** | ✆ `#16a34a` | Conversas (Equipe de produto…) | parcial (`chat.rs` + `chat.js`: NIP-17, agenda de contatos, enviadas guardadas localmente; sem fluxo de telefone/SMS) | Grupos; arquivos; teste com relays reais |
 | `meet` | **Chamada de vídeo** | 🎥 | — | parcial (`chat.rs::meet_create`; **sem `meet.js`**) | UI que cria sala vdo.ninja/Jitsi e abre em aba; honestidade sobre transporte de terceiros |

@@ -134,9 +134,15 @@ export function toggleMax(id) {
   emit('geometry', { id }); emit('change');
 }
 
-export async function close(id) {
+export async function close(id, { force = false } = {}) {
   const w = wins.get(id);
   if (!w) return;
+  // o app pode segurar o fechamento (ex.: documento com alterações não salvas)
+  if (!force && w.ctx?.beforeClose) {
+    let ok = true;
+    try { ok = await w.ctx.beforeClose(); } catch { ok = true; }
+    if (!ok || !wins.has(id)) return;
+  }
   // some da tela na hora; o unmount só roda depois que o mount terminar (ver `ready` em open)
   w.el.remove();
   wins.delete(id);

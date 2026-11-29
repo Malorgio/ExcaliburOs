@@ -11,6 +11,7 @@ const I = {
   // Leitor: livro aberto (desenho de Sari Braga, Noun Project), redesenhado na grade 24 com traço 1.5
   reader: '<path d="M4 5L12 8.4L20 5V15.3C20 17.3 17.2 19.6 12 19.6C6.8 19.6 4 17.3 4 15.3Z"/><path d="M12 8.4V19.6"/>',
   editor: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  office: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
   meet: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
@@ -33,7 +34,9 @@ export const APPS = {
   files: app('Acervo', 'files', () => import('../files/explorer.js'), [900, 600], { group: 2 }),
   notes: app('Notas', 'notes', () => import('../notes/notes.js'), [1000, 640], { group: 2 }),
   reader: app('Leitor', 'reader', () => import('../documents/reader.js'), [820, 680], { group: 2, single: false }),
-  editor: app('Editor de Documentos', 'editor', () => import('../documents/editor.js'), [820, 640], { group: 2, single: false }),
+  office: app('Escritório', 'office', () => import('../office/escritorio.js'), [1000, 760], { group: 2, single: false }),
+  // Editor de texto (.md/.txt/código): fora da Dock; abre pelo Acervo/Merlim/⌘K
+  editor: app('Editor de Texto', 'editor', () => import('../documents/editor.js'), [820, 640], { group: 2, single: false, dock: false }),
   fluxo: app('Fluxo', 'fluxo', () => import('../workspace/fluxo.js'), [1100, 680], { group: 2 }),
   expenses: app('Controle', 'expenses', () => import('../workspace/controle.js'), [1000, 720], { group: 2 }),
   mail: app('Courier', 'mail', () => import('../communication/mail.js'), [980, 640], { group: 3 }),
@@ -46,6 +49,6 @@ export const APPS = {
   torrents: app('Torrents', 'torrents', () => import('../files/torrents.js'), [720, 480], { group: 2, dock: false }),
 };
 
-export const DEFAULT_DOCK = ['browser', 'apps', 'ai', 'files', 'notes', 'reader', 'editor', 'fluxo', 'expenses', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'];
+export const DEFAULT_DOCK = ['browser', 'apps', 'ai', 'files', 'notes', 'reader', 'office', 'fluxo', 'expenses', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'];
 // ícone do app pelo que o registro define (ex.: `browser` usa o ⌂ da Avalon); fallback pelo id
 export const iconSvg = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${APPS[id]?.icon || I[id] || ''}</svg>`;

@@ -336,6 +336,45 @@ export async function runUi() {
     return `métricas ${metrics.join(' | ')}; CSV exportado e reimportado`;
   });
 
+  await step('Escritório: documento editado na folha, salvo em .docx e reaberto', async () => {
+    const w = await focusApp('Escritório');
+    (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Novo documento'), 4000, 'botão Novo documento')).click();
+    const paper = await waitFor(() => w.querySelector('.doc-paper'), 4000, 'folha');
+    // digita como o usuário: título, parágrafo com negrito, lista numerada
+    paper.focus();
+    document.execCommand('insertText', false, 'Relatório anual');
+    w.querySelector('select[aria-label="Estilo"]').value = 'h1';
+    w.querySelector('select[aria-label="Estilo"]').dispatchEvent(new Event('change'));
+    document.execCommand('insertParagraph');
+    document.execCommand('formatBlock', false, 'p');
+    document.execCommand('insertText', false, 'Receita ');
+    w.querySelector('button[aria-label="Negrito (⌘B)"]').click();
+    document.execCommand('insertText', false, 'cresceu');
+    w.querySelector('button[aria-label="Negrito (⌘B)"]').click();
+    document.execCommand('insertParagraph');
+    w.querySelector('button[aria-label="Lista numerada"]').click();
+    document.execCommand('insertText', false, 'Primeiro item');
+    const { readDoc } = await import('../office/doc-model.js');
+    const doc = readDoc(paper);
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+    const path = `${home}/Documents/relatorio.docx`;
+    await invoke('doc_save', { path, doc });
+    const back = await invoke('doc_open', { path });
+    const txt = (b) => b.runs.map((r) => r.text).join('');
+    assert(back.blocks[0].style === 'h1' && txt(back.blocks[0]) === 'Relatório anual', `título: ${JSON.stringify(back.blocks[0])}`);
+    const p2 = back.blocks[1];
+    assert(txt(p2) === 'Receita cresceu' && p2.runs.find((r) => r.text === 'cresceu')?.b, `negrito: ${JSON.stringify(p2)}`);
+    assert(back.blocks[2].list?.ordered && txt(back.blocks[2]) === 'Primeiro item', `lista: ${JSON.stringify(back.blocks[2])}`);
+    await rejects(invoke('doc_save', { path: `${home}/.ssh/x.docx`, doc }), /negad|proteg|não permitid|fora/i);
+    // fechar com alterações não salvas pede confirmação
+    w.querySelector('.win-ctl .c').click();
+    const discard = await waitFor(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Fechar sem salvar'), 3000, 'confirmação ao fechar');
+    assert(document.body.contains(w), 'a janela fechou sem confirmar');
+    discard.click();
+    await waitFor(() => !document.body.contains(w), 3000, 'janela fechada');
+    return `${back.blocks.length} blocos de volta do .docx; fechar pediu confirmação`;
+  });
+
   await step('UI: Cofre — nova entrada pelo formulário', async () => {
     document.querySelector('#dock button[aria-label="Cofre"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');
