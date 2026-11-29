@@ -167,7 +167,101 @@ export async function run() {
     return `${Math.round(s.rss_kb / 1024)} MB (processo principal)`;
   });
 
+  await runUi();
   finish();
+}
+
+// ---------------------------------------------------------------- interface (cliques no DOM real)
+const jsErrors = [];
+addEventListener('error', (e) => jsErrors.push(`${e.message} @ ${e.filename}:${e.lineno}`));
+addEventListener('unhandledrejection', (e) => jsErrors.push(`rejeição: ${e.reason?.message ?? e.reason}`));
+const errToasts = [];
+new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.classList?.contains('err') && errToasts.push(n.textContent))))
+  .observe(document.getElementById('toasts'), { childList: true });
+
+async function waitFor(fn, ms = 4000, what = 'condição') {
+  const t0 = Date.now();
+  for (;;) { const v = fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error(`timeout: ${what}`); await sleep(80); }
+}
+const focusedWin = () => document.querySelector('#windows .win.focused');
+const byText = (root, sel, text) => [...root.querySelectorAll(sel)].find((n) => n.textContent.trim() === text);
+function setInput(input, value) { input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); }
+
+export async function runUi() {
+  // fecha o que o boot abriu para começar limpo
+  document.querySelectorAll('#windows .win .win-ctl .c').forEach((b) => b.click());
+  await sleep(300);
+
+  for (const btn of [...document.querySelectorAll('#dock button')]) {
+    const label = btn.getAttribute('aria-label');
+    await step(`UI: abrir ${label} pelo Dock`, async () => {
+      const e0 = jsErrors.length, t0 = errToasts.length;
+      btn.click();
+      const w = await waitFor(() => { const f = focusedWin(); return f && f.getAttribute('aria-label') === label && f; }, 4000, `janela ${label}`);
+      await sleep(700); // deixa o módulo carregar e fazer as primeiras chamadas
+      const body = w.querySelector('.win-body');
+      assert(body.children.length > 0 && !/Falha ao carregar o aplicativo/.test(body.textContent), `corpo vazio ou falha: ${body.textContent.slice(0, 120)}`);
+      assert(jsErrors.length === e0, `erro de JS: ${jsErrors.slice(e0).join(' | ')}`);
+      const toasts = errToasts.slice(t0);
+      return toasts.length ? `abriu; aviso(s) de erro: ${toasts.join(' | ')}` : 'abriu sem erros';
+    });
+  }
+
+  await step('UI: Cofre — nova entrada pelo formulário', async () => {
+    document.querySelector('#dock button[aria-label="Cofre"]').click();
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');
+    const nova = await waitFor(() => byText(w, 'button', '+ Nova') || byText(w, 'button', 'Nova entrada') || [...w.querySelectorAll('button')].find((b) => /nova/i.test(b.textContent)), 4000, 'botão de nova entrada');
+    nova.click();
+    const title = await waitFor(() => w.querySelector('input[placeholder="Título"]'), 3000, 'campo Título');
+    setInput(title, 'Entrada pela UI');
+    setInput(w.querySelector('input[placeholder="Usuário / e-mail"]'), 'ui@exemplo');
+    byText(w, 'button', 'Gerar').click();
+    await waitFor(() => w.querySelector('input[type="text"][placeholder="Senha"]')?.value.length >= 20, 3000, 'senha gerada');
+    byText(w, 'button', 'Salvar').click();
+    await waitFor(() => w.textContent.includes('Entrada pela UI') && !w.querySelector('input[placeholder="Título"]'), 4000, 'entrada na lista');
+    const list = await invoke('vault_list');
+    assert(list.some((e) => e.title === 'Entrada pela UI' && e.username === 'ui@exemplo'), JSON.stringify(list));
+    return 'salva pela interface';
+  });
+
+  await step('UI: Notas — criar nota pela interface', async () => {
+    document.querySelector('#dock button[aria-label="Notas"]').click();
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Notas' && focusedWin(), 4000, 'Notas');
+    const before = (await invoke('notes_list')).length;
+    const novo = await waitFor(() => byText(w, 'button', '+ Nova nota'), 4000, `botão "+ Nova nota" (botões: ${[...w.querySelectorAll('button')].map((b) => b.textContent.trim()).join(', ')})`);
+    novo.click();
+    // o app pergunta o nome num diálogo (util.ask)
+    const overlay = await waitFor(() => [...document.body.children].reverse().find((d) => d.style.zIndex === '100010'), 3000, `diálogo de nome (últimos filhos do body: ${[...document.body.children].slice(-3).map((d) => d.id || d.getAttribute('style')?.slice(0, 60)).join(' / ')})`);
+    setInput(overlay.querySelector('input'), 'Nota pela UI');
+    const ok = [...overlay.querySelectorAll('button')].pop();
+    ok.click();
+    await waitFor(() => w.textContent.includes('Nota pela UI'), 4000, 'nota na lista');
+    const after = await invoke('notes_list');
+    assert(after.length === before + 1 && after.some((n) => n.name === 'Nota pela UI'), JSON.stringify(after.map((n) => n.name)));
+    return 'criada pela interface';
+  });
+
+  await step('UI: magnetismo — arrastar ao canto encaixa em um quarto', async () => {
+    document.querySelector('#dock button[aria-label="Lixeira"]').click();
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Lixeira' && focusedWin(), 4000, 'Lixeira');
+    const before = ` `;
+    const bar = w.querySelector('.win-bar');
+    const r = bar.getBoundingClientRect();
+    const fire = (type, x, y, target) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0, pointerId: 1 }));
+    fire('pointerdown', r.left + 120, r.top + 10, bar);
+    fire('pointermove', innerWidth - 2, document.getElementById('windows').getBoundingClientRect().top + 20, window);
+    fire('pointerup', innerWidth - 2, document.getElementById('windows').getBoundingClientRect().top + 20, window);
+    await sleep(100);
+    const area = document.getElementById('windows').getBoundingClientRect();
+    const width = parseFloat(w.style.width), left = parseFloat(w.style.left);
+    assert(Math.abs(width - area.width / 2) <= 1 && Math.abs(left - area.width / 2) <= 1 && parseFloat(w.style.top) === 0, `antes: ${before} | depois: ${w.className} ${w.style.cssText} | área ${area.width}x${area.height} top ${area.top}`);
+    return `quarto direito ${Math.round(width)}px`;
+  });
+
+  await step('UI: nenhum erro de JavaScript durante os testes', async () => {
+    assert(jsErrors.length === 0, jsErrors.join(' | '));
+    return errToasts.length ? `avisos de erro vistos: ${errToasts.length}` : 'nenhum aviso de erro';
+  });
 }
 
 function finish() {
