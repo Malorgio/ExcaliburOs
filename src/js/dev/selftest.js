@@ -308,7 +308,21 @@ export async function runUi() {
     const md = await invoke('fluxo_export', { id });
     const txt = await invoke('fs_read_text', { path: md });
     assert(txt.includes('## Fazendo') && txt.includes('- [ ] Escrever release notes #vermelho (prazo: 2026-12-01)'), txt);
-    return '3 colunas na interface; exportado em Markdown';
+    // como o usuário: "+ Adicionar um cartão", digita, Enter; a caixa continua aberta para o próximo
+    const listN = () => [...w.querySelectorAll('.fluxo-list')][2];
+    listN().querySelector('.fluxo-addcard').click();
+    for (const t of ['Revisar ícones', 'Publicar']) {
+      const ta = await waitFor(() => listN().querySelector('textarea.fluxo-compose'), 3000, 'caixa de novo cartão');
+      ta.value = t;
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await waitFor(() => listN().textContent.includes(t), 3000, `cartão ${t}`);
+    }
+    const ta = await waitFor(() => listN().querySelector('textarea.fluxo-compose'), 3000, 'caixa continua aberta');
+    ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await waitFor(() => listN().querySelector('.fluxo-addcard'), 3000, 'Esc fecha a caixa');
+    b = await invoke('fluxo_board_get', { id });
+    assert(b.lists[2].cards.map((c) => c.title).join() === 'Revisar ícones,Publicar', JSON.stringify(b.lists[2]));
+    return '3 colunas; 2 cartões criados pela interface; exportado em Markdown';
   });
 
   await step('Controle: lançar pelo formulário, totais, 50/30/20 e CSV', async () => {

@@ -9,7 +9,7 @@ const LABELS = [['', 'Sem etiqueta'], ['verde', 'Verde'], ['amarelo', 'Amarelo']
 const LAST = 'excalibur.fluxo.board'; // só o id do último quadro aberto (conveniência, sem dados)
 
 export async function mount(root, ctx) {
-  const S = { boards: [], board: null, drag: null };
+  const S = { boards: [], board: null, drag: null, composer: null }; // composer = id da lista com a caixa "Adicionar cartão" aberta
   const side = el('nav', { class: 'mail-folders fluxo-side', 'aria-label': 'Quadros' });
   const main = el('div', { class: 'fluxo-main' });
   root.append(el('div', { class: 'fluxo' }, side, main));
@@ -86,8 +86,28 @@ export async function mount(root, ctx) {
 
   function listEl(list, li) {
     const cards = el('div', { class: 'fluxo-cards' }, ...list.cards.map(cardEl));
-    const add = el('input', { placeholder: '+ Adicionar cartão', 'aria-label': `Novo cartão em ${list.title}`,
-      onkeydown: async (e) => { if (e.key === 'Enter' && add.value.trim()) { await call('fluxo_card_create', { list: list.id, title: add.value }); reload(); } } });
+    // como no Trello: "+ Adicionar um cartão" abre a caixa; Enter adiciona e mantém a caixa aberta; Esc fecha
+    let add;
+    if (S.composer === list.id) {
+      const text = el('textarea', { class: 'fluxo-compose', rows: '3', placeholder: 'Insira um título para este cartão…', 'aria-label': `Título do novo cartão em ${list.title}` });
+      const submit = async () => {
+        const t = text.value.trim();
+        if (!t) { text.focus(); return; }
+        await call('fluxo_card_create', { list: list.id, title: t });
+        await reload();
+      };
+      text.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); }
+        else if (e.key === 'Escape') { S.composer = null; reload(); }
+      });
+      add = el('div', { class: 'fluxo-composer' }, text,
+        el('div', { class: 'row' },
+          el('button', { class: 'btn primary', text: 'Adicionar cartão', onclick: submit }),
+          el('button', { class: 'ib', text: '×', 'aria-label': 'Cancelar', onclick: () => { S.composer = null; reload(); } })));
+      requestAnimationFrame(() => { text.focus(); cards.scrollTop = cards.scrollHeight; });
+    } else {
+      add = el('button', { class: 'fluxo-addcard', text: '+ Adicionar um cartão', onclick: () => { S.composer = list.id; reload(); } });
+    }
     const col = el('section', { class: 'fluxo-list', 'aria-label': `Lista ${list.title}`,
       ondragover: (e) => {
         if (!S.drag) return;
