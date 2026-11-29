@@ -12,8 +12,8 @@
 ## Fase 1 — Design unificado
 - [x] Migrar CSS para tokens finais, temas claro/escuro/auto, cor de destaque (wallpapers: liso/aurora/pontos; os 4 wallpapers CSS do design e os da tela de bloqueio ainda faltam)
 - [x] Design híbrido (decisão #9): nomes do APP-CATALOG, janelas e menubar do protótipo, Dock liso branco/preto, Avalon sem letreiro, Ondas como padrão — evidência: commits da branch `fase-1`; pré-visualização com stub nos temas claro e escuro, 14 apps do Dock abrem sem erro de JS; `cargo clippy -- -D warnings` e `cargo test` (7/7) verdes. Felipe conferiu a aparência na janela real (2026-11-29).
-- [ ] Magnetismo de janelas, menu de contexto da mesa, Merlim, Avalon no layout novo (Avalon no layout novo: feito em parte; falta magnetismo, menu de contexto da mesa e Merlim)
-- [ ] Remover simulações (APP-CATALOG, seção final)
+- [x] Magnetismo de janelas, menu de contexto da mesa, Merlim, Avalon no layout novo — evidência: pré-visualização com stub: arrastar à borda = meia tela (512 de 1024 px), canto = quarto, topo = maximiza, arrastar desencaixa e restaura 880x600; clique direito na mesa troca o papel de parede (`wp-grid`); Merlim fixa/remove da Dock por botão e por arrastar (DragEvent), lê `system_stats`; 15 apps do Dock abrem sem erro de JS. Não testado na janela real
+- [x] Remover simulações (APP-CATALOG, seção final) — evidência: auditoria dos `toast` de sucesso: todos vêm depois de um `invoke` real; Wi‑Fi/Bluetooth/atualização/SMS só existem no protótipo, não no app. Corrigido: "Apagar dados de navegação" agora pede confirmação
 ## Fase 2 — Apps essenciais reais
 - [ ] Browser (abas, hibernação, Tor verificado, Modo Limpo, favoritos/histórico, downloads)
 - [ ] Nova (AI Star) com Ollama; Cofre; Acervo+Lixeira; Notas; Leitor; Editor
