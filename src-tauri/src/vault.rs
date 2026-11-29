@@ -124,7 +124,7 @@ fn open_at(path: &Path, master: &str) -> Result<Session, String> {
     Ok(Session { key, salt, data, last_used: now_secs() })
 }
 
-/// Insere ou atualiza; senha vazia numa atualização mantém a existente. Devolve o id.
+/// Insere ou atualiza; senha ou notas vazias numa atualização mantêm as existentes. Devolve o id.
 fn upsert(data: &mut VaultData, mut entry: Entry) -> String {
     if entry.id.is_empty() {
         entry.id = format!("{:x}", OsRng.gen::<u64>());
@@ -134,6 +134,10 @@ fn upsert(data: &mut VaultData, mut entry: Entry) -> String {
         Some(slot) => {
             if entry.password.is_empty() {
                 entry.password = slot.password.clone();
+            }
+            // a lista não envia as notas para a UI: notas vazias numa edição = manter as existentes
+            if entry.notes.is_empty() {
+                entry.notes = slot.notes.clone();
             }
             *slot = entry;
         }
@@ -386,9 +390,12 @@ mod tests {
         let id = upsert(&mut d, entry("Site", "original"));
         let mut e = entry("Site renomeado", "");
         e.id = id.clone();
+        assert!(d.entries[0].notes.is_empty());
+        d.entries[0].notes = "PIN 1234".into();
         assert_eq!(upsert(&mut d, e), id);
         assert_eq!(d.entries.len(), 1);
         assert_eq!(d.entries[0].title, "Site renomeado");
         assert_eq!(d.entries[0].password, "original");
+        assert_eq!(d.entries[0].notes, "PIN 1234", "editar sem reenviar as notas não pode apagá-las");
     }
 }

@@ -38,7 +38,7 @@ export async function mount(root, ctx) {
       inp('title', 'Título'), inp('username', 'Usuário / e-mail'), el('div', { class: 'row' }, el('div', { class: 'grow' }, pwIn),
         el('button', { class: 'btn', text: 'Gerar', onclick: async () => { const p = await invoke('vault_generate', { length: 20, symbols: true }); f.password = p; pwIn.value = p; pwIn.type = 'text'; } })),
       inp('url', 'Endereço'), inp('category', 'Categoria (ex.: Trabalho)'),
-      el('textarea', { placeholder: 'Notas', rows: '3', oninput: (ev) => { f.notes = ev.target.value; } }),
+      el('textarea', { placeholder: e ? 'Novas notas (vazio = manter as atuais)' : 'Notas', rows: '3', oninput: (ev) => { f.notes = ev.target.value; } }),
       el('div', { class: 'row', style: 'justify-content:flex-end' },
         el('button', { class: 'btn', text: 'Cancelar', onclick: () => { S.editing = null; paint(); } }),
         el('button', { class: 'btn primary', text: 'Salvar', onclick: async () => {
