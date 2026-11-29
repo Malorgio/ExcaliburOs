@@ -31,6 +31,7 @@ Para ver erros: clique direito na janela → Inspecionar Elemento → Console.
 - [ ] Trocar de aba, fechar aba; esperar 3 min sem usar uma aba → ela hiberna e volta ao clicar
 - [ ] Modo Limpo liga/desliga
 - [ ] Downloads: baixar um arquivo de um site → contador no botão ⤓, aviso de concluído, arquivo em ~/Downloads/Excalibur abre pela lista
+- [ ] Permissões: abrir uma sala de Chamada (vdo.ninja ou Jitsi) → o macOS pode pedir câmera para o Excalibur; depois o Browser mostra "quer usar a câmera" → Permitir → a aba recarrega e a câmera funciona; em Segurança aparece a regra; Remover → o pedido volta a ser negado e perguntado
 - [ ] Segurança → Apagar dados de navegação → pede confirmação
 - [ ] **Isolamento**: numa aba web, abrir o Inspetor e rodar
       `window.__TAURI_INTERNALS__?.invoke('vault_status')` → deve falhar (comando negado ou indefinido)
