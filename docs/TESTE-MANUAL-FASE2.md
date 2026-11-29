@@ -45,7 +45,7 @@ Para ver erros: clique direito na janela → Inspecionar Elemento → Console.
 - [ ] Courier: pastas aparecem com nomes em português; salvar rascunho → aparece em Rascunhos (também no webmail do provedor); reabrir, editar, salvar de novo (substitui); enviar a partir do rascunho (o rascunho some)
 - [ ] Morse: com o Cofre desbloqueado, ver a própria `npub`; enviar mensagem para outra `npub` sua
 - [ ] Chamada: gerar sala e abrir o link
-- [ ] Torrents: adicionar um magnet de distribuição Linux; ver progresso
+- [ ] Torrents: adicionar um magnet de distribuição Linux; ver progresso; pausar e retomar; remover mantendo os arquivos e removendo com arquivos (vão para a Lixeira)
 
 ## Nova (precisa do Ollama)
 - [ ] Sem Ollama (pare a aba "ollama serve") → mensagem explicando como instalar, app não quebra

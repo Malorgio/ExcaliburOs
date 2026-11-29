@@ -46,7 +46,7 @@ O HTML renomeia apps em camadas sucessivas e termina com colisões. Resolução 
 | `kamelot` | **Kamelot** | — | Hub "Espaço criativo": Tipografia, Mosaico, Notas, Leitor, Acervo | — | Opcional: atalhos agrupados; pode ser só uma aba do Avalon |
 | `player` | **Player** | ♫ | Biblioteca local, adicionar áudio, tocar | — | `<audio>` com arquivos do Acervo; fila; nada é enviado |
 | `transfer` | **Transmitir** | ⇄ `#6686a8` | Cliente SFTP/FTP duas colunas (simulado) | — | Fase tardia: `russh`/`ssh2`; credenciais no Cofre |
-| `torrents` | **Torrents** | ⬇ | Painel "Descobrir torrents legais" (abre Internet Archive, Ubuntu, Debian, Fedora no navegador) | parcial (`torrent.rs` real; **sem `torrents.js`**) | UI de lista/progresso + painel de fontes legais |
+| `torrents` | **Torrents** | ⬇ | Painel "Descobrir torrents legais" (abre Internet Archive, Ubuntu, Debian, Fedora no navegador) | parcial (`torrent.rs` + `torrents.js`: adicionar, progresso, pausar, retomar, remover com arquivos para a Lixeira; teste offline) | Painel de fontes legais; escolher pasta de destino; teste com enxame real |
 | `help` | **Guia** | ? | FAQ pesquisável, atalhos, "limites" | — | Conteúdo estático; remover "Limites do protótipo" quando o produto for real |
 | `lock` | **Tela de bloqueio** | — | Relógio, 4 wallpapers (`blocks`, `orbit`, `sunset`, `waves`), "qualquer senha desbloqueia" | — | **Autenticação real** (senha mestra do Cofre ou Touch ID/LocalAuthentication) ou não implementar. Nunca "qualquer senha". |
 
