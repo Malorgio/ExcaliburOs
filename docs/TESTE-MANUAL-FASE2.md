@@ -43,6 +43,7 @@ Para ver erros: clique direito na janela → Inspecionar Elemento → Console.
 ## Courier, Morse, Chamada, Torrents (precisam de conta/rede)
 - [ ] Courier: salvar senha de app (Cofre desbloqueado), listar caixa de entrada, abrir mensagem com imagens (devem aparecer bloqueadas)
 - [ ] Courier: pastas aparecem com nomes em português; salvar rascunho → aparece em Rascunhos (também no webmail do provedor); reabrir, editar, salvar de novo (substitui); enviar a partir do rascunho (o rascunho some)
+- [ ] Courier: abrir mensagem com anexo → salvar abre o arquivo; enviar para si mesmo uma mensagem com PDF anexado e conferir no webmail
 - [ ] Morse: com o Cofre desbloqueado, ver a própria `npub`; enviar mensagem para outra `npub` sua
 - [ ] Chamada: gerar sala e abrir o link
 - [ ] Torrents: adicionar um magnet de distribuição Linux; ver progresso; pausar e retomar; remover mantendo os arquivos e removendo com arquivos (vão para a Lixeira)
