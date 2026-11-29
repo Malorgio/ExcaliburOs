@@ -3,7 +3,7 @@
 use crate::state::{now_secs, AppState};
 use rusqlite::{params, Connection};
 use serde::Serialize;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 
 fn es<E: std::fmt::Display>(e: E) -> String {
     e.to_string()
@@ -151,10 +151,4 @@ pub fn msg_add(app: &AppHandle, conv: i64, role: &str, content: &str, refs: Opti
 #[tauri::command]
 pub fn msgs_truncate(app: AppHandle, conv: i64, from_id: i64) -> Result<(), String> {
     with(&app, |c| c.execute("DELETE FROM messages WHERE conv=?1 AND id>=?2", params![conv, from_id]).map(|_| ()))
-}
-
-#[allow(dead_code)] // comando ainda não registrado em lib.rs
-#[tauri::command]
-pub fn db_stats(state: State<'_, AppState>) -> bool {
-    state.db.lock().map(|g| g.is_some()).unwrap_or(false)
 }

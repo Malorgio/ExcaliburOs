@@ -11,6 +11,7 @@ mod mail;
 mod notes;
 mod pdf;
 mod scripts;
+mod selftest;
 mod settings;
 mod state;
 mod system;
@@ -53,7 +54,12 @@ pub fn run() {
             let size = window.inner_size()?;
             let f = window.scale_factor()?;
             window.add_child(
-                WebviewBuilder::new("ui", WebviewUrl::App("index.html".into())).auto_resize(),
+                {
+                    let ui = WebviewBuilder::new("ui", WebviewUrl::App("index.html".into())).auto_resize();
+                    #[cfg(feature = "selftest")]
+                    let ui = ui.initialization_script(selftest::FLAG_SCRIPT);
+                    ui
+                },
                 LogicalPosition::new(0.0, 0.0),
                 LogicalSize::new(size.width as f64 / f, size.height as f64 / f),
             )?;
@@ -197,6 +203,9 @@ pub fn run() {
             // torrent
             torrent::torrent_add,
             torrent::torrent_list,
+            // autoteste (só funciona com a feature `selftest`)
+            selftest::selftest_report,
+            selftest::selftest_probe_tab,
         ])
         .build(tauri::generate_context!())
         .expect("erro ao construir o Excalibur");

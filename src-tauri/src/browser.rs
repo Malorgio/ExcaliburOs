@@ -84,6 +84,10 @@ fn handle_bridge(app: &AppHandle, tab_id: &str, u: &Url) {
                 };
             }
         }
+        #[cfg(feature = "selftest")]
+        "selftest" => {
+            let _ = app.emit("selftest-probe", serde_json::json!({"tab": tab_id, "result": key, "detail": payload}));
+        }
         "pagetext" => {
             let valid = BRIDGE.lock().ok().and_then(|mut b| b.remove(&key)).map(|(k, ts)| k == "pagetext" && now_secs().saturating_sub(ts) <= 30).unwrap_or(false);
             if valid && payload.len() <= 2_000_000 {

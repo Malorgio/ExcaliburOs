@@ -53,6 +53,8 @@ nostr = ["dep:nostr-sdk"]
 torrent = ["dep:librqbit"]
 mail = ["dep:async-imap", "dep:async-native-tls", "dep:lettre", "dep:mail-parser", "dep:futures"]
 custom-protocol = ["tauri/custom-protocol"]
+# Autoteste de ponta a ponta no app real (ver src/selftest.rs). Nunca habilitar em release.
+selftest = []
 
 [profile.release]
 opt-level = "z"
