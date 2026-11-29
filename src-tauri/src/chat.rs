@@ -136,27 +136,39 @@ pub async fn chat_identity(state: State<'_, AppState>) -> Result<String, String>
     }
 }
 
+/// Envia e guarda uma cópia local (o NIP-17 não devolve a mensagem para quem envia).
 #[tauri::command]
-pub async fn chat_send(state: State<'_, AppState>, to: String, text: String) -> Result<(), String> {
+pub async fn chat_send(app: tauri::AppHandle, state: State<'_, AppState>, to: String, text: String) -> Result<(), String> {
     #[cfg(feature = "nostr")]
     {
-        imp::send_dm(&state, &to, &text).await
+        let to = to.trim().to_string();
+        if !crate::db::valid_npub(&to) {
+            return Err("Destinatário inválido: use um endereço npub1… completo.".into());
+        }
+        imp::send_dm(&state, &to, &text).await?;
+        crate::db::chat_sent_add(&app, &to, &text, crate::state::now_secs())
     }
     #[cfg(not(feature = "nostr"))]
     {
-        let _ = (&state, to, text);
+        let _ = (&app, &state, to, text);
         Err("Compilado sem a feature `nostr`.".into())
     }
 }
 
+/// Recebidas (relays) + enviadas (cópia local), em ordem. Nas enviadas, `from` é o destinatário.
 #[cfg(feature = "nostr")]
 #[tauri::command]
-pub async fn chat_fetch(state: State<'_, AppState>) -> Result<Vec<Msg>, String> {
-    imp::fetch_dms(&state).await
+pub async fn chat_fetch(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<Vec<Msg>, String> {
+    let mut out = imp::fetch_dms(&state).await?;
+    for (peer, text, at) in crate::db::chat_sent_list(&app)? {
+        out.push(Msg { from: peer, text, at, mine: true });
+    }
+    out.sort_by_key(|m| m.at);
+    Ok(out)
 }
 
 #[cfg(not(feature = "nostr"))]
 #[tauri::command]
-pub async fn chat_fetch(_state: State<'_, AppState>) -> Result<Vec<String>, String> {
+pub async fn chat_fetch(_app: tauri::AppHandle, _state: State<'_, AppState>) -> Result<Vec<String>, String> {
     Err("Compilado sem a feature `nostr`.".into())
 }

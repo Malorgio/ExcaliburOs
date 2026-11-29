@@ -195,6 +195,9 @@ pub fn run() {
             chat::chat_identity,
             chat::chat_send,
             chat::chat_fetch,
+            db::contacts_list,
+            db::contact_save,
+            db::contact_delete,
             // e-mail
             mail::mail_presets,
             mail::mail_save_credentials,

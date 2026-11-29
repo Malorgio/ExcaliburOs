@@ -1,4 +1,4 @@
-//! SQLite local (aberto sob demanda): histórico, favoritos, conversas e mensagens da IA.
+//! SQLite local (aberto sob demanda): histórico, favoritos, conversas e mensagens da IA, contatos e mensagens enviadas do Morse.
 
 use crate::state::{now_secs, AppState};
 use rusqlite::{params, Connection};
@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS conversations(id INTEGER PRIMARY KEY, title TEXT NOT 
 CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, conv INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
   role TEXT NOT NULL, content TEXT NOT NULL, refs TEXT, ts INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS messages_conv ON messages(conv, id);
+CREATE TABLE IF NOT EXISTS contacts(npub TEXT PRIMARY KEY, name TEXT NOT NULL, ts INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS chat_sent(id INTEGER PRIMARY KEY, peer TEXT NOT NULL, text TEXT NOT NULL, ts INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS chat_sent_peer ON chat_sent(peer, ts);
 ";
 
 pub fn with<T>(app: &AppHandle, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T, String> {
@@ -151,4 +154,101 @@ pub fn msg_add(app: &AppHandle, conv: i64, role: &str, content: &str, refs: Opti
 #[tauri::command]
 pub fn msgs_truncate(app: AppHandle, conv: i64, from_id: i64) -> Result<(), String> {
     with(&app, |c| c.execute("DELETE FROM messages WHERE conv=?1 AND id>=?2", params![conv, from_id]).map(|_| ()))
+}
+
+// ---------------------------------------------------------------- Morse: contatos e mensagens enviadas
+
+const BECH32: &str = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+
+/// `npub1…` válida: 63 caracteres, alfabeto bech32 e checksum correto (BIP-173).
+pub fn valid_npub(s: &str) -> bool {
+    let s = s.trim();
+    if s.len() != 63 || !s.starts_with("npub1") || s.chars().any(|c| c.is_ascii_uppercase()) {
+        return false;
+    }
+    let data: Option<Vec<u32>> = s[5..].chars().map(|c| BECH32.find(c).map(|i| i as u32)).collect();
+    let Some(data) = data else { return false };
+    let gen = [0x3b6a57b2u32, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+    let mut chk: u32 = 1;
+    let hrp = "npub";
+    let expanded = hrp.bytes().map(|b| (b >> 5) as u32).chain([0]).chain(hrp.bytes().map(|b| (b & 31) as u32));
+    for v in expanded.chain(data) {
+        let top = chk >> 25;
+        chk = ((chk & 0x1ff_ffff) << 5) ^ v;
+        for (i, g) in gen.iter().enumerate() {
+            if (top >> i) & 1 == 1 {
+                chk ^= g;
+            }
+        }
+    }
+    chk == 1
+}
+
+#[derive(Serialize)]
+pub struct Contact {
+    pub npub: String,
+    pub name: String,
+}
+
+#[tauri::command]
+pub fn contacts_list(app: AppHandle) -> Result<Vec<Contact>, String> {
+    with(&app, |c| {
+        let mut st = c.prepare("SELECT npub, name FROM contacts ORDER BY name COLLATE NOCASE")?;
+        let rows = st.query_map([], |r| Ok(Contact { npub: r.get(0)?, name: r.get(1)? }))?;
+        rows.collect()
+    })
+}
+
+#[tauri::command]
+pub fn contact_save(app: AppHandle, npub: String, name: String) -> Result<(), String> {
+    let npub = npub.trim().to_string();
+    if !valid_npub(&npub) {
+        return Err("Chave pública inválida: use um endereço npub1… completo (63 caracteres).".into());
+    }
+    let name = name.trim();
+    if name.is_empty() || name.chars().count() > 60 || name.chars().any(char::is_control) {
+        return Err("Informe um nome de até 60 caracteres.".into());
+    }
+    with(&app, |c| {
+        c.execute(
+            "INSERT INTO contacts(npub,name,ts) VALUES(?1,?2,?3) ON CONFLICT(npub) DO UPDATE SET name=excluded.name",
+            params![npub, name, now_secs() as i64],
+        )
+        .map(|_| ())
+    })
+}
+
+#[tauri::command]
+pub fn contact_delete(app: AppHandle, npub: String) -> Result<(), String> {
+    with(&app, |c| c.execute("DELETE FROM contacts WHERE npub=?1", params![npub]).map(|_| ()))
+}
+
+#[cfg_attr(not(feature = "nostr"), allow(dead_code))]
+/// Guarda uma mensagem enviada (o protocolo não devolve cópia para quem envia).
+pub fn chat_sent_add(app: &AppHandle, peer: &str, text: &str, ts: u64) -> Result<(), String> {
+    with(app, |c| c.execute("INSERT INTO chat_sent(peer,text,ts) VALUES(?1,?2,?3)", params![peer, text, ts as i64]).map(|_| ()))
+}
+
+#[cfg_attr(not(feature = "nostr"), allow(dead_code))]
+pub fn chat_sent_list(app: &AppHandle) -> Result<Vec<(String, String, u64)>, String> {
+    with(app, |c| {
+        let mut st = c.prepare("SELECT peer, text, ts FROM chat_sent ORDER BY ts DESC LIMIT 500")?;
+        let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)? as u64)))?;
+        rows.collect()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn npub_checksum() {
+        // vetor do NIP-19
+        assert!(valid_npub("npub10elfcs4fr0l0r8af98jlmgdh9c8tcxjvz9qkw038js35mp4dma8qzvjptg"));
+        assert!(!valid_npub("npub10elfcs4fr0l0r8af98jlmgdh9c8tcxjvz9qkw038js35mp4dma8qzvjpth"), "checksum errado");
+        assert!(!valid_npub("nsec1vl029mgpspedva04g90vltkh6fvh240zqtv9k0t9af8935ke9laqsnlfe5"), "chave privada não é contato");
+        assert!(!valid_npub("npub1abc"), "curta");
+        assert!(!valid_npub("NPUB10ELFCS4FR0L0R8AF98JLMGDH9C8TCXJVZ9QKW038JS35MP4DMA8QZVJPTG"), "maiúsculas");
+    }
 }
