@@ -5,6 +5,8 @@ import { el, clear, toast, errMsg, confirmBox, fmtDate } from '../util.js';
 import { renderMarkdown } from '../md.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from '../desktop/menu.js';
+import { share } from '../share.js';
+import { exportMenuItems } from '../export.js';
 
 let inst = null;
 
@@ -80,7 +82,7 @@ export async function mount(root, ctx) {
         el('button', { text: 'Copiar', onclick: () => copy(m.content) }),
         el('button', { text: 'Regenerar', onclick: () => regenerate(m) }),
         el('button', { text: 'Salvar como nota', onclick: () => saveNote(m) }),
-        el('button', { text: 'Abrir no Editor', onclick: () => ctx.openApp('editor', { payload: { text: m.content, name: 'Resposta da Nova.md' } }) })));
+        el('button', { text: 'Abrir no Editor', onclick: () => ctx.openApp('editor', { payload: { text: m.content, name: 'Resposta da Nova.md' } }) }), el('button', { text: 'Enviar…', onclick: () => share({ from: 'ai', title: 'Resposta da Nova', text: m.content }) }), el('button', { text: 'Exportar…', onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); popMenu(r.left, r.bottom + 2, exportMenuItems(() => ({ md: m.content, title: 'Resposta da Nova' }))); } })));
     }
     return node;
   }

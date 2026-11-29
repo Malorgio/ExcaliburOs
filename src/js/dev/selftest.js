@@ -475,6 +475,51 @@ export async function runUi() {
     return `3 formas desenhadas; .svg e PNG (${Math.round(png.data.length * 0.75 / 1024)} KB) gravados e reabertos`;
   });
 
+  await step('Conta, PIN e tela de bloqueio', async () => {
+    const a = await invoke('account_set', { patch: { name: 'Teste Excalibur', email: 'Teste@Exemplo.com', phone: '(11) 98765-4321', lockMin: 5 } });
+    assert(a.phone === '+5511987654321' && a.email === 'teste@exemplo.com' && a.lock_min === 5, JSON.stringify(a));
+    await rejects(invoke('account_set', { patch: { email: 'sem-arroba' } }), /inválido/);
+    await rejects(invoke('pin_set', { current: null, pin: '12' }), /4 a 8/);
+    let acc = await invoke('pin_set', { current: null, pin: '2468' });
+    assert(acc.has_pin, 'PIN não ficou definido');
+    assert((await invoke('pin_verify', { pin: '1111' })) === false && (await invoke('pin_verify', { pin: '2468' })) === true, 'verificação do PIN');
+    const lockMod = await import('../desktop/lock.js');
+    lockMod.setAccount(acc);
+    assert(lockMod.lock(), 'não bloqueou');
+    const lk = await waitFor(() => document.getElementById('lock'), 2000, 'tela de bloqueio');
+    assert(lk.textContent.includes('Teste Excalibur'), 'nome da conta não aparece no bloqueio');
+    const press = (k) => [...lk.querySelectorAll('.lk-key')].find((b) => b.getAttribute('aria-label') === k).click();
+    for (const k of '9999') press(k); press('Desbloquear');
+    await waitFor(() => lk.querySelector('.lk-msg').textContent.includes('incorreto'), 3000, 'aviso de PIN incorreto');
+    for (const k of '2468') press(k); press('Desbloquear');
+    await waitFor(() => !document.getElementById('lock'), 4000, 'desbloquear');
+    acc = await invoke('pin_clear', { current: '2468' });
+    lockMod.setAccount(acc);
+    assert(!acc.has_pin, 'PIN não foi removido');
+    return 'perfil validado; PIN com hash; errado avisa, certo desbloqueia';
+  });
+
+  await step('Notas › Exportar .docx e Enviar para… › Fluxo', async () => {
+    const { markdownToDoc } = await import('../export.js');
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+    const path = `${home}/Documents/nota-exportada.docx`;
+    await invoke('doc_save', { path, doc: markdownToDoc('# Ata\n\nDecidimos **lançar** sexta.\n\n1. testar\n2. publicar') });
+    const back = await invoke('doc_open', { path });
+    assert(back.blocks[0].style === 'h1' && back.blocks[1].runs.some((r) => r.b && r.text === 'lançar') && back.blocks[2].list?.ordered, JSON.stringify(back.blocks));
+    const { share } = await import('../share.js');
+    share({ from: 'notes', title: 'Ata da reunião', text: 'Decidimos lançar sexta.' });
+    const row = (t) => waitFor(() => [...document.querySelectorAll('.share-row')].find((r) => r.textContent.startsWith(t)), 3000, `opção ${t}`);
+    (await row('Fluxo')).click();
+    (await row('Lançamento')).click();
+    (await row('A fazer')).click();
+    await waitFor(() => !document.querySelector('.share-overlay'), 3000, 'painel fecha');
+    const boards = await invoke('fluxo_boards');
+    const b = await invoke('fluxo_board_get', { id: boards.find((x) => x.title === 'Lançamento').id });
+    const card = b.lists[0].cards.find((c) => c.title === 'Ata da reunião');
+    assert(card && card.notes === 'Decidimos lançar sexta.', JSON.stringify(b.lists[0]));
+    return '.docx com título, negrito e lista; cartão criado pelo painel Enviar para…';
+  });
+
   await step('UI: Cofre — nova entrada pelo formulário', async () => {
     document.querySelector('#dock button[aria-label="Cofre"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');

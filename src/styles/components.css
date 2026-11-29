@@ -253,3 +253,13 @@ button.list-item > * { overflow: hidden; text-overflow: ellipsis; white-space: n
 .fluxo-composer { display: flex; flex-direction: column; gap: 6px; }
 .fluxo-compose { width: 100%; resize: none; border-radius: 8px; padding: 8px 10px; font: inherit; background: var(--s1); box-shadow: 0 1px 1px rgba(0,0,0,.12); }
 .acc-avatar { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 17px; background: var(--accent-soft); color: var(--accent-2); flex: none; }
+/* ---------- Enviar para… e exportação */
+.share-overlay { position: fixed; inset: 0; z-index: 100010; display: grid; place-items: center; background: rgba(0,0,0,.45); }
+.share-card { width: min(420px, calc(100vw - 32px)); max-height: 80vh; display: flex; flex-direction: column; gap: 10px; }
+.share-head { display: flex; align-items: center; gap: 8px; } .share-head .ib { width: 26px; height: 26px; border-radius: 6px; }
+.share-preview { padding: 8px 10px; border-radius: 8px; background: var(--s2); font-size: 12px; display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
+.share-preview > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share-list { display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+.share-row { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 10px; border-radius: 8px; text-align: left; }
+.share-row:hover, .share-row:focus-visible { background: var(--accent-soft); outline: none; } .share-row .muted { font-size: 11px; }
+.export-print { position: fixed; left: -100000px; top: 0; }

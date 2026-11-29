@@ -2,6 +2,7 @@
 // Agenda de contatos (nome ↔ npub) no SQLite local; mensagens enviadas também ficam guardadas localmente.
 import { invoke } from '../api.js';
 import { el, clear, toast, errMsg, ask, confirmBox } from '../util.js';
+import { getAccount } from '../desktop/lock.js';
 
 let timer = null;
 const short = (npub) => (npub ? npub.slice(0, 12) + '…' + npub.slice(-6) : '');
@@ -94,6 +95,8 @@ export async function mount(root) {
     }
     box.append(
       el('div', { class: 'ed-bar' }, el('span', { class: 'muted', text: 'Sua identidade:' }),
+        getAccount()?.name ? el('strong', { text: getAccount().name }) : null,
+        getAccount()?.phone ? el('span', { class: 'muted', text: getAccount().phone, title: 'Seu número (Ajustes › Conta)' }) : null,
         el('code', { text: short(S.me) || '…', title: S.me || '' }),
         el('div', { class: 'grow' }),
         el('button', { class: 'btn', text: 'Copiar meu npub', onclick: () => S.me && navigator.clipboard.writeText(S.me).then(() => toast('npub copiada (é pública).')) }),

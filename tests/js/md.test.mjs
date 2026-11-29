@@ -55,4 +55,5 @@ test('estrutura: títulos, listas, tabelas, citação, régua', () => {
   assert.match(out, /<table><thead><tr><th>a<\/th><th>b<\/th><\/tr><\/thead><tbody><tr><td>1<\/td><td>2<\/td><\/tr><\/tbody><\/table>/);
   assert.match(out, /<blockquote>citação<\/blockquote>/);
   assert.match(out, /<hr>/);
+  assert.match(md('1. a\n2. b\n- c'), /<ol>\n<li>a<\/li>\n<li>b<\/li>\n<\/ol>\n<ul>\n<li>c<\/li>\n<\/ul>/, 'lista numerada vira <ol>');
 });

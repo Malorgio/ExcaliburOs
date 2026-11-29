@@ -2,6 +2,7 @@
 // Pastas vêm do servidor (papéis especiais identificados); rascunhos ficam na pasta de Rascunhos do provedor.
 import { invoke, pickFile } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, fmtBytes } from '../util.js';
+import { getAccount } from '../desktop/lock.js';
 
 const KEY = 'excalibur.mail.account'; // só e-mail + provedor, nunca senha
 
@@ -40,7 +41,7 @@ export async function mount(root, ctx) {
   }
 
   function setup() {
-    const email = el('input', { type: 'email', placeholder: 'seu@email.com', style: 'width:100%', 'aria-label': 'E-mail' });
+    const email = el('input', { type: 'email', placeholder: 'seu@email.com', style: 'width:100%', 'aria-label': 'E-mail', value: getAccount()?.email || '' }); // vem da Conta
     const pw = el('input', { type: 'password', placeholder: 'Senha de app (não a senha normal)', style: 'width:100%', 'aria-label': 'Senha de app' });
     const sel = el('select', { 'aria-label': 'Provedor' }, ...S.presets.map((p) => el('option', { value: p.id, text: p.name })));
     return el('div', { class: 'page col', style: 'max-width:420px;margin-top:30px' }, el('h2', { text: 'Courier' }), email, sel, pw,
@@ -91,7 +92,7 @@ export async function mount(root, ctx) {
     const send = async () => {
       if (!to.value.trim()) return toast('Informe o destinatário.', true);
       try {
-        await invoke('mail_send', { ...who(), ...data(), draftUid: c.draftUid ?? null, attachments: c.files });
+        await invoke('mail_send', { ...who(), ...data(), draftUid: c.draftUid ?? null, attachments: c.files, fromName: getAccount()?.name || null });
         toast('Mensagem enviada.'); close(true);
       } catch (e) { toast(errMsg(e), true); }
     };
@@ -167,8 +168,14 @@ export async function mount(root, ctx) {
         viewer())));
   }
 
+  // "Enviar para… › Courier": abre o compositor já preenchido (o usuário revisa e envia)
+  const takePayload = (p) => { if (p?.compose) { S.compose = { to: '', subject: '', body: '', ...p.compose, files: [...(p.compose.files || [])] }; paint(); } };
+  inst = { takePayload };
   try { S.presets = await invoke('mail_presets'); } catch (e) { toast(errMsg(e), true); }
   paint();
   if (S.acc) refresh();
+  takePayload(ctx.payload);
 }
-export function unmount() {}
+let inst = null;
+export function onOpen(opts) { inst?.takePayload(opts?.payload); }
+export function unmount() { inst = null; }
