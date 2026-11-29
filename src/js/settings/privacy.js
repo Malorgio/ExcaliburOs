@@ -1,6 +1,6 @@
 // Privacidade / Escudo Tor. Só afirma "protegido" depois que tor_verify confirmar.
 import { invoke } from '../api.js';
-import { el, clear, toast, errMsg } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox } from '../util.js';
 
 let timer = null;
 
@@ -29,7 +29,7 @@ export async function mount(root) {
           onclick: async () => { try { S.clean = await invoke('toggle_clean_mode', { enable: !S.clean }); } catch (e) { toast(errMsg(e), true); } paint(); } })),
       row('Rastreadores bloqueados', `${S.stats.blocked} requisições bloqueadas nesta sessão.`, el('span')),
       row('Apagar dados de navegação', 'Fecha abas web e remove histórico e cache do navegador.',
-        el('button', { class: 'btn danger', text: 'Apagar', onclick: async () => { try { await invoke('privacy_wipe'); toast('Dados apagados.'); } catch (e) { toast(errMsg(e), true); } } })),
+        el('button', { class: 'btn danger', text: 'Apagar', onclick: async () => { if (!(await confirmBox('Fechar todas as abas web e apagar histórico e cache do navegador? Isso não pode ser desfeito.', { ok: 'Apagar' }))) return; try { await invoke('privacy_wipe'); toast('Dados apagados.'); } catch (e) { toast(errMsg(e), true); } } })),
       el('div', { class: 'muted', style: 'font-size:11px', text: 'Limites: o bloqueio é por lista de domínios e script injetado, não é à prova de fingerprinting. Tor só cobre as abas do Excalibur Browser, não os outros apps (IA, e-mail, chat, Dropbox).' }));
   }
   await refresh();
