@@ -215,6 +215,7 @@ pub fn run() {
             selftest::selftest_report,
             selftest::selftest_probe_tab,
             selftest::selftest_download_in_tab,
+            selftest::selftest_tab_state,
         ])
         .build(tauri::generate_context!())
         .expect("erro ao construir o Excalibur");

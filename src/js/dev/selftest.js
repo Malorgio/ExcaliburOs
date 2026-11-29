@@ -142,6 +142,9 @@ export async function run() {
   });
 
   await step('Browser: abrir aba, carregar página, fechar', async () => {
+    // abas só têm WebView com a janela do Browser aberta
+    document.querySelector('#dock button[aria-label="Excalibur Browser"]').click();
+    await sleep(1500);
     const loaded = waitEvent('tabs-changed', (s) => s.tabs.some((t) => t.url.startsWith('https://example.com')), 30000);
     const snap = await invoke('tab_new', { url: 'https://example.com' });
     assert(snap.tabs.length >= 1, JSON.stringify(snap));
@@ -182,6 +185,7 @@ export async function run() {
   });
 
   await runUi();
+  await runLeakScenarios();
   finish();
 }
 
@@ -275,6 +279,64 @@ export async function runUi() {
   await step('UI: nenhum erro de JavaScript durante os testes', async () => {
     assert(jsErrors.length === 0, jsErrors.join(' | '));
     return errToasts.length ? `avisos de erro vistos: ${errToasts.length}` : 'nenhum aviso de erro';
+  });
+}
+
+// ---------------------------------------------------------------- abas nativas não podem "vazar" para fora do Browser
+const tabState = () => invoke('selftest_tab_state');
+const dockBtn = (label) => document.querySelector(`#dock button[aria-label="${label}"]`);
+async function focusApp(label) {
+  // clicar no Dock num app que já está em foco minimiza a janela: só clica se precisar
+  if (focusedWin()?.getAttribute('aria-label') !== label) dockBtn(label).click();
+  return waitFor(() => focusedWin()?.getAttribute('aria-label') === label && focusedWin(), 4000, label);
+}
+async function searchFromAvalon(q) {
+  const w = await focusApp('Avalon');
+  const input = w.querySelector('.search input');
+  input.value = q;
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Excalibur Browser', 5000, 'Browser abrir');
+  for (let i = 0; i < 60; i++) { const s = await tabState(); if (s.shown.length) return s; await sleep(250); }
+  return tabState();
+}
+
+export async function runLeakScenarios() {
+  await step('Abas: busca pela Avalon mostra a página no Browser', async () => {
+    const s = await searchFromAvalon('https://example.com');
+    assert(s.shown.length === 1 && s.visible, JSON.stringify(s) + ' ui=' + JSON.stringify((await import('../navigation/browser.js'))._debug()));
+    return JSON.stringify(s);
+  });
+  await step('Abas: voltar para a Avalon esconde a página', async () => {
+    await focusApp('Avalon'); await sleep(600);
+    const s = await tabState();
+    assert(s.shown.length === 0, `página continua visível: ${JSON.stringify(s)}`);
+    return JSON.stringify(s);
+  });
+  await step('Abas: minimizar o Browser esconde a página', async () => {
+    await focusApp('Excalibur Browser'); await sleep(600);
+    focusedWin().querySelector('.win-ctl .m').click(); await sleep(600);
+    const s = await tabState();
+    assert(s.shown.length === 0, JSON.stringify(s));
+    return JSON.stringify(s);
+  });
+  await step('Abas: fechar o Browser remove as páginas', async () => {
+    await focusApp('Excalibur Browser'); await sleep(600);
+    focusedWin().querySelector('.win-ctl .c').click(); await sleep(1200);
+    const s = await tabState();
+    assert(s.existing.length === 0 && s.shown.length === 0, JSON.stringify(s));
+    return JSON.stringify(s);
+  });
+  await step('Abas: fechar o Browser durante a abertura de uma aba', async () => {
+    const w = await focusApp('Avalon');
+    const input = w.querySelector('.search input');
+    input.value = 'https://example.org';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const b = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Excalibur Browser' && focusedWin(), 5000, 'Browser');
+    b.querySelector('.win-ctl .c').click();
+    await sleep(4000);
+    const s = await tabState();
+    assert(s.shown.length === 0 && s.existing.length === 0, `WebView órfão depois de fechar: ${JSON.stringify(s)}`);
+    return JSON.stringify(s);
   });
 }
 

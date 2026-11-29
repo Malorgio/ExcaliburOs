@@ -81,3 +81,27 @@ pub fn selftest_download_in_tab(app: AppHandle, id: String) -> Result<(), String
         Err("Autoteste indisponível neste build.".into())
     }
 }
+
+/// Estado das abas nativas: quais WebViews existem e quais receberam `show()` por último.
+#[tauri::command]
+pub fn selftest_tab_state(app: AppHandle) -> Result<serde_json::Value, String> {
+    #[cfg(feature = "selftest")]
+    {
+        let st = app.state::<crate::state::AppState>();
+        let mut existing: Vec<String> = app.webviews().into_keys().filter(|l| l.starts_with("tab-")).collect();
+        existing.sort();
+        let mut shown: Vec<String> = crate::browser::SHOWN.lock().map(|s| s.iter().cloned().collect()).unwrap_or_default();
+        shown.sort();
+        Ok(serde_json::json!({
+            "existing": existing,
+            "shown": shown,
+            "visible": st.visible.load(std::sync::atomic::Ordering::Relaxed),
+            "active": st.active.lock().ok().and_then(|a| a.clone()),
+        }))
+    }
+    #[cfg(not(feature = "selftest"))]
+    {
+        let _ = app;
+        Err("Autoteste indisponível neste build.".into())
+    }
+}
