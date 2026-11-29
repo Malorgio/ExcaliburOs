@@ -5,6 +5,7 @@ mod adblock;
 mod ai;
 mod browser;
 mod chat;
+mod controle;
 mod db;
 mod downloads;
 mod files;
@@ -220,6 +221,13 @@ pub fn run() {
             // torrent
             torrent::torrent_add,
             torrent::torrent_list,
+            // Controle (finanças)
+            controle::controle_list,
+            controle::controle_summary,
+            controle::controle_save,
+            controle::controle_delete,
+            controle::controle_export,
+            controle::controle_import,
             // Fluxo (quadros)
             fluxo::fluxo_boards,
             fluxo::fluxo_board_create,
