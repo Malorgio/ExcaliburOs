@@ -37,3 +37,4 @@
   radial-gradient(95vw 42vh at 88% 100%, color-mix(in srgb, var(--ac) 22%, var(--bg)) 99.5%, transparent 100%),
   radial-gradient(75vw 16vh at 8% 0%, var(--s2) 99.5%, transparent 100%),
   var(--bg); }
+.menu .ck { width: 12px; flex: none; margin-right: -10px; } .menu .ck + span { flex: 1; }

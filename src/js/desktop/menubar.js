@@ -53,7 +53,7 @@ export function init({ openSettings, openSearch, about }) {
       menuBtn('Visualizar', () => {
         const t = currentTheme();
         return [['auto', 'Tema automático'], ['light', 'Tema claro'], ['dark', 'Tema escuro']]
-          .map(([v, n]) => ({ label: (t === v ? '✓ ' : '   ') + n, action: () => setTheme(v) }));
+          .map(([v, n]) => ({ label: n, checked: t === v, action: () => setTheme(v) }));
       }),
       menuBtn('Janela', () => {
         const w = wm.focusedWin();

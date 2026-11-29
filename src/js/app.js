@@ -6,6 +6,7 @@ import * as wm from './windows/wm.js';
 import * as dock from './dock/dock.js';
 import * as menubar from './desktop/menubar.js';
 import * as spotlight from './desktop/spotlight.js';
+import * as deskMenu from './desktop/context.js';
 
 let settings = {};
 
@@ -64,6 +65,7 @@ async function boot() {
   try { applySettings(await invoke('settings_get')); } catch { applySettings({ accent: '', theme: 'auto', wallpaper: 'waves', dock_order: [], dock_autohide: false }); }
   dock.init(settings);
   spotlight.init({ openApp: wm.open, navigate: wm.ctxBase.navigate, openFile });
+  deskMenu.init({ settings: () => settings });
   menubar.init({
     openSettings: () => wm.open('settings'),
     openSearch: spotlight.show,

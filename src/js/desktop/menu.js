@@ -11,12 +11,13 @@ export function closeMenu() {
   node.remove(); off(); popOverlay();
 }
 
-/** items: { label, kbd?, action?, disabled? } | 'sep'. `anchor: 'bottom'` abre para cima a partir de y. */
+/** items: { label, kbd?, action?, disabled?, checked? } | 'sep'. `checked` (true/false) reserva a coluna do ✓. `anchor: 'bottom'` abre para cima a partir de y. */
 export function popMenu(x, y, items, { anchor = 'top', onClose } = {}) {
   closeMenu();
   const node = el('div', { class: 'menu', role: 'menu' }, ...items.map((it) =>
     it === 'sep' ? el('div', { class: 'sep' })
-      : el('div', { class: 'it' + (it.disabled ? ' dis' : ''), role: 'menuitem', onclick: () => { closeMenu(); onClose?.(); it.action?.(); } },
+      : el('div', { class: 'it' + (it.disabled ? ' dis' : ''), role: typeof it.checked === 'boolean' ? 'menuitemradio' : 'menuitem', 'aria-checked': typeof it.checked === 'boolean' ? String(it.checked) : null, onclick: () => { closeMenu(); onClose?.(); it.action?.(); } },
+        typeof it.checked === 'boolean' ? el('span', { class: 'ck', 'aria-hidden': 'true', text: it.checked ? '✓' : '' }) : null,
         el('span', { text: it.label }), it.kbd ? el('span', { class: 'kbd', text: it.kbd }) : null)));
   document.body.append(node);
   const r = node.getBoundingClientRect();
