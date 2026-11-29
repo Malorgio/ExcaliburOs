@@ -204,6 +204,7 @@ pub fn run() {
             mail::mail_draft_open,
             mail::mail_draft_save,
             mail::mail_draft_discard,
+            mail::mail_attachment_save,
             mail::mail_send,
             // torrent
             torrent::torrent_add,

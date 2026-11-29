@@ -35,9 +35,22 @@ fn safe_name(hint: Option<&str>, url: &Url) -> String {
         percent_encoding::percent_decode_str(s).decode_utf8_lossy().into_owned()
     });
     let raw = hint.filter(|h| !h.is_empty()).map(String::from).or(from_url).unwrap_or_default();
+    safe_file_name(&raw)
+}
+
+/// Nome de arquivo seguro: sem separadores, sem começar com ponto (oculto), sem controle; "download" se vazio.
+pub fn safe_file_name(raw: &str) -> String {
     let clean: String = raw.chars().filter(|c| !c.is_control() && !"/\\:".contains(*c)).collect();
     let clean = clean.trim().trim_start_matches('.').trim().to_string();
     if clean.is_empty() { "download".into() } else { clean.chars().take(180).collect() }
+}
+
+#[cfg_attr(not(feature = "mail"), allow(dead_code))]
+/// Grava bytes em ~/Downloads/Excalibur com nome seguro e único (anexos de e-mail). Devolve o caminho.
+pub fn save_bytes(name: &str, bytes: &[u8]) -> Result<PathBuf, String> {
+    let target = unique_in(&dir(), &safe_file_name(name));
+    std::fs::write(&target, bytes).map_err(|e| e.to_string())?;
+    Ok(target)
 }
 
 /// Primeiro caminho livre em `dir`: "nome.ext", "nome (1).ext", "nome (2).ext"…

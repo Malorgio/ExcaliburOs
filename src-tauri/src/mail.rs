@@ -38,6 +38,38 @@ pub struct Header {
 pub struct Body {
     pub html: String,
     pub blocked_remote: usize,
+    pub attachments: Vec<AttachmentInfo>,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct AttachmentInfo {
+    pub index: usize,
+    pub name: String,
+    pub size: usize,
+    pub mime: String,
+}
+
+/// Limite total de anexos ao enviar (a maioria dos provedores recusa acima de ~25 MB).
+pub const MAX_ATTACH_TOTAL: usize = 25 * 1024 * 1024;
+
+/// Tipo MIME pela extensão (o suficiente para o destinatário abrir; o resto vai como octet-stream).
+pub fn mime_for(name: &str) -> &'static str {
+    match name.rsplit('.').next().map(str::to_ascii_lowercase).as_deref() {
+        Some("pdf") => "application/pdf",
+        Some("png") => "image/png",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("gif") => "image/gif",
+        Some("webp") => "image/webp",
+        Some("txt" | "md") => "text/plain; charset=utf-8",
+        Some("csv") => "text/csv; charset=utf-8",
+        Some("html" | "htm") => "text/html; charset=utf-8",
+        Some("zip") => "application/zip",
+        Some("json") => "application/json",
+        Some("doc") => "application/msword",
+        Some("docx") => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        Some("xlsx") => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        _ => "application/octet-stream",
+    }
 }
 
 fn es<E: std::fmt::Display>(e: E) -> String {
@@ -275,14 +307,61 @@ pub fn parse_draft(raw: &[u8]) -> Result<Draft, String> {
     Ok(Draft { to, subject: p.subject().unwrap_or_default().to_string(), body: p.body_text(0).map(|t| t.to_string()).unwrap_or_default() })
 }
 
+/// Lista os anexos de uma mensagem já interpretada.
+#[cfg(feature = "mail")]
+pub fn attachments_of(p: &mail_parser::Message) -> Vec<AttachmentInfo> {
+    use mail_parser::MimeHeaders;
+    p.attachments()
+        .enumerate()
+        .map(|(index, a)| AttachmentInfo {
+            index,
+            name: a.attachment_name().map(String::from).unwrap_or_else(|| format!("anexo-{}", index + 1)),
+            size: a.contents().len(),
+            mime: a.content_type().map(|c| match c.subtype() { Some(s) => format!("{}/{}", c.ctype(), s), None => c.ctype().to_string() }).unwrap_or_default(),
+        })
+        .collect()
+}
+
+/// Bytes e nome do anexo `index` da mensagem bruta.
+#[cfg(feature = "mail")]
+pub fn attachment_bytes(raw: &[u8], index: usize) -> Result<(String, Vec<u8>), String> {
+    use mail_parser::MimeHeaders;
+    let p = mail_parser::MessageParser::default().parse(raw).ok_or("Falha ao interpretar a mensagem")?;
+    let a = p.attachment(index as u32 as usize).ok_or("Anexo não encontrado")?;
+    let name = a.attachment_name().map(String::from).unwrap_or_else(|| format!("anexo-{}", index + 1));
+    Ok((name, a.contents().to_vec()))
+}
+
+/// Monta a mensagem de envio (texto simples + anexos). Testável sem rede.
+#[cfg(feature = "mail")]
+pub fn build_message(from: &str, to: &str, subject: &str, body: &str, attachments: Vec<(String, Vec<u8>)>) -> Result<lettre::Message, String> {
+    use lettre::message::{header::ContentType, Attachment, Mailbox, MultiPart, SinglePart};
+    let b = lettre::Message::builder()
+        .from(from.parse::<Mailbox>().map_err(es)?)
+        .to(to.parse::<Mailbox>().map_err(es)?)
+        .subject(subject);
+    if attachments.is_empty() {
+        return b.header(ContentType::TEXT_PLAIN).body(body.to_string()).map_err(es);
+    }
+    let total: usize = attachments.iter().map(|(_, d)| d.len()).sum();
+    if total > MAX_ATTACH_TOTAL {
+        return Err(format!("Anexos somam {} MB; o limite é 25 MB.", total / (1024 * 1024)));
+    }
+    let mut mp = MultiPart::mixed().singlepart(SinglePart::plain(body.to_string()));
+    for (name, data) in attachments {
+        let ct = ContentType::parse(mime_for(&name)).map_err(es)?;
+        mp = mp.singlepart(Attachment::new(name).body(data, ct));
+    }
+    b.multipart(mp).map_err(es)
+}
+
 #[cfg(feature = "mail")]
 mod imp {
     use super::*;
     use async_imap::{Client, Session};
     use futures::TryStreamExt;
-    use lettre::message::Mailbox;
     use lettre::transport::smtp::authentication::Credentials;
-    use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
+    use lettre::{AsyncSmtpTransport, AsyncTransport, Tokio1Executor};
     use tokio::io::{AsyncRead, AsyncWrite};
 
     /// Qualquer conexão (TLS em produção, TCP puro no servidor falso dos testes).
@@ -357,12 +436,13 @@ mod imp {
 
     pub fn render(raw: &[u8]) -> Result<Body, String> {
         let parsed = mail_parser::MessageParser::default().parse(raw).ok_or("Falha ao interpretar a mensagem")?;
+        let attachments = attachments_of(&parsed);
         if let Some(html) = parsed.body_html(0) {
             let (clean, blocked) = render_html(&html);
-            return Ok(Body { html: clean, blocked_remote: blocked });
+            return Ok(Body { html: clean, blocked_remote: blocked, attachments });
         }
         let text = parsed.body_text(0).map(|t| t.to_string()).unwrap_or_default();
-        Ok(Body { html: format!("{MAIL_CSP}<pre style=\"white-space:pre-wrap\">{}</pre>", escape(&text)), blocked_remote: 0 })
+        Ok(Body { html: format!("{MAIL_CSP}<pre style=\"white-space:pre-wrap\">{}</pre>", escape(&text)), blocked_remote: 0, attachments })
     }
 
     async fn drafts_folder<T: Conn>(s: &mut Session<T>) -> Result<String, String> {
@@ -404,15 +484,10 @@ mod imp {
         login(state, email, preset_id).await
     }
 
-    pub async fn send(state: &AppState, email: &str, preset_id: &str, to: &str, subject: &str, body: &str) -> Result<(), String> {
+    pub async fn send(state: &AppState, email: &str, preset_id: &str, to: &str, subject: &str, body: &str, attachments: Vec<(String, Vec<u8>)>) -> Result<(), String> {
         let p = preset(preset_id)?;
         let pass = vault::get_secret(state, &format!("mail_{email}"))?.ok_or("Credenciais não encontradas no Cofre")?;
-        let msg = Message::builder()
-            .from(email.parse::<Mailbox>().map_err(es)?)
-            .to(to.parse::<Mailbox>().map_err(es)?)
-            .subject(subject)
-            .body(body.to_string())
-            .map_err(es)?;
+        let msg = build_message(email, to, subject, body, attachments)?;
         let relay = if p.smtp_port == 465 {
             AsyncSmtpTransport::<Tokio1Executor>::relay(p.smtp_host)
         } else {
@@ -495,12 +570,48 @@ pub async fn mail_draft_discard(state: State<'_, AppState>, email: String, prese
     { let _ = (state, email, preset, uid); Err(OFF.into()) }
 }
 
-/// Envia; se a mensagem veio de um rascunho (`draftUid`), o rascunho é removido depois do envio.
+/// Salva o anexo `index` em ~/Downloads/Excalibur (nome seguro, sem sobrescrever). Devolve o caminho.
 #[tauri::command]
-pub async fn mail_send(state: State<'_, AppState>, email: String, preset: String, to: String, subject: String, body: String, draft_uid: Option<u32>) -> Result<(), String> {
+pub async fn mail_attachment_save(state: State<'_, AppState>, email: String, preset: String, folder: String, uid: u32, index: usize) -> Result<String, String> {
     #[cfg(feature = "mail")]
     {
-        imp::send(&state, &email, &preset, &to, &subject, &body).await?;
+        let raw = imap!(&state, &email, &preset, |s| imp::raw(&mut s, &folder, uid).await)?;
+        let (name, bytes) = attachment_bytes(&raw, index)?;
+        crate::downloads::save_bytes(&name, &bytes).map(|p| p.to_string_lossy().into_owned())
+    }
+    #[cfg(not(feature = "mail"))]
+    { let _ = (state, email, preset, folder, uid, index); Err(OFF.into()) }
+}
+
+/// Lê os arquivos a anexar (mesma barreira do Acervo) e confere o limite total.
+#[cfg(feature = "mail")]
+fn read_attachments(paths: &[String]) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let mut out = Vec::new();
+    let mut total = 0usize;
+    for p in paths {
+        let path = crate::files::scoped(p)?;
+        let meta = std::fs::metadata(&path).map_err(es)?;
+        if !meta.is_file() {
+            return Err(format!("Não é um arquivo: {p}"));
+        }
+        total += meta.len() as usize;
+        if total > MAX_ATTACH_TOTAL {
+            return Err("Os anexos passam de 25 MB.".into());
+        }
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "anexo".into());
+        out.push((name, std::fs::read(&path).map_err(es)?));
+    }
+    Ok(out)
+}
+
+/// Envia; se a mensagem veio de um rascunho (`draftUid`), o rascunho é removido depois do envio.
+#[allow(clippy::too_many_arguments)] // cada campo do JS chega como argumento do comando
+#[tauri::command]
+pub async fn mail_send(state: State<'_, AppState>, email: String, preset: String, to: String, subject: String, body: String, draft_uid: Option<u32>, attachments: Option<Vec<String>>) -> Result<(), String> {
+    #[cfg(feature = "mail")]
+    {
+        let files = read_attachments(attachments.as_deref().unwrap_or_default())?;
+        imp::send(&state, &email, &preset, &to, &subject, &body, files).await?;
         if let Some(uid) = draft_uid {
             // o envio já aconteceu: falha ao limpar o rascunho não vira erro de envio
             let _: Result<(), String> = async { imap!(&state, &email, &preset, |s| imp::discard_draft(&mut s, uid).await) }.await;
@@ -508,7 +619,7 @@ pub async fn mail_send(state: State<'_, AppState>, email: String, preset: String
         Ok(())
     }
     #[cfg(not(feature = "mail"))]
-    { let _ = (state, email, preset, to, subject, body, draft_uid); Err(OFF.into()) }
+    { let _ = (state, email, preset, to, subject, body, draft_uid, attachments); Err(OFF.into()) }
 }
 
 #[cfg(test)]
@@ -575,6 +686,47 @@ mod tests {
     fn rfc2822_dates() {
         assert_eq!(rfc2822(0), "Thu, 01 Jan 1970 00:00:00 +0000");
         assert_eq!(rfc2822(1_795_960_000), "Sun, 29 Nov 2026 13:46:40 +0000");
+    }
+
+
+    #[test]
+    fn mime_by_extension() {
+        assert_eq!(mime_for("Relatório.PDF"), "application/pdf");
+        assert_eq!(mime_for("foto.jpeg"), "image/jpeg");
+        assert_eq!(mime_for("sem-extensao"), "application/octet-stream");
+    }
+
+    #[cfg(feature = "mail")]
+    #[test]
+    fn attachments_roundtrip_send_then_read() {
+        let pdf = b"%PDF-1.4 conteudo".to_vec();
+        let bin: Vec<u8> = (0..=255u8).cycle().take(5000).collect();
+        let msg = build_message("eu@ex.com", "ana@ex.com", "Relatório", "Segue em anexo.", vec![("Relatório anual.pdf".into(), pdf.clone()), ("dados.bin".into(), bin.clone())]).unwrap();
+        let raw = msg.formatted();
+        let parsed = mail_parser::MessageParser::default().parse(&raw).unwrap();
+        let list = attachments_of(&parsed);
+        assert_eq!(list.len(), 2);
+        assert_eq!((list[0].name.as_str(), list[0].size, list[0].mime.as_str()), ("Relatório anual.pdf", pdf.len(), "application/pdf"));
+        assert_eq!(attachment_bytes(&raw, 1).unwrap(), ("dados.bin".to_string(), bin));
+        assert!(parsed.body_text(0).unwrap().contains("Segue em anexo."));
+        let body = imp::render(&raw).unwrap();
+        assert_eq!(body.attachments.len(), 2, "o leitor lista os anexos");
+    }
+
+    #[cfg(feature = "mail")]
+    #[test]
+    fn attachments_over_limit_are_refused() {
+        let big = vec![0u8; MAX_ATTACH_TOTAL + 1];
+        let err = build_message("eu@ex.com", "ana@ex.com", "x", "y", vec![("grande.zip".into(), big)]).unwrap_err();
+        assert!(err.contains("25 MB"), "{err}");
+    }
+
+    #[cfg(feature = "mail")]
+    #[test]
+    fn saved_attachment_names_are_safe() {
+        assert_eq!(crate::downloads::safe_file_name("../../.zshrc"), "zshrc");
+        assert_eq!(crate::downloads::safe_file_name("a/b\\c.pdf"), "abc.pdf");
+        assert_eq!(crate::downloads::safe_file_name(""), "download");
     }
 
     #[test]
