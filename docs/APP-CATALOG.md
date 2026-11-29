@@ -1,0 +1,60 @@
+# Catálogo de aplicativos (registro canônico)
+
+Fonte: `docs/design/Excalibur-WorkOS-Design-System-Unificado.html` (mapa `rename` + definições `APPS.*`) cruzado com `docs/specs/prompt-definitivo-excalibur-os.txt` e o código atual.
+
+**Status**: `real` = funciona de ponta a ponta · `parcial` = existe código real, falta parte · `código` = backend/UI escritos mas nunca executados · `simulado` = só existe no HTML do protótipo · `—` = nada ainda.
+
+## Conflitos de nome encontrados no protótipo (e a resolução proposta)
+
+O HTML renomeia apps em camadas sucessivas e termina com colisões. Resolução proposta (anote qualquer mudança em `docs/DECISIONS.md`):
+
+| Conflito no HTML | Resolução |
+|---|---|
+| `studio` e `artcraft` ambos acabam chamados "Estúdio"; `studio` também aparece como "Canvas" | **Estúdio** = editor de peças visuais (id `studio`). **Kamelot** = hub criativo/launcher de espaço de trabalho (id `kamelot`, vem de `artcraft` "Kamelot Studio"). O nome "Canvas" é descartado. |
+| `notas` = "Anotações" depois "Notas"; há ainda `notion`→"Caderno" | **Notas** (id `notes`) = vault Markdown estilo Obsidian. **Caderno** (id `notebook`) = páginas estruturadas (blocos) — fase tardia, opcional. |
+| `leitor` = "Livreiro" depois "Leitor" | **Leitor** (id `reader`). |
+| `messages` = "Mensagens" depois "Morse" | **Morse** (id `chat`) = chat Nostr. |
+| `apps` = "Merlim" e `inicio` = "Avalon" mas o texto do protótipo ainda diz "Início" e "Excalibur WorkOS" | **Avalon** = tela inicial/launcher em janela; **Merlim** = catálogo de apps instalados com status de memória. |
+| `x` = "Pulso", `medium` = "Imprensa" | Copiam produtos de terceiros. Tratar como **fase tardia opcional**, com identidade própria (sem marcas "X"/"M"). |
+| `help` = "Ajuda" e "Guia" | **Guia** (id `help`). |
+
+## Lista final
+
+| id | Nome | Glifo / cor (do HTML) | O que o protótipo mostra | Status atual | O que falta para `real` |
+|---|---|---|---|---|---|
+| `home` | **Avalon** | ⌂ `#1fa97a` | Saudação, busca de apps/⌘K, grade de apps, relógio, rodapé Config/Ajuda/Mensagens (layout "ChromeOS launcher") | código (`workspace/home.js`, layout antigo) | Redesenhar como launcher do design; arquivos/notas recentes reais; sem feeds |
+| `apps` | **Merlim** | ▦ `#475569` | Catálogo com "Arraste para a Dock", memória e "Sistema Online ›" | parcial (`workspace/merlim.js`: registro real, fixar/arrastar p/ Dock, `system_stats`) | Testar na janela real; status de memória por módulo |
+| `browser` | **Excalibur Browser** | globo | (não existe no protótipo: só DuckDuckGo em link externo) | código (`navigation/browser.js` + `browser.rs`) | Compilar/testar WebViews filhos, hibernação, Tor, downloads, permissões por site, favoritos/histórico UI |
+| `ai` | **Nova** (AI Star) | ✦ `#14b8a6` | Chat; config de provedor/endpoint/chave | código (`ai/star.js` + `ai.rs`, SSE streaming) | Testar com Ollama; "referências" aos docs usados; renomear p/ Nova na UI mantendo "AI Star" no código |
+| `files` | **Acervo** | ▤ `#2f9e6b` | Finder: Locais (Macintosh HD, Dropbox), Tags, lista/grade, breadcrumbs, "pasta nova", preview | código (`files/explorer.js` + `files.rs`) | Tags, Dropbox OAuth real (hoje token manual), compartilhar, ícones de pasta no estilo do design |
+| `trash` | **Lixeira** | ⌫ | Roteada via Acervo | código (`files/trash.js`) | OK; falta teste |
+| `notes` | **Notas** | ✎ `#8b5cf6` | Lista, tags, favoritas, editor rico | código (`notes/notes.js` + `notes.rs`) | Backlinks/grafo testados; editor rich-text além de Markdown (opcional) |
+| `reader` | **Leitor** | ▥ `#ef4444` | PDF com páginas, marcadores, zoom, girar, imprimir, baixar | código (`documents/reader.js`) | Hoje só embed nativo; paginação/zoom/rotação via `#page=&zoom=` (como o protótipo faz), sumário PDF |
+| `editor` | **Editor de Documentos** | ✎ | (não existe separado no protótipo) | código (`documents/editor.js`) | Testar; tabela/imagem; histórico |
+| `mail` | **Courier** | ✉ `#64748b` | Pastas (Caixa de entrada, Enviados, Rascunhos, Arquivados), compor, "envio real indisponível" | parcial (`mail.rs` + `mail.js`: pastas, rascunhos, leitura sanitizada, anexos; testado com servidor IMAP falso, não com conta real) | Anexos em rascunhos; teste com conta real |
+| `chat` | **Morse** | ✆ `#16a34a` | Conversas (Equipe de produto…) | parcial (`chat.rs` + `chat.js`: NIP-17, agenda de contatos, enviadas guardadas localmente; sem fluxo de telefone/SMS) | Grupos; arquivos; teste com relays reais |
+| `meet` | **Chamada de vídeo** | 🎥 | — | parcial (`chat.rs::meet_create`; **sem `meet.js`**) | UI que cria sala vdo.ninja/Jitsi e abre em aba; honestidade sobre transporte de terceiros |
+| `vault` | **Cofre** | ⚿ `#0f766e` | Senha mestra, lista, gerar, copiar | código (`workspace/vault.js` + `vault.rs`) | Testar; exportação segura; categorias já no backend |
+| `security` | **Segurança** | ⛨ `#16a34a` | Chaves: Tor, Modo Limpo, anúncios, sessões efêmeras; log | parcial (`browser.rs`, `tor.rs`; **sem `privacy.js`**) | UI; relatório por domínio; permissões por site |
+| `settings` | **Ajustes** | ⚙ `#64748b` | Geral, Aparência, Mesa e Dock, Notificações, Privacidade, Conta, Rede, Sobre | parcial (`settings.rs`; **sem `settings.js`**) | UI com as 8 seções do design + IA/modelos |
+| `git` | **Repositórios** | ⑂ `#303030` | Novo repo, publicar, alterações/histórico/arquivos (simulado) | — | Ver `specs/NEW-FEATURES.md` §3 |
+| `typeface` | **Fonte** | Aa `#475569` | Lista de famílias, amostra, tamanho, salvar; coleções, favoritos, comparar (simulado, carrega Google CDN) | — | Ver `specs/NEW-FEATURES.md` §2 |
+| `inspire` | **Mosaico** | ▦ `#647a67` | Mural com categorias, salvar, coleções (simulado, imagens do Unsplash) | — | Ver `specs/NEW-FEATURES.md` §1 |
+| `expenses` | **Controle** | ＄ `#3f7664` | Despesas/receitas, por categoria, 50/30/20, exportar CSV | — | SQLite local; CSV real; gráficos em canvas |
+| `calendar` | **Agenda** | ▦ `#3f7664` | Mês + agenda do dia + novo evento; popover no relógio da menubar | — | SQLite; ICS import/export; lembretes (notificação nativa) |
+| `studio` | **Estúdio** | ✧ `#7c3aed` | Editor de peças: formatos, texto/formas/imagem, propriedades, camadas, exportar PNG, bancos de mídia gratuitos (links externos) | — | Editor em canvas/SVG com camadas e export PNG real; vídeo/áudio fica fora |
+| `kamelot` | **Kamelot** | — | Hub "Espaço criativo": Tipografia, Mosaico, Notas, Leitor, Acervo | — | Opcional: atalhos agrupados; pode ser só uma aba do Avalon |
+| `player` | **Player** | ♫ | Biblioteca local, adicionar áudio, tocar | — | `<audio>` com arquivos do Acervo; fila; nada é enviado |
+| `transfer` | **Transmitir** | ⇄ `#6686a8` | Cliente SFTP/FTP duas colunas (simulado) | — | Fase tardia: `russh`/`ssh2`; credenciais no Cofre |
+| `torrents` | **Torrents** | ⬇ | Painel "Descobrir torrents legais" (abre Internet Archive, Ubuntu, Debian, Fedora no navegador) | parcial (`torrent.rs` + `torrents.js`: adicionar, progresso, pausar, retomar, remover com arquivos para a Lixeira; teste offline) | Painel de fontes legais; escolher pasta de destino; teste com enxame real |
+| `help` | **Guia** | ? | FAQ pesquisável, atalhos, "limites" | — | Conteúdo estático; remover "Limites do protótipo" quando o produto for real |
+| `lock` | **Tela de bloqueio** | — | Relógio, 4 wallpapers (`blocks`, `orbit`, `sunset`, `waves`), "qualquer senha desbloqueia" | — | **Autenticação real** (senha mestra do Cofre ou Touch ID/LocalAuthentication) ou não implementar. Nunca "qualquer senha". |
+
+## Itens do protótipo que NÃO devem virar funcionalidade falsa
+
+- **Wi‑Fi / Bluetooth / Som / Reiniciar / Desligar** na menubar: são simulados. Remover, ou mostrar só leitura do estado real do sistema. Não implemente "desligar" que não desliga.
+- **CPU, RAM, temperatura, armazenamento** do popover "Sistema Online": simulados. Use `system_stats` real (RSS do processo + contagem de abas); não exiba temperatura se não houver leitura real.
+- **Atualização de software "1.0.0.1"**: simulada. Sem telemetria, a única opção honesta é "verificar manualmente" consultando a API pública de releases do GitHub, apenas sob clique.
+- **"Conectar WhatsApp/…" com SMS**: simulação de verificação por telefone. O prompt define *zero número de telefone*. Substituir por onboarding de chave Nostr.
+- **Dropbox "conectado · simulação local"**: trocar por OAuth PKCE (ou token do usuário no Cofre, como está hoje).
+- **iCloud**: o protótipo já removeu a entrada ("Acervo: remove iCloud entry"). Mantenha removido.

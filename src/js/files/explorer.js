@@ -1,0 +1,197 @@
+// Explorer de Arquivos: pastas locais (restritas à pasta pessoal) e Dropbox como localização integrada.
+import { invoke, fileSrc } from '../api.js';
+import { el, clear, debounce, toast, errMsg, ask, confirmBox, fmtBytes, fmtDate } from '../util.js';
+import { popMenu } from '../desktop/menu.js';
+
+let inst = null;
+const ICON = { pasta: '▣', markdown: 'MD', texto: 'TXT', html: 'HTML', pdf: 'PDF', imagem: 'IMG', torrent: 'TOR', arquivo: '···' };
+
+export async function mount(root, ctx) {
+  const S = { loc: null, path: null, entries: [], sel: null, view: 'list', sort: ['name', 1], hidden: false, hist: [], fwd: [], clip: null, places: [], dbx: false, query: '', results: null };
+  const isDbx = () => S.loc === 'dropbox';
+
+  const side = el('div', { style: 'width:170px;flex:none;background:var(--panel);border-right:1px solid var(--border);padding:8px;overflow:auto' });
+  const crumbs = el('div', { class: 'crumbs grow' });
+  const search = el('input', { placeholder: 'Buscar…', style: 'width:150px', 'aria-label': 'Buscar arquivos' });
+  const listBox = el('div', { style: 'flex:1;overflow:auto;min-height:0' });
+  const preview = el('div', { style: 'width:230px;flex:none;border-left:1px solid var(--border);padding:12px;overflow:auto;display:none' });
+  const status = el('div', { class: 'muted', style: 'padding:4px 10px;border-top:1px solid var(--border);font-size:11px' });
+  const btn = (t, title, fn) => el('button', { class: 'btn', title, text: t, onclick: fn, style: 'padding:3px 9px' });
+  const bBack = btn('‹', 'Voltar', () => step(-1)), bFwd = btn('›', 'Avançar', () => step(1)), bUp = btn('↑', 'Pasta acima', up);
+  const bView = btn('Grade', 'Alternar lista/grade', () => { S.view = S.view === 'list' ? 'grid' : 'list'; bView.textContent = S.view === 'list' ? 'Grade' : 'Lista'; paint(); });
+  const bHid = btn('Ocultos', 'Mostrar arquivos ocultos', () => { S.hidden = !S.hidden; bHid.style.borderColor = S.hidden ? 'var(--accent)' : ''; load(); });
+
+  root.append(el('div', { style: 'display:flex;height:100%' }, side,
+    el('div', { style: 'flex:1;display:flex;flex-direction:column;min-width:0' },
+      el('div', { class: 'ed-bar' }, bBack, bFwd, bUp, crumbs, search, bView, bHid,
+        btn('Nova pasta', '', newFolder)),
+      listBox, status), preview));
+
+  // ---------- navegação
+  async function go(loc, path, push = true) {
+    if (push && S.path != null) { S.hist.push([S.loc, S.path]); S.fwd = []; }
+    S.loc = loc; S.path = path; S.sel = null; S.results = null; search.value = '';
+    await load();
+  }
+  function step(dir) {
+    const from = dir < 0 ? S.hist : S.fwd, to = dir < 0 ? S.fwd : S.hist;
+    const t = from.pop(); if (!t) return;
+    to.push([S.loc, S.path]); go(t[0], t[1], false);
+  }
+  function up() {
+    if (isDbx()) return go('dropbox', S.path.split('/').slice(0, -1).join('/') || '/');
+    const p = S.path.replace(/\/[^/]+\/?$/, '') || '/';
+    go('local', p).catch(() => {});
+  }
+
+  async function load() {
+    try {
+      S.entries = isDbx()
+        ? (await invoke('dropbox_list', { path: S.path })).map((e) => ({ name: e.name, path: e.path, is_dir: e.is_dir, size: e.size, modified: e.modified ? Math.floor(Date.parse(e.modified) / 1000) : 0, kind: e.is_dir ? 'pasta' : 'arquivo', cloud: true }))
+        : await invoke('fs_list', { path: S.path, showHidden: S.hidden });
+    } catch (e) { S.entries = []; toast(errMsg(e), true); }
+    renderCrumbs(); renderSide(); paint(); showPreview();
+    ctx.win.setTitle(S.path.split('/').filter(Boolean).pop() || (isDbx() ? 'Dropbox' : 'Início'));
+  }
+
+  function renderCrumbs() {
+    clear(crumbs);
+    const parts = S.path.split('/').filter(Boolean);
+    const base = isDbx() ? '' : '/';
+    crumbs.append(el('button', { text: isDbx() ? 'Dropbox' : '/', onclick: () => go(S.loc, isDbx() ? '/' : '/') }));
+    let acc = '';
+    parts.forEach((p) => { acc += '/' + p; const target = acc; crumbs.append(el('span', { class: 'muted', text: '›' }), el('button', { text: p, onclick: () => go(S.loc, target) })); });
+    void base;
+  }
+
+  function renderSide() {
+    clear(side);
+    side.append(el('div', { class: 'muted', style: 'font-size:11px;margin:4px 0', text: 'FAVORITOS' }));
+    S.places.forEach((p) => side.append(el('div', { class: 'list-item' + (!isDbx() && S.path === p.path ? ' active' : ''), text: p.name, onclick: () => go('local', p.path) })));
+    side.append(el('div', { class: 'muted', style: 'font-size:11px;margin:12px 0 4px', text: 'NUVEM' }),
+      el('div', { class: 'list-item' + (isDbx() ? ' active' : ''), onclick: openDropbox }, el('div', { text: 'Dropbox' }), el('div', { class: 'muted', style: 'font-size:11px', text: S.dbx ? 'Conectado' : 'Não conectado' })),
+      el('div', { class: 'muted', style: 'font-size:11px;margin:12px 0 4px', text: 'SISTEMA' }),
+      el('div', { class: 'list-item', text: 'Lixeira', onclick: () => ctx.openApp('trash') }),
+      el('div', { class: 'list-item', text: 'Torrents', onclick: () => ctx.openApp('torrents') }));
+  }
+
+  async function openDropbox() {
+    S.dbx = await invoke('dropbox_connected').catch(() => false);
+    if (!S.dbx) { toast('Dropbox não conectado: Ajustes → Contas (Cofre desbloqueado).', true); return renderSide(); }
+    go('dropbox', '/');
+  }
+
+  // ---------- lista
+  const sorted = () => {
+    const [k, d] = S.sort;
+    const src = S.results ?? S.entries;
+    return [...src].sort((a, b) => (b.is_dir - a.is_dir) || d * (k === 'size' ? a.size - b.size : k === 'modified' ? a.modified - b.modified : k === 'kind' ? a.kind.localeCompare(b.kind) : a.name.toLowerCase().localeCompare(b.name.toLowerCase())));
+  };
+
+  function paint() {
+    clear(listBox);
+    const rows = sorted();
+    status.textContent = `${rows.length} itens${S.results ? ' (resultado da busca)' : ''}${S.clip ? ` · área de transferência: ${S.clip.op === 'copy' ? 'copiar' : 'mover'} “${S.clip.path.split('/').pop()}”` : ''}`;
+    if (!rows.length) return listBox.append(el('div', { class: 'empty', style: 'padding:20px', text: S.results ? 'Nada encontrado.' : 'Pasta vazia.' }));
+    const bind = (n, e) => {
+      n.onclick = () => { S.sel = e; paint(); showPreview(); };
+      n.ondblclick = () => open(e);
+      n.oncontextmenu = (ev) => { ev.preventDefault(); S.sel = e; paint(); showPreview(); popMenu(ev.clientX, ev.clientY, menu(e)); };
+      return n;
+    };
+    if (S.view === 'grid') {
+      listBox.append(el('div', { class: 'grid-view' }, ...rows.map((e) => bind(el('div', { class: 'gi' + (S.sel?.path === e.path ? ' row-sel' : '') }, el('div', { class: 'ico', text: ICON[e.kind] || '···' }), el('div', { class: 'nm', text: e.name })), e))));
+      return;
+    }
+    const th = (label, key) => el('th', { text: label + (S.sort[0] === key ? (S.sort[1] > 0 ? ' ▲' : ' ▼') : ''), onclick: () => { S.sort = [key, S.sort[0] === key ? -S.sort[1] : 1]; paint(); } });
+    listBox.append(el('table', { class: 'tbl' },
+      el('thead', {}, el('tr', {}, th('Nome', 'name'), th('Tipo', 'kind'), th('Tamanho', 'size'), th('Modificado', 'modified'), el('th', { text: 'Local' }))),
+      el('tbody', {}, ...rows.map((e) => bind(el('tr', { class: S.sel?.path === e.path ? 'row-sel' : '' },
+        el('td', { text: `${ICON[e.kind] || '···'}  ${e.name}` }), el('td', { class: 'muted', text: e.kind }), el('td', { class: 'muted', text: e.is_dir ? '' : fmtBytes(e.size) }), el('td', { class: 'muted', text: fmtDate(e.modified) }), el('td', { class: 'muted', text: e.cloud ? 'Nuvem' : 'Este Mac' })), e)))));
+  }
+
+  async function open(e) {
+    if (e.is_dir) return go(S.loc, e.path);
+    if (e.cloud) {
+      try { toast('Baixando do Dropbox…'); const local = await invoke('dropbox_download', { path: e.path }); toast('Baixado em Downloads/Excalibur-Dropbox'); ctx.openFile(local); } catch (er) { toast(errMsg(er), true); }
+      return;
+    }
+    ctx.openFile(e.path);
+  }
+
+  function menu(e) {
+    const local = !e.cloud;
+    return [
+      { label: 'Abrir', action: () => open(e) },
+      { label: 'Enviar à Nova', disabled: e.is_dir, action: () => toAi(e) },
+      'sep',
+      { label: 'Copiar', disabled: !local, action: () => { S.clip = { op: 'copy', path: e.path }; paint(); } },
+      { label: 'Mover (recortar)', disabled: !local, action: () => { S.clip = { op: 'move', path: e.path }; paint(); } },
+      { label: 'Colar aqui', disabled: !S.clip || isDbx(), action: paste },
+      { label: 'Renomear…', disabled: !local, action: () => rename(e) },
+      'sep',
+      { label: 'Enviar ao Dropbox', disabled: !local || e.is_dir || !S.dbx, action: () => upload(e) },
+      { label: 'Mover para a Lixeira…', disabled: !local, action: () => trash(e) },
+    ];
+  }
+
+  async function paste() {
+    if (!S.clip) return;
+    try { await invoke(S.clip.op === 'copy' ? 'fs_copy' : 'fs_move', { path: S.clip.path, toDir: S.path }); toast(S.clip.op === 'copy' ? 'Copiado.' : 'Movido.'); if (S.clip.op === 'move') S.clip = null; await load(); } catch (e) { toast(errMsg(e), true); }
+  }
+  async function rename(e) {
+    const n = await ask('Novo nome', { value: e.name }); if (!n || n === e.name) return;
+    try { await invoke('fs_rename', { path: e.path, newName: n }); await load(); toast('Renomeado.'); } catch (er) { toast(errMsg(er), true); }
+  }
+  async function trash(e) {
+    if (!(await confirmBox(`Mover “${e.name}” para a Lixeira do Excalibur? Você poderá restaurar depois.`, { ok: 'Mover para a Lixeira' }))) return;
+    try { await invoke('fs_trash', { path: e.path }); S.sel = null; await load(); toast('Movido para a Lixeira.'); } catch (er) { toast(errMsg(er), true); }
+  }
+  async function newFolder() {
+    if (isDbx()) return toast('Criar pastas no Dropbox ainda não é suportado.', true);
+    const n = await ask('Nome da nova pasta'); if (!n) return;
+    try { await invoke('fs_mkdir', { parent: S.path, name: n }); await load(); } catch (e) { toast(errMsg(e), true); }
+  }
+  async function upload(e) {
+    try { toast('Enviando ao Dropbox…'); await invoke('dropbox_upload', { local: e.path, remoteDir: '/' }); toast('Enviado ao Dropbox (pasta raiz).'); } catch (er) { toast(errMsg(er), true); }
+  }
+  async function toAi(e) {
+    try {
+      const text = e.kind === 'pdf' ? await invoke('pdf_text', { path: (await invoke('pdf_prepare', { source: e.path, tor: false })).path }) : await invoke('fs_read_text', { path: e.path, maxBytes: 400000 });
+      ctx.openApp('ai', { payload: { context: { label: 'Arquivo: ' + e.name, text } } });
+    } catch (er) { toast(errMsg(er), true); }
+  }
+
+  // ---------- preview
+  async function showPreview() {
+    const e = S.sel;
+    preview.style.display = e ? 'block' : 'none';
+    if (!e) return;
+    clear(preview).append(el('div', { style: 'font-weight:600;word-break:break-all', text: e.name }), el('div', { class: 'muted', style: 'margin:4px 0 10px', text: `${e.kind}${e.is_dir ? '' : ' · ' + fmtBytes(e.size)} · ${fmtDate(e.modified)}` }));
+    if (e.cloud || e.is_dir) return;
+    try {
+      if (e.kind === 'imagem') preview.append(el('img', { src: fileSrc(e.path), style: 'max-width:100%;border-radius:6px' }));
+      else if (['markdown', 'texto', 'html'].includes(e.kind)) preview.append(el('pre', { style: 'white-space:pre-wrap;font:11px var(--mono);-webkit-user-select:text;user-select:text', text: await invoke('fs_read_text', { path: e.path, maxBytes: 3000 }) }));
+    } catch { /* sem preview */ }
+  }
+
+  const doSearch = debounce(async () => {
+    const q = search.value.trim();
+    if (!q) { S.results = null; return paint(); }
+    try {
+      S.results = isDbx() ? (await invoke('dropbox_search', { query: q })).map((x) => ({ name: x.name, path: x.path, is_dir: x.is_dir, size: x.size, modified: 0, kind: x.is_dir ? 'pasta' : 'arquivo', cloud: true })) : await invoke('fs_search', { root: S.path, query: q });
+    } catch (e) { toast(errMsg(e), true); S.results = []; }
+    paint();
+  }, 200);
+  search.addEventListener('input', doSearch);
+
+  ctx.getText = async () => (S.sel && !S.sel.is_dir && !S.sel.cloud && ['markdown', 'texto', 'html'].includes(S.sel.kind) ? invoke('fs_read_text', { path: S.sel.path, maxBytes: 400000 }) : S.entries.map((e) => e.name).join('\n'));
+
+  inst = { go };
+  S.places = await invoke('fs_places').catch(() => []);
+  S.dbx = await invoke('dropbox_connected').catch(() => false);
+  await go('local', ctx.payload?.path || S.places[0]?.path || '/', false);
+}
+
+export function onOpen(opts) { if (opts?.payload?.path) inst?.go('local', opts.payload.path); }
+export function unmount() { inst = null; }

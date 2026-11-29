@@ -1,0 +1,757 @@
+# EXCALIBUR OS — PROMPT DEFINITIVO DE DESENVOLVIMENTO
+
+## 1. Visão geral e objetivo do projeto
+
+Você é um engenheiro principal de sistemas, especialista em Rust, Tauri v2, arquitetura de sistemas operacionais, segurança, UX/UI e otimização de aplicações desktop de alta performance.
+
+Sua missão é projetar e implementar o **Excalibur OS**, um WorkOS de produtividade, navegação, comunicação e privacidade que funcione como um desktop integrado, inspirado na simplicidade e na qualidade visual do macOS, mas com identidade própria.
+
+O Excalibur deve ser desenvolvido como uma aplicação desktop nativa, com uma janela principal que funciona como navegador e ambiente de trabalho, contendo uma Dock de aplicativos, janelas independentes, gerenciamento de arquivos e ferramentas integradas.
+
+O sistema não deve parecer um navegador com uma barra lateral cheia de aplicativos. Deve parecer um sistema operacional moderno, em que o usuário pode abrir, organizar e alternar entre ferramentas de produtividade sem sair do ambiente Excalibur.
+
+### Objetivos fundamentais
+
+- Gratuito para uso, sem assinaturas, publicidade, telemetria ou rastreamento comportamental.
+- Desenvolvido com código próprio, sem incorporar softwares comerciais prontos ou interfaces proprietárias.
+- Interface minimalista, intuitiva, fluida e consistente.
+- Prioridade absoluta para a conversa com IA e a produtividade.
+- Integração entre documentos, notas, arquivos, comunicação e inteligência artificial.
+- Uso eficiente de memória e processamento em computadores com 16 GB de RAM.
+- Privacidade por padrão, com controle explícito sobre dados, permissões e conexões.
+- Arquitetura modular, preparada para futuras versões Windows, Linux e Android.
+
+O resultado deve ser um produto funcional, não apenas um protótipo visual ou uma coleção de telas estáticas.
+
+---
+
+# 2. Arquitetura e tecnologias
+
+## Stack principal
+
+- Tauri v2 como framework desktop.
+- Rust para backend, gerenciamento de processos, arquivos, segurança e serviços do sistema.
+- HTML5, CSS3 e JavaScript Vanilla modular para o frontend.
+- Sem React, Vue, Angular ou Electron.
+- SVG para ícones e elementos gráficos.
+- Canvas HTML5 para visualizações e gráficos quando necessário.
+- SQLite para dados estruturados locais.
+- Markdown puro para documentos e notas.
+- JSON para configurações, metadados e estado leve.
+
+Use bibliotecas open-source apenas quando forem necessárias, justificadas e compatíveis com a licença do projeto. Não incorporar aplicações completas de terceiros como substitutas dos módulos do Excalibur.
+
+O objetivo é desenvolver os próprios aplicativos, interfaces, serviços e integrações, aproveitando componentes de infraestrutura confiáveis.
+
+## Estrutura de diretórios
+
+Organize o projeto de maneira modular:
+
+```text
+excalibur/
+├── src/
+│   ├── index.html
+│   ├── styles/
+│   │   ├── tokens.css
+│   │   ├── desktop.css
+│   │   ├── windows.css
+│   │   ├── dock.css
+│   │   └── components.css
+│   ├── js/
+│   │   ├── app.js
+│   │   ├── desktop/
+│   │   ├── dock/
+│   │   ├── windows/
+│   │   ├── navigation/
+│   │   ├── workspace/
+│   │   ├── ai/
+│   │   ├── documents/
+│   │   ├── notes/
+│   │   ├── files/
+│   │   ├── communication/
+│   │   └── settings/
+│   └── assets/
+├── src-tauri/
+│   ├── src/
+│   │   ├── main.rs
+│   │   ├── lib.rs
+│   │   ├── browser.rs
+│   │   ├── desktop.rs
+│   │   ├── files.rs
+│   │   ├── documents.rs
+│   │   ├── notes.rs
+│   │   ├── ai.rs
+│   │   ├── chat.rs
+│   │   ├── meet.rs
+│   │   ├── vault.rs
+│   │   ├── privacy.rs
+│   │   ├── settings.rs
+│   │   └── system.rs
+│   ├── capabilities/
+│   ├── Cargo.toml
+│   └── tauri.conf.json
+├── Cargo.toml
+└── README.md
+```
+
+Ajuste a estrutura conforme a implementação, mantendo a separação entre interface, serviços, segurança e persistência.
+
+---
+
+# 3. O conceito visual: um desktop inspirado no macOS
+
+A interface deve transmitir a sensação de um sistema operacional premium, minimalista e sofisticado.
+
+Não reproduza diretamente a interface do macOS. Utilize seus princípios de usabilidade: hierarquia visual, janelas consistentes, navegação previsível, menus discretos e feedback imediato.
+
+## Identidade visual
+
+Paleta:
+
+- Fundo principal: `#0D0D0D`
+- Painéis: `#080808`
+- Cards: `#141414`
+- Bordas: `#1F1F1F`
+- Texto principal: `#E5E5E5`
+- Texto secundário: `#737373`
+- Verde-esmeralda: `#10B981`
+- Verde claro para destaque: `#34D399`
+
+Utilize transparências e efeitos de vidro de forma moderada.
+
+O sistema deve ser predominantemente preto, com o verde utilizado para seleção, foco, ações principais, status de segurança e elementos da identidade visual.
+
+Evite excesso de brilho, gradientes intensos, sombras exageradas, cards desnecessários e elementos decorativos que reduzam a área útil.
+
+## Desktop principal
+
+O desktop deve possuir:
+
+1. Barra superior com menus, status do sistema, segurança, rede, data e hora.
+2. Área de trabalho com papel de parede discreto e atalhos opcionais.
+3. Janelas independentes, redimensionáveis e organizáveis.
+4. Dock inferior com aplicativos principais.
+5. Gerenciador de janelas com minimização, maximização e restauração.
+6. Notificações discretas.
+7. Busca universal acessível por atalho de teclado.
+8. Área de configurações centralizada.
+
+O Excalibur deve funcionar bem em telas de notebook e monitores externos, adaptando a interface ao tamanho disponível.
+
+---
+
+# 4. A Dock: centro de acesso aos aplicativos
+
+A Dock inferior deve ser o principal mecanismo de navegação entre as ferramentas.
+
+Ela deve permanecer visualmente discreta e utilizar ícones SVG minimalistas, com estados claros de aplicativo aberto, ativo, minimizado e disponível.
+
+Organize os aplicativos nesta ordem:
+
+1. Início
+2. Excalibur Browser
+3. AI Star
+4. Explorer de Arquivos
+5. Obsidian Notes
+6. Document Reader
+7. Document Editor
+8. Mail
+9. Encrypted Chat
+10. Video Call
+11. Password Vault
+12. Privacidade / Tor Shield
+13. Configurações
+14. Lixeira
+
+A Dock deve permitir:
+
+- Abrir aplicativos com um clique.
+- Alternar entre janelas abertas.
+- Indicar visualmente quais aplicativos estão em execução.
+- Manter aplicativos favoritos.
+- Reordenar ícones.
+- Exibir menus contextuais.
+- Minimizar e restaurar janelas.
+- Ocultar automaticamente quando necessário.
+
+A Dock não deve iniciar todos os módulos na inicialização do sistema.
+
+---
+
+# 5. Excalibur Browser — navegador integrado
+
+O navegador deve ser o ambiente principal de acesso à internet e às aplicações do Excalibur.
+
+## Interface
+
+- Abas compactas.
+- Barra de endereço e busca unificada.
+- Botões de voltar, avançar, atualizar e nova aba.
+- Gerenciamento de favoritos.
+- Histórico local.
+- Downloads.
+- Busca universal.
+- Integração com AI Star.
+- Indicadores de privacidade.
+- Atalho `Cmd+L` para foco na barra de endereço.
+
+Use o WebView nativo do sistema, evitando a inclusão de um navegador completo baseado em Chromium quando não for necessário.
+
+Implemente gerenciamento de sessões, abas e recursos com prioridade para baixo consumo de memória.
+
+## Home
+
+A página inicial deve conter:
+
+- Logo Excalibur.
+- Busca central.
+- Atalhos para aplicativos.
+- Arquivos recentes.
+- Notas recentes.
+- Conversas recentes.
+- Downloads.
+- Status de segurança.
+- Acesso ao AI Star.
+
+A tela deve ser simples e funcional, sem feeds de notícias, publicidade ou recomendações comportamentais.
+
+---
+
+# 6. AI Star — o centro da experiência
+
+O AI Star é o principal aplicativo do Excalibur e deve receber prioridade máxima de desenvolvimento.
+
+A experiência deve ser centrada na conversa com IA, com uma interface inspirada na simplicidade do ChatGPT, mantendo a identidade visual do Excalibur.
+
+## Interface do chat
+
+A janela principal deve possuir:
+
+- Histórico de conversas na lateral.
+- Área central ampla para mensagens.
+- Campo de entrada fixo na parte inferior.
+- Anexos de arquivos.
+- Botão de enviar.
+- Indicador de geração.
+- Seleção de modelo.
+- Ações contextuais.
+- Respostas formatadas em Markdown.
+- Blocos de código.
+- Tabelas.
+- Referências aos documentos utilizados.
+- Opção de copiar, editar e regenerar respostas.
+
+A conversa deve ser o elemento dominante da interface.
+
+Não ocupar a tela com painéis de estatísticas, cartões de atalhos permanentes ou informações decorativas.
+
+## Integração contextual
+
+O AI Star deve conseguir trabalhar com o conteúdo autorizado dos aplicativos.
+
+Exemplos:
+
+- Resumir um PDF aberto no Document Reader.
+- Criar uma nota a partir de uma conversa.
+- Analisar um arquivo selecionado no Explorer.
+- Pesquisar documentos no Dropbox.
+- Elaborar uma resposta para um email.
+- Criar tarefas a partir de uma reunião.
+- Resumir conversas do Encrypted Chat, somente mediante autorização.
+- Transformar uma resposta em documento editável.
+- Consultar notas e arquivos selecionados pelo usuário.
+
+O contexto deve ser exibido claramente na interface, permitindo remover arquivos ou informações antes de enviá-los à IA.
+
+Não conceder acesso irrestrito aos arquivos, conversas ou credenciais do usuário.
+
+## IA gratuita e privacidade
+
+Não depender de APIs comerciais pagas.
+
+A arquitetura deve permitir:
+
+- Uso de modelos locais, quando disponíveis.
+- Integração opcional com provedores externos gratuitos ou configurados pelo usuário.
+- Configuração de modelos e endpoints.
+- Funcionamento sem IA quando nenhum modelo estiver disponível.
+- Execução sob demanda.
+- Descarregamento de modelos inativos.
+- Limites de memória e processamento.
+
+Não afirmar que uma IA é gratuita, local ou privada quando isso não estiver efetivamente garantido.
+
+---
+
+# 7. Explorer de Arquivos e Dropbox
+
+Crie um gerenciador de arquivos próprio, inspirado na usabilidade do Finder.
+
+## Explorer
+
+A interface deve possuir:
+
+- Barra lateral com favoritos, recentes, documentos, downloads e dispositivos.
+- Navegação por pastas.
+- Visualização em lista e grade.
+- Busca instantânea.
+- Ordenação por nome, tamanho, tipo e data.
+- Preview de documentos e imagens.
+- Ações para copiar, mover, renomear, excluir e compartilhar.
+- Breadcrumbs de localização.
+- Indicadores de arquivos locais e sincronizados.
+
+## Dropbox
+
+O Dropbox deve aparecer como uma localização integrada ao Explorer.
+
+A integração deve permitir:
+
+- Visualizar arquivos e pastas.
+- Buscar documentos.
+- Abrir documentos no leitor.
+- Salvar arquivos na nuvem.
+- Baixar arquivos sob demanda.
+- Exibir status de sincronização.
+- Compartilhar arquivos, quando autorizado.
+
+Utilize a API oficial somente quando necessária, com autenticação segura e consentimento explícito.
+
+A aplicação não deve exigir que o Dropbox esteja conectado para funcionar localmente.
+
+---
+
+# 8. Document Reader e Document Editor
+
+## Document Reader
+
+Crie um leitor de documentos integrado ao desktop.
+
+Suporte prioritário:
+
+- PDF.
+- Markdown.
+- TXT.
+- HTML.
+- Imagens.
+
+A interface deve possuir:
+
+- Navegação por páginas.
+- Zoom.
+- Busca textual.
+- Sumário.
+- Seleção de texto.
+- Anotações.
+- Marcadores.
+- Modo de leitura.
+- Tema escuro.
+- Ação para enviar conteúdo ao AI Star.
+- Exportação de anotações.
+
+O leitor deve funcionar como uma janela independente e permitir trabalhar lado a lado com o AI Star.
+
+## Document Editor
+
+Crie um editor de documentos próprio, leve e minimalista.
+
+Suporte:
+
+- Markdown.
+- Texto simples.
+- Formatação básica.
+- Listas.
+- Títulos.
+- Links.
+- Tabelas.
+- Imagens.
+- Salvamento automático.
+- Histórico de alterações.
+- Exportação para PDF.
+
+O editor deve permitir abrir arquivos locais e documentos do Vault.
+
+---
+
+# 9. Obsidian Notes — segundo cérebro
+
+Desenvolva um aplicativo próprio de notas, compatível com o formato Markdown utilizado pelo Obsidian.
+
+Não incorporar a aplicação Obsidian pronta.
+
+## Recursos
+
+- Organização por pastas.
+- Tags.
+- Busca instantânea.
+- Editor Markdown.
+- Preview.
+- Links internos `[[Nome da Nota]]`.
+- Backlinks.
+- Grafo de conhecimento.
+- Notas recentes.
+- Favoritos.
+- Salvamento automático.
+- Exportação para PDF.
+
+Armazenar os arquivos localmente em:
+
+`~/Documents/ExcaliburVault`
+
+Utilizar arquivos `.md` puros, garantindo compatibilidade com outros editores de Markdown.
+
+O AI Star deve poder criar e editar notas somente após autorização do usuário.
+
+---
+
+# 10. Encrypted Chat
+
+Desenvolva um aplicativo próprio de comunicação segura.
+
+## Interface
+
+- Lista de conversas.
+- Conversas individuais.
+- Grupos.
+- Busca.
+- Mensagens.
+- Compartilhamento de arquivos.
+- Indicadores de entrega.
+- Notificações.
+- Histórico local.
+- Respostas e citações.
+- Ações contextuais.
+
+## Segurança
+
+Utilizar criptografia ponta a ponta quando houver uma implementação completa e validada.
+
+A arquitetura deve separar:
+
+- Identidade.
+- Chaves criptográficas.
+- Transporte.
+- Armazenamento local.
+- Interface.
+
+A integração com Nostr pode ser disponibilizada como um protocolo opcional, utilizando bibliotecas open-source e permitindo configurar relays.
+
+Não apresentar mensagens como criptografadas quando a proteção não estiver efetivamente ativa.
+
+---
+
+# 11. Video Call
+
+Desenvolva uma interface de chamadas de áudio e vídeo integrada ao desktop.
+
+Recursos:
+
+- Chamadas individuais.
+- Salas de reunião.
+- Compartilhamento de tela.
+- Microfone.
+- Câmera.
+- Lista de participantes.
+- Chat da reunião.
+- Controles de áudio e vídeo.
+- Indicador de conexão.
+- Encerramento seguro.
+
+Utilize WebRTC e arquitetura de comunicação P2P quando possível.
+
+Considere que chamadas pela internet podem exigir sinalização e infraestrutura de conectividade. Não apresentar uma chamada como funcional sem que o transporte e a conexão tenham sido implementados.
+
+Câmera, microfone e compartilhamento de tela devem exigir permissões explícitas.
+
+Ao encerrar a chamada, revogar as permissões e interromper os dispositivos de captura.
+
+---
+
+# 12. Password Vault
+
+Desenvolva um gerenciador de senhas local.
+
+Recursos:
+
+- Senha mestra.
+- Criptografia local.
+- Gerador de senhas.
+- Categorias.
+- Busca.
+- Favoritos.
+- Copiar senha.
+- Controle de preenchimento.
+- Bloqueio automático.
+- Limpeza do clipboard.
+- Exportação segura.
+
+Utilize Argon2 para derivação de chave e AES-GCM ou uma construção criptográfica equivalente, com parâmetros e implementação adequados.
+
+As credenciais devem permanecer protegidas localmente.
+
+Não enviar senhas ou chaves para o AI Star, serviços externos ou logs.
+
+---
+
+# 13. Privacidade e Anti-Algorithm
+
+Crie uma camada de privacidade integrada ao navegador.
+
+Recursos:
+
+- Bloqueio de rastreadores.
+- Bloqueio de anúncios.
+- Remoção de parâmetros de rastreamento.
+- Controle de cookies.
+- Limpeza de cache.
+- Controle de permissões por site.
+- Bloqueio de reprodução automática.
+- Modo de leitura.
+- Modo Limpo.
+- Indicador de proteção.
+- Relatório de rastreadores bloqueados.
+
+O Modo Limpo deve permitir ocultar feeds infinitos e elementos de recomendação em páginas compatíveis, sem comprometer a navegação normal.
+
+A funcionalidade deve ser configurável e não pode modificar silenciosamente conteúdos ou ações do usuário.
+
+## Tor Shield
+
+Permitir o uso opcional da rede Tor por meio de uma integração segura.
+
+O sistema deve verificar a disponibilidade do serviço, apresentar o estado da conexão e explicar as limitações da proteção.
+
+Não afirmar que o usuário está protegido pelo Tor quando o tráfego não estiver efetivamente roteado pela rede.
+
+---
+
+# 14. Mail
+
+Desenvolva um cliente de email integrado.
+
+Recursos:
+
+- Caixa de entrada.
+- Pastas.
+- Busca.
+- Leitura.
+- Composição de mensagens.
+- Anexos.
+- Rascunhos.
+- Favoritos.
+- Respostas.
+- Encaminhamento.
+- Sincronização sob demanda.
+
+Permitir configurar contas IMAP/SMTP compatíveis.
+
+O sistema deve armazenar credenciais de forma segura e bloquear pixels rastreadores por padrão.
+
+Não enviar mensagens sem confirmação explícita do usuário.
+
+---
+
+# 15. Configurações
+
+Crie um aplicativo de configurações centralizado.
+
+Seções:
+
+- Geral.
+- Aparência.
+- Personalização.
+- Dock.
+- Aplicativos.
+- Privacidade.
+- Segurança.
+- Rede.
+- IA e modelos.
+- Armazenamento.
+- Notificações.
+- Contas.
+- Atualizações.
+- Sobre o Excalibur.
+
+O usuário deve conseguir alterar o papel de parede, tema, cor de destaque, comportamento da Dock, permissões, modelos de IA e preferências de desempenho.
+
+---
+
+# 16. Arquitetura de desempenho para 16 GB de RAM
+
+O Excalibur deve ser otimizado para computadores com 16 GB de memória, sem comprometer a usabilidade.
+
+A meta é manter o desktop responsivo e a memória sob controle mesmo com vários aplicativos abertos.
+
+## Lazy Loading
+
+Nenhum módulo pesado deve iniciar automaticamente.
+
+Aplicativos devem ser inicializados apenas quando solicitados.
+
+Exemplos:
+
+- AI Star: iniciar ao abrir a IA.
+- Modelos locais: carregar somente quando necessários.
+- Torrents: iniciar somente quando o usuário abrir o módulo.
+- Mail: sincronizar sob demanda.
+- Video Call: iniciar câmera e microfone somente após autorização.
+- Tor: iniciar somente quando solicitado.
+- Chat: conectar quando o usuário acessar o aplicativo.
+
+## Gerenciamento de memória
+
+Implemente:
+
+- Limites de memória por módulo.
+- Carregamento sob demanda.
+- Cache limitado.
+- Descarregamento de recursos inativos.
+- Liberação de buffers.
+- Suspensão de tarefas em segundo plano.
+- Controle de concorrência.
+- Monitoramento de consumo.
+
+Abas inativas podem ter seu conteúdo descarregado após um período configurável, mantendo URL, título, histórico de navegação e estado leve.
+
+Ao reabrir uma aba, restaurar o conteúdo sem perder o estado essencial da navegação.
+
+Não descarregar indiscriminadamente abas que estejam reproduzindo áudio, executando tarefas importantes ou participando de uma chamada.
+
+## Metas de desempenho
+
+Estabeleça metas mensuráveis:
+
+- Inicialização rápida do desktop.
+- Home disponível sem inicialização de serviços pesados.
+- Baixo consumo de CPU em repouso.
+- Interface fluida durante a alternância entre aplicativos.
+- Memória liberada quando módulos são encerrados.
+- Nenhum processo pesado iniciado sem necessidade.
+
+Não inventar números de desempenho. Meça e registre os resultados em ambiente real.
+
+---
+
+# 17. Segurança e permissões
+
+Utilize as capabilities do Tauri v2 com princípio de menor privilégio.
+
+Cada módulo deve possuir somente as permissões necessárias.
+
+Implemente:
+
+- Validação de entradas.
+- Proteção contra path traversal.
+- Separação entre arquivos públicos e dados sensíveis.
+- Armazenamento seguro de credenciais.
+- Controle de permissões de câmera e microfone.
+- Proteção contra acesso indevido ao sistema de arquivos.
+- Tratamento de erros.
+- Logs sem dados sensíveis.
+- Confirmação de operações destrutivas.
+
+A interface não deve apresentar ações como concluídas antes de o backend confirmar o resultado.
+
+---
+
+# 18. Regras de implementação
+
+Desenvolva o projeto por etapas, mantendo o sistema compilável durante todo o processo.
+
+### Etapa 1 — Fundação
+
+- Criar o projeto Tauri v2.
+- Configurar Rust e frontend.
+- Criar a janela principal.
+- Implementar a Dock.
+- Implementar gerenciamento de janelas.
+- Implementar o sistema de navegação.
+- Criar o sistema de design.
+- Configurar permissões.
+
+### Etapa 2 — Aplicativos essenciais
+
+- Explorer de Arquivos.
+- Document Reader.
+- Document Editor.
+- Obsidian Notes.
+- AI Star.
+- Configurações.
+
+### Etapa 3 — Comunicação e privacidade
+
+- Mail.
+- Encrypted Chat.
+- Video Call.
+- Password Vault.
+- Privacy Shield.
+- Integração Tor.
+
+### Etapa 4 — Otimização e validação
+
+- Lazy loading.
+- Gerenciamento de memória.
+- Testes de segurança.
+- Testes de integração.
+- Testes de desempenho.
+- Correção de erros.
+- Documentação.
+
+---
+
+# 19. Execução e validação
+
+Crie todos os arquivos necessários para um projeto Tauri v2 funcional.
+
+Configure:
+
+- `Cargo.toml`
+- `tauri.conf.json`
+- Capabilities.
+- Comandos Rust.
+- Eventos.
+- Módulos JavaScript.
+- Estilos CSS.
+- Persistência.
+- Tratamento de erros.
+
+Configure o perfil release para otimização:
+
+```toml
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+```
+
+Utilize as configurações de build adequadas ao macOS e verifique a compatibilidade das dependências.
+
+Ao final:
+
+1. Execute `cargo check`.
+2. Execute os testes disponíveis.
+3. Corrija erros de compilação.
+4. Corrija avisos relevantes.
+5. Verifique as permissões do Tauri.
+6. Verifique o funcionamento dos módulos implementados.
+7. Documente funcionalidades concluídas, limitações e dependências.
+8. Não declare uma funcionalidade como concluída se ela estiver apenas representada visualmente.
+
+---
+
+# 20. Resultado esperado
+
+O Excalibur deve entregar uma experiência de desktop integrada, minimalista, rápida e confiável.
+
+O usuário deve poder abrir o navegador, pesquisar, conversar com a IA, ler documentos, editar arquivos, organizar notas, gerenciar senhas, enviar mensagens e realizar chamadas sem precisar alternar entre diferentes aplicações comerciais.
+
+A conversa com o AI Star deve ser o centro da experiência, mas sem transformar o sistema em uma interface exclusivamente de chat.
+
+O desktop deve continuar sendo útil mesmo quando a IA estiver desligada.
+
+A Dock deve organizar os aplicativos, as janelas devem preservar o contexto de trabalho e a integração entre ferramentas deve acontecer por meio de ações claras, rápidas e autorizadas.
+
+O sistema deve priorizar a privacidade, o controle do usuário e o desempenho em computadores com 16 GB de RAM.
+
+**Construa o Excalibur como um produto real, com arquitetura sustentável, interface própria, código organizado e funcionalidades verificáveis. Não entregue apenas uma demonstração visual: entregue um sistema que possa ser compilado, executado, testado e evoluído.**

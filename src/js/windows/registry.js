@@ -1,0 +1,45 @@
+// Registro de aplicativos. Cada app é um módulo ES carregado só no primeiro uso (lazy loading).
+// `group` define os separadores da Dock; `single` = uma janela por app; `dock:false` = só aparece quando em execução.
+
+const I = {
+  home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  apps: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+  browser: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
+  ai: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+  files: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>',
+  reader: '<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 8h6M9 12h6"/>',
+  editor: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+  meet: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
+  vault: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  privacy: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  torrents: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+};
+
+const app = (title, icon, load, size, extra = {}) => ({ title, icon: I[icon], load, size, single: true, dock: true, group: 0, ...extra });
+
+export const APPS = {
+  home: app('Avalon', 'home', () => import('../workspace/home.js'), [880, 600], { group: 0 }),
+  apps: app('Merlim', 'apps', () => import('../workspace/merlim.js'), [760, 560], { group: 0 }),
+  browser: app('Excalibur Browser', 'browser', () => import('../navigation/browser.js'), [1100, 720], { group: 1 }),
+  ai: app('Nova', 'ai', () => import('../ai/star.js'), [980, 680], { group: 1 }),
+  files: app('Acervo', 'files', () => import('../files/explorer.js'), [900, 600], { group: 2 }),
+  notes: app('Notas', 'notes', () => import('../notes/notes.js'), [1000, 640], { group: 2 }),
+  reader: app('Leitor', 'reader', () => import('../documents/reader.js'), [820, 680], { group: 2, single: false }),
+  editor: app('Editor de Documentos', 'editor', () => import('../documents/editor.js'), [820, 640], { group: 2, single: false }),
+  mail: app('Courier', 'mail', () => import('../communication/mail.js'), [980, 640], { group: 3 }),
+  chat: app('Morse', 'chat', () => import('../communication/chat.js'), [860, 600], { group: 3 }),
+  meet: app('Chamada de vídeo', 'meet', () => import('../communication/meet.js'), [560, 420], { group: 3 }),
+  vault: app('Cofre', 'vault', () => import('../workspace/vault.js'), [760, 560], { group: 4 }),
+  privacy: app('Segurança', 'privacy', () => import('../settings/privacy.js'), [640, 640], { group: 4 }),
+  settings: app('Ajustes', 'settings', () => import('../settings/settings.js'), [760, 600], { group: 5 }),
+  trash: app('Lixeira', 'trash', () => import('../files/trash.js'), [640, 460], { group: 5 }),
+  torrents: app('Torrents', 'torrents', () => import('../files/torrents.js'), [720, 480], { group: 2, dock: false }),
+};
+
+export const DEFAULT_DOCK = ['home', 'apps', 'browser', 'ai', 'files', 'notes', 'reader', 'editor', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'];
+export const iconSvg = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[id] || ''}</svg>`;

@@ -1,0 +1,40 @@
+#desktop { position: fixed; inset: 0; background: var(--bg); }
+#desktop.wp-aurora { background: radial-gradient(900px 500px at 15% 10%, color-mix(in srgb, var(--ac) 12%, transparent), transparent 60%), radial-gradient(700px 500px at 90% 90%, color-mix(in srgb, var(--ac) 8%, transparent), transparent 60%), var(--bg); }
+#desktop.wp-grid { background: radial-gradient(circle, var(--bd) 1px, transparent 1px) 0 0 / 24px 24px, var(--bg); }
+#windows { position: fixed; top: var(--menubar-h); left: 0; right: 0; bottom: 0; pointer-events: none; }
+#windows > * { pointer-events: auto; }
+
+/* barra superior */
+#menubar { position: fixed; top: 0; left: 0; right: 0; height: var(--menubar-h); z-index: 100000; display: flex; align-items: center; gap: 2px; padding: 0 10px 0 78px; background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); font-size: 13px; }
+.mb-btn { height: 22px; padding: 0 9px; border-radius: 5px; color: var(--text); white-space: nowrap; }
+.mb-btn:hover, .mb-btn.open { background: var(--s2); } .mb-btn.strong { font-weight: 600; }
+.mb-logo { color: var(--accent); font-weight: 700; letter-spacing: .08em; }
+.mb-spacer { flex: 1; height: 100%; }
+.mb-status { display: flex; align-items: center; gap: 12px; color: var(--muted); white-space: nowrap; flex: none; }
+.mb-status .net { display: flex; align-items: center; gap: 5px; } .mb-status .net.ok { color: var(--accent); }
+.mb-status svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.menu { position: fixed; z-index: 100001; min-width: 210px; background: var(--glass); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 8px; padding: 4px; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+.menu .it { display: flex; justify-content: space-between; gap: 18px; padding: 5px 10px; border-radius: 5px; cursor: default; } .menu .it:hover { background: var(--accent); color: var(--ac-ink); }
+.menu .it.dis { color: var(--muted); pointer-events: none; } .menu .sep { height: 1px; background: var(--border); margin: 4px 6px; } .menu .kbd { color: var(--muted); } .menu .it:hover .kbd { color: var(--ac-ink); }
+
+/* busca universal */
+#spot { position: fixed; inset: 0; z-index: 100002; display: none; background: rgba(0,0,0,.45); align-items: flex-start; justify-content: center; padding-top: 14vh; }
+#spot.on { display: flex; }
+.spot-box { width: min(620px, 92vw); background: var(--glass); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+.spot-box input { width: 100%; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; padding: 14px 18px; font-size: 16px; }
+.spot-res { max-height: 52vh; overflow: auto; padding: 6px; }
+.spot-sec { color: var(--muted); font-size: 11px; padding: 8px 10px 3px; letter-spacing: .06em; }
+.spot-it { display: flex; gap: 10px; padding: 7px 10px; border-radius: 7px; cursor: pointer; align-items: baseline; }
+.spot-it.sel, .spot-it:hover { background: var(--accent-soft); } .spot-it .sub { color: var(--muted); font-size: 11px; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%; }
+
+/* notificações discretas */
+#toasts { position: fixed; top: calc(var(--menubar-h) + 10px); right: 12px; z-index: 100003; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { background: var(--glass); border: 1px solid var(--border); border-left: 3px solid var(--accent); padding: 9px 14px; border-radius: 8px; max-width: 340px; animation: tin .18s ease-out; }
+.toast.err { border-left-color: var(--danger); } @keyframes tin { from { opacity: 0; transform: translateY(-6px); } }
+/* Ondas (padrão, decisão #9): camadas elípticas derivadas da cor de destaque; acompanham tema e destaque. */
+#desktop.wp-waves { background:
+  radial-gradient(85vw 24vh at 18% 100%, color-mix(in srgb, var(--ac) 55%, var(--bg)) 99.5%, transparent 100%),
+  radial-gradient(95vw 42vh at 88% 100%, color-mix(in srgb, var(--ac) 22%, var(--bg)) 99.5%, transparent 100%),
+  radial-gradient(75vw 16vh at 8% 0%, var(--s2) 99.5%, transparent 100%),
+  var(--bg); }
+.menu .ck { width: 12px; flex: none; margin-right: -10px; } .menu .ck + span { flex: 1; }

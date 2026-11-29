@@ -1,0 +1,225 @@
+// AI Star: conversa em streaming com modelo local (Ollama) ou endpoint configurado pelo usuário.
+// O contexto enviado é sempre o que o usuário adicionou explicitamente (chips removíveis).
+import { invoke, listen, pickFile } from '../api.js';
+import { el, clear, toast, errMsg, confirmBox, fmtDate } from '../util.js';
+import { renderMarkdown } from '../md.js';
+import * as wm from '../windows/wm.js';
+import { popMenu } from '../desktop/menu.js';
+
+let inst = null;
+
+export async function mount(root, ctx) {
+  const S = { conv: null, msgs: [], context: [], status: null, streaming: false, stream: '', editing: null, raf: 0 };
+  const call = (cmd, args) => invoke(cmd, args).catch((e) => { toast(errMsg(e), true); throw e; });
+
+  const list = el('div', { class: 'list' });
+  const model = el('select', { title: 'Modelo', 'aria-label': 'Modelo' });
+  const badge = el('span', { class: 'pill' });
+  const msgs = el('div', { class: 'ai-msgs' });
+  const col = el('div', { class: 'ai-col' });
+  const chips = el('div', { class: 'refs' });
+  const input = el('textarea', { rows: '2', placeholder: 'Pergunte algo à Nova… (Enter envia, Shift+Enter quebra linha)', 'aria-label': 'Mensagem' });
+  const sendBtn = el('button', { class: 'btn primary', text: 'Enviar', onclick: () => send() });
+  const stopBtn = el('button', { class: 'btn', text: 'Parar', hidden: true, onclick: () => invoke('ai_cancel', { conv: S.conv }) });
+  const ctxBtn = el('button', { class: 'btn', text: '+ Contexto', title: 'Adicionar conteúdo autorizado por você', onclick: (e) => contextMenu(e) });
+  msgs.append(col);
+
+  root.append(el('div', { class: 'ai' },
+    el('div', { class: 'ai-side' },
+      el('div', { style: 'padding:10px' }, el('button', { class: 'btn primary', style: 'width:100%', text: '+ Nova conversa', onclick: () => newConv() })), list),
+    el('div', { class: 'ai-main' },
+      el('div', { class: 'ai-top' }, model, badge, el('div', { class: 'grow' }), el('button', { class: 'btn', text: 'Configurar', onclick: () => ctx.openApp('settings', { query: 'tab=ai' }) })),
+      msgs,
+      el('div', { class: 'ai-in' }, el('div', { class: 'box' }, chips, input, el('div', { class: 'row' }, ctxBtn, el('div', { class: 'row' }, stopBtn, sendBtn)))))));
+
+  ctx.getText = () => S.msgs.map((m) => `${m.role === 'user' ? 'Você' : 'Nova'}: ${m.content}`).join('\n\n');
+
+  // ---------- status do provedor
+  async function loadStatus() {
+    try { S.status = await invoke('ai_status'); } catch (e) { S.status = { reachable: false, error: errMsg(e), models: [], model: '', local: true, endpoint: '' }; }
+    const s = S.status;
+    clear(model);
+    const opts = s.models.length ? s.models : (s.model ? [s.model] : []);
+    if (!opts.length) model.append(el('option', { value: '', text: 'Sem modelo' }));
+    opts.forEach((m) => model.append(el('option', { value: m, text: m, selected: m === s.model })));
+    if (s.model && !opts.includes(s.model)) model.append(el('option', { value: s.model, text: s.model + ' (indisponível)', selected: true }));
+    badge.textContent = !s.reachable ? 'Offline' : s.local ? 'Local · dados não saem do computador' : 'Provedor externo · dados saem do computador';
+    badge.style.color = !s.reachable ? '#fca5a5' : s.local ? 'var(--accent-2)' : '#fcd34d';
+    sendBtn.disabled = !s.reachable || !model.value;
+    paint();
+  }
+
+  // ---------- conversas
+  async function loadList() {
+    const cs = await invoke('conv_list').catch(() => []);
+    clear(list);
+    if (!cs.length) list.append(el('div', { class: 'empty', text: 'Nenhuma conversa.' }));
+    cs.forEach((c) => list.append(el('div', { class: 'list-item row' + (c.id === S.conv ? ' active' : ''), onclick: () => openConv(c.id) },
+      el('div', { class: 'grow', style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, el('div', { text: c.title }), el('div', { class: 'muted', text: fmtDate(c.ts) })),
+      el('button', { class: 'btn', title: 'Excluir', text: '×', onclick: async (e) => { e.stopPropagation(); if (await confirmBox(`Excluir a conversa “${c.title}”?`, { ok: 'Excluir' })) { await call('conv_delete', { id: c.id }); if (S.conv === c.id) { S.conv = null; S.msgs = []; } await loadList(); paint(); } } }))));
+  }
+
+  async function openConv(id) { S.conv = id; S.editing = null; S.msgs = await call('conv_messages', { id }); await loadList(); paint(true); }
+  async function newConv() { S.conv = null; S.msgs = []; S.editing = null; await loadList(); paint(); input.focus(); }
+
+  // ---------- render
+  function bubble(m) {
+    const node = el('div', { class: 'm ' + m.role });
+    node.append(el('div', { class: 'who', text: m.role === 'user' ? 'Você' : 'Nova' }));
+    if (m.role === 'user') {
+      node.append(el('div', { class: 'bubble', text: m.content }));
+      let refs = [];
+      try { refs = m.refs ? JSON.parse(m.refs) : []; } catch { /* sem refs */ }
+      if (refs.length) node.append(el('div', { class: 'refs' }, el('span', { class: 'muted', text: 'Contexto usado:' }), ...refs.map((r) => el('span', { class: 'chip', text: r.label }))));
+      node.append(el('div', { class: 'acts' }, el('button', { text: 'Copiar', onclick: () => copy(m.content) }), el('button', { text: 'Editar', onclick: () => { S.editing = m; input.value = m.content; input.focus(); toast('Editando: ao enviar, esta mensagem e as seguintes serão substituídas.'); } })));
+    } else {
+      const b = el('div', { class: 'bubble md' });
+      b.innerHTML = renderMarkdown(m.content); // renderizador escapa HTML antes de formatar
+      decorateCode(b);
+      node.append(b, el('div', { class: 'acts' },
+        el('button', { text: 'Copiar', onclick: () => copy(m.content) }),
+        el('button', { text: 'Regenerar', onclick: () => regenerate(m) }),
+        el('button', { text: 'Salvar como nota', onclick: () => saveNote(m) }),
+        el('button', { text: 'Abrir no Editor', onclick: () => ctx.openApp('editor', { payload: { text: m.content, name: 'Resposta da Nova.md' } }) })));
+    }
+    return node;
+  }
+
+  function decorateCode(b) {
+    b.querySelectorAll('pre').forEach((pre) => {
+      const c = el('button', { class: 'btn', style: 'position:absolute;top:6px;right:6px;padding:1px 8px;font-size:11px', text: 'Copiar', onclick: () => copy(pre.innerText.replace(/\nCopiar$/, '')) });
+      pre.append(c);
+    });
+  }
+
+  function paint(scroll = false) {
+    clear(col);
+    if (!S.msgs.length && !S.streaming) {
+      const s = S.status;
+      col.append(el('div', { class: 'ai-empty' },
+        el('h2', { text: 'Nova' }),
+        s && !s.reachable
+          ? el('div', { class: 'col' }, el('div', { text: 'Nenhum modelo de IA disponível no momento.' }),
+              el('div', { class: 'muted', text: `O Excalibur funciona normalmente sem IA. Para conversar, rode um modelo local (por exemplo, Ollama em ${s.endpoint || 'http://127.0.0.1:11434'}) ou configure outro endpoint compatível em Configurações → IA e modelos.` }),
+              s.error ? el('div', { class: 'muted', text: s.error }) : null)
+          : el('div', { class: 'muted', text: 'Converse, ou adicione contexto (janela aberta, página do navegador ou arquivo) com “+ Contexto”. Você controla o que é enviado.' })));
+    }
+    S.msgs.forEach((m) => col.append(bubble(m)));
+    if (S.streaming) {
+      const b = el('div', { class: 'bubble md typing' });
+      b.innerHTML = renderMarkdown(S.stream);
+      col.append(el('div', { class: 'm assistant', id: 'live' }, el('div', { class: 'who', text: 'Nova' }), b));
+    }
+    sendBtn.hidden = S.streaming; stopBtn.hidden = !S.streaming;
+    sendBtn.disabled = !S.status?.reachable || !model.value;
+    clear(chips);
+    S.context.forEach((c, i) => chips.append(el('span', { class: 'chip', title: `${c.text.length} caracteres` }, c.label, el('span', { class: 'x', title: 'Remover', text: '×', onclick: () => { S.context.splice(i, 1); paint(); } }))));
+    if (scroll || S.streaming) msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  const copy = async (t) => { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch { toast('Não foi possível copiar', true); } };
+
+  // ---------- contexto autorizado
+  async function contextMenu(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const src = wm.contextSources('ai');
+    popMenu(r.left, r.top - 4, [
+      ...(src.length ? src.map((s) => ({ label: 'Janela: ' + s.label.slice(0, 40), action: async () => { try { addCtx(s.label, await s.get()); } catch (er) { toast(errMsg(er), true); } } })) : [{ label: 'Nenhuma janela com conteúdo', disabled: true }]),
+      'sep',
+      { label: 'Página atual do navegador', action: addPage },
+      { label: 'Arquivo…', action: addFile },
+    ], { anchor: 'bottom' });
+  }
+  function addCtx(label, text) {
+    if (!text?.trim()) return toast('Sem texto para adicionar.', true);
+    S.context.push({ label, text }); paint(); toast(`Contexto adicionado: ${label}`);
+  }
+  async function addPage() {
+    const snap = await invoke('tabs_snapshot').catch(() => null);
+    const t = snap?.tabs.find((x) => x.id === snap.active);
+    if (!t || t.hibernated) return toast('Abra e ative uma página no navegador primeiro.', true);
+    const un = await listen('page-text', (ev) => { if (ev.payload.tab === t.id) { un(); addCtx('Página: ' + t.title, ev.payload.text); } });
+    setTimeout(un, 8000);
+    call('request_page_text', { id: t.id }).catch(un);
+  }
+  async function addFile() {
+    const path = await pickFile([{ name: 'Documentos', extensions: ['md', 'txt', 'pdf', 'json', 'csv', 'html'] }]);
+    if (!path) return;
+    try {
+      const text = /\.pdf$/i.test(path) ? await invoke('pdf_text', { path: (await invoke('pdf_prepare', { source: path, tor: false })).path }) : await invoke('fs_read_text', { path, maxBytes: 400000 });
+      addCtx('Arquivo: ' + path.split('/').pop(), text);
+    } catch (er) { toast(errMsg(er), true); }
+  }
+
+  async function saveNote(m) {
+    try {
+      const title = 'Nova ' + new Date().toISOString().slice(0, 16).replace('T', ' ').replace(':', '.');
+      const path = await invoke('notes_create', { name: title, folder: 'IA' });
+      await invoke('notes_write', { path, content: `# ${title}\n\n#ia\n\n${m.content}\n` });
+      toast('Nota criada: ' + path);
+    } catch (er) { toast(errMsg(er), true); }
+  }
+
+  // ---------- enviar / regenerar
+  async function start(content, context) {
+    try {
+      S.streaming = true; S.stream = ''; paint(true);
+      await invoke('ai_send', { conv: S.conv, content, context, model: model.value });
+    } catch (e) {
+      S.streaming = false; toast(errMsg(e), true);
+      S.msgs = await invoke('conv_messages', { id: S.conv }).catch(() => S.msgs); paint(true);
+    }
+  }
+
+  async function send() {
+    const text = input.value.trim();
+    if (!text || S.streaming) return;
+    if (!S.conv) S.conv = await call('conv_new', {});
+    if (S.editing) { await call('msgs_truncate', { conv: S.conv, fromId: S.editing.id }); S.msgs = await invoke('conv_messages', { id: S.conv }); S.editing = null; }
+    const context = S.context.slice(); S.context = []; input.value = '';
+    S.msgs.push({ id: -1, role: 'user', content: text, refs: context.length ? JSON.stringify(context) : null });
+    await start(text, context);
+  }
+
+  async function regenerate(m) {
+    if (S.streaming) return;
+    await call('msgs_truncate', { conv: S.conv, fromId: m.id });
+    S.msgs = await invoke('conv_messages', { id: S.conv });
+    await start(null, null);
+  }
+
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+  model.addEventListener('change', () => paint());
+
+  const un = [
+    await listen('ai-chunk', (e) => {
+      if (e.payload.conv !== S.conv) return;
+      S.stream += e.payload.text;
+      cancelAnimationFrame(S.raf);
+      S.raf = requestAnimationFrame(() => { const live = document.querySelector('#live .bubble'); if (live && root.contains(live)) { live.innerHTML = renderMarkdown(S.stream); msgs.scrollTop = msgs.scrollHeight; } });
+    }),
+    await listen('ai-done', async (e) => {
+      if (e.payload.conv !== S.conv) { loadList(); return; }
+      S.streaming = false; S.stream = '';
+      if (e.payload.error) toast(e.payload.error, true);
+      S.msgs = await invoke('conv_messages', { id: S.conv }).catch(() => S.msgs);
+      await loadList(); paint(true);
+    }),
+  ];
+  inst = { openConv, addCtx, input, un, ctx };
+
+  await Promise.all([loadStatus(), loadList()]);
+  paint();
+  handle(ctx.payload);
+  input.focus();
+}
+
+function handle(p) {
+  if (!p || !inst) return;
+  if (p.conv) inst.openConv(p.conv);
+  if (p.context) inst.addCtx(p.context.label, p.context.text);
+  if (p.prompt) inst.input.value = p.prompt;
+}
+
+export function onOpen(opts) { handle(opts?.payload); }
+export function unmount() { inst?.un.forEach((u) => u()); inst = null; }

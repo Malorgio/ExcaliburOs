@@ -1,0 +1,104 @@
+//! Configurações em JSON (sem segredos: chaves de API vão para o Cofre).
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use tauri::{AppHandle, Manager};
+
+fn es<E: std::fmt::Display>(e: E) -> String {
+    e.to_string()
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(default)]
+pub struct Settings {
+    /// Vazio = cor do tema. Caso contrário #RRGGBB.
+    pub accent: String,
+    /// "auto" | "light" | "dark"
+    pub theme: String,
+    /// "plain" | "aurora" | "grid"
+    pub wallpaper: String,
+    pub dock_autohide: bool,
+    pub dock_order: Vec<String>,
+    pub hibernate_secs: u64,
+    pub ai_endpoint: String,
+    pub ai_model: String,
+    pub clean_mode_default: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            accent: String::new(),
+            theme: "auto".into(),
+            wallpaper: "waves".into(),
+            dock_autohide: false,
+            dock_order: vec![],
+            hibernate_secs: 180,
+            // Ollama (local). Qualquer endpoint compatível com a API /v1 de chat pode ser usado.
+            ai_endpoint: "http://127.0.0.1:11434/v1".into(),
+            ai_model: String::new(),
+            clean_mode_default: false,
+        }
+    }
+}
+
+fn path(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    let d = app.path().app_config_dir().map_err(es)?;
+    std::fs::create_dir_all(&d).map_err(es)?;
+    Ok(d.join("settings.json"))
+}
+
+pub fn load(app: &AppHandle) -> Settings {
+    let mut s: Settings = path(app)
+        .ok()
+        .and_then(|p| std::fs::read(p).ok())
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default();
+    // O verde antigo era o padrão da v0: volta a seguir a cor do tema.
+    if s.accent.eq_ignore_ascii_case("#10b981") {
+        s.accent.clear();
+    }
+    s
+}
+
+#[tauri::command]
+pub fn settings_get(app: AppHandle) -> Settings {
+    load(&app)
+}
+
+/// Mescla um patch parcial e valida os campos.
+#[tauri::command]
+pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
+    let mut cur = serde_json::to_value(load(&app)).map_err(es)?;
+    if let (Some(c), Some(p)) = (cur.as_object_mut(), patch.as_object()) {
+        for (k, v) in p {
+            if c.contains_key(k) {
+                c.insert(k.clone(), v.clone());
+            }
+        }
+    }
+    let mut s: Settings = serde_json::from_value(cur).map_err(es)?;
+    if !["waves", "plain", "aurora", "grid"].contains(&s.wallpaper.as_str()) {
+        s.wallpaper = "waves".into(); // valores antigos ("dark"…) viram o padrão
+    }
+    if !["auto", "light", "dark"].contains(&s.theme.as_str()) {
+        return Err("Tema inválido.".into());
+    }
+    if !s.accent.is_empty()
+        && (!s.accent.starts_with('#')
+            || s.accent.len() != 7
+            || !s.accent[1..].chars().all(|c| c.is_ascii_hexdigit()))
+    {
+        return Err("Cor de destaque inválida (use #RRGGBB).".into());
+    }
+    if !(30..=86_400).contains(&s.hibernate_secs) {
+        return Err("Tempo de hibernação deve ficar entre 30s e 24h.".into());
+    }
+    if !(s.ai_endpoint.starts_with("http://") || s.ai_endpoint.starts_with("https://")) {
+        return Err("Endpoint de IA deve começar com http:// ou https://".into());
+    }
+    let tmp = path(&app)?.with_extension("tmp");
+    std::fs::write(&tmp, serde_json::to_vec_pretty(&s).map_err(es)?).map_err(es)?;
+    std::fs::rename(tmp, path(&app)?).map_err(es)?;
+    Ok(s)
+}

@@ -1,0 +1,62 @@
+/* Tokens finais (docs/DESIGN-SYSTEM.md). Padrão = escuro; claro por [data-theme=light]; automático segue o sistema. */
+:root {
+  --ac: #8BA4C7; --ac-ink: #101418;
+  --bg: #17191D; --s1: #202329; --s2: #2A2E36;
+  --fg: #E8EAF0; --dim: #A0A6B2; --bd: #383D47;
+  --glass: rgba(32, 35, 41, .97);
+  --ctl: #3a3f4a; --ctl-f: #4b5160;
+  --danger: #ef4444; --danger-bg: #3b1518; --danger-bd: #7f1d1d; --danger-fg: #fca5a5;
+  --warn-bg: #2a2110; --warn-bd: #78350f; --warn-fg: #fcd34d;
+  --ok-bg: #12261d; --ok-bd: #1f5e43;
+  --radius-sm: 7px; --radius-md: 10px; --radius-lg: 14px; --radius: 10px;
+  --shadow-panel: 0 10px 32px rgba(0, 0, 0, .24);
+  --shadow-win: 0 12px 34px rgba(0, 0, 0, .40); --shadow-win-f: 0 22px 60px rgba(0, 0, 0, .55);
+  --dock-bg: rgba(10, 11, 13, .92); --dock-bd: rgba(255, 255, 255, .08);
+  --menubar-h: 28px; --dock-h: 60px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* aliases dos nomes antigos (migração gradual) */
+  --panel: var(--bg); --card: var(--s1); --border: var(--bd); --text: var(--fg); --muted: var(--dim);
+  --accent: var(--ac); --accent-2: var(--ac); --accent-soft: color-mix(in srgb, var(--ac) 14%, var(--s1));
+  font-family: var(--font); font-size: 13px; color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --ac: #536F96; --ac-ink: #ffffff;
+  --bg: #F3F4F6; --s1: #FFFFFF; --s2: #E9EBEF;
+  --fg: #20242B; --dim: #5F6773; --bd: #D9DDE4;
+  --glass: rgba(255, 255, 255, .97);
+  --ctl: #cfd3da; --ctl-f: #b9bec8;
+  --danger-bg: #fdecec; --danger-bd: #f3b4b4; --danger-fg: #b42318;
+  --warn-bg: #fff7e0; --warn-bd: #f0cf7a; --warn-fg: #7a4b00;
+  --ok-bg: #e8f5ee; --ok-bd: #a7d7bd;
+  --shadow-panel: 0 10px 32px rgba(20, 24, 32, .14);
+  --shadow-win: 0 8px 24px rgba(20, 24, 32, .10); --shadow-win-f: 0 18px 48px rgba(20, 24, 32, .18);
+  --dock-bg: rgba(255, 255, 255, .94); --dock-bd: rgba(20, 24, 32, .08);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-theme="light"]) {
+    --ac: #536F96; --ac-ink: #ffffff;
+    --bg: #F3F4F6; --s1: #FFFFFF; --s2: #E9EBEF;
+    --fg: #20242B; --dim: #5F6773; --bd: #D9DDE4;
+    --glass: rgba(255, 255, 255, .97);
+    --ctl: #cfd3da; --ctl-f: #b9bec8;
+    --danger-bg: #fdecec; --danger-bd: #f3b4b4; --danger-fg: #b42318;
+    --warn-bg: #fff7e0; --warn-bd: #f0cf7a; --warn-fg: #7a4b00;
+    --ok-bg: #e8f5ee; --ok-bd: #a7d7bd;
+    --shadow-panel: 0 10px 32px rgba(20, 24, 32, .14);
+    --shadow-win: 0 8px 24px rgba(20, 24, 32, .10); --shadow-win-f: 0 18px 48px rgba(20, 24, 32, .18);
+    --dock-bg: rgba(255, 255, 255, .94); --dock-bd: rgba(20, 24, 32, .08);
+    color-scheme: light;
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text); overflow: hidden; -webkit-user-select: none; user-select: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+input, textarea, select { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; outline: none; -webkit-user-select: text; user-select: text; }
+input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+a { color: var(--accent); text-decoration: none; }
+::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { background: var(--bd); border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

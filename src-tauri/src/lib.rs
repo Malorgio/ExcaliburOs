@@ -1,0 +1,242 @@
+//! Excalibur WorkOS — backend Tauri v2.
+//! Nada pesado inicia no boot: Tor, torrent, Nostr, e-mail e o painel IA só nascem no primeiro uso.
+
+mod adblock;
+mod ai;
+mod browser;
+mod chat;
+mod db;
+mod downloads;
+mod files;
+mod mail;
+mod notes;
+mod permissions;
+mod pdf;
+mod scripts;
+mod selftest;
+mod settings;
+mod state;
+mod system;
+mod torrent;
+mod tor;
+mod vault;
+
+use state::AppState;
+use tauri::webview::WebviewBuilder;
+use tauri::window::WindowBuilder;
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::{Emitter, LogicalPosition, LogicalSize, Manager, RunEvent, WebviewUrl, WindowEvent};
+
+#[cfg(target_os = "macos")]
+use tauri::TitleBarStyle;
+
+pub fn run() {
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .manage(AppState::default())
+        .on_window_event(|window, event| {
+            if let WindowEvent::Resized(_) = event {
+                let _ = browser::apply_layout(window.app_handle());
+            }
+        })
+        .setup(|app| {
+            let mut wb = WindowBuilder::new(app, "main")
+                .title("Excalibur")
+                .inner_size(1280.0, 800.0)
+                .min_inner_size(900.0, 560.0);
+            #[cfg(target_os = "macos")]
+            {
+                wb = wb.title_bar_style(TitleBarStyle::Overlay).hidden_title(true);
+            }
+            let window = wb.build()?;
+
+            // WebView de interface (dock, barra, páginas internas) cobrindo a janela inteira.
+            // As abas web são WebViews filhos criados depois, portanto desenhados por cima.
+            let size = window.inner_size()?;
+            let f = window.scale_factor()?;
+            window.add_child(
+                {
+                    let ui = WebviewBuilder::new("ui", WebviewUrl::App("index.html".into())).auto_resize();
+                    #[cfg(feature = "selftest")]
+                    let ui = ui.initialization_script(selftest::FLAG_SCRIPT);
+                    ui
+                },
+                LogicalPosition::new(0.0, 0.0),
+                LogicalSize::new(size.width as f64 / f, size.height as f64 / f),
+            )?;
+
+            // Menu nativo: edição (Cmd+C/V/X/Z) e atalhos globais que funcionam com o foco numa aba web.
+            let h = app.handle();
+            let app_menu = Submenu::with_items(
+                h, "Excalibur", true,
+                &[
+                    &PredefinedMenuItem::about(h, None, None)?,
+                    &PredefinedMenuItem::separator(h)?,
+                    &PredefinedMenuItem::hide(h, None)?,
+                    &PredefinedMenuItem::quit(h, None)?,
+                ],
+            )?;
+            let edit_menu = Submenu::with_items(
+                h, "Editar", true,
+                &[
+                    &PredefinedMenuItem::undo(h, None)?,
+                    &PredefinedMenuItem::redo(h, None)?,
+                    &PredefinedMenuItem::separator(h)?,
+                    &PredefinedMenuItem::cut(h, None)?,
+                    &PredefinedMenuItem::copy(h, None)?,
+                    &PredefinedMenuItem::paste(h, None)?,
+                    &PredefinedMenuItem::select_all(h, None)?,
+                ],
+            )?;
+            let nav_menu = Submenu::with_items(
+                h, "Navegação", true,
+                &[
+                    &MenuItem::with_id(h, "new-tab", "Nova aba", true, Some("CmdOrCtrl+T"))?,
+                    &MenuItem::with_id(h, "close-tab", "Fechar aba / janela", true, Some("CmdOrCtrl+W"))?,
+                    &MenuItem::with_id(h, "focus-url", "Barra de endereço", true, Some("CmdOrCtrl+L"))?,
+                    &MenuItem::with_id(h, "search", "Busca universal", true, Some("CmdOrCtrl+K"))?,
+                ],
+            )?;
+            app.set_menu(Menu::with_items(h, &[&app_menu, &edit_menu, &nav_menu])?)?;
+            app.on_menu_event(|app, event| {
+                let _ = app.emit_to("ui", "menu", event.id().as_ref());
+            });
+
+            browser::spawn_hibernator(app.handle().clone());
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            // navegador
+            browser::browser_set_rect,
+            browser::browser_suspend,
+            browser::tab_new,
+            browser::tab_activate,
+            browser::tab_close,
+            browser::tab_navigate,
+            browser::tab_history,
+            browser::tabs_snapshot,
+            browser::get_stats,
+            browser::suggest,
+            browser::toggle_tor,
+            browser::tor_verify,
+            browser::toggle_clean_mode,
+            browser::apply_dark_reader,
+            browser::request_page_text,
+            browser::privacy_wipe,
+            db::history_list,
+            db::history_clear,
+            db::bookmarks_list,
+            db::bookmark_toggle,
+            // AI Star
+            ai::ai_status,
+            ai::ai_send,
+            ai::ai_cancel,
+            db::conv_list,
+            db::conv_new,
+            db::conv_rename,
+            db::conv_delete,
+            db::conv_messages,
+            db::msgs_truncate,
+            // arquivos / lixeira / dropbox
+            files::fs_places,
+            files::fs_list,
+            files::fs_search,
+            files::fs_mkdir,
+            files::fs_rename,
+            files::fs_copy,
+            files::fs_move,
+            files::fs_read_text,
+            files::fs_write_text,
+            files::fs_trash,
+            files::trash_list,
+            files::trash_restore,
+            files::trash_delete,
+            files::trash_empty,
+            files::dropbox_connect,
+            files::dropbox_disconnect,
+            files::dropbox_connected,
+            files::dropbox_list,
+            files::dropbox_search,
+            files::dropbox_download,
+            files::dropbox_upload,
+            // configurações / sistema
+            settings::settings_get,
+            settings::settings_set,
+            system::system_stats,
+            // notas
+            notes::notes_list,
+            notes::notes_read,
+            notes::notes_write,
+            notes::notes_create,
+            notes::notes_delete,
+            notes::notes_folders,
+            notes::notes_search,
+            notes::notes_tags,
+            notes::notes_backlinks,
+            notes::notes_names,
+            notes::notes_graph,
+            notes::vault_path,
+            // PDF
+            pdf::pdf_prepare,
+            pdf::pdf_text,
+            // cofre
+            vault::vault_status,
+            vault::vault_create,
+            vault::vault_unlock,
+            vault::vault_lock,
+            vault::vault_list,
+            vault::vault_save_entry,
+            vault::vault_delete_entry,
+            vault::vault_copy_password,
+            vault::copy_sensitive,
+            vault::vault_generate,
+            // chat / reunião
+            chat::meet_create,
+            chat::chat_identity,
+            chat::chat_send,
+            chat::chat_fetch,
+            db::contacts_list,
+            db::contact_save,
+            db::contact_delete,
+            // e-mail
+            mail::mail_presets,
+            mail::mail_save_credentials,
+            mail::mail_folders,
+            mail::mail_list,
+            mail::mail_read,
+            mail::mail_draft_open,
+            mail::mail_draft_save,
+            mail::mail_draft_discard,
+            mail::mail_attachment_save,
+            mail::mail_send,
+            // torrent
+            torrent::torrent_add,
+            torrent::torrent_list,
+            permissions::site_perms_list,
+            permissions::site_perm_set,
+            permissions::site_perm_delete,
+            torrent::torrent_pause,
+            torrent::torrent_resume,
+            torrent::torrent_remove,
+            // downloads do navegador
+            downloads::downloads_list,
+            downloads::downloads_clear,
+            // autoteste (só funciona com a feature `selftest`)
+            selftest::selftest_report,
+            selftest::selftest_probe_tab,
+            selftest::selftest_download_in_tab,
+            selftest::selftest_tab_state,
+        ])
+        .build(tauri::generate_context!())
+        .expect("erro ao construir o Excalibur");
+
+    app.run(|handle, event| {
+        if let RunEvent::Exit = event {
+            let st = handle.state::<AppState>();
+            if let Ok(mut child) = st.tor_child.lock() {
+                tor::stop(&mut child);
+            };
+        }
+    });
+}

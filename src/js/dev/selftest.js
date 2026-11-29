@@ -1,0 +1,377 @@
+// Autoteste de ponta a ponta (só roda com a feature `selftest`; ver src-tauri/src/selftest.rs).
+// Chama os comandos reais pela ponte IPC do WebView. Use SEMPRE com HOME temporário.
+import { invoke, listen } from '../api.js';
+
+const results = [];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function step(name, fn) {
+  try {
+    const detail = await fn();
+    results.push({ name, ok: true, detail: String(detail ?? '') });
+  } catch (e) {
+    results.push({ name, ok: false, detail: String(e?.message ?? e) });
+  }
+}
+const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
+const rejects = async (p, re) => {
+  try { await p; } catch (e) { const m = String(e?.message ?? e); assert(!re || re.test(m), `erro inesperado: ${m}`); return m; }
+  throw new Error('deveria ter falhado');
+};
+/** Espera um evento cujo payload satisfaça `pred` (com timeout). */
+function waitEvent(name, pred, ms) {
+  return new Promise(async (resolve, reject) => {
+    const t = setTimeout(() => { un?.(); reject(new Error(`timeout esperando ${name}`)); }, ms);
+    const un = await listen(name, (e) => { if (pred(e.payload)) { clearTimeout(t); un(); resolve(e.payload); } });
+  });
+}
+
+export async function run() {
+  const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+
+  await step('HOME é temporário (não toca dados reais)', async () => {
+    assert(/\/(tmp|var\/folders|private)/.test(home), `HOME parece real: ${home}`);
+    return home;
+  });
+  if (!results[0].ok) return finish();
+
+  await step('Ajustes: salvar e ler', async () => {
+    const s = await invoke('settings_set', { patch: { wallpaper: 'grid', theme: 'dark' } });
+    assert(s.wallpaper === 'grid' && s.theme === 'dark', JSON.stringify(s));
+    const g = await invoke('settings_get');
+    assert(g.wallpaper === 'grid', 'não persistiu');
+    const bad = await invoke('settings_set', { patch: { wallpaper: 'xyz' } });
+    assert(bad.wallpaper === 'waves', 'valor inválido deveria voltar ao padrão');
+    return 'ok';
+  });
+
+  await step('Cofre: ciclo completo', async () => {
+    let st = await invoke('vault_status');
+    assert(!st.exists, 'cofre já existe no HOME temporário');
+    await rejects(invoke('vault_create', { master: 'curta' }), /10 caracteres/);
+    await invoke('vault_create', { master: 'senha-mestra-teste' });
+    const id = await invoke('vault_save_entry', { entry: { id: '', title: 'Banco', username: 'u', password: 'S3gredo!', url: '', notes: '', category: '', favorite: false } });
+    const list = await invoke('vault_list');
+    assert(list.length === 1 && list[0].id === id, JSON.stringify(list));
+    assert(!('password' in list[0]), 'vault_list não pode devolver a senha');
+    await invoke('vault_lock');
+    await rejects(invoke('vault_list'), /bloqueado/i);
+    await rejects(invoke('vault_unlock', { master: 'senha-errada-xyz' }), /incorreta/);
+    await invoke('vault_unlock', { master: 'senha-mestra-teste' });
+    st = await invoke('vault_status');
+    assert(st.exists && st.unlocked, JSON.stringify(st));
+    return `entrada ${id}`;
+  });
+
+  await step('Acervo: criar, escrever, ler, listar', async () => {
+    await invoke('fs_mkdir', { parent: home, name: 'teste' });
+    const f = `${home}/teste/a.md`;
+    await invoke('fs_write_text', { path: f, content: 'olá ção' });
+    const t = await invoke('fs_read_text', { path: f });
+    assert(t === 'olá ção', t);
+    const ls = await invoke('fs_list', { path: `${home}/teste` });
+    assert(ls.some((e) => e.name === 'a.md'), JSON.stringify(ls));
+    return 'ok';
+  });
+
+  await step('Acervo: pastas protegidas e fora da home', async () => {
+    await invoke('fs_mkdir', { parent: home, name: '.ssh' });
+    await rejects(invoke('fs_write_text', { path: `${home}/.ssh/x`, content: 'x' }), /protegida/);
+    await rejects(invoke('fs_read_text', { path: '/etc/hosts' }), /fora da sua pasta/);
+    await rejects(invoke('fs_read_text', { path: `${home}/teste/../../etc/hosts` }));
+    return 'negados';
+  });
+
+  await step('Lixeira: dois itens de mesmo nome e restauração', async () => {
+    const f = `${home}/teste/dup.txt`;
+    await invoke('fs_write_text', { path: f, content: '1' });
+    await invoke('fs_trash', { path: f });
+    await invoke('fs_write_text', { path: f, content: '2' });
+    await invoke('fs_trash', { path: f });
+    const tl = await invoke('trash_list');
+    const dups = tl.filter((i) => i.name === 'dup.txt');
+    assert(dups.length === 2, `esperava 2 na Lixeira, veio ${dups.length}`);
+    for (const d of dups) await invoke('trash_restore', { id: d.id });
+    const ls = await invoke('fs_list', { path: `${home}/teste` });
+    assert(ls.filter((e) => e.name.startsWith('dup')).length === 2, JSON.stringify(ls.map((e) => e.name)));
+    return 'ok';
+  });
+
+  await step('Notas: criar, salvar, buscar, excluir para a Lixeira', async () => {
+    const rel = await invoke('notes_create', { name: 'Ideia', folder: '' });
+    await invoke('notes_write', { path: rel, content: '# Ideia\nTexto com coração #tag [[Outra]]' });
+    const txt = await invoke('notes_read', { path: rel });
+    assert(txt.includes('coração'), txt);
+    const hits = await invoke('notes_search', { query: 'coração' });
+    assert(hits.some((h) => h.path === rel), JSON.stringify(hits));
+    const tags = await invoke('notes_tags');
+    assert(tags.some(([t]) => t === 'tag'), JSON.stringify(tags));
+    await invoke('notes_delete', { path: rel });
+    const tl = await invoke('trash_list');
+    assert(tl.some((i) => i.name === 'Ideia.md'), 'nota não foi para a Lixeira');
+    return rel;
+  });
+
+  await step('Banco local: conversas, histórico, favoritos', async () => {
+    const conv = await invoke('conv_new', { title: 'Teste' });
+    const cl = await invoke('conv_list');
+    assert(cl.some((c) => c.id === conv), JSON.stringify(cl));
+    const fav = await invoke('bookmark_toggle', { url: 'https://example.com/', title: 'Ex' });
+    assert(fav === true, 'favorito não marcado');
+    const bl = await invoke('bookmarks_list');
+    assert(bl.some((b) => b.url === 'https://example.com/'), JSON.stringify(bl));
+    return `conv ${conv}`;
+  });
+
+  await step('Morse: agenda de contatos no banco local', async () => {
+    const npub = 'npub10elfcs4fr0l0r8af98jlmgdh9c8tcxjvz9qkw038js35mp4dma8qzvjptg';
+    await rejects(invoke('contact_save', { npub: npub.slice(0, -1) + 'h', name: 'Ana' }), /inválida/);
+    await rejects(invoke('contact_save', { npub, name: '' }), /nome/);
+    await invoke('contact_save', { npub, name: 'Ana' });
+    await invoke('contact_save', { npub, name: 'Ana Souza' });
+    let l = await invoke('contacts_list');
+    assert(l.length === 1 && l[0].name === 'Ana Souza', JSON.stringify(l));
+    await invoke('contact_delete', { npub });
+    l = await invoke('contacts_list');
+    assert(l.length === 0, JSON.stringify(l));
+    return 'salvar, renomear, excluir; npub com checksum errado recusada';
+  });
+
+  await step('Nova: streaming real com Ollama', async () => {
+    const st = await invoke('ai_status');
+    if (!st.reachable) throw new Error(`Ollama inacessível: ${st.error}`);
+    const model = st.models.find((m) => m.startsWith('qwen2.5')) || st.models[0];
+    assert(model, 'nenhum modelo instalado');
+    const conv = await invoke('conv_new', { title: null });
+    let chunks = 0;
+    const un = await listen('ai-chunk', (e) => { if (e.payload.conv === conv) chunks++; });
+    const done = waitEvent('ai-done', (p) => p.conv === conv, 60000);
+    await invoke('ai_send', { conv, content: 'Responda só com: Olá, informação.', context: null, model });
+    const d = await done; un();
+    assert(!d.error, d.error);
+    const msgs = await invoke('conv_messages', { id: conv });
+    const reply = msgs.filter((m) => m.role === 'assistant').pop()?.content || '';
+    assert(reply && !reply.includes('�'), `resposta: ${reply}`);
+    return `${chunks} pedaços, modelo ${model}: ${reply.slice(0, 60)}`;
+  });
+
+  await step('Browser: abrir aba, carregar página, fechar', async () => {
+    // abas só têm WebView com a janela do Browser aberta
+    document.querySelector('#dock button[aria-label="Excalibur Browser"]').click();
+    await sleep(1500);
+    const loaded = waitEvent('tabs-changed', (s) => s.tabs.some((t) => t.url.startsWith('https://example.com')), 30000);
+    const snap = await invoke('tab_new', { url: 'https://example.com' });
+    assert(snap.tabs.length >= 1, JSON.stringify(snap));
+    await loaded;
+    results.__tab = snap.active;
+    return `aba ${snap.active}`;
+  });
+
+  await step('Isolamento: página web não chama comandos do app', async () => {
+    const id = results.__tab;
+    assert(id, 'sem aba');
+    const probe = waitEvent('selftest-probe', (p) => p.tab === id, 15000);
+    await invoke('selftest_probe_tab', { id });
+    const p = await probe;
+    assert(p.result !== 'allowed', `PÁGINA REMOTA CONSEGUIU CHAMAR vault_status: ${p.detail}`);
+    return `${p.result}: ${decodeURIComponent(p.detail || '')}`.slice(0, 160);
+  });
+
+  // Pedidos reais de câmera não entram aqui: no autoteste o getUserMedia nunca chegou ao tratador
+  // (provável bloqueio da autorização de câmera do macOS para o processo, sem diálogo). Ver docs/TESTE-MANUAL-FASE2.md.
+  await step('Permissões por site: salvar, listar, validar e remover', async () => {
+    await rejects(invoke('site_perm_set', { site: 'example.com', kind: 'geolocation', decision: 'allow' }), /inválida/);
+    await rejects(invoke('site_perm_set', { site: 'a b/c', kind: 'camera', decision: 'allow' }), /inválido/);
+    await invoke('site_perm_set', { site: 'Meet.Jit.Si', kind: 'camera', decision: 'allow' });
+    await invoke('site_perm_set', { site: 'meet.jit.si', kind: 'camera', decision: 'block' });
+    let l = await invoke('site_perms_list');
+    assert(l.length === 1 && l[0].site === 'meet.jit.si' && l[0].decision === 'block', JSON.stringify(l));
+    await invoke('site_perm_delete', { site: 'meet.jit.si', kind: 'camera' });
+    l = await invoke('site_perms_list');
+    assert(l.length === 0, JSON.stringify(l));
+    return 'ok';
+  });
+
+  await step('Browser: download vai para ~/Downloads/Excalibur', async () => {
+    const id = results.__tab;
+    assert(id, 'sem aba');
+    const done = waitEvent('downloads-changed', (l) => l.some((d) => d.status !== 'baixando'), 20000);
+    await invoke('selftest_download_in_tab', { id });
+    const list = await done;
+    const d = list.find((x) => x.status !== 'baixando');
+    assert(d.status === 'concluído', `status ${d.status}: ${JSON.stringify(d)}`);
+    assert(d.path.startsWith(`${home}/Downloads/Excalibur/`), d.path);
+    const txt = await invoke('fs_read_text', { path: d.path });
+    assert(txt === 'conteúdo de teste do Excalibur', `conteúdo: ${txt}`);
+    await invoke('tab_close', { id });
+    return d.name;
+  });
+
+  await step('Sistema: consumo medido', async () => {
+    const s = await invoke('system_stats');
+    assert(s.rss_kb > 0, JSON.stringify(s));
+    return `${Math.round(s.rss_kb / 1024)} MB (processo principal)`;
+  });
+
+  await runUi();
+  await runLeakScenarios();
+  finish();
+}
+
+// ---------------------------------------------------------------- interface (cliques no DOM real)
+const jsErrors = [];
+addEventListener('error', (e) => jsErrors.push(`${e.message} @ ${e.filename}:${e.lineno}`));
+addEventListener('unhandledrejection', (e) => jsErrors.push(`rejeição: ${e.reason?.message ?? e.reason}`));
+const errToasts = [];
+new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.classList?.contains('err') && errToasts.push(n.textContent))))
+  .observe(document.getElementById('toasts'), { childList: true });
+
+async function waitFor(fn, ms = 4000, what = 'condição') {
+  const t0 = Date.now();
+  for (;;) { const v = fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error(`timeout: ${what}`); await sleep(80); }
+}
+const focusedWin = () => document.querySelector('#windows .win.focused');
+const byText = (root, sel, text) => [...root.querySelectorAll(sel)].find((n) => n.textContent.trim() === text);
+function setInput(input, value) { input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); }
+
+export async function runUi() {
+  // fecha o que o boot abriu para começar limpo
+  document.querySelectorAll('#windows .win .win-ctl .c').forEach((b) => b.click());
+  await sleep(300);
+
+  for (const btn of [...document.querySelectorAll('#dock button')]) {
+    const label = btn.getAttribute('aria-label');
+    await step(`UI: abrir ${label} pelo Dock`, async () => {
+      const e0 = jsErrors.length, t0 = errToasts.length;
+      btn.click();
+      const w = await waitFor(() => { const f = focusedWin(); return f && f.getAttribute('aria-label') === label && f; }, 4000, `janela ${label}`);
+      await sleep(700); // deixa o módulo carregar e fazer as primeiras chamadas
+      const body = w.querySelector('.win-body');
+      assert(body.children.length > 0 && !/Falha ao carregar o aplicativo/.test(body.textContent), `corpo vazio ou falha: ${body.textContent.slice(0, 120)}`);
+      assert(jsErrors.length === e0, `erro de JS: ${jsErrors.slice(e0).join(' | ')}`);
+      const toasts = errToasts.slice(t0);
+      return toasts.length ? `abriu; aviso(s) de erro: ${toasts.join(' | ')}` : 'abriu sem erros';
+    });
+  }
+
+  await step('UI: Cofre — nova entrada pelo formulário', async () => {
+    document.querySelector('#dock button[aria-label="Cofre"]').click();
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');
+    const nova = await waitFor(() => byText(w, 'button', '+ Nova') || byText(w, 'button', 'Nova entrada') || [...w.querySelectorAll('button')].find((b) => /nova/i.test(b.textContent)), 4000, 'botão de nova entrada');
+    nova.click();
+    const title = await waitFor(() => w.querySelector('input[placeholder="Título"]'), 3000, 'campo Título');
+    setInput(title, 'Entrada pela UI');
+    setInput(w.querySelector('input[placeholder="Usuário / e-mail"]'), 'ui@exemplo');
+    byText(w, 'button', 'Gerar').click();
+    await waitFor(() => w.querySelector('input[type="text"][placeholder="Senha"]')?.value.length >= 20, 3000, 'senha gerada');
+    byText(w, 'button', 'Salvar').click();
+    await waitFor(() => w.textContent.includes('Entrada pela UI') && !w.querySelector('input[placeholder="Título"]'), 4000, 'entrada na lista');
+    const list = await invoke('vault_list');
+    assert(list.some((e) => e.title === 'Entrada pela UI' && e.username === 'ui@exemplo'), JSON.stringify(list));
+    return 'salva pela interface';
+  });
+
+  await step('UI: Notas — criar nota pela interface', async () => {
+    document.querySelector('#dock button[aria-label="Notas"]').click();
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Notas' && focusedWin(), 4000, 'Notas');
+    const before = (await invoke('notes_list')).length;
+    const novo = await waitFor(() => byText(w, 'button', '+ Nova nota'), 4000, `botão "+ Nova nota" (botões: ${[...w.querySelectorAll('button')].map((b) => b.textContent.trim()).join(', ')})`);
+    novo.click();
+    // o app pergunta o nome num diálogo (util.ask)
+    const overlay = await waitFor(() => [...document.body.children].reverse().find((d) => d.style.zIndex === '100010'), 3000, `diálogo de nome (últimos filhos do body: ${[...document.body.children].slice(-3).map((d) => d.id || d.getAttribute('style')?.slice(0, 60)).join(' / ')})`);
+    setInput(overlay.querySelector('input'), 'Nota pela UI');
+    const ok = [...overlay.querySelectorAll('button')].pop();
+    ok.click();
+    await waitFor(() => w.textContent.includes('Nota pela UI'), 4000, 'nota na lista');
+    const after = await invoke('notes_list');
+    assert(after.length === before + 1 && after.some((n) => n.name === 'Nota pela UI'), JSON.stringify(after.map((n) => n.name)));
+    return 'criada pela interface';
+  });
+
+  await step('UI: magnetismo — arrastar ao canto encaixa em um quarto', async () => {
+    document.querySelector('#dock button[aria-label="Lixeira"]').click();
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Lixeira' && focusedWin(), 4000, 'Lixeira');
+    const before = ` `;
+    const bar = w.querySelector('.win-bar');
+    const r = bar.getBoundingClientRect();
+    const fire = (type, x, y, target) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0, pointerId: 1 }));
+    fire('pointerdown', r.left + 120, r.top + 10, bar);
+    fire('pointermove', innerWidth - 2, document.getElementById('windows').getBoundingClientRect().top + 20, window);
+    fire('pointerup', innerWidth - 2, document.getElementById('windows').getBoundingClientRect().top + 20, window);
+    await sleep(100);
+    const area = document.getElementById('windows').getBoundingClientRect();
+    const width = parseFloat(w.style.width), left = parseFloat(w.style.left);
+    assert(Math.abs(width - area.width / 2) <= 1 && Math.abs(left - area.width / 2) <= 1 && parseFloat(w.style.top) === 0, `antes: ${before} | depois: ${w.className} ${w.style.cssText} | área ${area.width}x${area.height} top ${area.top}`);
+    return `quarto direito ${Math.round(width)}px`;
+  });
+
+  await step('UI: nenhum erro de JavaScript durante os testes', async () => {
+    assert(jsErrors.length === 0, jsErrors.join(' | '));
+    return errToasts.length ? `avisos de erro vistos: ${errToasts.length}` : 'nenhum aviso de erro';
+  });
+}
+
+// ---------------------------------------------------------------- abas nativas não podem "vazar" para fora do Browser
+const tabState = () => invoke('selftest_tab_state');
+const dockBtn = (label) => document.querySelector(`#dock button[aria-label="${label}"]`);
+async function focusApp(label) {
+  // clicar no Dock num app que já está em foco minimiza a janela: só clica se precisar
+  if (focusedWin()?.getAttribute('aria-label') !== label) dockBtn(label).click();
+  return waitFor(() => focusedWin()?.getAttribute('aria-label') === label && focusedWin(), 4000, label);
+}
+async function searchFromAvalon(q) {
+  const w = await focusApp('Avalon');
+  const input = w.querySelector('.search input');
+  input.value = q;
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Excalibur Browser', 5000, 'Browser abrir');
+  for (let i = 0; i < 60; i++) { const s = await tabState(); if (s.shown.length) return s; await sleep(250); }
+  return tabState();
+}
+
+export async function runLeakScenarios() {
+  await step('Abas: busca pela Avalon mostra a página no Browser', async () => {
+    const s = await searchFromAvalon('https://example.com');
+    assert(s.shown.length === 1 && s.visible, JSON.stringify(s) + ' ui=' + JSON.stringify((await import('../navigation/browser.js'))._debug()));
+    return JSON.stringify(s);
+  });
+  await step('Abas: voltar para a Avalon esconde a página', async () => {
+    await focusApp('Avalon'); await sleep(600);
+    const s = await tabState();
+    assert(s.shown.length === 0, `página continua visível: ${JSON.stringify(s)}`);
+    return JSON.stringify(s);
+  });
+  await step('Abas: minimizar o Browser esconde a página', async () => {
+    await focusApp('Excalibur Browser'); await sleep(600);
+    focusedWin().querySelector('.win-ctl .m').click(); await sleep(600);
+    const s = await tabState();
+    assert(s.shown.length === 0, JSON.stringify(s));
+    return JSON.stringify(s);
+  });
+  await step('Abas: fechar o Browser remove as páginas', async () => {
+    await focusApp('Excalibur Browser'); await sleep(600);
+    focusedWin().querySelector('.win-ctl .c').click(); await sleep(1200);
+    const s = await tabState();
+    assert(s.existing.length === 0 && s.shown.length === 0, JSON.stringify(s));
+    return JSON.stringify(s);
+  });
+  await step('Abas: fechar o Browser durante a abertura de uma aba', async () => {
+    const w = await focusApp('Avalon');
+    const input = w.querySelector('.search input');
+    input.value = 'https://example.org';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const b = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Excalibur Browser' && focusedWin(), 5000, 'Browser');
+    b.querySelector('.win-ctl .c').click();
+    await sleep(4000);
+    const s = await tabState();
+    assert(s.shown.length === 0 && s.existing.length === 0, `WebView órfão depois de fechar: ${JSON.stringify(s)}`);
+    return JSON.stringify(s);
+  });
+}
+
+function finish() {
+  invoke('selftest_report', { results: results.filter((r) => r && r.name) });
+}
+
+await sleep(800); // deixa o boot do desktop terminar
+run();

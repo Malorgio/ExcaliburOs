@@ -1,0 +1,219 @@
+// Obsidian Notes: vault de .md puros em ~/Documents/ExcaliburVault (compatível com Obsidian).
+import { invoke } from '../api.js';
+import { el, clear, debounce, toast, errMsg, ask, confirmBox } from '../util.js';
+import { renderMarkdown } from '../md.js';
+
+let inst = null;
+
+export async function mount(root, ctx) {
+  const S = { notes: [], names: new Set(), current: null, folder: null, tag: null, fav: false, mode: 'edit', dirty: false };
+  const favs = () => { try { return JSON.parse(localStorage.getItem('exc.noteFavs') || '[]'); } catch { return []; } };
+  const setFavs = (v) => { try { localStorage.setItem('exc.noteFavs', JSON.stringify(v)); } catch { /* sem armazenamento */ } };
+
+  const folders = el('div'), tags = el('div'), list = el('div');
+  const search = el('input', { placeholder: 'Buscar nas notas…', style: 'width:100%;margin-bottom:8px', 'aria-label': 'Buscar nas notas' });
+  const titleEl = el('span', { class: 'grow muted', text: 'Nenhuma nota aberta' });
+  const area = el('textarea', { spellcheck: 'false', placeholder: 'Escreva em Markdown. Use [[Nome]] para ligar notas e #tags.' });
+  const preview = el('div', { class: 'preview', hidden: true });
+  const back = el('div', { class: 'backlinks', hidden: true });
+  const graphBox = el('div', { class: 'graph', hidden: true });
+  const ac = el('div', { class: 'ac', hidden: true });
+  const btnMode = el('button', { class: 'btn', text: 'Visualizar', onclick: () => setMode(S.mode === 'edit' ? 'view' : 'edit') });
+  const btnFav = el('button', { class: 'btn', text: '☆', title: 'Favoritar', onclick: toggleFav });
+
+  const bar = el('div', { class: 'ed-bar' }, titleEl, btnFav, btnMode,
+    el('button', { class: 'btn', text: 'Grafo', onclick: toggleGraph }),
+    el('button', { class: 'btn', text: 'PDF', title: 'Exportar via impressão do sistema', onclick: exportPdf }),
+    el('button', { class: 'btn', text: '✨ Nova', onclick: () => S.current ? ctx.openApp('ai', { payload: { context: { label: 'Nota: ' + titleEl.textContent, text: area.value } } }) : toast('Abra uma nota primeiro.', true) }),
+    el('button', { class: 'btn danger', text: 'Excluir', onclick: removeNote }));
+
+  root.append(el('div', { class: 'notes' },
+    el('div', { class: 'side' },
+      el('button', { class: 'btn primary', style: 'width:100%;margin-bottom:10px', text: '+ Nova nota', onclick: newNote }),
+      el('div', { class: 'list-item' + '', text: '★ Favoritas', onclick: () => { S.fav = !S.fav; S.folder = null; S.tag = null; paintList(); } }),
+      el('div', { class: 'muted', style: 'margin-top:8px', text: 'PASTAS' }), folders,
+      el('div', { class: 'muted', style: 'margin-top:12px', text: 'TAGS' }), tags),
+    el('div', {}, search, list),
+    el('div', { class: 'editor' }, bar, el('div', { class: 'ed-main' }, area, preview, graphBox, ac), back)));
+
+  ctx.getText = () => area.value;
+
+  async function refresh() {
+    const [ns, fs, ts, names] = await Promise.all([invoke('notes_list'), invoke('notes_folders'), invoke('notes_tags'), invoke('notes_names')]);
+    S.notes = ns; S.names = new Set(names.map((n) => n.toLowerCase()));
+    clear(folders).append(el('div', { class: 'list-item' + (S.folder == null && !S.fav ? ' active' : ''), text: 'Todas', onclick: () => { S.folder = null; S.tag = null; S.fav = false; paintList(); } }));
+    fs.forEach((f) => folders.append(el('div', { class: 'list-item' + (S.folder === f ? ' active' : ''), text: f, onclick: () => { S.folder = f; S.tag = null; S.fav = false; paintList(); } })));
+    clear(tags);
+    ts.slice(0, 30).forEach(([t, n]) => tags.append(el('div', { class: 'list-item' + (S.tag === t ? ' active' : ''), onclick: () => { S.tag = S.tag === t ? null : t; S.folder = null; S.fav = false; paintList(); } }, el('span', { class: 'tag', text: '#' + t }), ' ', el('span', { class: 'muted', text: n }))));
+    paintList();
+  }
+
+  function paintList() {
+    clear(list);
+    let ns = S.notes;
+    if (S.fav) ns = ns.filter((n) => favs().includes(n.path));
+    if (S.folder != null) ns = ns.filter((n) => n.folder === S.folder);
+    if (S.tag) ns = ns.filter((n) => n.tags.includes(S.tag));
+    if (!ns.length) list.append(el('div', { class: 'empty', text: 'Nada aqui.' }));
+    ns.forEach((n) => list.append(el('div', { class: 'list-item' + (S.current === n.path ? ' active' : ''), onclick: () => open(n.path) },
+      el('div', { text: (favs().includes(n.path) ? '★ ' : '') + n.name }), n.folder ? el('div', { class: 'muted', text: n.folder }) : null)));
+  }
+
+  const doSearch = debounce(async () => {
+    const q = search.value.trim();
+    if (!q) return paintList();
+    const hits = await invoke('notes_search', { query: q });
+    clear(list);
+    if (!hits.length) list.append(el('div', { class: 'empty', text: 'Sem resultados.' }));
+    hits.forEach((h) => list.append(el('div', { class: 'list-item', onclick: () => open(h.path) }, el('div', { text: h.name }), el('div', { class: 'muted', text: h.snippet }))));
+  }, 120);
+  search.addEventListener('input', doSearch);
+
+  async function open(path) {
+    await save();
+    S.current = path;
+    area.value = await invoke('notes_read', { path });
+    titleEl.textContent = path.replace(/\.md$/, ''); titleEl.classList.remove('muted');
+    btnFav.textContent = favs().includes(path) ? '★' : '☆';
+    graphBox.hidden = true; setMode('edit'); paintList(); loadBacklinks();
+    ctx.win.setTitle(titleEl.textContent);
+  }
+
+  async function save() {
+    if (!S.current || !S.dirty) return;
+    S.dirty = false;
+    try { await invoke('notes_write', { path: S.current, content: area.value }); } catch (e) { S.dirty = true; toast('Falha ao salvar: ' + errMsg(e), true); }
+  }
+  const autosave = debounce(async () => { await save(); refresh(); loadBacklinks(); }, 700);
+
+  async function newNote() {
+    const name = await ask('Nome da nova nota');
+    if (!name) return;
+    try { const path = await invoke('notes_create', { name, folder: S.folder }); await refresh(); await open(path); } catch (e) { toast(errMsg(e), true); }
+  }
+  async function removeNote() {
+    if (!S.current) return;
+    if (!(await confirmBox(`Mover a nota “${titleEl.textContent}” para a Lixeira? Você pode restaurá-la depois.`, { ok: 'Mover para a Lixeira' }))) return;
+    try { await invoke('notes_delete', { path: S.current }); S.current = null; S.dirty = false; area.value = ''; titleEl.textContent = 'Nenhuma nota aberta'; await refresh(); toast('Nota movida para a Lixeira.'); } catch (e) { toast(errMsg(e), true); }
+  }
+  function toggleFav() {
+    if (!S.current) return;
+    const f = favs(); const i = f.indexOf(S.current);
+    if (i >= 0) f.splice(i, 1); else f.push(S.current);
+    setFavs(f); btnFav.textContent = i >= 0 ? '☆' : '★'; paintList();
+  }
+
+  async function loadBacklinks() {
+    if (!S.current) { back.hidden = true; return; }
+    const hits = await invoke('notes_backlinks', { name: S.current.split('/').pop().replace(/\.md$/, '') });
+    clear(back).append(el('div', { class: 'muted', text: `BACKLINKS (${hits.length})` }));
+    hits.forEach((h) => back.append(el('div', { class: 'list-item', onclick: () => open(h.path) }, el('b', { text: h.name }), ' ', el('span', { class: 'muted', text: h.snippet }))));
+    back.hidden = false;
+  }
+
+  function setMode(m) {
+    S.mode = m; area.hidden = m !== 'edit'; preview.hidden = m === 'edit';
+    btnMode.textContent = m === 'edit' ? 'Visualizar' : 'Editar';
+    if (m === 'view') preview.innerHTML = renderMarkdown(area.value, S.names); // renderizador escapa o HTML
+  }
+
+  preview.addEventListener('click', (e) => {
+    const a = e.target.closest('a'); if (!a) return;
+    e.preventDefault();
+    if (a.dataset.note) return openByName(a.dataset.note);
+    if (a.dataset.ext) ctx.navigate(a.getAttribute('href'));
+  });
+  async function openByName(name) {
+    const hit = S.notes.find((n) => n.name.toLowerCase() === name.toLowerCase());
+    if (hit) return open(hit.path);
+    const path = await invoke('notes_create', { name, folder: null });
+    await refresh(); open(path);
+  }
+
+  // ---------- autocompletar [[ ]]
+  let acItems = [], acSel = 0, acStart = -1;
+  const closeAc = () => { ac.hidden = true; acStart = -1; };
+  function updateAc() {
+    const pos = area.selectionStart, before = area.value.slice(0, pos), i = before.lastIndexOf('[[');
+    if (i < 0 || before.slice(i).includes(']]') || before.slice(i).includes('\n')) return closeAc();
+    const q = before.slice(i + 2).toLowerCase();
+    invoke('notes_names').then((names) => {
+      acItems = names.filter((n) => n.toLowerCase().includes(q)).slice(0, 8); acStart = i; acSel = 0;
+      if (!acItems.length) return closeAc();
+      clear(ac);
+      acItems.forEach((n, k) => ac.append(el('div', { class: k === acSel ? 'sel' : '', text: n, onmousedown: (ev) => { ev.preventDefault(); pick(k); } })));
+      ac.style.left = '40px'; ac.style.top = '48px'; ac.hidden = false;
+    });
+  }
+  function pick(k) {
+    const name = acItems[k], pos = area.selectionStart, after = area.value.slice(pos);
+    area.value = area.value.slice(0, acStart) + '[[' + name + (after.startsWith(']]') ? '' : ']]') + after;
+    const caret = acStart + 2 + name.length + 2; area.setSelectionRange(caret, caret);
+    closeAc(); S.dirty = true; autosave();
+  }
+  area.addEventListener('input', () => { S.dirty = true; autosave(); updateAc(); });
+  area.addEventListener('keydown', (e) => {
+    if (ac.hidden) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); acSel = (acSel + (e.key === 'ArrowDown' ? 1 : -1) + acItems.length) % acItems.length; [...ac.children].forEach((c, k) => c.classList.toggle('sel', k === acSel)); }
+    else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pick(acSel); }
+    else if (e.key === 'Escape') closeAc();
+  });
+  area.addEventListener('blur', () => setTimeout(closeAc, 150));
+
+  function exportPdf() {
+    if (!S.current) return toast('Abra uma nota primeiro', true);
+    setMode('view'); setTimeout(() => window.print(), 100);
+  }
+
+  // ---------- grafo em <canvas>
+  let raf = 0;
+  async function toggleGraph() {
+    if (!graphBox.hidden) { graphBox.hidden = true; cancelAnimationFrame(raf); return; }
+    const g = await invoke('notes_graph');
+    clear(graphBox); graphBox.hidden = false;
+    const canvas = el('canvas'); graphBox.append(canvas);
+    drawGraph(canvas, g);
+  }
+  function drawGraph(canvas, g) {
+    const dpr = devicePixelRatio || 1, W = graphBox.clientWidth, H = graphBox.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    const c = canvas.getContext('2d'); c.scale(dpr, dpr);
+    const N = g.nodes.map((n, i) => ({ ...n, x: W / 2 + Math.cos(i) * 120 * Math.random(), y: H / 2 + Math.sin(i) * 120 * Math.random(), vx: 0, vy: 0 }));
+    let hover = -1, drag = -1, ticks = 0;
+    const step = () => {
+      for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) {
+        let dx = N[i].x - N[j].x, dy = N[i].y - N[j].y; const d2 = dx * dx + dy * dy + 0.01, d = Math.sqrt(d2), f = 1800 / d2; dx /= d; dy /= d;
+        N[i].vx += dx * f; N[i].vy += dy * f; N[j].vx -= dx * f; N[j].vy -= dy * f;
+      }
+      for (const [a, b] of g.edges) {
+        const dx = N[b].x - N[a].x, dy = N[b].y - N[a].y, d = Math.sqrt(dx * dx + dy * dy) || 1, f = (d - 90) * 0.01;
+        N[a].vx += dx / d * f; N[a].vy += dy / d * f; N[b].vx -= dx / d * f; N[b].vy -= dy / d * f;
+      }
+      N.forEach((n, i) => { if (i === drag) return; n.vx += (W / 2 - n.x) * 0.002; n.vy += (H / 2 - n.y) * 0.002; n.vx *= 0.85; n.vy *= 0.85; n.x += n.vx; n.y += n.vy; });
+    };
+    const draw = () => {
+      c.clearRect(0, 0, W, H); c.strokeStyle = '#2a2a2a'; c.lineWidth = 1;
+      for (const [a, b] of g.edges) { c.beginPath(); c.moveTo(N[a].x, N[a].y); c.lineTo(N[b].x, N[b].y); c.stroke(); }
+      N.forEach((n, i) => {
+        const r = 4 + Math.min(10, n.links * 1.5);
+        c.beginPath(); c.arc(n.x, n.y, r, 0, 7); c.fillStyle = n.path ? (i === hover ? '#34d399' : '#10b981') : '#525252'; c.fill();
+        if (i === hover || N.length < 40) { c.fillStyle = '#e5e5e5'; c.font = '11px system-ui'; c.fillText(n.id, n.x + r + 3, n.y + 3); }
+      });
+    };
+    const loop = () => { if (graphBox.hidden) return; if (ticks++ < 400 || drag >= 0) step(); draw(); raf = requestAnimationFrame(loop); };
+    const at = (e) => { const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return N.findIndex((n) => (n.x - x) ** 2 + (n.y - y) ** 2 < 100); };
+    canvas.onmousemove = (e) => { hover = at(e); if (drag >= 0) { const r = canvas.getBoundingClientRect(); N[drag].x = e.clientX - r.left; N[drag].y = e.clientY - r.top; } };
+    canvas.onmousedown = (e) => { drag = at(e); ticks = 0; };
+    canvas.onmouseup = () => { drag = -1; };
+    canvas.ondblclick = (e) => { const i = at(e); if (i >= 0) { graphBox.hidden = true; N[i].path ? open(N[i].path) : openByName(N[i].id); } };
+    loop();
+  }
+
+  inst = { open, save, stop: () => cancelAnimationFrame(raf) };
+  await refresh();
+  const want = ctx.query.get('open');
+  if (want) open(want);
+}
+
+export function onOpen(opts) { const w = new URLSearchParams(opts?.query || '').get('open'); if (w) inst?.open(w); }
+export async function unmount() { const i = inst; inst = null; i?.stop(); await i?.save(); }
