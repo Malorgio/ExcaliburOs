@@ -31,3 +31,9 @@
 #toasts { position: fixed; top: calc(var(--menubar-h) + 10px); right: 12px; z-index: 100003; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast { background: var(--glass); border: 1px solid var(--border); border-left: 3px solid var(--accent); padding: 9px 14px; border-radius: 8px; max-width: 340px; animation: tin .18s ease-out; }
 .toast.err { border-left-color: var(--danger); } @keyframes tin { from { opacity: 0; transform: translateY(-6px); } }
+/* Ondas (padrão, decisão #9): camadas elípticas derivadas da cor de destaque; acompanham tema e destaque. */
+#desktop.wp-waves { background:
+  radial-gradient(85vw 24vh at 18% 100%, color-mix(in srgb, var(--ac) 55%, var(--bg)) 99.5%, transparent 100%),
+  radial-gradient(95vw 42vh at 88% 100%, color-mix(in srgb, var(--ac) 22%, var(--bg)) 99.5%, transparent 100%),
+  radial-gradient(75vw 16vh at 8% 0%, var(--s2) 99.5%, transparent 100%),
+  var(--bg); }

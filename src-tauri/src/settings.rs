@@ -30,7 +30,7 @@ impl Default for Settings {
         Self {
             accent: String::new(),
             theme: "auto".into(),
-            wallpaper: "plain".into(),
+            wallpaper: "waves".into(),
             dock_autohide: false,
             dock_order: vec![],
             hibernate_secs: 180,
@@ -78,8 +78,8 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
         }
     }
     let mut s: Settings = serde_json::from_value(cur).map_err(es)?;
-    if !["plain", "aurora", "grid"].contains(&s.wallpaper.as_str()) {
-        s.wallpaper = "plain".into(); // valores antigos ("dark"…) viram o padrão
+    if !["waves", "plain", "aurora", "grid"].contains(&s.wallpaper.as_str()) {
+        s.wallpaper = "waves".into(); // valores antigos ("dark"…) viram o padrão
     }
     if !["auto", "light", "dark"].contains(&s.theme.as_str()) {
         return Err("Tema inválido.".into());
