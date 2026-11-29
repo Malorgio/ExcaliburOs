@@ -1,0 +1,21 @@
+// Verifica contraste WCAG dos tokens de tema (manter em sincronia com src/styles/tokens.css). Uso: node tools/contrast.mjs
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const L = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+const ratio = (a, b) => { const [x, y] = [L(a), L(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const mix = (a, b, t) => a.map((v, i) => Math.round(v * t + b[i] * (1 - t)));
+const themes = {
+  escuro: { bg: '#17191D', s1: '#202329', s2: '#2A2E36', fg: '#E8EAF0', dim: '#A0A6B2', ac: '#8BA4C7', acInk: '#101418', dock: [10, 11, 13], dangerFg: '#fca5a5', dangerBg: '#3b1518', warnFg: '#fcd34d', warnBg: '#2a2110' },
+  claro: { bg: '#F3F4F6', s1: '#FFFFFF', s2: '#E9EBEF', fg: '#20242B', dim: '#5F6773', ac: '#536F96', acInk: '#ffffff', dock: [255, 255, 255], dangerFg: '#b42318', dangerBg: '#fdecec', warnFg: '#7a4b00', warnBg: '#fff7e0' },
+};
+for (const [name, t] of Object.entries(themes)) {
+  const c = Object.fromEntries(Object.entries(t).map(([k, v]) => [k, typeof v === 'string' ? hex(v) : v]));
+  const rows = [
+    ['texto / fundo', c.fg, c.bg, 4.5], ['texto / janela (s1)', c.fg, c.s1, 4.5],
+    ['texto secundário / fundo', c.dim, c.bg, 4.5], ['texto secundário / janela', c.dim, c.s1, 4.5], ['texto secundário / s2 (hover)', c.dim, c.s2, 4.5],
+    ['destaque como texto / janela', c.ac, c.s1, 4.5], ['tinta sobre destaque (botão)', c.acInk, c.ac, 4.5],
+    ['ícone do Dock / placa (UI 3:1)', mix(c.fg, c.dock, 0.8), c.dock, 3], ['perigo', c.dangerFg, c.dangerBg, 4.5], ['aviso', c.warnFg, c.warnBg, 4.5],
+  ];
+  console.log(`\n${name}`);
+  for (const [lbl, a, b, min] of rows) { const r = ratio(a, b); console.log(`${r >= min ? 'OK  ' : 'FALHA'} ${r.toFixed(2)}:1 (mín ${min}) ${lbl}`); }
+}

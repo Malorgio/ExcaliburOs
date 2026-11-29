@@ -23,7 +23,7 @@
 :root[data-theme="light"] {
   --ac: #536F96; --ac-ink: #ffffff;
   --bg: #F3F4F6; --s1: #FFFFFF; --s2: #E9EBEF;
-  --fg: #20242B; --dim: #68717D; --bd: #D9DDE4;
+  --fg: #20242B; --dim: #5F6773; --bd: #D9DDE4;
   --glass: rgba(255, 255, 255, .97);
   --ctl: #cfd3da; --ctl-f: #b9bec8;
   --danger-bg: #fdecec; --danger-bd: #f3b4b4; --danger-fg: #b42318;
@@ -38,7 +38,7 @@
   :root:not([data-theme="dark"]):not([data-theme="light"]) {
     --ac: #536F96; --ac-ink: #ffffff;
     --bg: #F3F4F6; --s1: #FFFFFF; --s2: #E9EBEF;
-    --fg: #20242B; --dim: #68717D; --bd: #D9DDE4;
+    --fg: #20242B; --dim: #5F6773; --bd: #D9DDE4;
     --glass: rgba(255, 255, 255, .97);
     --ctl: #cfd3da; --ctl-f: #b9bec8;
     --danger-bg: #fdecec; --danger-bd: #f3b4b4; --danger-fg: #b42318;
