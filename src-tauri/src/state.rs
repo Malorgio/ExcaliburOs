@@ -31,6 +31,8 @@ pub struct AppState {
     /// Retângulo (px lógicos) da área de conteúdo da janela do navegador e se deve aparecer.
     pub rect: Mutex<Rect>,
     pub visible: AtomicBool,
+    /// A janela do navegador está aberta (UI montada). Fechada = nenhuma aba pode ter WebView.
+    pub browser_open: AtomicBool,
     pub tor_on: AtomicBool,
     pub clean_mode: AtomicBool,
     pub blocked: AtomicU64,
@@ -49,6 +51,7 @@ impl Default for AppState {
             active: Mutex::new(None),
             rect: Mutex::new(Rect::default()),
             visible: AtomicBool::new(false),
+            browser_open: AtomicBool::new(false),
             tor_on: AtomicBool::new(false),
             clean_mode: AtomicBool::new(false),
             blocked: AtomicU64::new(0),

@@ -22,6 +22,9 @@ fn ui_window(app: &AppHandle) -> Result<tauri::Window, String> {
 
 // ---------------------------------------------------------------- layout
 
+/// Rótulos das abas que receberam `show()` por último (diagnóstico do autoteste).
+pub static SHOWN: Lazy<Mutex<std::collections::HashSet<String>>> = Lazy::new(|| Mutex::new(std::collections::HashSet::new()));
+
 /// Mostra somente a aba ativa, no retângulo da janela do navegador, e só se a janela estiver visível.
 pub fn apply_layout(app: &AppHandle) -> Result<(), String> {
     let st = app.state::<AppState>();
@@ -34,8 +37,10 @@ pub fn apply_layout(app: &AppHandle) -> Result<(), String> {
             let _ = wv.set_size(LogicalSize::new(r.w.max(1.0), r.h.max(1.0)));
             if visible && Some(id.to_string()) == active {
                 let _ = wv.show();
+                if let Ok(mut s) = SHOWN.lock() { s.insert(label.clone()); }
             } else {
                 let _ = wv.hide();
+                if let Ok(mut s) = SHOWN.lock() { s.remove(&label); }
             }
         }
     }
@@ -45,6 +50,7 @@ pub fn apply_layout(app: &AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn browser_set_rect(app: AppHandle, state: State<'_, AppState>, x: f64, y: f64, w: f64, h: f64, visible: bool) -> Result<(), String> {
     *state.rect.lock().map_err(es)? = Rect { x, y, w, h };
+    state.browser_open.store(true, Ordering::Relaxed);
     state.visible.store(visible, Ordering::Relaxed);
     apply_layout(&app)
 }
@@ -103,6 +109,13 @@ fn handle_bridge(app: &AppHandle, tab_id: &str, u: &Url) {
 fn build_tab_webview(app: &AppHandle, tab_id: &str, url: &str) -> Result<(), String> {
     let w = ui_window(app)?;
     let st = app.state::<AppState>();
+    // janela do navegador fechada: a aba fica hibernada (sem WebView) até o navegador abrir de novo
+    if !st.browser_open.load(Ordering::Relaxed) {
+        if let Ok(mut tabs) = st.tabs.lock() {
+            if let Some(t) = tabs.iter_mut().find(|t| t.id == tab_id) { t.hibernated = true; }
+        }
+        return Ok(());
+    }
     let r = *st.rect.lock().map_err(es)?;
     let parsed: Url = url.parse().map_err(|e| format!("URL inválida: {e}"))?;
     let token = random(20);
@@ -165,7 +178,22 @@ fn build_tab_webview(app: &AppHandle, tab_id: &str, url: &str) -> Result<(), Str
     if st.tor_on.load(Ordering::Relaxed) {
         b = b.proxy_url(tor::SOCKS_URL.parse().map_err(es)?);
     }
-    w.add_child(b, LogicalPosition::new(r.x, r.y), LogicalSize::new(r.w.max(1.0), r.h.max(1.0))).map_err(es)?;
+    let wv = w.add_child(b, LogicalPosition::new(r.x, r.y), LogicalSize::new(r.w.max(1.0), r.h.max(1.0))).map_err(es)?;
+    // O navegador pode ter sido fechado enquanto o WebView nascia (a criação é assíncrona): não deixar órfão.
+    if !st.browser_open.load(Ordering::Relaxed) {
+        let _ = wv.close();
+        if let Ok(mut tabs) = st.tabs.lock() {
+            if let Some(t) = tabs.iter_mut().find(|t| t.id == tab_id) { t.hibernated = true; }
+        }
+        return Ok(());
+    }
+    // Um WebView nasce visível: esconde já se não for a aba que deve aparecer agora (evita "vazar" sobre outras janelas).
+    let show_now = st.visible.load(Ordering::Relaxed) && st.active.lock().map(|a| a.as_deref() == Some(tab_id)).unwrap_or(false);
+    if show_now {
+        if let Ok(mut s) = SHOWN.lock() { s.insert(format!("tab-{tab_id}")); }
+    } else {
+        let _ = wv.hide();
+    }
     Ok(())
 }
 
@@ -214,6 +242,7 @@ fn new_tab_info(st: &AppState, input: &str) -> TabInfo {
 }
 
 fn close_webview(app: &AppHandle, tab_id: &str) {
+    if let Ok(mut s) = SHOWN.lock() { s.remove(&format!("tab-{tab_id}")); }
     if let Some(wv) = app.get_webview(&format!("tab-{tab_id}")) {
         let _ = wv.close();
     }
@@ -312,6 +341,10 @@ pub fn tab_history(app: AppHandle, id: String, action: String) -> Result<(), Str
 /// Retorna as abas; se o navegador acabou de abrir, restaura a sessão anterior (abas hibernadas).
 #[tauri::command]
 pub fn tabs_snapshot(app: AppHandle, state: State<'_, AppState>, restore: Option<bool>) -> TabsSnapshot {
+    // `restore: true` só vem da montagem da janela do navegador (antes de qualquer tab_new)
+    if restore.unwrap_or(false) {
+        state.browser_open.store(true, Ordering::Relaxed);
+    }
     if restore.unwrap_or(false) && state.tabs.lock().map(|t| t.is_empty()).unwrap_or(false) {
         if let Ok(dir) = app.path().app_cache_dir() {
             if let Some(mut saved) = std::fs::read(dir.join("tabs.json")).ok().and_then(|b| serde_json::from_slice::<Vec<TabInfo>>(&b).ok()) {
@@ -360,12 +393,20 @@ pub async fn privacy_wipe(app: AppHandle, state: State<'_, AppState>) -> Result<
 /// registradas como hibernadas (URL/título) e voltam quando o navegador for reaberto.
 #[tauri::command]
 pub fn browser_suspend(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    state.browser_open.store(false, Ordering::Relaxed);
     let ids: Vec<String> = {
         let mut tabs = state.tabs.lock().map_err(es)?;
         tabs.iter_mut().map(|t| { t.hibernated = true; t.playing = false; t.id.clone() }).collect()
     };
     for id in ids {
         close_webview(&app, &id);
+    }
+    // qualquer WebView de aba que tenha escapado do estado (órfão) também é fechado
+    for (label, wv) in app.webviews() {
+        if label.starts_with("tab-") {
+            let _ = wv.close();
+            if let Ok(mut s) = SHOWN.lock() { s.remove(&label); }
+        }
     }
     state.visible.store(false, Ordering::Relaxed);
     emit_tabs(&app);
