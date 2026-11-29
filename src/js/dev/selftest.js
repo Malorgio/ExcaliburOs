@@ -375,6 +375,56 @@ export async function runUi() {
     return `${back.blocks.length} blocos de volta do .docx; fechar pediu confirmação`;
   });
 
+  await step('Escritório: planilha digitada na grade, salva em .xlsx e reaberta', async () => {
+    const w = await focusApp('Escritório');
+    const homeBtn = await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova planilha'), 4000, 'botão Nova planilha');
+    homeBtn.click();
+    const ed = await waitFor(() => w.querySelector('.sh-edit'), 4000, 'grade');
+    // digita como o usuário: o campo da célula recebe o texto (input) e Enter confirma
+    const typeCell = (text, keyName = 'Enter') => {
+      ed.value = text;
+      ed.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
+      ed.dispatchEvent(new KeyboardEvent('keydown', { key: keyName, bubbles: true, cancelable: true }));
+    };
+    typeCell('Produto', 'Tab'); typeCell('Preço');
+    ed.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    typeCell('Café', 'Tab'); typeCell('R$ 12,50');
+    ed.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    typeCell('Chá', 'Tab'); typeCell('8');
+    typeCell('=SOMA(B2:B3)');
+    ed.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    ed.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', metaKey: true, bubbles: true, cancelable: true }));
+    const shown = [...w.querySelectorAll('.sh-c')].map((c) => c.textContent.replace(/\s/g, ' '));
+    assert(shown.includes('R$ 12,50') && shown.includes('20,5'), `grade: ${shown.join(' | ')}`);
+    const { instances } = await import('../office/planilha.js');
+    const sheetApi = instances.get(w.querySelector('.office'));
+    assert(sheetApi, 'instância da planilha');
+    const book = sheetApi.model();
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+    const path = `${home}/Documents/precos.xlsx`;
+    await invoke('sheet_save', { path, book });
+    const back = await invoke('sheet_open', { path });
+    const cell = (r, c) => back.sheets[0].cells.find((x) => x.r === r && x.c === c);
+    assert(cell(0, 0)?.v === 'Produto' && cell(1, 0)?.v === 'Café', `textos: ${JSON.stringify(back.sheets[0].cells.slice(0, 4))}`);
+    assert(cell(1, 1)?.v === 12.5 && /R\$/.test(cell(1, 1)?.st?.fmt || ''), `moeda: ${JSON.stringify(cell(1, 1))}`);
+    assert(cell(3, 1)?.f === 'SUM(B2:B3)' && cell(3, 1)?.v === 20.5 && cell(3, 1)?.st?.b, `fórmula: ${JSON.stringify(cell(3, 1))}`);
+    await rejects(invoke('sheet_save', { path: `${home}/.ssh/x.xlsx`, book }), /negad|proteg|não permitid|fora/i);
+    // fechar com alterações não salvas pede confirmação
+    w.querySelector('.win-ctl .c').click();
+    const discard = await waitFor(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Fechar sem salvar'), 3000, 'confirmação ao fechar');
+    discard.click();
+    await waitFor(() => !document.body.contains(w), 3000, 'janela fechada');
+    // reabre pelo Acervo: o .xlsx vai para o Escritório e aparece na grade
+    const { openFile } = (await import('../windows/wm.js')).ctxBase;
+    openFile(path);
+    const w2 = await waitFor(() => { const f = focusedWin(); return f?.getAttribute('aria-label') === 'Escritório' && f.querySelector('.sh-c') && f; }, 5000, 'planilha reaberta');
+    const again = [...w2.querySelectorAll('.sh-c')].map((c) => c.textContent.replace(/\s/g, ' '));
+    assert(again.includes('20,5') && again.includes('R$ 12,50'), `reaberta: ${again.join(' | ')}`);
+    w2.querySelector('.win-ctl .c').click();
+    await waitFor(() => !document.body.contains(w2), 3000, 'segunda janela fechada');
+    return `${back.sheets[0].cells.length} células de volta do .xlsx; =SOMA guardada como SUM; reaberta pelo Acervo`;
+  });
+
   await step('UI: Cofre — nova entrada pelo formulário', async () => {
     document.querySelector('#dock button[aria-label="Cofre"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');
