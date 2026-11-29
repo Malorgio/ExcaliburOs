@@ -1,10 +1,8 @@
-// Início: busca central, atalhos, recentes (arquivos, notas, conversas, downloads) e status de segurança.
+// Avalon (tela inicial): busca central, recentes (arquivos, notas, conversas, downloads) e status de segurança.
 import { invoke } from '../api.js';
 import { el, clear, debounce, fmtDate, fmtBytes } from '../util.js';
-import { APPS, iconSvg } from '../windows/registry.js';
 
 let timer = null;
-const SHORTCUTS = ['browser', 'ai', 'files', 'notes', 'reader', 'mail', 'chat', 'vault'];
 
 const recent = (key) => { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } };
 
@@ -38,17 +36,11 @@ export async function mount(root, ctx) {
   const row = (title, sub, fn) => el('div', { class: 'list-item', onclick: fn }, el('div', { text: title }), sub ? el('div', { class: 'muted', text: sub }) : null);
   const none = (c, t) => c.append(el('div', { class: 'empty', text: t }));
 
-  const shortcuts = el('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap;justify-content:center' }, ...SHORTCUTS.map((id) => {
-    const b = el('button', { class: 'btn', title: APPS[id].title, style: 'display:flex;gap:6px;align-items:center', onclick: () => ctx.openApp(id) });
-    b.innerHTML = iconSvg(id).replace('<svg', '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"');
-    b.append(APPS[id].title.split(' ')[0]);
-    return b;
-  }));
-
   root.append(el('div', { class: 'home' },
     el('div', { class: 'home-hero' },
-      el('div', { class: 'logo' }, 'EXCALI', el('b', { text: 'B' }), 'UR'),
-      el('div', { class: 'search' }, input, box), shortcuts),
+      el('h1', { text: 'O que você quer encontrar?' }),
+      el('p', { class: 'sub', text: 'Pesquise na web ou digite um endereço. Os apps ficam no Dock.' }),
+      el('div', { class: 'search' }, input, box)),
     el('div', { class: 'home-grid' }, filesCol, notesCol, chatsCol, dlCol), foot));
 
   const files = recent('exc.recentFiles');

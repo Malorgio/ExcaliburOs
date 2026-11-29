@@ -13,14 +13,14 @@
 
 /* home */
 .home { display: flex; flex-direction: column; min-height: 100%; }
-.home-hero { flex: 0 0 38%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 22px; padding-bottom: 28px; }
-.logo { font-size: 34px; letter-spacing: .5em; font-weight: 300; padding-left: .5em; }
-.logo b { color: var(--accent); font-weight: 600; }
+.home-hero { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 0 32px; }
+.home-hero h1 { font-size: 24px; font-weight: 600; letter-spacing: -.01em; margin: 0; }
+.home-hero .sub { color: var(--muted); margin: 0 0 14px; }
 .search { position: relative; width: min(560px, 86%); }
 .search input { width: 100%; height: 42px; border-radius: 21px; padding: 0 18px; font-size: 15px; }
 .suggest { position: absolute; top: 46px; left: 0; right: 0; background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; z-index: 4; }
 .suggest div { padding: 8px 16px; cursor: pointer; } .suggest div:hover, .suggest div.sel { background: var(--s2); }
-.home-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: min(900px, 92%); margin: 0 auto; }
+.home-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; width: min(900px, 92%); margin: 0 auto; }
 .home-foot { margin-top: auto; padding: 14px; text-align: center; color: var(--muted); font-size: 11px; }
 
 /* notas */
