@@ -1,7 +1,7 @@
 // Merlim: catálogo dos apps instalados (o registro real), com busca, abrir, fixar na Dock
 // (botão ou arrastar até a Dock) e consumo medido de verdade (`system_stats`).
 import { invoke } from '../api.js';
-import { el, clear } from '../util.js';
+import { el, clear, toast } from '../util.js';
 import { APPS, iconSvg } from '../windows/registry.js';
 import * as wm from '../windows/wm.js';
 import * as dock from '../dock/dock.js';
@@ -23,14 +23,24 @@ export async function mount(root, ctx) {
       const pinned = dock.isPinned(id);
       const icon = el('div', { class: 'merlim-ico' });
       icon.innerHTML = iconSvg(id); // SVG estático do registro
-      const card = el('div', { class: 'merlim-app', role: 'listitem', draggable: 'true', title: 'Arraste para a Dock para fixar',
-        ondragstart: (e) => { e.dataTransfer.setData(dock.DRAG_TYPE, id); e.dataTransfer.effectAllowed = 'copy'; } },
-      el('button', { class: 'merlim-open', 'aria-label': 'Abrir ' + APPS[id].title, onclick: () => ctx.openApp(id) },
-        icon, el('span', { class: 'merlim-name', text: APPS[id].title }),
-        running.has(id) ? el('span', { class: 'merlim-run', text: 'Aberto' }) : null),
-      el('button', { class: 'btn merlim-pin', 'aria-pressed': String(pinned),
-        text: pinned ? 'Remover da Dock' : 'Fixar na Dock',
-        onclick: () => { dock.togglePin(id); paint(); } }));
+      // Só o ícone/nome é arrastável: no WebKit, um botão dentro de um elemento `draggable` pode perder o
+      // clique real do mouse (era o "Remover da Dock" que não respondia).
+      const card = el('div', { class: 'merlim-app', role: 'listitem' },
+        el('button', { class: 'merlim-open', 'aria-label': 'Abrir ' + APPS[id].title, title: 'Abrir, ou arraste para a Dock para fixar', draggable: 'true',
+          onclick: () => ctx.openApp(id),
+          ondragstart: (e) => { e.dataTransfer.setData(dock.DRAG_TYPE, id); e.dataTransfer.effectAllowed = 'copy'; } },
+        icon, el('span', { class: 'merlim-name', text: APPS[id].title })),
+        el('span', { class: 'merlim-run', text: running.has(id) ? 'Aberto' : '' }),
+        el('button', { class: 'btn merlim-pin', 'aria-pressed': String(pinned),
+          text: pinned ? 'Remover da Dock' : 'Fixar na Dock',
+          onclick: (e) => {
+            e.stopPropagation();
+            dock.togglePin(id);
+            const nowPinned = dock.isPinned(id);
+            if (!nowPinned && running.has(id)) toast(`${APPS[id].title} sai da Dock quando você fechar a janela (apps abertos sempre aparecem).`);
+            else toast(nowPinned ? `${APPS[id].title} fixado na Dock.` : `${APPS[id].title} removido da Dock.`);
+            paint();
+          } }));
       grid.append(card);
     }
   };
