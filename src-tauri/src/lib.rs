@@ -7,6 +7,7 @@ mod browser;
 mod chat;
 mod controle;
 mod db;
+mod documento;
 mod downloads;
 mod files;
 mod fluxo;
@@ -221,6 +222,11 @@ pub fn run() {
             // torrent
             torrent::torrent_add,
             torrent::torrent_list,
+            // Escritório › Documento
+            documento::doc_open,
+            documento::doc_save,
+            documento::doc_image,
+            documento::doc_print,
             // Controle (finanças)
             controle::controle_list,
             controle::controle_summary,
