@@ -1,0 +1,455 @@
+//! Explorer de arquivos (restrito à pasta do usuário), Lixeira própria e Dropbox (API oficial, token do usuário).
+
+use crate::state::{now_secs, AppState};
+use crate::vault;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use tauri::State;
+use walkdir::WalkDir;
+
+fn es<E: std::fmt::Display>(e: E) -> String {
+    e.to_string()
+}
+
+fn home() -> PathBuf {
+    dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"))
+}
+
+fn trash_dir() -> PathBuf {
+    let d = home().join(".excalibur-trash");
+    let _ = std::fs::create_dir_all(&d);
+    d
+}
+
+/// Pastas fora do alcance do Explorer: cofre cifrado e chaves.
+fn denied() -> Vec<PathBuf> {
+    let mut v = vec![home().join(".ssh"), home().join(".gnupg")];
+    if let Some(d) = dirs::data_dir() {
+        v.push(d.join("Excalibur"));
+    }
+    v
+}
+
+/// Expande `~`, resolve symlinks e exige que o caminho fique dentro da pasta do usuário.
+pub fn scoped(input: &str) -> Result<PathBuf, String> {
+    let raw = if let Some(rest) = input.strip_prefix("~/") { home().join(rest) } else if input == "~" { home() } else { PathBuf::from(input) };
+    if !raw.is_absolute() {
+        return Err("Caminho deve ser absoluto.".into());
+    }
+    let resolved = match raw.canonicalize() {
+        Ok(p) => p,
+        Err(_) => {
+            // arquivo ainda inexistente: resolve o pai
+            let parent = raw.parent().ok_or("Caminho inválido")?.canonicalize().map_err(|_| "Pasta inexistente".to_string())?;
+            parent.join(raw.file_name().ok_or("Nome inválido")?)
+        }
+    };
+    let h = home().canonicalize().unwrap_or_else(|_| home());
+    if !resolved.starts_with(&h) {
+        return Err("Acesso negado: fora da sua pasta pessoal.".into());
+    }
+    if denied().iter().any(|d| resolved.starts_with(d.canonicalize().unwrap_or_else(|_| d.clone()))) {
+        return Err("Acesso negado: pasta protegida.".into());
+    }
+    Ok(resolved)
+}
+
+fn valid_name(name: &str) -> Result<&str, String> {
+    let n = name.trim();
+    if n.is_empty() || n == "." || n == ".." || n.contains('/') || n.contains('\\') || n.contains('\0') {
+        return Err("Nome inválido.".into());
+    }
+    Ok(n)
+}
+
+#[derive(Serialize)]
+pub struct Entry {
+    pub name: String,
+    pub path: String,
+    pub is_dir: bool,
+    pub size: u64,
+    pub modified: u64,
+    pub kind: String,
+}
+
+fn kind_of(p: &Path, is_dir: bool) -> String {
+    if is_dir {
+        return "pasta".into();
+    }
+    match p.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref() {
+        Some("md" | "markdown") => "markdown",
+        Some("txt" | "log" | "json" | "toml" | "yaml" | "yml" | "csv") => "texto",
+        Some("html" | "htm") => "html",
+        Some("pdf") => "pdf",
+        Some("png" | "jpg" | "jpeg" | "gif" | "webp" | "svg" | "bmp") => "imagem",
+        Some("torrent") => "torrent",
+        _ => "arquivo",
+    }
+    .into()
+}
+
+fn entry_of(p: &Path) -> Option<Entry> {
+    let md = std::fs::symlink_metadata(p).ok()?;
+    let is_dir = md.is_dir();
+    Some(Entry {
+        name: p.file_name()?.to_string_lossy().into(),
+        path: p.to_string_lossy().into(),
+        is_dir,
+        size: if is_dir { 0 } else { md.len() },
+        modified: md.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0),
+        kind: kind_of(p, is_dir),
+    })
+}
+
+#[derive(Serialize)]
+pub struct Place {
+    pub name: String,
+    pub path: String,
+}
+
+#[tauri::command]
+pub fn fs_places() -> Vec<Place> {
+    let mut v = vec![Place { name: "Início".into(), path: home().to_string_lossy().into() }];
+    for (n, d) in [("Documentos", dirs::document_dir()), ("Downloads", dirs::download_dir()), ("Mesa", dirs::desktop_dir()), ("Imagens", dirs::picture_dir())] {
+        if let Some(p) = d.filter(|p| p.exists()) {
+            v.push(Place { name: n.into(), path: p.to_string_lossy().into() });
+        }
+    }
+    v.push(Place { name: "Vault de notas".into(), path: crate::notes::vault_dir().to_string_lossy().into() });
+    v
+}
+
+#[tauri::command]
+pub fn fs_list(path: String, show_hidden: Option<bool>) -> Result<Vec<Entry>, String> {
+    let dir = scoped(&path)?;
+    let hidden = show_hidden.unwrap_or(false);
+    let mut v: Vec<Entry> = std::fs::read_dir(&dir)
+        .map_err(es)?
+        .filter_map(Result::ok)
+        .filter(|e| hidden || !e.file_name().to_string_lossy().starts_with('.'))
+        .filter_map(|e| entry_of(&e.path()))
+        .collect();
+    v.sort_by(|a, b| b.is_dir.cmp(&a.is_dir).then(a.name.to_lowercase().cmp(&b.name.to_lowercase())));
+    Ok(v)
+}
+
+#[tauri::command]
+pub fn fs_search(root: String, query: String, limit: Option<usize>) -> Result<Vec<Entry>, String> {
+    let root = scoped(&root)?;
+    let q = query.trim().to_lowercase();
+    if q.is_empty() {
+        return Ok(vec![]);
+    }
+    let max = limit.unwrap_or(100).min(300);
+    Ok(WalkDir::new(root)
+        .max_depth(6)
+        .into_iter()
+        .filter_entry(|e| e.depth() == 0 || !e.file_name().to_string_lossy().starts_with('.'))
+        .filter_map(Result::ok)
+        .filter(|e| e.file_name().to_string_lossy().to_lowercase().contains(&q))
+        .filter(|e| !denied().iter().any(|d| e.path().starts_with(d)))
+        .filter_map(|e| entry_of(e.path()))
+        .take(max)
+        .collect())
+}
+
+#[tauri::command]
+pub fn fs_mkdir(parent: String, name: String) -> Result<(), String> {
+    let p = scoped(&parent)?.join(valid_name(&name)?);
+    std::fs::create_dir(p).map_err(es)
+}
+
+#[tauri::command]
+pub fn fs_rename(path: String, new_name: String) -> Result<String, String> {
+    let from = scoped(&path)?;
+    let to = from.parent().ok_or("Sem pasta pai")?.join(valid_name(&new_name)?);
+    scoped(&to.to_string_lossy())?;
+    if to.exists() {
+        return Err("Já existe um item com esse nome.".into());
+    }
+    std::fs::rename(&from, &to).map_err(es)?;
+    Ok(to.to_string_lossy().into())
+}
+
+fn copy_recursive(from: &Path, to: &Path) -> std::io::Result<()> {
+    if from.is_dir() {
+        std::fs::create_dir_all(to)?;
+        for e in std::fs::read_dir(from)? {
+            let e = e?;
+            copy_recursive(&e.path(), &to.join(e.file_name()))?;
+        }
+        Ok(())
+    } else {
+        std::fs::copy(from, to).map(|_| ())
+    }
+}
+
+fn unique_target(dir: &Path, name: &std::ffi::OsStr) -> PathBuf {
+    let mut t = dir.join(name);
+    let mut n = 1;
+    while t.exists() {
+        let s = Path::new(name);
+        let stem = s.file_stem().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
+        let ext = s.extension().map(|x| format!(".{}", x.to_string_lossy())).unwrap_or_default();
+        t = dir.join(format!("{stem} cópia {n}{ext}"));
+        n += 1;
+    }
+    t
+}
+
+#[tauri::command]
+pub fn fs_copy(path: String, to_dir: String) -> Result<String, String> {
+    let from = scoped(&path)?;
+    let dir = scoped(&to_dir)?;
+    if from.is_dir() && dir.starts_with(&from) {
+        return Err("Não é possível copiar uma pasta para dentro dela mesma.".into());
+    }
+    let target = unique_target(&dir, from.file_name().ok_or("Nome inválido")?);
+    copy_recursive(&from, &target).map_err(es)?;
+    Ok(target.to_string_lossy().into())
+}
+
+#[tauri::command]
+pub fn fs_move(path: String, to_dir: String) -> Result<String, String> {
+    let from = scoped(&path)?;
+    let dir = scoped(&to_dir)?;
+    if from.is_dir() && dir.starts_with(&from) {
+        return Err("Não é possível mover uma pasta para dentro dela mesma.".into());
+    }
+    let target = unique_target(&dir, from.file_name().ok_or("Nome inválido")?);
+    if std::fs::rename(&from, &target).is_err() {
+        copy_recursive(&from, &target).map_err(es)?;
+        if from.is_dir() { std::fs::remove_dir_all(&from) } else { std::fs::remove_file(&from) }.map_err(es)?;
+    }
+    Ok(target.to_string_lossy().into())
+}
+
+#[tauri::command]
+pub fn fs_read_text(path: String, max_bytes: Option<u64>) -> Result<String, String> {
+    use std::io::Read;
+    let p = scoped(&path)?;
+    let cap = max_bytes.unwrap_or(5 * 1024 * 1024).min(20 * 1024 * 1024);
+    let mut buf = Vec::new();
+    std::fs::File::open(&p).map_err(es)?.take(cap).read_to_end(&mut buf).map_err(es)?;
+    Ok(String::from_utf8_lossy(&buf).into_owned())
+}
+
+#[tauri::command]
+pub fn fs_write_text(path: String, content: String) -> Result<(), String> {
+    let p = scoped(&path)?;
+    if content.len() > 20 * 1024 * 1024 {
+        return Err("Arquivo grande demais para o editor.".into());
+    }
+    let tmp = p.with_extension("excalibur-tmp");
+    std::fs::write(&tmp, content).map_err(es)?;
+    std::fs::rename(tmp, p).map_err(es)
+}
+
+// ------------------------------------------------------------------ Lixeira
+
+#[derive(Serialize, Deserialize)]
+struct Meta {
+    original: String,
+    deleted_at: u64,
+}
+
+#[derive(Serialize)]
+pub struct TrashItem {
+    pub id: String,
+    pub name: String,
+    pub original: String,
+    pub deleted_at: u64,
+    pub is_dir: bool,
+}
+
+#[tauri::command]
+pub fn fs_trash(path: String) -> Result<(), String> {
+    let from = scoped(&path)?;
+    if from == home().canonicalize().unwrap_or_else(|_| home()) {
+        return Err("A pasta pessoal não pode ser enviada à lixeira.".into());
+    }
+    let ts = now_secs();
+    let name = from.file_name().ok_or("Nome inválido")?.to_string_lossy().to_string();
+    let id = format!("{ts}-{name}");
+    let dest = trash_dir().join(&id);
+    if std::fs::rename(&from, &dest).is_err() {
+        copy_recursive(&from, &dest).map_err(es)?;
+        if from.is_dir() { std::fs::remove_dir_all(&from) } else { std::fs::remove_file(&from) }.map_err(es)?;
+    }
+    let meta = Meta { original: from.to_string_lossy().into(), deleted_at: ts };
+    std::fs::write(trash_dir().join(format!("{id}.meta.json")), serde_json::to_vec(&meta).map_err(es)?).map_err(es)
+}
+
+#[tauri::command]
+pub fn trash_list() -> Vec<TrashItem> {
+    let mut v: Vec<TrashItem> = std::fs::read_dir(trash_dir())
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .filter(|e| !e.file_name().to_string_lossy().ends_with(".meta.json"))
+        .filter_map(|e| {
+            let id = e.file_name().to_string_lossy().to_string();
+            let meta: Meta = serde_json::from_slice(&std::fs::read(trash_dir().join(format!("{id}.meta.json"))).ok()?).ok()?;
+            Some(TrashItem { name: id.split_once('-').map(|x| x.1.to_string()).unwrap_or(id.clone()), id, original: meta.original, deleted_at: meta.deleted_at, is_dir: e.path().is_dir() })
+        })
+        .collect();
+    v.sort_by(|a, b| b.deleted_at.cmp(&a.deleted_at));
+    v
+}
+
+fn trash_item(id: &str) -> Result<PathBuf, String> {
+    valid_name(id)?;
+    let p = trash_dir().join(id);
+    if p.exists() { Ok(p) } else { Err("Item não está na lixeira.".into()) }
+}
+
+#[tauri::command]
+pub fn trash_restore(id: String) -> Result<String, String> {
+    let src = trash_item(&id)?;
+    let meta: Meta = serde_json::from_slice(&std::fs::read(trash_dir().join(format!("{id}.meta.json"))).map_err(es)?).map_err(es)?;
+    let orig = PathBuf::from(&meta.original);
+    let dir = orig.parent().ok_or("Origem inválida")?;
+    scoped(&dir.to_string_lossy())?;
+    std::fs::create_dir_all(dir).map_err(es)?;
+    let target = unique_target(dir, orig.file_name().ok_or("Origem inválida")?);
+    std::fs::rename(&src, &target).map_err(es)?;
+    let _ = std::fs::remove_file(trash_dir().join(format!("{id}.meta.json")));
+    Ok(target.to_string_lossy().into())
+}
+
+#[tauri::command]
+pub fn trash_delete(id: String) -> Result<(), String> {
+    let p = trash_item(&id)?;
+    if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) }.map_err(es)?;
+    let _ = std::fs::remove_file(trash_dir().join(format!("{id}.meta.json")));
+    Ok(())
+}
+
+#[tauri::command]
+pub fn trash_empty() -> Result<(), String> {
+    for it in trash_list() {
+        trash_delete(it.id)?;
+    }
+    Ok(())
+}
+
+// ------------------------------------------------------------------ Dropbox (token pessoal guardado no Cofre)
+
+const DBX_SECRET: &str = "dropbox_token";
+
+fn dbx_token(state: &AppState) -> Result<String, String> {
+    vault::get_secret(state, DBX_SECRET)?.ok_or_else(|| "Dropbox não conectado (salve um token em Configurações → Contas, com o Cofre desbloqueado).".to_string())
+}
+
+#[tauri::command]
+pub fn dropbox_connect(state: State<'_, AppState>, token: String) -> Result<(), String> {
+    vault::set_secret(&state, DBX_SECRET, token.trim())
+}
+
+#[tauri::command]
+pub fn dropbox_disconnect(state: State<'_, AppState>) -> Result<(), String> {
+    vault::set_secret(&state, DBX_SECRET, "")
+}
+
+#[tauri::command]
+pub fn dropbox_connected(state: State<'_, AppState>) -> bool {
+    vault::get_secret(&state, DBX_SECRET).ok().flatten().map(|t| !t.is_empty()).unwrap_or(false)
+}
+
+#[derive(Serialize)]
+pub struct DbxEntry {
+    pub name: String,
+    pub path: String,
+    pub is_dir: bool,
+    pub size: u64,
+    pub modified: String,
+}
+
+fn parse_entries(v: &Value) -> Vec<DbxEntry> {
+    v.as_array()
+        .map(|a| {
+            a.iter()
+                .map(|e| {
+                    let m = if e.get("metadata").is_some() { &e["metadata"]["metadata"] } else { e };
+                    let m = if m.is_null() { e } else { m };
+                    DbxEntry {
+                        name: m["name"].as_str().unwrap_or("").into(),
+                        path: m["path_display"].as_str().unwrap_or("").into(),
+                        is_dir: m[".tag"].as_str() == Some("folder"),
+                        size: m["size"].as_u64().unwrap_or(0),
+                        modified: m["server_modified"].as_str().unwrap_or("").into(),
+                    }
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+async fn dbx_rpc(state: &AppState, endpoint: &str, body: Value) -> Result<Value, String> {
+    let tok = dbx_token(state)?;
+    let r = reqwest::Client::new().post(format!("https://api.dropboxapi.com/2/{endpoint}")).bearer_auth(tok).json(&body).send().await.map_err(es)?;
+    if !r.status().is_success() {
+        return Err(format!("Dropbox HTTP {}: {}", r.status(), r.text().await.unwrap_or_default().chars().take(200).collect::<String>()));
+    }
+    r.json().await.map_err(es)
+}
+
+#[tauri::command]
+pub async fn dropbox_list(state: State<'_, AppState>, path: String) -> Result<Vec<DbxEntry>, String> {
+    let p = if path == "/" { String::new() } else { path };
+    let v = dbx_rpc(&state, "files/list_folder", json!({"path": p, "limit": 500})).await?;
+    let mut e = parse_entries(&v["entries"]);
+    e.sort_by(|a, b| b.is_dir.cmp(&a.is_dir).then(a.name.to_lowercase().cmp(&b.name.to_lowercase())));
+    Ok(e)
+}
+
+#[tauri::command]
+pub async fn dropbox_search(state: State<'_, AppState>, query: String) -> Result<Vec<DbxEntry>, String> {
+    let v = dbx_rpc(&state, "files/search_v2", json!({"query": query, "options": {"max_results": 50}})).await?;
+    Ok(parse_entries(&v["matches"]))
+}
+
+/// Baixa sob demanda para o cache local e devolve o caminho local.
+#[tauri::command]
+pub async fn dropbox_download(state: State<'_, AppState>, path: String) -> Result<String, String> {
+    let tok = dbx_token(&state)?;
+    let r = reqwest::Client::new()
+        .post("https://content.dropboxapi.com/2/files/download")
+        .bearer_auth(tok)
+        .header("Dropbox-API-Arg", json!({"path": path}).to_string())
+        .send()
+        .await
+        .map_err(es)?;
+    if !r.status().is_success() {
+        return Err(format!("Dropbox HTTP {}", r.status()));
+    }
+    let name = Path::new(&path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "arquivo".into());
+    let dir = dirs::download_dir().unwrap_or_else(std::env::temp_dir).join("Excalibur-Dropbox");
+    std::fs::create_dir_all(&dir).map_err(es)?;
+    let target = unique_target(&dir, std::ffi::OsStr::new(&name));
+    std::fs::write(&target, r.bytes().await.map_err(es)?).map_err(es)?;
+    Ok(target.to_string_lossy().into())
+}
+
+#[tauri::command]
+pub async fn dropbox_upload(state: State<'_, AppState>, local: String, remote_dir: String) -> Result<(), String> {
+    let tok = dbx_token(&state)?;
+    let src = scoped(&local)?;
+    let name = src.file_name().ok_or("Nome inválido")?.to_string_lossy().to_string();
+    let bytes = std::fs::read(&src).map_err(es)?;
+    if bytes.len() > 140 * 1024 * 1024 {
+        return Err("Upload simples do Dropbox é limitado a 150 MB.".into());
+    }
+    let dest = format!("{}/{}", remote_dir.trim_end_matches('/'), name);
+    let r = reqwest::Client::new()
+        .post("https://content.dropboxapi.com/2/files/upload")
+        .bearer_auth(tok)
+        .header("Dropbox-API-Arg", json!({"path": dest, "mode": "add", "autorename": true}).to_string())
+        .header("Content-Type", "application/octet-stream")
+        .body(bytes)
+        .send()
+        .await
+        .map_err(es)?;
+    if r.status().is_success() { Ok(()) } else { Err(format!("Dropbox HTTP {}", r.status())) }
+}

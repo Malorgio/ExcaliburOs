@@ -1,0 +1,203 @@
+//! AI Star (backend): conversa em streaming com qualquer endpoint compatível com a API
+//! `/v1/chat/completions` (Ollama local por padrão). Sem endpoint ativo, o app segue funcionando.
+//! O contexto enviado é sempre o que o usuário autorizou na UI; o Cofre nunca é lido aqui,
+//! exceto a chave de API opcional do próprio provedor.
+
+use crate::state::AppState;
+use crate::{db, settings, vault};
+use futures_util::StreamExt;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use tauri::{AppHandle, Emitter, State};
+
+fn es<E: std::fmt::Display>(e: E) -> String {
+    e.to_string()
+}
+
+const MAX_CTX_CHARS: usize = 12_000;
+const HISTORY_LIMIT: usize = 24;
+
+#[derive(Deserialize, Serialize, Clone)]
+pub struct CtxItem {
+    pub label: String,
+    pub text: String,
+}
+
+#[derive(Serialize)]
+pub struct AiStatus {
+    pub endpoint: String,
+    pub model: String,
+    /// true somente quando o endpoint é loopback: os dados não saem do computador.
+    pub local: bool,
+    pub reachable: bool,
+    pub models: Vec<String>,
+    pub error: Option<String>,
+}
+
+fn is_local(endpoint: &str) -> bool {
+    url::Url::parse(endpoint)
+        .ok()
+        .and_then(|u| u.host_str().map(|h| matches!(h, "localhost" | "127.0.0.1" | "[::1]" | "::1")))
+        .unwrap_or(false)
+}
+
+fn api_key(state: &AppState) -> Option<String> {
+    vault::get_secret(state, "ai_api_key").ok().flatten()
+}
+
+fn client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder().connect_timeout(std::time::Duration::from_secs(5)).build().map_err(es)
+}
+
+#[tauri::command]
+pub async fn ai_status(app: AppHandle, state: State<'_, AppState>) -> Result<AiStatus, String> {
+    let s = settings::load(&app);
+    let endpoint = s.ai_endpoint.trim_end_matches('/').to_string();
+    let mut req = client()?.get(format!("{endpoint}/models")).timeout(std::time::Duration::from_secs(3));
+    if let Some(k) = api_key(&state) {
+        req = req.bearer_auth(k);
+    }
+    let mut out = AiStatus { local: is_local(&endpoint), endpoint, model: s.ai_model, reachable: false, models: vec![], error: None };
+    match req.send().await {
+        Ok(r) if r.status().is_success() => {
+            out.reachable = true;
+            let v: Value = r.json().await.unwrap_or(Value::Null);
+            out.models = v["data"].as_array().map(|a| a.iter().filter_map(|m| m["id"].as_str().map(String::from)).collect()).unwrap_or_default();
+        }
+        Ok(r) => out.error = Some(format!("O endpoint respondeu HTTP {}", r.status())),
+        Err(e) => out.error = Some(format!("Sem conexão com o provedor de IA: {e}")),
+    }
+    Ok(out)
+}
+
+fn build_messages(app: &AppHandle, conv: i64) -> Result<Vec<Value>, String> {
+    let history = db::conv_messages(app.clone(), conv)?;
+    let mut msgs: Vec<Value> = vec![json!({
+        "role": "system",
+        "content": "Você é o AI Star, assistente do Excalibur. Responda em português, com Markdown quando útil. \
+Use somente o contexto fornecido pelo usuário quando ele existir e diga quando algo não estiver nele."
+    })];
+    // contexto (autorizado pelo usuário) da última mensagem do usuário
+    if let Some(last_user) = history.iter().rev().find(|m| m.role == "user") {
+        if let Some(refs) = &last_user.refs {
+            if let Ok(items) = serde_json::from_str::<Vec<CtxItem>>(refs) {
+                let mut block = String::from("Contexto autorizado pelo usuário:\n");
+                for it in items {
+                    let t: String = it.text.chars().take(MAX_CTX_CHARS).collect();
+                    block.push_str(&format!("\n### {}\n{}\n", it.label, t));
+                }
+                msgs.push(json!({"role": "system", "content": block}));
+            }
+        }
+    }
+    let start = history.len().saturating_sub(HISTORY_LIMIT);
+    for m in &history[start..] {
+        msgs.push(json!({"role": m.role, "content": m.content}));
+    }
+    Ok(msgs)
+}
+
+/// Envia (ou, com `content = None`, regenera) e transmite a resposta via eventos
+/// `ai-chunk` e `ai-done`.
+#[tauri::command]
+pub async fn ai_send(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    conv: i64,
+    content: Option<String>,
+    context: Option<Vec<CtxItem>>,
+    model: Option<String>,
+) -> Result<(), String> {
+    let s = settings::load(&app);
+    let model = model.filter(|m| !m.is_empty()).unwrap_or(s.ai_model.clone());
+    if model.is_empty() {
+        return Err("Nenhum modelo selecionado. Abra Configurações → IA e modelos.".into());
+    }
+    if state.ai_jobs.lock().map_err(es)?.contains_key(&conv.to_string()) {
+        return Err("Já existe uma resposta sendo gerada nesta conversa.".into());
+    }
+    if let Some(text) = content.as_deref().filter(|t| !t.trim().is_empty()) {
+        let refs = context.filter(|c| !c.is_empty()).map(|c| serde_json::to_string(&c).unwrap_or_default());
+        db::msg_add(&app, conv, "user", text, refs.as_deref())?;
+        let first: String = text.chars().take(40).collect();
+        let convs = db::conv_list(app.clone())?;
+        if convs.iter().any(|c| c.id == conv && c.title == "Nova conversa") {
+            db::conv_rename(app.clone(), conv, first)?;
+        }
+    }
+    let messages = build_messages(&app, conv)?;
+    let body = json!({"model": model, "messages": messages, "stream": true});
+    let url = format!("{}/chat/completions", s.ai_endpoint.trim_end_matches('/'));
+    let key = api_key(&state);
+    let cancel = Arc::new(AtomicBool::new(false));
+    state.ai_jobs.lock().map_err(es)?.insert(conv.to_string(), cancel.clone());
+    tauri::async_runtime::spawn(run(app, conv, url, body, key, cancel));
+    Ok(())
+}
+
+#[tauri::command]
+pub fn ai_cancel(state: State<'_, AppState>, conv: i64) {
+    if let Ok(j) = state.ai_jobs.lock() {
+        if let Some(flag) = j.get(&conv.to_string()) {
+            flag.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
+async fn run(app: AppHandle, conv: i64, url: String, body: Value, key: Option<String>, cancel: Arc<AtomicBool>) {
+    let (full, err) = match stream(&app, conv, &url, body, key, &cancel).await {
+        Ok(t) => (t, None),
+        Err((t, e)) => (t, Some(e)),
+    };
+    let id = if full.trim().is_empty() { None } else { db::msg_add(&app, conv, "assistant", &full, None).ok() };
+    {
+        use tauri::Manager;
+        if let Ok(mut j) = app.state::<AppState>().ai_jobs.lock() {
+            j.remove(&conv.to_string());
+        }
+    }
+    let _ = app.emit("ai-done", json!({"conv": conv, "id": id, "error": err, "cancelled": cancel.load(Ordering::Relaxed)}));
+}
+
+async fn stream(app: &AppHandle, conv: i64, url: &str, body: Value, key: Option<String>, cancel: &AtomicBool) -> Result<String, (String, String)> {
+    let mut full = String::new();
+    let c = client().map_err(|e| (String::new(), e))?;
+    let mut req = c.post(url).json(&body);
+    if let Some(k) = key {
+        req = req.bearer_auth(k);
+    }
+    let resp = req.send().await.map_err(|e| (String::new(), format!("Falha ao conectar: {e}")))?;
+    if !resp.status().is_success() {
+        let code = resp.status();
+        let text = resp.text().await.unwrap_or_default();
+        return Err((String::new(), format!("O provedor respondeu HTTP {code}: {}", text.chars().take(300).collect::<String>())));
+    }
+    let mut bytes = resp.bytes_stream();
+    let mut buf = String::new();
+    while let Some(chunk) = bytes.next().await {
+        if cancel.load(Ordering::Relaxed) {
+            return Ok(full);
+        }
+        let chunk = chunk.map_err(|e| (full.clone(), format!("Conexão interrompida: {e}")))?;
+        buf.push_str(&String::from_utf8_lossy(&chunk));
+        while let Some(pos) = buf.find('\n') {
+            let line: String = buf.drain(..=pos).collect();
+            let Some(data) = line.trim().strip_prefix("data:") else { continue };
+            let data = data.trim();
+            if data == "[DONE]" {
+                return Ok(full);
+            }
+            if let Ok(v) = serde_json::from_str::<Value>(data) {
+                if let Some(t) = v["choices"][0]["delta"]["content"].as_str() {
+                    if !t.is_empty() {
+                        full.push_str(t);
+                        let _ = app.emit("ai-chunk", json!({"conv": conv, "text": t}));
+                    }
+                }
+            }
+        }
+    }
+    Ok(full)
+}

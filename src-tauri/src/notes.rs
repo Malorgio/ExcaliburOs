@@ -1,0 +1,306 @@
+//! Segundo cérebro: vault de `.md` puros compatível com Obsidian.
+
+use once_cell::sync::Lazy;
+use regex::Regex;
+use serde::Serialize;
+use std::collections::{BTreeSet, HashMap};
+use std::path::{Component, Path, PathBuf};
+use walkdir::WalkDir;
+
+fn es<E: std::fmt::Display>(e: E) -> String {
+    e.to_string()
+}
+
+static WIKILINK: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"\[\[([^\]\|#\n]+)(?:#[^\]\|\n]*)?(?:\|[^\]\n]*)?\]\]").expect("regex válida"));
+static TAG: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"(?:^|\s)#([\p{L}\p{N}_][\p{L}\p{N}_/\-]*)").expect("regex válida"));
+
+pub fn vault_dir() -> PathBuf {
+    let d = dirs::document_dir()
+        .or_else(dirs::home_dir)
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("ExcaliburVault");
+    let _ = std::fs::create_dir_all(&d);
+    d
+}
+
+/// Resolve um caminho relativo dentro do vault, rejeitando `..` e caminhos absolutos.
+fn safe_path(rel: &str) -> Result<PathBuf, String> {
+    let p = Path::new(rel);
+    if p.is_absolute() || p.components().any(|c| !matches!(c, Component::Normal(_))) {
+        return Err("Caminho inválido.".into());
+    }
+    Ok(vault_dir().join(p))
+}
+
+#[derive(Serialize, Clone)]
+pub struct NoteMeta {
+    pub path: String,
+    pub name: String,
+    pub folder: String,
+    pub tags: Vec<String>,
+    pub modified: u64,
+}
+
+fn is_note(e: &walkdir::DirEntry) -> bool {
+    e.file_type().is_file() && e.path().extension().map(|x| x.eq_ignore_ascii_case("md")).unwrap_or(false)
+}
+
+fn visible(e: &walkdir::DirEntry) -> bool {
+    e.depth() == 0 || !e.file_name().to_string_lossy().starts_with('.')
+}
+
+fn rel_of(p: &Path) -> String {
+    p.strip_prefix(vault_dir()).unwrap_or(p).to_string_lossy().replace('\\', "/")
+}
+
+fn tags_of(text: &str) -> Vec<String> {
+    let set: BTreeSet<String> = TAG.captures_iter(text).map(|c| c[1].to_string()).collect();
+    set.into_iter().collect()
+}
+
+fn links_of(text: &str) -> Vec<String> {
+    WIKILINK.captures_iter(text).map(|c| c[1].trim().to_string()).collect()
+}
+
+fn all_notes() -> Vec<(PathBuf, String)> {
+    WalkDir::new(vault_dir())
+        .into_iter()
+        .filter_entry(visible)
+        .filter_map(Result::ok)
+        .filter(is_note)
+        .map(|e| {
+            let text = std::fs::read_to_string(e.path()).unwrap_or_default();
+            (e.path().to_path_buf(), text)
+        })
+        .collect()
+}
+
+fn stem(p: &Path) -> String {
+    p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default()
+}
+
+#[tauri::command]
+pub fn notes_list() -> Vec<NoteMeta> {
+    let mut v: Vec<NoteMeta> = all_notes()
+        .into_iter()
+        .map(|(p, text)| {
+            let modified = std::fs::metadata(&p)
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            let rel = rel_of(&p);
+            let folder = Path::new(&rel).parent().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
+            NoteMeta { name: stem(&p), tags: tags_of(&text), path: rel, folder, modified }
+        })
+        .collect();
+    v.sort_by(|a, b| b.modified.cmp(&a.modified));
+    v
+}
+
+#[tauri::command]
+pub fn notes_read(path: String) -> Result<String, String> {
+    std::fs::read_to_string(safe_path(&path)?).map_err(es)
+}
+
+#[tauri::command]
+pub fn notes_write(path: String, content: String) -> Result<(), String> {
+    let p = safe_path(&path)?;
+    if let Some(parent) = p.parent() {
+        std::fs::create_dir_all(parent).map_err(es)?;
+    }
+    std::fs::write(p, content).map_err(es)
+}
+
+#[tauri::command]
+pub fn notes_create(name: String, folder: Option<String>) -> Result<String, String> {
+    let clean: String = name.chars().filter(|c| !"/\\:*?\"<>|".contains(*c)).collect();
+    let clean = clean.trim();
+    if clean.is_empty() {
+        return Err("Nome vazio.".into());
+    }
+    let rel = match folder.as_deref().filter(|f| !f.is_empty()) {
+        Some(f) => format!("{f}/{clean}.md"),
+        None => format!("{clean}.md"),
+    };
+    let p = safe_path(&rel)?;
+    if p.exists() {
+        return Ok(rel);
+    }
+    if let Some(parent) = p.parent() {
+        std::fs::create_dir_all(parent).map_err(es)?;
+    }
+    std::fs::write(&p, format!("# {clean}\n\n")).map_err(es)?;
+    Ok(rel)
+}
+
+#[tauri::command]
+pub fn notes_delete(path: String) -> Result<(), String> {
+    std::fs::remove_file(safe_path(&path)?).map_err(es)
+}
+
+#[tauri::command]
+pub fn notes_folders() -> Vec<String> {
+    let mut v: Vec<String> = WalkDir::new(vault_dir())
+        .min_depth(1)
+        .into_iter()
+        .filter_entry(visible)
+        .filter_map(Result::ok)
+        .filter(|e| e.file_type().is_dir())
+        .map(|e| rel_of(e.path()))
+        .collect();
+    v.sort();
+    v
+}
+
+#[derive(Serialize)]
+pub struct Hit {
+    pub path: String,
+    pub name: String,
+    pub snippet: String,
+}
+
+#[tauri::command]
+pub fn notes_search(query: String) -> Vec<Hit> {
+    let q = query.trim().to_lowercase();
+    if q.is_empty() {
+        return vec![];
+    }
+    let mut hits = Vec::new();
+    for (p, text) in all_notes() {
+        let name = stem(&p);
+        let lower = text.to_lowercase();
+        let in_name = name.to_lowercase().contains(&q);
+        if let Some(pos) = lower.find(&q) {
+            // índice em caracteres (o texto em minúsculas pode ter bytes diferentes do original)
+            let char_idx = lower[..pos].chars().count();
+            let snippet: String = text
+                .chars()
+                .skip(char_idx.saturating_sub(40))
+                .take(120)
+                .collect::<String>()
+                .replace('\n', " ");
+            hits.push(Hit { path: rel_of(&p), name, snippet });
+        } else if in_name {
+            hits.push(Hit { path: rel_of(&p), name, snippet: String::new() });
+        }
+        if hits.len() >= 60 {
+            break;
+        }
+    }
+    hits
+}
+
+#[tauri::command]
+pub fn notes_tags() -> Vec<(String, usize)> {
+    let mut count: HashMap<String, usize> = HashMap::new();
+    for (_, text) in all_notes() {
+        for t in tags_of(&text) {
+            *count.entry(t).or_default() += 1;
+        }
+    }
+    let mut v: Vec<_> = count.into_iter().collect();
+    v.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    v
+}
+
+#[tauri::command]
+pub fn notes_backlinks(name: String) -> Vec<Hit> {
+    let target = name.to_lowercase();
+    all_notes()
+        .into_iter()
+        .filter(|(p, _)| stem(p).to_lowercase() != target)
+        .filter_map(|(p, text)| {
+            let linked = links_of(&text).iter().any(|l| l.to_lowercase() == target);
+            if !linked {
+                return None;
+            }
+            let snippet = text
+                .lines()
+                .find(|l| l.to_lowercase().contains(&format!("[[{target}")))
+                .unwrap_or("")
+                .chars()
+                .take(140)
+                .collect();
+            Some(Hit { path: rel_of(&p), name: stem(&p), snippet })
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub fn notes_names() -> Vec<String> {
+    let mut v: Vec<String> = all_notes().into_iter().map(|(p, _)| stem(&p)).collect();
+    v.sort_by_key(|s| s.to_lowercase());
+    v
+}
+
+#[derive(Serialize)]
+pub struct GraphNode {
+    pub id: String,
+    pub path: Option<String>,
+    pub links: usize,
+}
+
+#[derive(Serialize)]
+pub struct Graph {
+    pub nodes: Vec<GraphNode>,
+    pub edges: Vec<(usize, usize)>,
+}
+
+#[tauri::command]
+pub fn notes_graph() -> Graph {
+    let notes = all_notes();
+    let mut index: HashMap<String, usize> = HashMap::new();
+    let mut nodes: Vec<GraphNode> = Vec::new();
+    for (p, _) in &notes {
+        let key = stem(p).to_lowercase();
+        if !index.contains_key(&key) {
+            index.insert(key, nodes.len());
+            nodes.push(GraphNode { id: stem(p), path: Some(rel_of(p)), links: 0 });
+        }
+    }
+    let mut edges = Vec::new();
+    for (p, text) in &notes {
+        let from = index[&stem(p).to_lowercase()];
+        for l in links_of(text) {
+            let key = l.to_lowercase();
+            let to = *index.entry(key).or_insert_with(|| {
+                nodes.push(GraphNode { id: l.clone(), path: None, links: 0 });
+                nodes.len() - 1
+            });
+            if to != from {
+                edges.push((from, to));
+                nodes[from].links += 1;
+                nodes[to].links += 1;
+            }
+        }
+    }
+    Graph { nodes, edges }
+}
+
+#[tauri::command]
+pub fn vault_path() -> String {
+    vault_dir().to_string_lossy().into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extracts_links_and_tags() {
+        let t = "# Título\nVeja [[Outra Nota|apelido]] e [[X#seção]] #ideia #a/b";
+        assert_eq!(links_of(t), vec!["Outra Nota", "X"]);
+        assert_eq!(tags_of(t), vec!["a/b", "ideia"]);
+    }
+
+    #[test]
+    fn rejects_traversal() {
+        assert!(safe_path("../x.md").is_err());
+        assert!(safe_path("/etc/passwd").is_err());
+        assert!(safe_path("a/b.md").is_ok());
+    }
+}

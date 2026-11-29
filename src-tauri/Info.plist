@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>NSCameraUsageDescription</key><string>O Excalibur só usa a câmera em chamadas que você iniciar, e a libera ao fechar a aba.</string>
+  <key>NSMicrophoneUsageDescription</key><string>O Excalibur só usa o microfone em chamadas que você iniciar, e o libera ao fechar a aba.</string>
+</dict></plist>

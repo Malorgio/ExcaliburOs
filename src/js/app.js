@@ -1,0 +1,88 @@
+// Ponto de entrada: monta o desktop (menubar, janelas, dock, busca) e conecta eventos nativos.
+// Nada pesado inicia aqui: cada app é carregado só quando aberto.
+import { invoke, listen } from './api.js';
+import { toast, errMsg } from './util.js';
+import * as wm from './windows/wm.js';
+import * as dock from './dock/dock.js';
+import * as menubar from './desktop/menubar.js';
+import * as spotlight from './desktop/spotlight.js';
+
+let settings = {};
+
+const call = async (cmd, args) => {
+  try { return await invoke(cmd, args); } catch (e) { toast(errMsg(e), true); throw e; }
+};
+
+/** Tinta legível sobre a cor de destaque escolhida (luminância relativa simples). */
+function inkFor(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return L > 0.4 ? '#101418' : '#ffffff';
+}
+
+export function applySettings(s) {
+  settings = s;
+  const root = document.documentElement;
+  if (s.theme === 'light' || s.theme === 'dark') root.dataset.theme = s.theme; else delete root.dataset.theme;
+  if (/^#[0-9a-fA-F]{6}$/.test(s.accent || '')) { root.style.setProperty('--ac', s.accent); root.style.setProperty('--ac-ink', inkFor(s.accent)); }
+  else { root.style.removeProperty('--ac'); root.style.removeProperty('--ac-ink'); } // volta à cor do tema
+  const wp = ['plain', 'aurora', 'grid'].includes(s.wallpaper) ? s.wallpaper : 'plain';
+  document.getElementById('desktop').className = 'wp-' + wp;
+  dock.setAutohide(!!s.dock_autohide);
+  document.dispatchEvent(new CustomEvent('exc-settings', { detail: s }));
+}
+// Ajustes (e qualquer app) pede para reaplicar sem depender de import circular.
+document.addEventListener('exc-apply', (e) => applySettings(e.detail));
+
+const TEXT_EXT = /\.(md|markdown|txt|log|json|toml|ya?ml|csv|js|css|rs)$/i;
+function remember(path) {
+  try {
+    const l = JSON.parse(localStorage.getItem('exc.recentFiles') || '[]').filter((p) => p !== path);
+    localStorage.setItem('exc.recentFiles', JSON.stringify([path, ...l].slice(0, 12)));
+  } catch { /* sem armazenamento */ }
+}
+
+function openFile(path) {
+  remember(path);
+  if (/\.(pdf|html?|png|jpe?g|gif|webp|svg|bmp)$/i.test(path)) return wm.open('reader', { payload: { path } });
+  if (TEXT_EXT.test(path)) return wm.open('editor', { payload: { path } });
+  if (/\.torrent$/i.test(path)) return wm.open('torrents', { payload: { source: path } });
+  toast('Sem aplicativo do Excalibur para este tipo de arquivo.');
+}
+
+Object.assign(wm.ctxBase, {
+  call, toast,
+  openApp: (id, opts) => wm.open(id, opts),
+  openFile,
+  navigate: (input) => wm.open('browser', { payload: { navigateTo: input } }),
+  settings: () => settings,
+  applySettings,
+});
+
+async function boot() {
+  try { applySettings(await invoke('settings_get')); } catch { applySettings({ accent: '', theme: 'auto', wallpaper: 'plain', dock_order: [], dock_autohide: false }); }
+  dock.init(settings);
+  spotlight.init({ openApp: wm.open, navigate: wm.ctxBase.navigate, openFile });
+  menubar.init({
+    openSettings: () => wm.open('settings'),
+    openSearch: spotlight.show,
+    about: () => toast('Excalibur 0.1 — sem telemetria, sem anúncios, código próprio.'),
+  });
+
+  // atalhos vindos do menu nativo (funcionam também com o foco numa aba web)
+  listen('menu', (e) => {
+    const id = e.payload;
+    if (id === 'search') spotlight.show();
+    else if (id === 'new-tab') wm.open('browser', { payload: { newTab: true } });
+    else if (id === 'focus-url') wm.open('browser', { payload: { focusUrl: true } });
+    else if (id === 'close-tab') {
+      const f = wm.focusedWin();
+      if (f?.appId === 'browser' && f.mod?.closeActiveTab) f.mod.closeActiveTab(); else if (f) wm.close(f.id);
+    }
+  });
+
+  wm.open('home');
+}
+
+boot();

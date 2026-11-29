@@ -1,0 +1,83 @@
+// Helpers de DOM seguros: nunca interpolam texto externo em innerHTML.
+
+export function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === false || v == null) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
+    else if (k === 'value') n.value = v;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    n.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return n;
+}
+
+export function clear(node) { node.replaceChildren(); return node; }
+
+/** Notificação discreta (canto superior direito). */
+export function toast(msg, isErr = false) {
+  const box = document.getElementById('toasts');
+  if (!box) return;
+  const t = el('div', { class: 'toast' + (isErr ? ' err' : ''), role: 'status', text: String(msg) });
+  box.append(t);
+  while (box.children.length > 4) box.firstChild.remove();
+  setTimeout(() => t.remove(), isErr ? 6000 : 3200);
+}
+
+/** Preenchido pelo gerenciador de janelas: overlays escondem o WebView nativo das abas. */
+export const overlayHooks = { push() {}, pop() {} };
+
+export const errMsg = (e) => (typeof e === 'string' ? e : e?.message || JSON.stringify(e));
+
+export function debounce(fn, ms = 200) {
+  let t;
+  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+}
+
+export function fmtBytes(n) {
+  if (!n) return '0 B';
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.min(u.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
+  return (n / 1024 ** i).toFixed(i ? 1 : 0) + ' ' + u[i];
+}
+
+export function fmtDate(secs) {
+  return secs ? new Date(secs * 1000).toLocaleDateString('pt-BR') : '';
+}
+
+/** Diálogo simples de entrada de texto. */
+export function ask(label, { type = 'text', value = '', ok = 'OK' } = {}) {
+  return new Promise((resolve) => {
+    const input = el('input', { type, value, style: 'width:100%' });
+    const done = (v) => { overlay.remove(); overlayHooks.pop(); resolve(v); };
+    const overlay = el('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:100010' },
+      el('div', { class: 'card col', style: 'width:360px' },
+        el('div', { text: label }), input,
+        el('div', { class: 'row', style: 'justify-content:flex-end' },
+          el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(null) }),
+          el('button', { class: 'btn primary', text: ok, onclick: () => done(input.value) }))));
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(input.value); if (e.key === 'Escape') done(null); });
+    overlayHooks.push();
+    document.body.append(overlay);
+    input.focus();
+  });
+}
+
+/** Confirmação para operações destrutivas. */
+export function confirmBox(message, { ok = 'Confirmar', danger = true } = {}) {
+  return new Promise((resolve) => {
+    const done = (v) => { overlay.remove(); overlayHooks.pop(); resolve(v); };
+    const overlay = el('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:100010' },
+      el('div', { class: 'card col', style: 'width:380px' }, el('div', { text: message }),
+        el('div', { class: 'row', style: 'justify-content:flex-end' },
+          el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(false) }),
+          el('button', { class: 'btn ' + (danger ? 'danger' : 'primary'), text: ok, onclick: () => done(true) }))));
+    overlayHooks.push();
+    document.body.append(overlay);
+  });
+}
