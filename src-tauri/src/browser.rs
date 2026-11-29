@@ -81,7 +81,7 @@ fn handle_bridge(app: &AppHandle, tab_id: &str, u: &Url) {
                     if let Some(t) = tabs.iter_mut().find(|t| t.id == tab_id) {
                         t.playing = payload == "1";
                     }
-                }
+                };
             }
         }
         "pagetext" => {
@@ -412,7 +412,9 @@ pub async fn toggle_tor(app: AppHandle, state: State<'_, AppState>, enable: bool
         state.tor_on.store(true, Ordering::Relaxed);
     } else {
         state.tor_on.store(false, Ordering::Relaxed);
-        tor::stop(&mut state.tor_child.lock().map_err(es)?);
+        let mut guard = state.tor_child.lock().map_err(es)?;
+        tor::stop(&mut guard);
+        drop(guard);
     }
     rebuild_all(&app).await?;
     emit_tabs(&app);
