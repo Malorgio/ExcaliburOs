@@ -47,6 +47,10 @@ async-native-tls = { version = "0.5", default-features = false, features = ["run
 lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls-tls", "tokio1"], optional = true }
 mail-parser = { version = "0.9", optional = true }
 futures = { version = "0.3", optional = true }
+calamine = "0.30.1"
+rust_xlsxwriter = "0.92.0"
+quick-xml = "0.37"
+zip = { version = "4", default-features = false, features = ["deflate"] }
 
 [features]
 default = ["nostr", "torrent", "mail"]

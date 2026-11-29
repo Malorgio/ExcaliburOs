@@ -8,6 +8,7 @@ mod chat;
 mod controle;
 mod db;
 mod documento;
+mod planilha;
 mod downloads;
 mod files;
 mod fluxo;
@@ -227,6 +228,8 @@ pub fn run() {
             documento::doc_save,
             documento::doc_image,
             documento::doc_print,
+            planilha::sheet_open,
+            planilha::sheet_save,
             // Controle (finanças)
             controle::controle_list,
             controle::controle_summary,
