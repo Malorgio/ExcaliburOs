@@ -3449,6 +3449,7 @@ dependencies = [
  "itoa",
  "log",
  "md-5",
+ "nom 7.1.3",
  "rangemap",
  "time",
  "weezl",

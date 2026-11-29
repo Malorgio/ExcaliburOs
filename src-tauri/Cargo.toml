@@ -23,7 +23,7 @@ url = "2"
 dirs = "5"
 walkdir = "2"
 percent-encoding = "2"
-lopdf = { version = "0.34", default-features = false }
+lopdf = { version = "0.34", default-features = false, features = ["nom_parser"] }
 regex = "1"
 futures-util = "0.3"
 rusqlite = { version = "0.32", features = ["bundled"] }
