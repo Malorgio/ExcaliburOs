@@ -8,7 +8,7 @@ import { popMenu } from './menu.js';
 const bar = document.getElementById('menubar');
 const SHIELD = '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>';
 
-export function init({ openSettings, openSearch, about }) {
+export function init({ openSettings, openSearch, about, lock }) {
   const left = el('div', { style: 'display:flex;align-items:center;gap:2px' });
   const net = el('span', { class: 'net', title: 'Estado da rede' });
   const blocked = el('span', { title: 'Rastreadores bloqueados nesta sessão', text: '0 bloqueados' });
@@ -45,7 +45,9 @@ export function init({ openSettings, openSearch, about }) {
       menuBtn(appName, [
         { label: 'Sobre o Excalibur', action: about },
         'sep',
-        { label: 'Ajustes…', action: openSettings },
+        { label: 'Ajustes…', kbd: '⌘,', action: openSettings },
+        'sep',
+        { label: 'Bloquear tela', kbd: '⌃⇧L', action: lock },
       ], 'strong'),
       // app com menus próprios (módulos do Estúdio): os menus do original substituem Arquivo/Visualizar;
       // Janela e Ajuda do Excalibur só entram se o app não tiver os seus

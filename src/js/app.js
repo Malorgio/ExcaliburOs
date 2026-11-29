@@ -7,6 +7,7 @@ import * as dock from './dock/dock.js';
 import * as menubar from './desktop/menubar.js';
 import * as spotlight from './desktop/spotlight.js';
 import * as deskMenu from './desktop/context.js';
+import * as lockScreen from './desktop/lock.js';
 
 let settings = {};
 
@@ -75,7 +76,15 @@ async function boot() {
     openSettings: () => wm.open('settings'),
     openSearch: spotlight.show,
     about: () => toast('Excalibur 0.1 — sem telemetria, sem anúncios, código próprio.'),
+    lock: () => { if (!lockScreen.lock()) { toast('Defina um PIN em Ajustes › Conta para usar o bloqueio.'); wm.open('settings'); } },
   });
+  // ⌃⇧L bloqueia (⌃⌘Q é o bloqueio do próprio macOS)
+  addEventListener('keydown', (e) => {
+    if (lockScreen.isLocked()) return;
+    if (e.ctrlKey && e.shiftKey && !e.metaKey && e.code === 'KeyL') { e.preventDefault(); lockScreen.lock(); }
+    else if (e.metaKey && !e.shiftKey && !e.altKey && !e.ctrlKey && e.code === 'Comma') { e.preventDefault(); wm.open('settings'); }
+  });
+  await lockScreen.init(); // com PIN definido, o Excalibur abre bloqueado
 
   // atalhos vindos do menu nativo (funcionam também com o foco numa aba web)
   listen('menu', (e) => {

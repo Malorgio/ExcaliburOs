@@ -1,9 +1,11 @@
 // Configurações: valores validados no Rust (settings_set). Segredos (chave de API) NÃO ficam aqui.
 import { invoke } from '../api.js';
-import { el, clear, toast, errMsg, fmtBytes } from '../util.js';
+import { el, clear, toast, errMsg, fmtBytes, ask } from '../util.js';
+import { setAccount, initials, lock } from '../desktop/lock.js';
 
 export async function mount(root) {
   let s = await invoke('settings_get');
+  let acc = await invoke('account_get');
   let sys = null;
   try { sys = await invoke('system_stats'); } catch { /* opcional */ }
   const box = el('div', { class: 'page col', style: 'max-width:560px' });
@@ -20,9 +22,59 @@ export async function mount(root) {
   };
   const toggle = (label, key) => el('label', { class: 'row' }, el('input', { type: 'checkbox', checked: s[key] ? true : null, onchange: (e) => save({ [key]: e.target.checked }) }), el('span', { text: label }));
 
+  // ---------- Conta (perfil local + PIN). Os dados ficam no seu computador; o PIN é guardado só como hash.
+  const saveAcc = async (patch) => {
+    try { acc = await invoke('account_set', { patch }); setAccount(acc); toast('Conta atualizada.'); } catch (e) { toast(errMsg(e), true); }
+    paint();
+  };
+  const accField = (label, key, attrs = {}) => {
+    const i = el('input', { value: acc[key] || '', style: 'width:100%', 'aria-label': label, ...attrs });
+    i.addEventListener('change', () => saveAcc({ [key]: i.value }));
+    return el('label', { class: 'col' }, el('span', { text: label }), i);
+  };
+  async function askPin(label) {
+    const p = await ask(label, { type: 'password', ok: 'Continuar' });
+    return p == null ? null : p.trim();
+  }
+  async function setPin() {
+    const current = acc.has_pin ? await askPin('PIN atual') : null;
+    if (acc.has_pin && current == null) return;
+    const p1 = await askPin('Novo PIN (4 a 8 números)'); if (p1 == null) return;
+    const p2 = await askPin('Repita o novo PIN'); if (p2 == null) return;
+    if (p1 !== p2) { toast('Os PINs não conferem.', true); return; }
+    try { acc = await invoke('pin_set', { current, pin: p1 }); setAccount(acc); toast(current ? 'PIN trocado.' : 'PIN definido. O Excalibur vai pedir o PIN ao abrir.'); } catch (e) { toast(errMsg(e), true); }
+    paint();
+  }
+  async function clearPin() {
+    const current = await askPin('PIN atual para remover o bloqueio'); if (current == null) return;
+    try { acc = await invoke('pin_clear', { current }); setAccount(acc); toast('Bloqueio com PIN removido.'); } catch (e) { toast(errMsg(e), true); }
+    paint();
+  }
+  const accountSection = () => [
+    el('h3', { text: 'Conta' }),
+    el('div', { class: 'row', style: 'gap:12px;align-items:center' },
+      el('div', { class: 'acc-avatar', 'aria-hidden': 'true', text: initials(acc.name) }),
+      el('div', { class: 'col', style: 'gap:2px' }, el('strong', { text: acc.name || 'Sem nome' }), el('span', { class: 'muted', style: 'font-size:12px', text: [acc.email, acc.phone].filter(Boolean).join(' · ') || 'Preencha abaixo' }))),
+    accField('Nome', 'name', { maxlength: '80', autocomplete: 'name' }),
+    accField('E-mail', 'email', { type: 'email', autocomplete: 'email' }),
+    accField('Telefone (com DDD)', 'phone', { type: 'tel', autocomplete: 'tel', placeholder: '+55 11 98765-4321' }),
+    el('span', { class: 'muted', style: 'font-size:11px', text: 'Usados pelo Courier (remetente), pelo Morse (seu número) e nos documentos. Ficam só neste computador.' }),
+    el('div', { class: 'col' }, el('span', { text: 'Tela de bloqueio' }),
+      el('div', { class: 'row' },
+        el('button', { class: 'btn' + (acc.has_pin ? '' : ' primary'), text: acc.has_pin ? 'Trocar PIN' : 'Definir PIN', onclick: setPin }),
+        acc.has_pin ? el('button', { class: 'btn', text: 'Remover PIN', onclick: clearPin }) : null,
+        acc.has_pin ? el('button', { class: 'btn', text: 'Bloquear agora', onclick: () => lock() }) : null)),
+    el('label', { class: 'col' }, el('span', { text: 'Bloquear depois de parado' }),
+      el('select', { 'aria-label': 'Bloquear depois de parado', disabled: !acc.has_pin, onchange: (e) => saveAcc({ lockMin: Number(e.target.value) }) },
+        ...[[0, 'Nunca (só ao abrir e pelo menu)'], [1, '1 minuto'], [5, '5 minutos'], [10, '10 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora']]
+          .map(([v, n]) => el('option', { value: String(v), text: n, selected: acc.lock_min === v })))),
+    el('span', { class: 'muted', style: 'font-size:11px', text: 'O bloqueio protege o acesso à interface. Para proteger os arquivos em disco, use o Cofre e o FileVault do macOS.' }),
+  ];
+
   function paint() {
     clear(box);
     box.append(el('h2', { text: 'Ajustes' }),
+      ...accountSection(),
       el('h3', { text: 'Aparência' }),
       el('label', { class: 'col' }, el('span', { text: 'Tema' }),
         el('select', { 'aria-label': 'Tema', onchange: (e) => save({ theme: e.target.value }) },
