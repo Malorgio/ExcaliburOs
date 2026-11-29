@@ -238,6 +238,29 @@ mod tests {
         assert!(done_b);
     }
 
+    /// Teste ao vivo contra o Ollama local (rodar com: cargo test ollama_live -- --ignored).
+    #[tokio::test]
+    #[ignore]
+    async fn ollama_live_stream_with_accents() {
+        let body = json!({"model": "qwen2.5:0.5b", "stream": true,
+            "messages": [{"role": "user", "content": "Escreva só esta frase, sem mais nada: Ação, coração e informação são palavras."}]});
+        let resp = client().unwrap().post("http://127.0.0.1:11434/v1/chat/completions").json(&body).send().await.unwrap();
+        assert!(resp.status().is_success());
+        let mut s = resp.bytes_stream();
+        let (mut buf, mut full, mut done, mut packets) = (Vec::new(), String::new(), false, 0);
+        while let Some(c) = s.next().await {
+            packets += 1;
+            buf.extend_from_slice(&c.unwrap());
+            let (parts, d) = drain_sse(&mut buf);
+            full.extend(parts);
+            if d { done = true; break; }
+        }
+        println!("pacotes={packets} resposta={full:?}");
+        assert!(done, "terminou com [DONE]");
+        assert!(!full.contains('\u{FFFD}'), "sem caractere de substituição");
+        assert!(!full.trim().is_empty());
+    }
+
     #[test]
     fn local_endpoint_detection() {
         assert!(is_local("http://127.0.0.1:11434/v1"));

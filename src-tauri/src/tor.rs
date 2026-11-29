@@ -110,3 +110,27 @@ pub async fn verify(enabled: bool) -> TorCheck {
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Teste ao vivo (rede): inicia o tor do Homebrew e confirma a saída pela rede Tor.
+    /// Rodar com: cargo test tor_live -- --ignored --nocapture
+    #[tokio::test]
+    #[ignore]
+    async fn tor_live_start_and_verify() {
+        let mut child = tokio::task::spawn_blocking(ensure_running).await.unwrap().expect("tor deve iniciar");
+        assert!(socks_reachable());
+        let mut ok = None;
+        // o primeiro circuito pode demorar: tenta por até ~60 s
+        for _ in 0..6 {
+            let c = verify(true).await;
+            println!("routed={:?} exit={:?} nota={}", c.routed_through_tor, c.exit_ip, c.note);
+            if c.routed_through_tor.is_some() { ok = c.routed_through_tor; break; }
+            tokio::time::sleep(Duration::from_secs(10)).await;
+        }
+        stop(&mut child);
+        assert_eq!(ok, Some(true));
+    }
+}
