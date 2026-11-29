@@ -11,6 +11,7 @@
   --radius-sm: 7px; --radius-md: 10px; --radius-lg: 14px; --radius: 10px;
   --shadow-panel: 0 10px 32px rgba(0, 0, 0, .24);
   --shadow-win: 0 12px 34px rgba(0, 0, 0, .40); --shadow-win-f: 0 22px 60px rgba(0, 0, 0, .55);
+  --dock-bg: rgba(10, 11, 13, .92); --dock-bd: rgba(255, 255, 255, .08);
   --menubar-h: 28px; --dock-h: 60px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -30,6 +31,7 @@
   --ok-bg: #e8f5ee; --ok-bd: #a7d7bd;
   --shadow-panel: 0 10px 32px rgba(20, 24, 32, .14);
   --shadow-win: 0 8px 24px rgba(20, 24, 32, .10); --shadow-win-f: 0 18px 48px rgba(20, 24, 32, .18);
+  --dock-bg: rgba(255, 255, 255, .94); --dock-bd: rgba(20, 24, 32, .08);
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
@@ -44,6 +46,7 @@
     --ok-bg: #e8f5ee; --ok-bd: #a7d7bd;
     --shadow-panel: 0 10px 32px rgba(20, 24, 32, .14);
     --shadow-win: 0 8px 24px rgba(20, 24, 32, .10); --shadow-win-f: 0 18px 48px rgba(20, 24, 32, .18);
+    --dock-bg: rgba(255, 255, 255, .94); --dock-bd: rgba(20, 24, 32, .08);
     color-scheme: light;
   }
 }
