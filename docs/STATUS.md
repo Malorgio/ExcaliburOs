@@ -59,6 +59,7 @@ Novos nesta rodada: **downloads do Browser** (backend `downloads.rs` + botão �
 Não coberto pelo autoteste: hibernação de abas, Modo Limpo, cópia de senha com limpeza da área de transferência, Leitor/Editor pela interface, Courier/Morse/Torrents com contas reais.
 Ainda não feito: o roteiro manual de cliques na interface.
 O roteiro de cliques na interface ainda não foi executado. Roteiro: `docs/TESTE-MANUAL-FASE2.md`. Ainda dependem de contas/rede: Courier, Morse, Torrents.
+**Browser — vazamento de abas** (relatado por Felipe com print, corrigido e confirmado por ele na janela real em 2026-11-29): a página nativa de uma aba podia ficar desenhada sobre outras janelas depois de fechar/sair do Browser (mount atrasado após fechar, WebView nascendo visível, rAF pausado com a janela coberta). Coberto por 5 cenários no autoteste (37/37).
 Limitações anotadas: vdo.ninja recebe a senha da sala na query string (Jitsi usa o fragmento); abrir o Morse conecta aos 3 relays Nostr; o contador de rastreadores só conta bloqueios de navegação (fetch/XHR/scripts bloqueados pelo script injetado não entram).
 
 ## Histórico: estado antes da Fase 0
