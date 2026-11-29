@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   colName, colIndex, parseAddr, key, toStored, toDisplay, parse, recalc, evalFormula, XErr,
-  parseInput, parseNumberText, formatValue, editText, parseTSV, toTSV, shiftFormula, toSerial, criteria,
+  parseInput, parseNumberText, formatValue, editText, parseTSV, toTSV, shiftFormula, toSerial, criteria, renameSheetRefs,
 } from '../../src/js/office/sheet-core.js';
 
 const book = (cells, name = 'Planilha1') => {
@@ -141,4 +141,5 @@ test('área de transferência e cópia de fórmulas', () => {
   assert.equal(shiftFormula('SUM(A1:$B$2)+C$3', 1, 1), 'SUM(B2:$B$2)+D$3');
   assert.equal(shiftFormula('A1', -1, 0), '#REF!');
   assert.equal(criteria('>=5')(5), true);
+  assert.equal(renameSheetRefs("SUM(Dados!A1,'dados'!B2,Outra!C3)", 'Dados', 'Meus dados'), "SUM('Meus dados'!A1,'Meus dados'!B2,Outra!C3)");
 });

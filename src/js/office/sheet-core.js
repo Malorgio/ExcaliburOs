@@ -692,3 +692,23 @@ export function shiftFormula(stored, dr, dc) {
     }
   }).join('');
 }
+
+/** Renomear aba: troca `Velho!A1` por `Novo!A1` nas fórmulas guardadas. */
+export function renameSheetRefs(stored, oldName, newName) {
+  let toks;
+  try { toks = lex(stored, false); } catch { return stored; }
+  if (!toks.some((t) => t.t === 'sheet' && t.v.toLowerCase() === oldName.toLowerCase())) return stored;
+  return toks.map((t) => {
+    switch (t.t) {
+      case 'sheet': return quoteSheet(t.v.toLowerCase() === oldName.toLowerCase() ? newName : t.v);
+      case 'ws': return t.s;
+      case 'str': return '"' + t.v.replace(/"/g, '""') + '"';
+      case 'num': return numEn(t.v);
+      case 'sep': return ',';
+      case 'colon': return ':';
+      case 'lp': return '(';
+      case 'rp': return ')';
+      default: return t.v;
+    }
+  }).join('');
+}

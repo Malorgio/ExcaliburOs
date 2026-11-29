@@ -47,7 +47,7 @@ function remember(path) {
 function openFile(path) {
   remember(path);
   if (/\.(pdf|html?|png|jpe?g|gif|webp|svg|bmp)$/i.test(path)) return wm.open('reader', { payload: { path } });
-  if (/\.docx$/i.test(path)) return wm.open('office', { payload: { path } });
+  if (/\.(docx|xlsx|xlsm|xls|ods)$/i.test(path)) return wm.open('office', { payload: { path } });
   if (TEXT_EXT.test(path)) return wm.open('editor', { payload: { path } });
   if (/\.torrent$/i.test(path)) return wm.open('torrents', { payload: { source: path } });
   toast('Sem aplicativo do Excalibur para este tipo de arquivo.');
