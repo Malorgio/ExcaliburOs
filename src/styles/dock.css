@@ -1,14 +1,35 @@
-#dock { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 99999; display: flex; align-items: center; gap: 4px; padding: 6px 8px; height: var(--dock-h); background: var(--dock-bg); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1px solid var(--dock-bd); border-radius: 18px; box-shadow: var(--shadow-win); transition: transform .22s, opacity .22s; }
+#dock { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 99999; display: flex; align-items: center; gap: 4px; padding: 6px 8px; height: var(--dock-h); max-width: calc(100vw - 24px); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior: contain; background: var(--dock-bg); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1px solid var(--dock-bd); border-radius: 18px; box-shadow: var(--shadow-win); transition: transform .22s, opacity .22s; }
 #dock.hidden { transform: translateX(-50%) translateY(calc(100% + 24px)); opacity: 0; pointer-events: none; }
 #dock-hot { position: fixed; left: 20%; right: 20%; bottom: 0; height: 6px; z-index: 99998; display: none; } body.dock-auto #dock-hot { display: block; }
-.dk { width: 44px; height: 44px; border-radius: 11px; display: grid; place-items: center; color: color-mix(in srgb, var(--fg) 80%, transparent); position: relative; transition: transform .12s, background .12s, color .12s; }
+.dk { flex: none; width: 44px; height: 44px; border-radius: 11px; display: grid; place-items: center; color: color-mix(in srgb, var(--fg) 80%, transparent); position: relative; transition: transform .12s, background .12s, color .12s; }
 .dk svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.dk:hover { background: var(--s2); color: var(--text); transform: translateY(-4px) scale(1.12); }
+.dk:hover { background: var(--s2); color: var(--text); transform: scale(1.08); }
 .dk.active { color: var(--accent-2); background: var(--accent-soft); }
 .dk.drag-over { outline: 1px dashed var(--accent); }
 .dk .dot { position: absolute; bottom: 1px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--muted); display: none; }
 .dk.run .dot { display: block; } .dk.active .dot { background: var(--accent); } .dk.mini .dot { background: transparent; border: 1px solid var(--muted); }
 .dk .badge { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-.dk-sep { width: 1px; height: 30px; background: var(--border); margin: 0 4px; }
-.dk-tip { position: fixed; z-index: 100000; background: var(--glass); border: 1px solid var(--border); padding: 3px 9px; border-radius: 6px; font-size: 11px; pointer-events: none; transform: translateX(-50%); }
+.dk-sep { flex: none; width: 1px; height: 30px; background: var(--border); margin: 0 4px; }
+.dk-tip { position: fixed; z-index: 100000; pointer-events: none; padding: 5px 13px; border-radius: 999px; font-size: 13px; font-weight: 500; letter-spacing: .01em; white-space: nowrap;
+  color: #fff; background: rgba(60, 64, 72, .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 4px 14px rgba(0,0,0,.25); opacity: 0; transition: opacity .12s; }
+.dk-tip.on { opacity: 1; }
+.dk-tip::after { content: ""; position: absolute; width: 10px; height: 10px; background: inherit; border-radius: 2px; transform: rotate(45deg); }
+.dk-tip[data-side="top"] { transform: translate(-50%, -100%); } .dk-tip[data-side="top"]::after { left: calc(50% - 5px); bottom: -4px; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.dk-tip[data-side="right"] { transform: translate(0, -50%); } .dk-tip[data-side="right"]::after { top: calc(50% - 5px); left: -4px; clip-path: polygon(0 0, 0 100%, 100% 100%); }
+.dk-tip[data-side="left"] { transform: translate(-100%, -50%); } .dk-tip[data-side="left"]::after { top: calc(50% - 5px); right: -4px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
 @media (prefers-reduced-motion: reduce) { #dock, .dk { transition: none; } .dk:hover { transform: none; } }
+
+#dock::-webkit-scrollbar { display: none; }
+/* Dock nas laterais (Ajustes › Dock): vertical, centralizado, rola quando não cabe */
+body.dock-left #dock, body.dock-right #dock { top: 50%; bottom: auto; transform: translateY(-50%); flex-direction: column; height: auto; width: var(--dock-h); padding: 8px 6px;
+  max-width: none; max-height: calc(100vh - var(--menubar-h) - 24px); overflow-x: hidden; overflow-y: auto; margin-top: calc(var(--menubar-h) / 2); }
+body.dock-left #dock { left: 10px; } body.dock-right #dock { left: auto; right: 10px; }
+body.dock-left #dock .dk-sep, body.dock-right #dock .dk-sep { width: 30px; height: 1px; margin: 4px 0; }
+body.dock-left #dock .dk .dot { bottom: auto; left: 1px; top: 50%; margin: -2px 0 0; }
+body.dock-right #dock .dk .dot { bottom: auto; left: auto; right: 1px; top: 50%; margin: -2px 0 0; }
+body.dock-left #dock.hidden { transform: translate(calc(-100% - 24px), -50%); }
+body.dock-right #dock.hidden { transform: translate(calc(100% + 24px), -50%); }
+body.dock-left:not(.dock-auto) #windows { left: calc(var(--dock-h) + 20px); }
+body.dock-right:not(.dock-auto) #windows { right: calc(var(--dock-h) + 20px); }
+body.dock-left #dock-hot { left: 0; right: auto; top: 20%; bottom: 20%; width: 6px; height: auto; }
+body.dock-right #dock-hot { left: auto; right: 0; top: 20%; bottom: 20%; width: 6px; height: auto; }

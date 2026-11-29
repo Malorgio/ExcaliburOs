@@ -1,6 +1,6 @@
 // Dock inferior: abrir, alternar, minimizar/restaurar, favoritos, reordenar (arrastar) e menu de contexto.
 import { invoke } from '../api.js';
-import { el, clear } from '../util.js';
+import { el, clear, toast } from '../util.js';
 import { APPS, DEFAULT_DOCK, iconSvg } from '../windows/registry.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from '../desktop/menu.js';
@@ -8,6 +8,21 @@ import { popMenu } from '../desktop/menu.js';
 const dock = document.getElementById('dock');
 let pinned = [...DEFAULT_DOCK];
 let hideTimer = null;
+let side = 'bottom', autohide = false;
+
+// ---------- dica com o nome do app (pílula acima do ícone; ao lado quando o Dock fica na lateral)
+const tip = el('div', { class: 'dk-tip', role: 'tooltip', 'aria-hidden': 'true' });
+document.body.append(tip);
+function showTip(b, text) {
+  const r = b.getBoundingClientRect();
+  tip.textContent = text;
+  tip.dataset.side = side === 'left' ? 'right' : side === 'right' ? 'left' : 'top';
+  const x = side === 'left' ? r.right + 12 : side === 'right' ? r.left - 12 : r.left + r.width / 2;
+  const y = side === 'bottom' ? r.top - 12 : r.top + r.height / 2;
+  Object.assign(tip.style, { left: x + 'px', top: y + 'px' });
+  tip.classList.add('on');
+}
+const hideTip = () => tip.classList.remove('on');
 
 function ids() {
   const running = [...new Set(wm.list().map((w) => w.appId))].filter((a) => !pinned.includes(a));
@@ -42,7 +57,7 @@ function menuFor(appId, e) {
     { label: ws.length && APPS[appId].single ? 'Mostrar' : 'Nova janela', action: () => (ws.length && APPS[appId].single ? click(appId) : wm.open(appId, { })) },
     ...ws.map((w) => ({ label: `• ${w.titleEl.textContent}`, action: () => { wm.restore(w.id); wm.focus(w.id); } })),
     'sep',
-    { label: isPinned ? 'Remover da Dock' : 'Manter na Dock', action: () => { pinned = isPinned ? pinned.filter((a) => a !== appId) : [...pinned, appId]; persist(); render(); } },
+    { label: isPinned ? 'Remover da Dock' : 'Manter na Dock', action: () => togglePin(appId) },
     { label: 'Mover para a esquerda', disabled: !isPinned || pinned.indexOf(appId) === 0, action: () => move(appId, -1) },
     { label: 'Mover para a direita', disabled: !isPinned || pinned.indexOf(appId) === pinned.length - 1, action: () => move(appId, 1) },
     'sep',
@@ -56,17 +71,19 @@ export function render() {
   let lastGroup = null, dragId = null;
   ids().forEach((appId) => {
     const app = APPS[appId];
-    if (lastGroup !== null && app.group !== lastGroup) dock.append(el('div', { class: 'dk-sep' }));
-    lastGroup = app.group;
+    const extra = !pinned.includes(appId); // aberto mas não fixado: depois de um divisor próprio
+    const grp = extra ? 'open' : app.group;
+    if (lastGroup !== null && grp !== lastGroup) dock.append(el('div', { class: 'dk-sep' + (extra ? ' open' : '') }));
+    lastGroup = grp;
     const ws = wm.byApp(appId);
     const allMin = ws.length > 0 && ws.every((w) => w.state === 'min');
     const b = el('button', {
       class: 'dk' + (ws.length ? ' run' : '') + (focusedApp === appId ? ' active' : '') + (allMin ? ' mini' : ''),
-      title: app.title + (ws.length ? (allMin ? ' (minimizado)' : ' (aberto)') : ''),
-      'aria-label': app.title, draggable: 'true',
-      onclick: () => click(appId),
-      oncontextmenu: (e) => { e.preventDefault(); menuFor(appId, e); },
-      ondragstart: (e) => { dragId = appId; e.dataTransfer.effectAllowed = 'move'; },
+      'aria-label': app.title, 'aria-description': ws.length ? (allMin ? 'minimizado' : 'aberto') : null, 'data-app': appId, draggable: 'true',
+      onmouseenter: () => showTip(b, app.title), onmouseleave: hideTip, onfocus: () => showTip(b, app.title), onblur: hideTip,
+      onclick: () => { hideTip(); click(appId); },
+      oncontextmenu: (e) => { e.preventDefault(); hideTip(); menuFor(appId, e); },
+      ondragstart: (e) => { hideTip(); dragId = appId; e.dataTransfer.effectAllowed = 'move'; },
       ondragover: (e) => { if (dragId && dragId !== appId) { e.preventDefault(); b.classList.add('drag-over'); } },
       ondragleave: () => b.classList.remove('drag-over'),
       ondrop: (e) => {
@@ -83,11 +100,15 @@ export function render() {
   });
 }
 
-export function setAutohide(on) {
-  document.body.classList.toggle('dock-auto', on);
-  dock.classList.toggle('hidden', on);
-  wm.setDockReserve(on ? 16 : 84);
+function layout() {
+  document.body.classList.toggle('dock-auto', autohide);
+  for (const s of ['bottom', 'left', 'right']) document.body.classList.toggle('dock-' + s, side === s);
+  dock.classList.toggle('hidden', autohide);
+  // embaixo: reserva a faixa do Dock na área das janelas; nas laterais o CSS recua #windows
+  wm.setDockReserve(side === 'bottom' ? (autohide ? 16 : 84) : 0);
 }
+export function setAutohide(on) { autohide = !!on; layout(); }
+export function setPosition(p) { side = ['left', 'right'].includes(p) ? p : 'bottom'; layout(); hideTip(); }
 
 export function init(settings) {
   // ordens salvas antes da Avalon virar o navegador: `home` -> `browser`, sem repetir
@@ -111,7 +132,14 @@ export function init(settings) {
     if (!document.body.classList.contains('dock-auto')) return;
     hideTimer = setTimeout(() => dock.classList.add('hidden'), 450);
   });
-  setAutohide(!!settings.dock_autohide);
+  autohide = !!settings.dock_autohide;
+  setPosition(settings.dock_position);
+  // rolagem quando os ícones não cabem: a roda do mouse anda no sentido do Dock
+  dock.addEventListener('wheel', (e) => {
+    if (side !== 'bottom' || dock.scrollWidth <= dock.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault(); dock.scrollLeft += e.deltaY;
+  }, { passive: false });
+  dock.addEventListener('scroll', hideTip);
 }
 
 export const setPinned = (list) => { pinned = list.filter((a) => APPS[a]); render(); };
@@ -121,8 +149,11 @@ export const DRAG_TYPE = 'application/x-excalibur-app';
 export const isPinned = (appId) => pinned.includes(appId);
 export function togglePin(appId) {
   if (!APPS[appId]) return;
-  pinned = pinned.includes(appId) ? pinned.filter((a) => a !== appId) : [...pinned, appId];
+  const was = pinned.includes(appId);
+  pinned = was ? pinned.filter((a) => a !== appId) : [...pinned, appId];
   persist(); render();
+  const open = wm.byApp(appId).length > 0;
+  toast(was ? `${APPS[appId].title} saiu da Dock${open ? ' — o ícone some quando você fechar o app' : ''}.` : `${APPS[appId].title} fixado na Dock.`);
 }
 // Arrastar um app do Merlim até a Dock fixa o app no fim.
 dock.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes(DRAG_TYPE)) { e.preventDefault(); dock.classList.add('drop'); } });
