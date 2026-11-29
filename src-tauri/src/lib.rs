@@ -198,8 +198,12 @@ pub fn run() {
             // e-mail
             mail::mail_presets,
             mail::mail_save_credentials,
-            mail::mail_inbox,
+            mail::mail_folders,
+            mail::mail_list,
             mail::mail_read,
+            mail::mail_draft_open,
+            mail::mail_draft_save,
+            mail::mail_draft_discard,
             mail::mail_send,
             // torrent
             torrent::torrent_add,
