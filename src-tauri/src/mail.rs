@@ -1,5 +1,6 @@
 //! Cliente IMAP/SMTP leve: sincronização sob demanda e bloqueio de pixels rastreadores.
 //! A senha de aplicativo fica no Cofre (segredo `mail_<email>`), nunca em texto puro.
+#![cfg_attr(not(feature = "mail"), allow(dead_code))]
 
 use crate::state::AppState;
 use crate::vault;
@@ -70,6 +71,15 @@ pub fn sanitize_html(html: &str) -> (String, usize) {
         }
     });
     (out.into_owned(), blocked)
+}
+
+/// CSP própria da mensagem (segunda barreira além do iframe sandbox e da CSP do app):
+/// nada remoto carrega, nem por CSS (`url()`), `srcset`, `poster` ou fontes.
+pub const MAIL_CSP: &str = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data: cid:; style-src 'unsafe-inline'; font-src data:\">";
+
+pub fn render_html(html: &str) -> (String, usize) {
+    let (clean, blocked) = sanitize_html(html);
+    (format!("{MAIL_CSP}{clean}"), blocked)
 }
 
 fn escape(s: &str) -> String {
@@ -154,7 +164,7 @@ mod imp {
         let raw = fetched.iter().find_map(|f| f.body()).ok_or("Mensagem vazia")?;
         let parsed = mail_parser::MessageParser::default().parse(raw).ok_or("Falha ao interpretar a mensagem")?;
         if let Some(html) = parsed.body_html(0) {
-            let (clean, blocked) = sanitize_html(&html);
+            let (clean, blocked) = render_html(&html);
             return Ok(Body { html: clean, blocked_remote: blocked });
         }
         let text = parsed.body_text(0).map(|t| t.to_string()).unwrap_or_default();
@@ -232,5 +242,13 @@ mod tests {
         assert!(!out.contains("t.example"));
         assert!(out.contains("data:image/png"));
         assert!(!out.contains("<script"));
+    }
+
+    #[test]
+    fn rendered_mail_carries_restrictive_csp() {
+        let (out, _) = render_html(r#"<div style="background:url(https://t.example/p.gif)">x</div>"#);
+        assert!(out.starts_with(MAIL_CSP));
+        assert!(MAIL_CSP.contains("default-src 'none'"));
+        assert!(!MAIL_CSP.contains("https:") && !MAIL_CSP.contains("http:"));
     }
 }
