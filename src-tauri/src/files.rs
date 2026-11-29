@@ -22,9 +22,9 @@ fn trash_dir() -> PathBuf {
     d
 }
 
-/// Pastas fora do alcance do Explorer: cofre cifrado e chaves.
+/// Pastas fora do alcance do Acervo: cofre cifrado, chaves e chaveiros do sistema.
 fn denied() -> Vec<PathBuf> {
-    let mut v = vec![home().join(".ssh"), home().join(".gnupg")];
+    let mut v = vec![home().join(".ssh"), home().join(".gnupg"), home().join("Library").join("Keychains")];
     if let Some(d) = dirs::data_dir() {
         v.push(d.join("Excalibur"));
     }
@@ -33,7 +33,11 @@ fn denied() -> Vec<PathBuf> {
 
 /// Expande `~`, resolve symlinks e exige que o caminho fique dentro da pasta do usuário.
 pub fn scoped(input: &str) -> Result<PathBuf, String> {
-    let raw = if let Some(rest) = input.strip_prefix("~/") { home().join(rest) } else if input == "~" { home() } else { PathBuf::from(input) };
+    scoped_in(input, &home(), &denied())
+}
+
+fn scoped_in(input: &str, home: &Path, denied: &[PathBuf]) -> Result<PathBuf, String> {
+    let raw = if let Some(rest) = input.strip_prefix("~/") { home.join(rest) } else if input == "~" { home.to_path_buf() } else { PathBuf::from(input) };
     if !raw.is_absolute() {
         return Err("Caminho deve ser absoluto.".into());
     }
@@ -45,11 +49,11 @@ pub fn scoped(input: &str) -> Result<PathBuf, String> {
             parent.join(raw.file_name().ok_or("Nome inválido")?)
         }
     };
-    let h = home().canonicalize().unwrap_or_else(|_| home());
+    let h = home.canonicalize().unwrap_or_else(|_| home.to_path_buf());
     if !resolved.starts_with(&h) {
         return Err("Acesso negado: fora da sua pasta pessoal.".into());
     }
-    if denied().iter().any(|d| resolved.starts_with(d.canonicalize().unwrap_or_else(|_| d.clone()))) {
+    if denied.iter().any(|d| resolved.starts_with(d.canonicalize().unwrap_or_else(|_| d.clone()))) {
         return Err("Acesso negado: pasta protegida.".into());
     }
     Ok(resolved)
@@ -266,19 +270,35 @@ pub struct TrashItem {
 #[tauri::command]
 pub fn fs_trash(path: String) -> Result<(), String> {
     let from = scoped(&path)?;
-    if from == home().canonicalize().unwrap_or_else(|_| home()) {
+    move_to_trash(&from, &trash_dir(), &home()).map(|_| ())
+}
+
+/// Move `from` para `tdir` com um id único e grava o `.meta.json` para restaurar. Devolve o id.
+fn move_to_trash(from: &Path, tdir: &Path, home: &Path) -> Result<String, String> {
+    if from == home.canonicalize().unwrap_or_else(|_| home.to_path_buf()) {
         return Err("A pasta pessoal não pode ser enviada à lixeira.".into());
+    }
+    let t = tdir.canonicalize().unwrap_or_else(|_| tdir.to_path_buf());
+    if t.starts_with(from) || from.starts_with(&t) {
+        return Err("A própria Lixeira não pode ser enviada à lixeira.".into());
     }
     let ts = now_secs();
     let name = from.file_name().ok_or("Nome inválido")?.to_string_lossy().to_string();
-    let id = format!("{ts}-{name}");
-    let dest = trash_dir().join(&id);
-    if std::fs::rename(&from, &dest).is_err() {
-        copy_recursive(&from, &dest).map_err(es)?;
-        if from.is_dir() { std::fs::remove_dir_all(&from) } else { std::fs::remove_file(&from) }.map_err(es)?;
+    // id = "<ts>[_n]-<nome>": o sufixo evita sobrescrever um item de mesmo nome apagado no mesmo segundo.
+    let mut id = format!("{ts}-{name}");
+    let mut n = 1;
+    while tdir.join(&id).exists() || tdir.join(format!("{id}.meta.json")).exists() {
+        id = format!("{ts}_{n}-{name}");
+        n += 1;
+    }
+    let dest = tdir.join(&id);
+    if std::fs::rename(from, &dest).is_err() {
+        copy_recursive(from, &dest).map_err(es)?;
+        if from.is_dir() { std::fs::remove_dir_all(from) } else { std::fs::remove_file(from) }.map_err(es)?;
     }
     let meta = Meta { original: from.to_string_lossy().into(), deleted_at: ts };
-    std::fs::write(trash_dir().join(format!("{id}.meta.json")), serde_json::to_vec(&meta).map_err(es)?).map_err(es)
+    std::fs::write(tdir.join(format!("{id}.meta.json")), serde_json::to_vec(&meta).map_err(es)?).map_err(es)?;
+    Ok(id)
 }
 
 #[tauri::command]
@@ -306,15 +326,24 @@ fn trash_item(id: &str) -> Result<PathBuf, String> {
 
 #[tauri::command]
 pub fn trash_restore(id: String) -> Result<String, String> {
-    let src = trash_item(&id)?;
-    let meta: Meta = serde_json::from_slice(&std::fs::read(trash_dir().join(format!("{id}.meta.json"))).map_err(es)?).map_err(es)?;
+    restore_from(&id, &trash_dir(), scoped)
+}
+
+/// Devolve o item `id` de `tdir` ao local original (validado por `check`), com nome único se ocupado.
+fn restore_from(id: &str, tdir: &Path, check: impl Fn(&str) -> Result<PathBuf, String>) -> Result<String, String> {
+    valid_name(id)?;
+    let src = tdir.join(id);
+    if !src.exists() {
+        return Err("Item não está na lixeira.".into());
+    }
+    let meta: Meta = serde_json::from_slice(&std::fs::read(tdir.join(format!("{id}.meta.json"))).map_err(es)?).map_err(es)?;
     let orig = PathBuf::from(&meta.original);
     let dir = orig.parent().ok_or("Origem inválida")?;
-    scoped(&dir.to_string_lossy())?;
+    check(&dir.to_string_lossy())?;
     std::fs::create_dir_all(dir).map_err(es)?;
     let target = unique_target(dir, orig.file_name().ok_or("Origem inválida")?);
     std::fs::rename(&src, &target).map_err(es)?;
-    let _ = std::fs::remove_file(trash_dir().join(format!("{id}.meta.json")));
+    let _ = std::fs::remove_file(tdir.join(format!("{id}.meta.json")));
     Ok(target.to_string_lossy().into())
 }
 
@@ -452,4 +481,77 @@ pub async fn dropbox_upload(state: State<'_, AppState>, local: String, remote_di
         .await
         .map_err(es)?;
     if r.status().is_success() { Ok(()) } else { Err(format!("Dropbox HTTP {}", r.status())) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Pasta temporária canônica (no macOS /var -> /private/var).
+    fn sandbox(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("exc-files-{tag}-{}-{}", std::process::id(), now_secs()));
+        std::fs::create_dir_all(&d).unwrap();
+        d.canonicalize().unwrap()
+    }
+
+    #[test]
+    fn scoped_blocks_escapes_and_protected_dirs() {
+        let root = sandbox("scoped");
+        let home = root.join("home");
+        let outside = root.join("fora");
+        for d in [home.join("docs"), home.join(".ssh"), outside.clone()] {
+            std::fs::create_dir_all(&d).unwrap();
+        }
+        std::fs::write(home.join(".ssh/id"), "k").unwrap();
+        std::fs::write(outside.join("segredo"), "s").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&outside, home.join("atalho")).unwrap();
+        let denied = vec![home.join(".ssh")];
+        let s = |p: &str| scoped_in(p, &home, &denied);
+
+        assert!(s("docs/a.txt").is_err(), "relativo");
+        assert!(s(&outside.join("segredo").to_string_lossy()).is_err(), "fora da home");
+        assert!(s(&format!("{}/docs/../../fora/segredo", home.display())).is_err(), "escape com ..");
+        #[cfg(unix)]
+        assert!(s(&home.join("atalho/segredo").to_string_lossy()).is_err(), "symlink para fora");
+        assert!(s(&home.join(".ssh/id").to_string_lossy()).is_err(), "pasta protegida");
+        assert!(s(&home.join(".ssh/novo").to_string_lossy()).is_err(), "arquivo novo em pasta protegida");
+        assert!(s(&home.join(".SSH/id").to_string_lossy()).is_err(), "variação de maiúsculas");
+        assert_eq!(s(&home.join("docs/novo.md").to_string_lossy()).unwrap(), home.join("docs/novo.md"));
+    }
+
+    #[test]
+    fn trash_keeps_same_name_items_and_restores() {
+        let root = sandbox("trash");
+        let home = root.join("home");
+        let tdir = home.join(".excalibur-trash");
+        std::fs::create_dir_all(home.join("docs")).unwrap();
+        std::fs::create_dir_all(&tdir).unwrap();
+        let f = home.join("docs/nota.md");
+        std::fs::write(&f, "primeira").unwrap();
+        let id1 = move_to_trash(&f, &tdir, &home).unwrap();
+        std::fs::write(&f, "segunda").unwrap();
+        let id2 = move_to_trash(&f, &tdir, &home).unwrap();
+        assert_ne!(id1, id2, "mesmo nome no mesmo segundo não pode colidir");
+        assert!(!f.exists());
+
+        let check = |p: &str| scoped_in(p, &home, &[]);
+        let r1 = restore_from(&id1, &tdir, check).unwrap();
+        assert_eq!(std::fs::read_to_string(&r1).unwrap(), "primeira");
+        let r2 = restore_from(&id2, &tdir, check).unwrap();
+        assert_ne!(r1, r2, "local ocupado recebe nome único");
+        assert_eq!(std::fs::read_to_string(&r2).unwrap(), "segunda");
+        assert!(std::fs::read_dir(&tdir).unwrap().next().is_none(), "lixeira vazia após restaurar");
+    }
+
+    #[test]
+    fn trash_refuses_home_and_itself() {
+        let root = sandbox("self");
+        let home = root.join("home");
+        let tdir = home.join(".excalibur-trash");
+        std::fs::create_dir_all(&tdir).unwrap();
+        assert!(move_to_trash(&home, &tdir, &home).is_err());
+        assert!(move_to_trash(&tdir, &tdir, &home).is_err());
+        assert!(restore_from("../fora", &tdir, |p| scoped_in(p, &home, &[])).is_err());
+    }
 }
