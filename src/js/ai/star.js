@@ -7,6 +7,8 @@ import * as wm from '../windows/wm.js';
 import { popMenu } from '../desktop/menu.js';
 import { share } from '../share.js';
 import { exportMenuItems } from '../export.js';
+import { isIntent, parseIntent } from './nova-intent.js';
+import { intentCard, mountAgent } from './agent.js';
 
 let inst = null;
 
@@ -25,14 +27,25 @@ export async function mount(root, ctx) {
   const stopBtn = el('button', { class: 'btn', text: 'Parar', hidden: true, onclick: () => invoke('ai_cancel', { conv: S.conv }) });
   const ctxBtn = el('button', { class: 'btn', text: '+ Contexto', title: 'Adicionar conteúdo autorizado por você', onclick: (e) => contextMenu(e) });
   msgs.append(col);
+  const intentSlot = el('div', { class: 'nv-slot' });
+  const agentBox = el('div', { class: 'ai-agent', hidden: true });
+  let agentReady = false;
+  const modeBtns = el('div', { class: 'seg', role: 'tablist', 'aria-label': 'Modo da Nova' });
+  function setMode(m) {
+    const agent = m === 'agent';
+    msgs.hidden = agent; aiIn.hidden = agent; agentBox.hidden = !agent;
+    modeBtns.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
+    if (agent && !agentReady) { agentReady = true; mountAgent(agentBox); }
+  }
+  modeBtns.append(el('button', { 'data-m': 'chat', class: 'on', text: 'Conversa', onclick: () => setMode('chat') }), el('button', { 'data-m': 'agent', text: 'Agente', onclick: () => setMode('agent') }));
+  const aiIn = el('div', { class: 'ai-in' }, el('div', { class: 'box' }, intentSlot, chips, input, el('div', { class: 'row' }, ctxBtn, el('div', { class: 'row' }, stopBtn, sendBtn))));
 
   root.append(el('div', { class: 'ai' },
     el('div', { class: 'ai-side' },
       el('div', { style: 'padding:10px' }, el('button', { class: 'btn primary', style: 'width:100%', text: '+ Nova conversa', onclick: () => newConv() })), list),
     el('div', { class: 'ai-main' },
-      el('div', { class: 'ai-top' }, model, badge, el('div', { class: 'grow' }), el('button', { class: 'btn', text: 'Configurar', onclick: () => ctx.openApp('settings', { query: 'tab=ai' }) })),
-      msgs,
-      el('div', { class: 'ai-in' }, el('div', { class: 'box' }, chips, input, el('div', { class: 'row' }, ctxBtn, el('div', { class: 'row' }, stopBtn, sendBtn)))))));
+      el('div', { class: 'ai-top' }, modeBtns, model, badge, el('div', { class: 'grow' }), el('button', { class: 'btn', text: 'Configurar', onclick: () => ctx.openApp('settings', { query: 'tab=ai' }) })),
+      msgs, agentBox, aiIn)));
 
   ctx.getText = () => S.msgs.map((m) => `${m.role === 'user' ? 'Você' : 'Nova'}: ${m.content}`).join('\n\n');
 
@@ -47,7 +60,7 @@ export async function mount(root, ctx) {
     if (s.model && !opts.includes(s.model)) model.append(el('option', { value: s.model, text: s.model + ' (indisponível)', selected: true }));
     badge.textContent = !s.reachable ? 'Offline' : s.local ? 'Local · dados não saem do computador' : 'Provedor externo · dados saem do computador';
     badge.style.color = !s.reachable ? '#fca5a5' : s.local ? 'var(--accent-2)' : '#fcd34d';
-    sendBtn.disabled = !s.reachable || !model.value;
+    sendBtn.disabled = false; // offline: pedidos de lembrete ainda funcionam; o resto explica o motivo
     paint();
   }
 
@@ -113,7 +126,7 @@ export async function mount(root, ctx) {
       col.append(el('div', { class: 'm assistant', id: 'live' }, el('div', { class: 'who', text: 'Nova' }), b));
     }
     sendBtn.hidden = S.streaming; stopBtn.hidden = !S.streaming;
-    sendBtn.disabled = !S.status?.reachable || !model.value;
+    sendBtn.disabled = false;
     clear(chips);
     S.context.forEach((c, i) => chips.append(el('span', { class: 'chip', title: `${c.text.length} caracteres` }, c.label, el('span', { class: 'x', title: 'Remover', text: '×', onclick: () => { S.context.splice(i, 1); paint(); } }))));
     if (scroll || S.streaming) msgs.scrollTop = msgs.scrollHeight;
@@ -176,6 +189,16 @@ export async function mount(root, ctx) {
   async function send() {
     const text = input.value.trim();
     if (!text || S.streaming) return;
+    // pedido de lembrete/compromisso: a Nova monta e você confirma (não vai para o modelo; funciona offline)
+    if (isIntent(text) && !S.context.length) {
+      const parsed = parseIntent(text);
+      if (parsed.title && (parsed.at || /lembr/i.test(text))) {
+        input.value = '';
+        clear(intentSlot).append(intentCard(parsed, () => input.focus()));
+        return;
+      }
+    }
+    if (!S.status?.reachable || !model.value) { toast('A Nova está offline: inicie o Ollama ou configure um modelo em Ajustes.', true); return; }
     if (!S.conv) S.conv = await call('conv_new', {});
     if (S.editing) { await call('msgs_truncate', { conv: S.conv, fromId: S.editing.id }); S.msgs = await invoke('conv_messages', { id: S.conv }); S.editing = null; }
     const context = S.context.slice(); S.context = []; input.value = '';
@@ -208,7 +231,7 @@ export async function mount(root, ctx) {
       await loadList(); paint(true);
     }),
   ];
-  inst = { openConv, addCtx, input, un, ctx };
+  inst = { openConv, addCtx, input, un, ctx, setMode };
 
   await Promise.all([loadStatus(), loadList()]);
   paint();
@@ -221,6 +244,7 @@ function handle(p) {
   if (p.conv) inst.openConv(p.conv);
   if (p.context) inst.addCtx(p.context.label, p.context.text);
   if (p.prompt) inst.input.value = p.prompt;
+  if (p.mode) inst.setMode(p.mode);
 }
 
 export function onOpen(opts) { handle(opts?.payload); }

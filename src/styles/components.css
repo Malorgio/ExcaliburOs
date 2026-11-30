@@ -464,3 +464,23 @@ kbd { display: inline-block; min-width: 54px; padding: 1px 6px; border-radius: 4
 .ag-dialog { width: min(460px, calc(100vw - 32px)); } .ag-dialog > input:first-child { font-size: 17px; font-weight: 600; }
 .ag-frow { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 8px; font-size: 13px; } .ag-frow > span { color: var(--muted); }
 .mb-clock { font-variant-numeric: tabular-nums; }
+/* ---------- Nova › Agente */
+.ai-agent { flex: 1; min-height: 0; overflow: auto; }
+.ai-agent[hidden], .ai-in[hidden], .ai-msgs[hidden] { display: none !important; }
+.nv-agent { max-width: 760px; margin: 0 auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.nv-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; background: var(--s1); }
+.nv-card h3 { margin: 0; font-size: 15px; } .nv-card > p { margin: 0; font-size: 12px; }
+.nv-card .row input:not([type=checkbox]):not([type=radio]) { flex: 1; min-width: 0; }
+.nv-folders label { padding: 3px 8px; border-radius: 999px; background: var(--s2); font-size: 12px; }
+.nv-group { border-top: 1px solid var(--border); padding: 8px 0 2px; display: flex; flex-direction: column; gap: 2px; }
+details.nv-group summary { cursor: pointer; list-style: revert; }
+.nv-file { display: flex; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 6px; font-size: 12.5px; min-width: 0; } .nv-file:hover { background: var(--s2); }
+.nv-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-done { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); }
+.nv-done span { flex: 1; }
+.nv-intent { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.nv-intent-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; font-size: 13px; } .nv-intent-head .muted { font-size: 12px; }
+.nv-intent-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; } .nv-intent-row input:first-child { min-width: 0; }
+@container (max-width: 560px) { .nv-intent-row { grid-template-columns: 1fr; } }
+.nv-slot:empty { display: none; }
+.ai-top .seg { margin-right: 4px; }

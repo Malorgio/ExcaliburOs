@@ -620,6 +620,42 @@ export async function runUi() {
     return '7 ocorrências diárias na semana; lembrete; .ics exportado e reimportado';
   });
 
+  await step('Nova agente: organizar com desfazer, duplicatas para a Lixeira e lembrete pelo chat', async () => {
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+    for (const d of ['Desktop', 'Downloads']) await invoke('fs_mkdir', { parent: home, name: d }).catch(() => {});
+    await invoke('fs_write_text', { path: `${home}/Desktop/Relatorio.pdf`, content: '%PDF-1.4 teste' });
+    await invoke('fs_write_text', { path: `${home}/Desktop/Captura de Tela 2026-01-01 às 10.00.00.png`, content: 'png' });
+    const plan = await invoke('org_plan', { dirs: [`${home}/Desktop`], root: `${home}/Documents`, minAge: 0 });
+    assert(plan.length === 2 && plan.some((m) => m.category === 'Documentos › PDFs') && plan.some((m) => m.category === 'Imagens › Capturas de tela'), JSON.stringify(plan));
+    await rejects(invoke('org_apply', { moves: [{ ...plan[0], to: `${home}/../fora.pdf` }], root: `${home}/Documents` }), /inválido|negado/);
+    const [batch, n] = await invoke('org_apply', { moves: plan, root: `${home}/Documents` });
+    assert(n === 2, 'moveu ' + n);
+    const pdfs = await invoke('fs_list', { path: `${home}/Documents/Documentos/PDFs` });
+    assert(pdfs.some((e) => e.name === 'Relatorio.pdf'), 'PDF no lugar');
+    assert((await invoke('org_undo', { batch })) === 2, 'desfazer');
+    assert((await invoke('fs_list', { path: `${home}/Desktop` })).length === 2, 'voltaram para a Mesa');
+    const big = 'excalibur '.repeat(300);
+    await invoke('fs_write_text', { path: `${home}/Downloads/foto.txt`, content: big });
+    await invoke('fs_write_text', { path: `${home}/Desktop/foto cópia.txt`, content: big });
+    const groups = await invoke('dup_scan', { dirs: [`${home}/Downloads`, `${home}/Desktop`] });
+    const g = groups.find((x) => x.some((f) => f.path.endsWith('foto.txt')));
+    assert(g && g.length === 2, JSON.stringify(groups));
+    const [k] = await invoke('dup_trash', { choices: [{ keep: g[0].path, remove: [g[1].path] }] });
+    assert(k === 1 && (await invoke('trash_list')).some((t) => t.name.startsWith('foto')), 'cópia na Lixeira');
+    const [k2] = await invoke('dup_trash', { choices: [{ keep: g[0].path, remove: [g[0].path] }] });
+    assert(k2 === 0, 'nunca remove a cópia mantida');
+    const w = await focusApp('Nova');
+    const inp = await waitFor(() => w.querySelector('.ai-in textarea'), 4000, 'chat da Nova');
+    inp.value = 'me lembra de regar as plantas amanhã às 8h';
+    inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const card = await waitFor(() => w.querySelector('.nv-intent'), 3000, 'cartão de confirmação');
+    [...card.querySelectorAll('button')].find((b) => b.textContent === 'Criar').click();
+    let made = false;
+    for (let i = 0; i < 30 && !made; i++) { made = (await invoke('reminders_list')).some((r) => r.title === 'Regar as plantas' && r.at.endsWith('T08:00')); if (!made) await sleep(100); }
+    assert(made, 'lembrete criado pelo chat');
+    return '2 arquivos organizados e desfeitos; 1 duplicata na Lixeira; lembrete criado pelo chat';
+  });
+
   await step('UI: Cofre — nova entrada pelo formulário', async () => {
     document.querySelector('#dock button[aria-label="Cofre"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');

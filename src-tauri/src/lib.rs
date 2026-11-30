@@ -13,6 +13,7 @@ mod conta;
 mod morse;
 mod teams;
 mod agenda;
+mod organizer;
 mod planilha;
 mod downloads;
 mod files;
@@ -236,6 +237,11 @@ pub fn run() {
             documento::doc_image,
             documento::doc_print,
             chat::chat_send_group,
+            organizer::org_plan,
+            organizer::org_apply,
+            organizer::org_undo,
+            organizer::dup_scan,
+            organizer::dup_trash,
             agenda::agenda_range,
             agenda::agenda_event_save,
             agenda::agenda_event_delete,
