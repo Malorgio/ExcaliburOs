@@ -573,6 +573,27 @@ export async function runUi() {
     return 'contato salvo em E.164; 7 botões habilitados (os apps externos não são abertos no teste)';
   });
 
+  await step('Chamada (Teams): salas, convites validados, equipes e canais', async () => {
+    const audio = await invoke('call_room', { mode: 'audio' });
+    assert(audio.startsWith('https://meet.jit.si/excalibur-') && audio.includes('#') && audio.includes('startAudioOnly=true'), audio);
+    const video = await invoke('call_room', { mode: 'video' });
+    assert(!video.includes('startAudioOnly'), video);
+    await rejects(invoke('call_room', { mode: 'tela' }), /inválido/);
+    const npub = 'npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6';
+    const meta = (o) => ({ conv: '', subject: '', call: null, team: null, ...o });
+    await rejects(invoke('chat_send_group', { members: ['npub1ruim'], text: 'oi', meta: meta({}) }), /inválidos/);
+    await rejects(invoke('chat_send_group', { members: [npub], text: 'oi', meta: meta({ call: { url: 'https://evil.example/x', mode: 'video' } }) }), /aceitos/);
+    const id = await invoke('team_create', { name: 'Equipe Teste', me: { npub, name: 'Eu' }, members: [] });
+    await invoke('team_channel_create', { team: id, name: 'Design' });
+    await invoke('team_accept', { invite: { id: 'conv1dado', name: 'Convidada', channels: [['c1', 'Vendas']] }, from: npub, members: [{ npub, name: 'Eu' }] });
+    const teams = await invoke('teams_list');
+    const t = teams.find((x) => x.id === id), inv = teams.find((x) => x.id === 'conv1dado');
+    assert(t.channels.map((c) => c.name).join() === 'Geral,Design' && inv.channels.length === 2, JSON.stringify(teams));
+    await invoke('team_leave', { team: 'conv1dado' });
+    assert((await invoke('teams_dismissed')).includes('conv1dado'), 'sair registra recusa');
+    return 'salas de vídeo/áudio com senha no fragmento; convites inválidos recusados; equipe com canais';
+  });
+
   await step('UI: Cofre — nova entrada pelo formulário', async () => {
     document.querySelector('#dock button[aria-label="Cofre"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');
@@ -705,13 +726,14 @@ export async function runLeakScenarios() {
   await step('Chamada: sala abre dentro da própria janela, não na Avalon', async () => {
     const tabsBefore = (await tabState()).existing.length;
     const w = await focusApp('Chamada de vídeo');
-    [...w.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Criar sala e entrar').click();
+    (await waitFor(() => [...w.querySelectorAll('.tm-rail-btn')].find((b) => b.textContent.includes('Chamadas')), 5000, 'seção Chamadas')).click();
+    (await waitFor(() => [...w.querySelectorAll('.tm-head .btn')].find((b) => b.textContent.trim() === 'Reunir agora'), 3000, 'Reunir agora')).click();
     let st = null;
     for (let i = 0; i < 40; i++) { st = await invoke('meet_state'); if (st.open && st.visible) break; await sleep(250); }
-    assert(st.open && st.visible && /^https:\/\/vdo\.ninja\//.test(st.url || ''), JSON.stringify(st));
+    assert(st.open && st.visible && /^https:\/\/meet\.jit\.si\//.test(st.url || ''), JSON.stringify(st));
     const s = await tabState();
     assert(s.existing.length === tabsBefore, `abriu aba na Avalon: ${JSON.stringify(s)}`);
-    assert(w.querySelector('.meet-stage') && w.textContent.includes('Sair da chamada'), 'tela da chamada');
+    assert(w.querySelector('.meet-stage') && [...w.querySelectorAll('.tm-head .btn')].some((b) => b.textContent === 'Sair'), 'tela da chamada');
     return `${st.url} dentro da janela da Chamada; nenhuma aba criada`;
   });
   await step('Chamada: outro app por cima esconde a chamada', async () => {

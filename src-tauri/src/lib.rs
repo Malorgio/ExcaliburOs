@@ -11,6 +11,7 @@ mod documento;
 mod estudio;
 mod conta;
 mod morse;
+mod teams;
 mod planilha;
 mod downloads;
 mod files;
@@ -231,6 +232,15 @@ pub fn run() {
             documento::doc_save,
             documento::doc_image,
             documento::doc_print,
+            chat::chat_send_group,
+            teams::teams_list,
+            teams::teams_dismissed,
+            teams::team_create,
+            teams::team_channel_create,
+            teams::team_accept,
+            teams::team_dismiss,
+            teams::team_leave,
+            teams::call_room,
             morse::people_list,
             morse::person_save,
             morse::person_delete,
