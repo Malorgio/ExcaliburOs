@@ -14,6 +14,7 @@ const I = {
   editor: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   office: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   studio: '<path d="M12 20l-5.5-9.5L9 4h6l2.5 6.5z"/><circle cx="12" cy="11" r="1.4"/><path d="M12 12.5V20"/>',
+  agenda: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13h2M12 13h2M16 13h.01M8 16.5h2M12 16.5h2"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   chat: '<path d="M12 4.5c4.4 0 8 3 8 6.8s-3.6 6.8-8 6.8c-1 0-2-.15-2.9-.45L4.5 19.5l1.2-3.6C4.6 14.7 4 13.1 4 11.3 4 7.5 7.6 4.5 12 4.5z"/><path d="M8.3 11.3h.01M11 11.3h4.7"/>',
   meet: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
@@ -42,6 +43,7 @@ export const APPS = {
   editor: app('Editor de Texto', 'editor', () => import('../documents/editor.js'), [820, 640], { group: 2, single: false, dock: false }),
   studio: app('Estúdio', 'studio', () => import('../studio/estudio.js'), [1180, 760], { group: 2, single: false }),
   fluxo: app('Fluxo', 'fluxo', () => import('../workspace/fluxo.js'), [1100, 680], { group: 2 }),
+  agenda: app('Agenda', 'agenda', () => import('../workspace/agenda.js'), [1100, 720], { group: 2 }),
   expenses: app('Controle', 'expenses', () => import('../workspace/controle.js'), [1000, 720], { group: 2 }),
   mail: app('Courier', 'mail', () => import('../communication/mail.js'), [980, 640], { group: 3 }),
   chat: app('Morse', 'chat', () => import('../communication/chat.js'), [860, 600], { group: 3 }),
@@ -53,6 +55,6 @@ export const APPS = {
   torrents: app('Torrents', 'torrents', () => import('../files/torrents.js'), [720, 480], { group: 2, dock: false }),
 };
 
-export const DEFAULT_DOCK = ['browser', 'apps', 'ai', 'files', 'notes', 'reader', 'office', 'studio', 'fluxo', 'expenses', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'];
+export const DEFAULT_DOCK = ['browser', 'apps', 'ai', 'files', 'notes', 'reader', 'office', 'studio', 'fluxo', 'agenda', 'expenses', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'];
 // ícone do app pelo que o registro define (ex.: `browser` usa o ⌂ da Avalon); fallback pelo id
 export const iconSvg = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${APPS[id]?.icon || I[id] || ''}</svg>`;

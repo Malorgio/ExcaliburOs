@@ -12,6 +12,7 @@ mod estudio;
 mod conta;
 mod morse;
 mod teams;
+mod agenda;
 mod planilha;
 mod downloads;
 mod files;
@@ -43,6 +44,7 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .manage(AppState::default())
         .on_window_event(|window, event| {
             if let WindowEvent::Resized(_) = event {
@@ -50,6 +52,7 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            agenda::start_alerts(app.handle().clone()); // avisos da Agenda (uma consulta a cada 30 s)
             let mut wb = WindowBuilder::new(app, "main")
                 .title("Excalibur")
                 .inner_size(1280.0, 800.0)
@@ -233,6 +236,14 @@ pub fn run() {
             documento::doc_image,
             documento::doc_print,
             chat::chat_send_group,
+            agenda::agenda_range,
+            agenda::agenda_event_save,
+            agenda::agenda_event_delete,
+            agenda::reminders_list,
+            agenda::reminder_save,
+            agenda::reminder_delete,
+            agenda::agenda_export,
+            agenda::agenda_import,
             teams::teams_list,
             teams::teams_dismissed,
             teams::team_create,

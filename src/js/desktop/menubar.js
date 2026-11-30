@@ -12,7 +12,20 @@ export function init({ openSettings, openSearch, about, lock }) {
   const left = el('div', { style: 'display:flex;align-items:center;gap:2px' });
   const net = el('span', { class: 'net', title: 'Estado da rede' });
   const blocked = el('span', { title: 'Rastreadores bloqueados nesta sessão', text: '0 bloqueados' });
-  const clock = el('span');
+  // relógio: clique mostra os compromissos de hoje (Agenda)
+  const clock = el('button', { class: 'mb-btn mb-clock', 'aria-label': 'Hoje na Agenda', onclick: async () => {
+    const d = new Date(), ymd = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    let occ = [];
+    try { occ = await invoke('agenda_range', { from: ymd(d) + 'T00:00', to: ymd(new Date(d.getTime() + 864e5)) + 'T00:00' }); } catch { /* ignora */ }
+    const r = clock.getBoundingClientRect();
+    popMenu(r.right - 260, r.bottom + 2, [
+      { label: d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }), disabled: true },
+      'sep',
+      ...(occ.length ? occ.map((o) => ({ label: `${o.all_day ? 'Dia todo' : o.occ_start.slice(11, 16)}  ${o.title}`, action: () => wm.open('agenda') })) : [{ label: 'Nenhum compromisso hoje.', disabled: true }]),
+      'sep',
+      { label: 'Abrir Agenda', action: () => wm.open('agenda') },
+    ]);
+  } });
   const status = el('div', { class: 'mb-status' }, blocked, net, clock);
   bar.replaceChildren(left, el('div', { class: 'mb-spacer', 'data-tauri-drag-region': '' }), status);
   bar.setAttribute('data-tauri-drag-region', '');

@@ -86,6 +86,9 @@ async function boot() {
   });
   await lockScreen.init(); // com PIN definido, o Excalibur abre bloqueado
 
+  // avisos da Agenda (o Rust também manda a notificação do sistema)
+  listen('agenda-alert', (e) => toast(`⏰ ${e.payload.title} — ${e.payload.body}`));
+
   // atalhos vindos do menu nativo (funcionam também com o foco numa aba web)
   listen('menu', (e) => {
     const id = e.payload;

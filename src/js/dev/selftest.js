@@ -594,6 +594,32 @@ export async function runUi() {
     return 'salas de vídeo/áudio com senha no fragmento; convites inválidos recusados; equipe com canais';
   });
 
+  await step('Agenda: evento pela interface, repetição, lembrete e .ics', async () => {
+    const w = await focusApp('Agenda');
+    const ag = await waitFor(() => w.querySelector('.ag'), 4000, 'agenda');
+    ag.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', metaKey: true, bubbles: true }));
+    const dlg = await waitFor(() => document.querySelector('[role=dialog][aria-label="Novo evento"]'), 3000, 'diálogo ⌘N');
+    const p = (n) => String(n).padStart(2, '0'), d = new Date(), today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    dlg.querySelector('[aria-label="Título"]').value = 'Daily do time';
+    dlg.querySelector('[aria-label="Data de início"]').value = today; dlg.querySelector('[aria-label="Hora de início"]').value = '09:00';
+    dlg.querySelector('[aria-label="Data de término"]').value = today; dlg.querySelector('[aria-label="Hora de término"]').value = '09:15';
+    dlg.querySelector('[aria-label="Repetir"]').value = 'daily';
+    [...dlg.querySelectorAll('button')].find((b) => b.textContent === 'Salvar').click();
+    await waitFor(() => !document.querySelector('[role=dialog][aria-label="Novo evento"]'), 3000, 'diálogo fecha');
+    const end = new Date(d.getTime() + 7 * 864e5), to = `${end.getFullYear()}-${p(end.getMonth() + 1)}-${p(end.getDate())}T00:00`;
+    const occ = await invoke('agenda_range', { from: today + 'T00:00', to });
+    assert(occ.filter((o) => o.title === 'Daily do time').length === 7, `ocorrências: ${occ.length}`);
+    await invoke('reminder_save', { reminder: { id: 0, title: 'Pagar a luz', at: today + 'T18:00', done: false, notes: '' } });
+    assert((await invoke('reminders_list')).some((r) => r.title === 'Pagar a luz'), 'lembrete');
+    const ics = await invoke('agenda_export');
+    const txt = await invoke('fs_read_text', { path: ics });
+    assert(txt.includes('SUMMARY:Daily do time') && txt.includes('RRULE:FREQ=DAILY'), txt.slice(0, 300));
+    const n = await invoke('agenda_import', { path: ics });
+    assert(n >= 1, 'importou ' + n);
+    await rejects(invoke('agenda_event_save', { event: { id: 0, title: 'x', start: '10/12/2026', end: '', all_day: false, location: '', notes: '', color: '', remind: -1, freq: '', until: '' } }), /inválido/);
+    return '7 ocorrências diárias na semana; lembrete; .ics exportado e reimportado';
+  });
+
   await step('UI: Cofre — nova entrada pelo formulário', async () => {
     document.querySelector('#dock button[aria-label="Cofre"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');
