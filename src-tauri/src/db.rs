@@ -33,6 +33,7 @@ pub fn with<T>(app: &AppHandle, f: impl FnOnce(&Connection) -> rusqlite::Result<
         c.execute_batch("PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;").map_err(es)?;
         c.execute_batch(SCHEMA).map_err(es)?;
         c.execute_batch(crate::fluxo::SCHEMA).map_err(es)?;
+        crate::fluxo::migrate(&c).map_err(es)?;
         c.execute_batch(crate::controle::SCHEMA).map_err(es)?;
         c.execute_batch(crate::conta::SCHEMA).map_err(es)?;
         *g = Some(c);

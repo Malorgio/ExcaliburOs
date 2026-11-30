@@ -299,12 +299,12 @@ export async function runUi() {
     await invoke('fluxo_card_update', { id: c1, patch: { label: 'vermelho', due: '2026-12-01', notes: 'ver STATUS.md' } });
     await invoke('fluxo_card_move', { id: c1, toList: fazendo, index: 0 });
     b = await invoke('fluxo_board_get', { id });
-    assert(b.lists[0].cards.map((c) => c.title).join() === 'Gerar .app' && b.lists[1].cards[0].label === 'vermelho', JSON.stringify(b));
+    assert(b.lists[0].cards.map((c) => c.title).join() === 'Gerar .app' && b.lists[1].cards[0].labels[0] === b.labels.find((l) => l.color === 'vermelho').id, JSON.stringify(b));
     const w = await focusApp('Fluxo');
     let cols = null;
     for (let i = 0; i < 25 && !cols; i++) { const c = [...w.querySelectorAll('.fluxo-list')]; if (c.length === 3) cols = c; else await sleep(200); }
     assert(cols, `colunas não apareceram; janela: ${w.querySelector('.win-body').innerText.slice(0, 200).replace(/\n/g, ' | ')} | quadros: ${JSON.stringify(await invoke('fluxo_boards'))}`);
-    assert(cols[1].textContent.includes('Escrever release notes') && cols[1].querySelector('[data-label="vermelho"]'), 'cartão não aparece na coluna certa');
+    assert(cols[1].textContent.includes('Escrever release notes') && cols[1].querySelector('.fx-label.fx-c-vermelho'), 'cartão não aparece na coluna certa');
     const md = await invoke('fluxo_export', { id });
     const txt = await invoke('fs_read_text', { path: md });
     assert(txt.includes('## Fazendo') && txt.includes('- [ ] Escrever release notes #vermelho (prazo: 2026-12-01)'), txt);
@@ -323,6 +323,41 @@ export async function runUi() {
     b = await invoke('fluxo_board_get', { id });
     assert(b.lists[2].cards.map((c) => c.title).join() === 'Revisar ícones,Publicar', JSON.stringify(b.lists[2]));
     return '3 colunas; 2 cartões criados pela interface; exportado em Markdown';
+  });
+
+  await step('Fluxo como o Trello: cartão aberto, etiqueta, checklist, comentário, atalhos e desfazer', async () => {
+    const w = await focusApp('Fluxo');
+    const q = (sel) => w.querySelector(sel);
+    const card = await waitFor(() => [...w.querySelectorAll('.fluxo-card')].find((c) => c.textContent.includes('Revisar ícones')), 4000, 'cartão Revisar ícones');
+    card.click();
+    await waitFor(() => q('.fx-back'), 3000, 'cartão aberto');
+    const side = (t) => [...w.querySelectorAll('.fx-side-btn')].find((b) => b.textContent.trim() === t);
+    side('Etiquetas').click();
+    (await waitFor(() => w.querySelectorAll('.fx-pop .fx-lrow input')[3], 2000, 'lista de etiquetas')).click();
+    await waitFor(() => w.querySelector('.fx-details .fx-label.fx-c-vermelho'), 3000, 'etiqueta vermelha no cartão');
+    q('.fx-pop .ib').click();
+    side('Checklist').click();
+    (await waitFor(() => [...w.querySelectorAll('.fx-pop .btn')].find((b) => b.textContent === 'Adicionar'), 2000, 'botão Adicionar checklist')).click();
+    (await waitFor(() => [...w.querySelectorAll('.fx-back .btn')].find((b) => b.textContent === 'Adicionar um item'), 3000, 'Adicionar um item')).click();
+    const ta = await waitFor(() => w.querySelector('.fx-back .fx-sec textarea'), 2000, 'caixa do item');
+    ta.value = 'Ícone da Avalon';
+    ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await waitFor(() => [...w.querySelectorAll('.fx-item span')].some((s) => s.textContent === 'Ícone da Avalon'), 3000, 'item na checklist');
+    const cm = q('.fx-comment'); cm.dispatchEvent(new FocusEvent('focus')); cm.value = 'Revisado no autoteste';
+    [...w.querySelectorAll('.fx-back .btn')].find((b) => b.textContent === 'Salvar' && !b.hidden).click();
+    await waitFor(() => [...w.querySelectorAll('.fx-ctext')].some((x) => x.textContent === 'Revisado no autoteste'), 3000, 'comentário');
+    q('.fx-close').click();
+    await waitFor(() => !q('.fx-back'), 3000, 'cartão fecha');
+    const front = await waitFor(() => [...w.querySelectorAll('.fluxo-card')].find((c) => c.textContent.includes('Revisar ícones')), 3000, 'frente atualizada');
+    assert(front.querySelector('.fx-label.fx-c-vermelho') && /0\/1/.test(front.textContent), `frente: ${front.textContent}`);
+    // atalhos: passar o mouse + c arquiva; z desfaz
+    front.dispatchEvent(new MouseEvent('mouseenter'));
+    const shell = q('.fluxo');
+    shell.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true }));
+    await waitFor(() => ![...w.querySelectorAll('.fluxo-card')].some((c) => c.textContent.includes('Revisar ícones')), 3000, 'c arquiva');
+    shell.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true }));
+    await waitFor(() => [...w.querySelectorAll('.fluxo-card')].some((c) => c.textContent.includes('Revisar ícones')), 3000, 'z desfaz');
+    return 'etiqueta, checklist e comentário pelo cartão aberto; c arquiva e z desfaz';
   });
 
   await step('Controle: lançar pelo formulário, totais, 50/30/20 e CSV', async () => {
