@@ -58,13 +58,18 @@ fn digits(phone: &str) -> Option<String> {
 }
 
 /// Endereço que abre a conversa com o número dentro do cliente web.
-pub fn chat_url(s: &Service, phone: &str) -> Result<Url, String> {
+pub fn chat_url(s: &Service, phone: &str, text: Option<&str>) -> Result<Url, String> {
     let d = digits(phone).ok_or("Telefone inválido.")?;
     let raw = match s.id {
         "whatsapp" => format!("https://web.whatsapp.com/send?phone={d}"),
         _ => format!("https://web.telegram.org/a/#?tgaddr=tg%3A%2F%2Fresolve%3Fphone%3D{d}"),
     };
-    Url::parse(&raw).map_err(|e| e.to_string())
+    let mut u = Url::parse(&raw).map_err(|e| e.to_string())?;
+    // texto pré-escrito (só o WhatsApp aceita); o usuário confere e aperta Enviar
+    if let Some(t) = text.filter(|t| !t.trim().is_empty() && s.id == "whatsapp") {
+        u.query_pairs_mut().append_pair("text", &t.chars().take(4000).collect::<String>());
+    }
+    Ok(u)
 }
 
 /// "(3) WhatsApp" → 3; títulos sem contador → 0.
@@ -108,10 +113,10 @@ struct Link {
 
 /// Mostra o mensageiro (criando o WebView na primeira vez). Com `phone`, abre a conversa com esse número.
 #[tauri::command]
-pub fn messenger_open(app: AppHandle, service: String, phone: Option<String>) -> Result<(), String> {
+pub fn messenger_open(app: AppHandle, service: String, phone: Option<String>, text: Option<String>) -> Result<(), String> {
     let s = service_ref(&service)?;
     let target = match phone.as_deref().filter(|p| !p.trim().is_empty()) {
-        Some(p) => chat_url(s, p)?,
+        Some(p) => chat_url(s, p, text.as_deref())?,
         None => Url::parse(s.home).map_err(|e| e.to_string())?,
     };
     if let Ok(mut l) = LAYOUT.lock() {
@@ -246,9 +251,10 @@ mod tests {
         assert!(!allowed(wa, &u("https://evilwhatsapp.com/")));
         assert!(!allowed(wa, &u("https://web.telegram.org/")), "um serviço não navega no outro");
         assert!(!allowed(tg, &u("http://web.telegram.org/")), "sem https");
-        assert_eq!(chat_url(wa, "+55 (11) 98765-4321").unwrap().as_str(), "https://web.whatsapp.com/send?phone=5511987654321");
-        assert!(chat_url(tg, "+5511987654321").unwrap().as_str().contains("phone%3D5511987654321"));
-        assert!(chat_url(wa, "abc").is_err());
+        assert_eq!(chat_url(wa, "+55 (11) 98765-4321", None).unwrap().as_str(), "https://web.whatsapp.com/send?phone=5511987654321");
+        assert_eq!(chat_url(wa, "+5511987654321", Some("Oi, tudo bem?")).unwrap().as_str(), "https://web.whatsapp.com/send?phone=5511987654321&text=Oi%2C+tudo+bem%3F");
+        assert!(chat_url(tg, "+5511987654321", Some("x")).unwrap().as_str().contains("phone%3D5511987654321"));
+        assert!(chat_url(wa, "abc", None).is_err());
         assert!(service("signal").is_err(), "Signal não tem versão web");
         assert_ne!(wa.store, tg.store);
     }

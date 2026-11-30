@@ -977,6 +977,51 @@ export async function runLeakScenarios() {
     w.querySelector('.win-ctl .c').click();
     return `proposta ${p.number} em 3 parcelas; líquido R$ ${(s.net / 100).toFixed(2)} (INSS ${(s.inss / 100).toFixed(2)}, IRRF ${(s.irrf / 100).toFixed(2)})`;
   });
+  await step('Nova agente: ferramentas reais nos apps (modelo simulado), Desfazer e confirmação obrigatória', async () => {
+    const { runAgent } = await import('../ai/nova-agent.js');
+    await invoke('person_save', { person: { id: 0, name: 'Bruna Agente', phone: '+5531977776666', email: 'bruna@exemplo.com', npub: '', notes: '' } });
+    // o "modelo" pede ferramentas em sequência, como um modelo com tools faria
+    const script = [
+      [{ id: 'c1', name: 'search_contacts', arguments: '{"query":"bruna"}' }],
+      [{ id: 'c2', name: 'create_event', arguments: '{"title":"Café com Bruna","start":"2026-12-03T10:00","location":"Padaria"}' },
+       { id: 'c3', name: 'create_note', arguments: '{"title":"Pauta do café","content":"- orçamento\\n- prazos"}' }],
+      [{ id: 'c4', name: 'call_contact', arguments: '{"who":"Bruna Agente"}' }],
+      null,
+    ];
+    const seen = [];
+    let round = 0;
+    const complete = async (msgs, tools) => {
+      seen.push(msgs[msgs.length - 1]);
+      assert(tools.some((t) => t.function.name === 'create_event') && msgs[0].role === 'system' && /Nova/.test(msgs[0].content), 'prompt/ferramentas');
+      const calls = script[round++];
+      return calls ? { content: '', tool_calls: calls } : { content: 'Marquei o café com a Bruna na quarta às 10h e criei a pauta.', tool_calls: [] };
+    };
+    const asked = [];
+    const { reply, steps } = await runAgent({ text: 'marca um café com a Bruna quarta 10h, cria a pauta e liga pra ela', complete, confirm: async (c) => { asked.push(c.name); return false; } });
+    assert(/café/i.test(reply), reply);
+    assert(seen.some((m) => m.role === 'tool' && /Bruna Agente/.test(m.content)), 'resultado da busca não voltou ao modelo');
+    assert(asked.join() === 'call_contact', `confirmação: ${asked}`);
+    const st = Object.fromEntries(steps.map((x) => [x.name, x]));
+    assert(st.create_event.status === 'done' && st.create_note.status === 'done' && st.call_contact.status === 'denied', JSON.stringify(steps.map((x) => [x.name, x.status, x.error])));
+    const occ = await invoke('agenda_range', { from: '2026-12-03T00:00', to: '2026-12-04T00:00' });
+    assert(occ.some((o) => o.title === 'Café com Bruna' && o.location === 'Padaria'), 'compromisso não criado');
+    const notes = await invoke('notes_search', { query: 'orçamento' });
+    assert(notes.some((n) => /Pauta do café/.test(n.name)), 'nota não criada');
+    await st.create_event.undo();
+    const after = await invoke('agenda_range', { from: '2026-12-03T00:00', to: '2026-12-04T00:00' });
+    assert(!after.some((o) => o.title === 'Café com Bruna'), 'Desfazer não apagou');
+    await st.create_note.undo();
+    // ferramenta inexistente e data inválida viram erro para o modelo, sem quebrar
+    let r2 = 0;
+    const { steps: s2 } = await runAgent({ text: 'x', complete: async () => (r2++ === 0 ? { content: '', tool_calls: [{ id: 'z', name: 'format_disk', arguments: '{}' }, { id: 'y', name: 'create_event', arguments: '{"title":"x","start":"amanhã"}' }] } : { content: 'ok', tool_calls: [] }) });
+    assert(s2.every((x) => x.status === 'error'), JSON.stringify(s2));
+    // Nova rápida abre com ⌥Espaço e fecha com Esc
+    dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', altKey: true, bubbles: true }));
+    const q = await waitFor(() => document.querySelector('.nq input'), 4000, 'Nova rápida');
+    q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await waitFor(() => !document.querySelector('.nq'), 2000, 'fechar Nova rápida');
+    return '4 rodadas: busca, compromisso, nota, ligação negada; Desfazer ok; erros devolvidos ao modelo; ⌥Espaço ok';
+  });
   await step('Tavola: WebRTC ponto a ponto entre duas chamadas (sinais trocados em memória)', async () => {
     assert(isSecureContext, 'a interface não é um contexto seguro');
     assert(typeof RTCPeerConnection === 'function' && navigator.mediaDevices?.getUserMedia, 'WebRTC ou getUserMedia ausente');

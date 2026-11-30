@@ -53,7 +53,7 @@ export async function mount(root, ctx) {
       try { await invoke('messenger_logout', { service: S.tab }); S.unread[S.tab] = 0; switchTo('morse'); toast(`Saiu do ${n} neste computador.`); } catch (e) { toast(errMsg(e), true); }
     } }) : null);
   }
-  async function switchTo(id, phone) {
+  async function switchTo(id, phone, text) {
     if (id === 'signal') {
       try { await invoke('messenger_native', { service: 'signal' }); }
       catch { toast('O Signal Desktop não está instalado. Abrindo a página oficial para baixar.'); ctx?.navigate?.('https://signal.org/download/'); }
@@ -64,7 +64,7 @@ export async function mount(root, ctx) {
     if (id === 'morse') { sync(); paint(); return; }
     clear(box).append(stage);
     sync();
-    try { await invoke('messenger_open', { service: id, phone: phone || null }); } catch (e) { toast(errMsg(e), true); }
+    try { await invoke('messenger_open', { service: id, phone: phone || null, text: text || null }); } catch (e) { toast(errMsg(e), true); }
     sync();
   }
   // posiciona o WebView do mensageiro sobre a área do Morse (mesma lógica da Tavola)
@@ -96,7 +96,9 @@ export async function mount(root, ctx) {
     if (i >= 0) { e.preventDefault(); switchTo(TABS[i][0]); }
   };
   addEventListener('keydown', keys, true);
-  inst = { ctx, cleanup: () => { removeEventListener('keydown', keys, true); wm.bus.removeEventListener('geometry', onGeo); wm.bus.removeEventListener('change', onGeo); ro.disconnect(); unUnread?.(); unLink?.(); invoke('messenger_close_all').catch(() => {}); } };
+  // pedido de outro app (ex.: Nova): abrir um mensageiro já na conversa, com o texto pronto
+  const handle = (p) => { if (p?.messenger) switchTo(p.messenger, p.phone, p.text); };
+  inst = { ctx, handle, cleanup: () => { removeEventListener('keydown', keys, true); wm.bus.removeEventListener('geometry', onGeo); wm.bus.removeEventListener('change', onGeo); ro.disconnect(); unUnread?.(); unLink?.(); invoke('messenger_close_all').catch(() => {}); } };
   const nameOf = (npub) => S.people.find((c) => c.npub === npub)?.name;
 
   async function loadPeople() { try { S.people = await invoke('people_list'); } catch (e) { toast(errMsg(e), true); } }
@@ -244,6 +246,8 @@ export async function mount(root, ctx) {
 
   paintBar();
   await load();
+  handle(ctx?.payload);
   timer = setInterval(async () => { await loadChat(); if (!box.querySelector('input:focus, textarea:focus')) paint(); }, 60000);
 }
+export function onOpen(opts) { inst?.handle(opts?.payload); }
 export function unmount(ctx) { if (inst && ctx && inst.ctx !== ctx) return; clearInterval(timer); timer = null; inst?.cleanup(); inst = null; }

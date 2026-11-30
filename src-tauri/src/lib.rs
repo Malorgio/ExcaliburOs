@@ -157,6 +157,8 @@ pub fn run() {
             ai::ai_cancel,
             db::conv_list,
             db::conv_new,
+            ai::ai_complete,
+            ai::ai_msg_add,
             db::conv_rename,
             db::conv_delete,
             db::conv_messages,

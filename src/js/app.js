@@ -71,6 +71,11 @@ async function boot() {
   dock.init(settings);
   spotlight.init({ openApp: wm.open, navigate: wm.ctxBase.navigate, openFile });
   deskMenu.init({ settings: () => settings });
+  // Nova rápida (estilo Siri): ⌥Espaço em qualquer lugar; o módulo só carrega no primeiro uso
+  addEventListener('keydown', (e) => {
+    if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'Space') { e.preventDefault(); import('./ai/nova-quick.js').then((m) => m.toggle()); }
+  }, true);
+  document.addEventListener('nova-quick', () => import('./ai/nova-quick.js').then((m) => m.toggle(true)));
   menubar.init({
     openSettings: () => wm.open('settings'),
     openSearch: spotlight.show,
