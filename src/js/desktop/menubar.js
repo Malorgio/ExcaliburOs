@@ -1,6 +1,6 @@
 // Barra superior: menus, app em foco, status de rede/segurança, rastreadores bloqueados, data e hora.
 import { invoke, listen } from '../api.js';
-import { el } from '../util.js';
+import { el, confirmBox, toast, errMsg } from '../util.js';
 import { APPS } from '../windows/registry.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from './menu.js';
@@ -8,7 +8,29 @@ import { popMenu } from './menu.js';
 const bar = document.getElementById('menubar');
 const SHIELD = '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>';
 
-export function init({ openSettings, openSearch, about, lock }) {
+export function init({ openSettings, openSearch, lock }) {
+  // o menu rouba o foco: guardamos o último campo editável para Editar agir nele
+  let lastEdit = null;
+  document.addEventListener('focusin', (e) => {
+    const t = e.target;
+    if (t instanceof HTMLElement && !t.closest('#menubar, .menu') && (t.isContentEditable || t.matches('input, textarea'))) lastEdit = t;
+  });
+  const edit = (cmd) => async () => {
+    const t = lastEdit && lastEdit.isConnected ? lastEdit : null;
+    if (!t) return;
+    t.focus();
+    if (cmd === 'paste') {
+      try { const txt = await navigator.clipboard.readText(); document.execCommand('insertText', false, txt); } catch { toast('Use ⌘V para colar.'); }
+      return;
+    }
+    if (cmd === 'selectAll' && t.matches('input, textarea')) { t.select(); return; }
+    document.execCommand(cmd);
+  };
+  const power = async (action, msg, ok) => {
+    if (msg && !(await confirmBox(msg, { ok, danger: false }))) return;
+    try { await invoke('system_power', { action }); } catch (e) { toast(errMsg(e), true); }
+  };
+  const settingsAt = (section, check = false) => wm.open('settings', { payload: { section, check } });
   const left = el('div', { style: 'display:flex;align-items:center;gap:2px' });
   const net = el('span', { class: 'net', title: 'Estado da rede' });
   const blocked = el('span', { title: 'Rastreadores bloqueados nesta sessão', text: '0 bloqueados' });
@@ -50,17 +72,21 @@ export function init({ openSettings, openSearch, about, lock }) {
   // Só itens que fazem algo de verdade. Editar fica no menu nativo do macOS (⌘C/⌘V/⌘Z já funcionam).
   const renderLeft = () => {
     const f = wm.focusedWin();
-    const appName = f ? APPS[f.appId].title : 'Excalibur';
     let appMenus = null;
     try { appMenus = f?.ctx?.menus?.() || null; } catch { appMenus = null; }
     const has = (label) => appMenus?.some((m) => m.label === label);
     left.replaceChildren(...[
-      menuBtn(appName, [
-        { label: 'Sobre o Excalibur', action: about },
+      // menu do sistema, como no protótipo: tudo aqui faz algo de verdade
+      menuBtn('Excalibur OS', [
+        { label: 'Sobre este Excalibur', action: () => settingsAt('sobre') },
+        { label: 'Atualização de software…', action: () => settingsAt('sobre', true) },
         'sep',
-        { label: 'Ajustes…', kbd: '⌘,', action: openSettings },
-        'sep',
+        { label: 'Configurações do sistema…', kbd: '⌘,', action: openSettings },
         { label: 'Bloquear tela', kbd: '⌃⇧L', action: lock },
+        { label: 'Suspender', action: () => power('sleep') },
+        'sep',
+        { label: 'Reiniciar…', action: () => power('restart', 'Reiniciar o Mac agora? O macOS pede para salvar o que estiver aberto nos outros apps.', 'Reiniciar') },
+        { label: 'Desligar…', action: () => power('shutdown', 'Desligar o Mac agora? O macOS pede para salvar o que estiver aberto nos outros apps.', 'Desligar') },
       ], 'strong'),
       // app com menus próprios (módulos do Estúdio): os menus do original substituem Arquivo/Visualizar;
       // Janela e Ajuda do Excalibur só entram se o app não tiver os seus
@@ -73,6 +99,15 @@ export function init({ openSettings, openSearch, about, lock }) {
           { label: 'Fechar janela', kbd: '⌘W', disabled: !w, action: () => wm.close(w.id) },
         ];
       }),
+      menuBtn('Editar', [
+        { label: 'Desfazer', kbd: '⌘Z', action: edit('undo') },
+        { label: 'Refazer', kbd: '⇧⌘Z', action: edit('redo') },
+        'sep',
+        { label: 'Recortar', kbd: '⌘X', action: edit('cut') },
+        { label: 'Copiar', kbd: '⌘C', action: edit('copy') },
+        { label: 'Colar', kbd: '⌘V', action: edit('paste') },
+        { label: 'Selecionar tudo', kbd: '⌘A', action: edit('selectAll') },
+      ]),
       menuBtn('Visualizar', () => {
         const t = currentTheme();
         return [['auto', 'Tema automático'], ['light', 'Tema claro'], ['dark', 'Tema escuro']]

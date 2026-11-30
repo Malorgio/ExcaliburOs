@@ -21,13 +21,30 @@ export async function mount(root, ctx) {
   const status = el('div', { class: 'muted', style: 'padding:4px 10px;border-top:1px solid var(--border);font-size:11px' });
   const btn = (t, title, fn) => el('button', { class: 'btn', title, text: t, onclick: fn, style: 'padding:3px 9px' });
   const bBack = btn('‹', 'Voltar', () => step(-1)), bFwd = btn('›', 'Avançar', () => step(1)), bUp = btn('↑', 'Pasta acima', up);
-  const bView = btn('Grade', 'Alternar lista/grade', () => { S.view = S.view === 'list' ? 'grid' : 'list'; bView.textContent = S.view === 'list' ? 'Grade' : 'Lista'; paint(); });
+  // visualização (grade/lista) em botões segmentados e ordenação em menu com marca, como no protótipo
+  const ico = (d) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.innerHTML = d; return v; }; // SVG estático
+  const segBtn = (mode, label, d) => el('button', { class: 'seg-btn', type: 'button', title: label, 'aria-label': label, 'aria-pressed': String(S.view === mode), onclick: () => { S.view = mode; paintSeg(); paint(); } }, ico(d));
+  const bGrid = segBtn('grid', 'Ver em grade', '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>');
+  const bList = segBtn('list', 'Ver em lista', '<path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11"/><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>');
+  const paintSeg = () => { bGrid.setAttribute('aria-pressed', String(S.view === 'grid')); bList.setAttribute('aria-pressed', String(S.view === 'list')); };
+  const bView = el('div', { class: 'seg', role: 'group', 'aria-label': 'Visualização' }, bGrid, bList);
+  const SORTS = [['name', 'Nome'], ['kind', 'Tipo'], ['modified', 'Data'], ['size', 'Tamanho']];
+  const sortLabel = () => 'Ordenar: ' + (SORTS.find(([k]) => k === S.sort[0])?.[1] || 'Nome');
+  const bSort = el('button', { class: 'btn sort-btn', type: 'button', 'aria-haspopup': 'menu', title: 'Ordenar', onclick: (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    popMenu(r.left, r.bottom + 4, [
+      ...SORTS.map(([k, n]) => ({ label: n, checked: S.sort[0] === k, action: () => { S.sort = [k, S.sort[1]]; bSort.firstChild.textContent = sortLabel(); paint(); } })),
+      'sep',
+      { label: 'Crescente', checked: S.sort[1] > 0, action: () => { S.sort = [S.sort[0], 1]; paint(); } },
+      { label: 'Decrescente', checked: S.sort[1] < 0, action: () => { S.sort = [S.sort[0], -1]; paint(); } },
+    ]);
+  } }, el('span', { text: sortLabel() }), el('span', { class: 'caret', 'aria-hidden': 'true', text: '▾' }));
   const bHid = btn('Ocultos', 'Mostrar arquivos ocultos', () => { S.hidden = !S.hidden; bHid.style.borderColor = S.hidden ? 'var(--accent)' : ''; load(); });
 
   root.append(el('div', { style: 'display:flex;height:100%' }, side,
     el('div', { style: 'flex:1;display:flex;flex-direction:column;min-width:0' },
-      el('div', { class: 'ed-bar' }, bBack, bFwd, bUp, crumbs, search, bView, bHid,
-        btn('Nova pasta', '', newFolder)),
+      el('div', { class: 'ed-bar' }, bBack, bFwd, bUp, crumbs, search,
+        el('button', { class: 'btn', title: 'Nova pasta', text: '+ Pasta', onclick: newFolder, style: 'padding:3px 10px' }), bView, bSort, bHid),
       listBox, status), preview));
 
   // ---------- navegação
@@ -112,7 +129,7 @@ export async function mount(root, ctx) {
       listBox.append(el('div', { class: 'grid-view' }, ...rows.map((e) => bind(el('div', { class: 'gi' + (S.sel?.path === e.path ? ' row-sel' : '') }, icon(e, 'ico'), el('div', { class: 'nm', text: e.name })), e))));
       return;
     }
-    const th = (label, key) => el('th', { text: label + (S.sort[0] === key ? (S.sort[1] > 0 ? ' ▲' : ' ▼') : ''), onclick: () => { S.sort = [key, S.sort[0] === key ? -S.sort[1] : 1]; paint(); } });
+    const th = (label, key) => el('th', { text: label + (S.sort[0] === key ? (S.sort[1] > 0 ? ' ▲' : ' ▼') : ''), onclick: () => { S.sort = [key, S.sort[0] === key ? -S.sort[1] : 1]; bSort.firstChild.textContent = sortLabel(); paint(); } });
     listBox.append(el('table', { class: 'tbl' },
       el('thead', {}, el('tr', {}, th('Nome', 'name'), th('Tipo', 'kind'), th('Tamanho', 'size'), th('Modificado', 'modified'), el('th', { text: 'Local' }))),
       el('tbody', {}, ...rows.map((e) => bind(el('tr', { class: S.sel?.path === e.path ? 'row-sel' : '' },

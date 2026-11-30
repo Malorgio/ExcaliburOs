@@ -647,3 +647,39 @@ details.nv-group summary { cursor: pointer; list-style: revert; }
 .tv-ring { position: absolute; right: 16px; top: 14px; z-index: 5; display: flex; align-items: center; gap: 10px; width: min(420px, calc(100% - 32px)); padding: 12px 14px; border-radius: 14px; background: var(--card, var(--s1)); border: 1px solid var(--border); box-shadow: 0 14px 40px rgba(0,0,0,.35); animation: tvring 1.6s ease-in-out infinite; }
 @keyframes tvring { 50% { box-shadow: 0 14px 40px rgba(0,0,0,.35), 0 0 0 4px color-mix(in srgb, var(--ac) 35%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .tv-ring { animation: none; } }
+
+/* ---------- controles do protótipo: segmentado, ordenar, chave deslizante */
+.seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 8px; background: var(--s2); border: 1px solid var(--border); flex: none; }
+.seg-btn { width: 28px; height: 24px; border-radius: 6px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.seg-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.seg-btn[aria-pressed="true"] { background: var(--s1); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+.seg-btn:hover { color: var(--text); } .seg-btn:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+.sort-btn { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; white-space: nowrap; } .sort-btn .caret { font-size: 10px; color: var(--muted); }
+input[type="checkbox"].sw { appearance: none; -webkit-appearance: none; width: 36px; height: 21px; border-radius: 11px; background: var(--s2); border: 1px solid var(--border); position: relative; cursor: pointer; flex: none; margin: 0; transition: background .16s, border-color .16s; }
+input[type="checkbox"].sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .16s; }
+input[type="checkbox"].sw:checked { background: var(--ac); border-color: var(--ac); }
+input[type="checkbox"].sw:checked::after { transform: translateX(15px); }
+input[type="checkbox"].sw:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+input[type="checkbox"].sw:disabled { opacity: .5; cursor: default; }
+@media (prefers-reduced-motion: reduce) { input[type="checkbox"].sw, input[type="checkbox"].sw::after { transition: none; } }
+
+/* ---------- Ajustes com barra lateral (como no protótipo) */
+.st { display: flex; height: 100%; min-height: 0; }
+.st-nav { width: 196px; flex: none; padding: 14px 10px; border-right: 1px solid var(--border); background: var(--s1); display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+.st-nav-title { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 4px 10px 8px; }
+.st-nav-btn { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; border: 0; background: transparent; color: var(--text); font-size: 13px; text-align: left; cursor: pointer; }
+.st-nav-btn svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+.st-nav-btn:hover { background: var(--s2); }
+.st-nav-btn.on { background: var(--ac); color: var(--ac-ink, #fff); } .st-nav-btn.on svg { color: inherit; }
+.st-nav-btn:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+.st-scroll { flex: 1; min-width: 0; overflow: auto; }
+.st-page { max-width: 620px; padding: 22px 26px 32px; gap: 14px; }
+.st-page h2 { margin: 0 0 2px; font-size: 20px; }
+.st-group { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--s1); border: 1px solid var(--border); }
+.st-group h3 { margin: 0; font-size: 13px; }
+.st-row { display: flex; align-items: center; gap: 12px; min-height: 30px; cursor: default; }
+.st-hero { display: flex; align-items: center; gap: 16px; }
+.st-notes { white-space: pre-wrap; font: 12px/1.45 ui-monospace, Menlo, monospace; background: var(--s2); padding: 10px; border-radius: 8px; max-height: 220px; overflow: auto; margin: 0; }
+.st-update:empty { display: none; }
+@media (max-width: 640px) { .st-nav { width: 56px; } .st-nav-btn span, .st-nav-title { display: none; } }
+.st-group > .btn { align-self: flex-start; }

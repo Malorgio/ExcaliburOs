@@ -20,6 +20,7 @@ mod livreiro;
 mod planilha;
 mod downloads;
 mod weather;
+mod sysmenu;
 mod files;
 mod fluxo;
 mod mail;
@@ -354,6 +355,10 @@ pub fn run() {
             downloads::downloads_clear,
             downloads::downloads_forget,
             weather::weather_get,
+            sysmenu::system_about,
+            sysmenu::update_check,
+            sysmenu::system_power,
+            sysmenu::notify_test,
             // autoteste (só funciona com a feature `selftest`)
             selftest::selftest_report,
             selftest::selftest_probe_tab,

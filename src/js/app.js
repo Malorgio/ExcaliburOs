@@ -74,7 +74,6 @@ async function boot() {
   menubar.init({
     openSettings: () => wm.open('settings'),
     openSearch: spotlight.show,
-    about: () => toast('Excalibur 0.1 — sem telemetria, sem anúncios, código próprio.'),
     lock: () => { if (!lockScreen.lock()) { toast('Defina um PIN em Ajustes › Conta para usar o bloqueio.'); wm.open('settings'); } },
   });
   // ⌃⇧L bloqueia (⌃⌘Q é o bloqueio do próprio macOS)

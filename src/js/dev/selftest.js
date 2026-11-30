@@ -35,6 +35,21 @@ export async function run() {
   });
   if (!results[0].ok) return finish();
 
+  await step('Ajustes: barra lateral com as 8 seções e Sobre com a versão', async () => {
+    const a = await invoke('system_about');
+    assert(/^\d+\.\d+\.\d+/.test(a.version), JSON.stringify(a));
+    await rejects(invoke('system_power', { action: 'formatar' }), /inválida/); // nunca suspende/desliga de verdade no teste
+    const wm = await import('../windows/wm.js');
+    wm.open('settings', { payload: { section: 'sobre' } });
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Ajustes' && x.querySelector('.st-nav-btn')), 5000, 'Ajustes');
+    const names = [...w.querySelectorAll('.st-nav-btn')].map((b) => b.textContent);
+    assert(names.join('|') === 'Geral|Aparência|Mesa e Dock|Notificações|Privacidade|Conta|Rede|Sobre', names.join('|'));
+    await waitFor(() => w.querySelector('.st-page h2')?.textContent === 'Sobre' && w.querySelector('.st-hero'), 3000, 'seção Sobre');
+    [...w.querySelectorAll('.st-nav-btn')].find((b) => b.textContent === 'Mesa e Dock').click();
+    await waitFor(() => w.querySelector('.st-page input.sw[role="switch"]'), 3000, 'chave deslizante');
+    w.querySelector('.win-ctl .c').click();
+    return `versão ${a.version}; seções e chave deslizante ok`;
+  });
   await step('Ajustes: salvar e ler', async () => {
     const s = await invoke('settings_set', { patch: { wallpaper: 'plain', theme: 'dark' } });
     assert(s.wallpaper === 'plain' && s.theme === 'dark', JSON.stringify(s));
