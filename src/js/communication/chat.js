@@ -1,12 +1,15 @@
 // Morse: agenda de contatos (nome, telefone, e-mail, npub) que abre a conversa no mensageiro que a pessoa usa
 // (WhatsApp, Telegram, Signal, Mensagens, telefone, FaceTime, Courier) e, para quem tem npub, o canal cifrado próprio
 // (Nostr NIP-17, não auditado; a chave fica no Cofre). Ver src-tauri/src/morse.rs.
-import { invoke } from '../api.js';
+// WhatsApp e Telegram abrem DENTRO do Morse (cliente web oficial num WebView com sessão própria, messengers.rs):
+// a barra do topo troca entre Morse, WhatsApp, Telegram e Signal com um clique (⌘1…⌘4). Signal não tem versão
+// web: o botão abre o Signal Desktop oficial.
+import { invoke, listen } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, overlayHooks } from '../util.js';
 import { getAccount } from '../desktop/lock.js';
 import * as wm from '../windows/wm.js';
 
-let timer = null;
+let timer = null, inst = null;
 const short = (npub) => (npub ? npub.slice(0, 12) + '…' + npub.slice(-6) : '');
 const initials = (n) => { const p = String(n || '').trim().split(/\s+/).filter(Boolean); return ((p[0]?.[0] || '') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase() || '?'; };
 /** +5511987654321 → +55 11 98765-4321 (Brasil); outros países ficam como vieram. */
@@ -19,10 +22,81 @@ const SERVICES = [
   ['sms', 'Mensagens', 'phone'], ['tel', 'Ligar', 'phone'], ['facetime', 'FaceTime', 'phone'], ['mail', 'E-mail', 'email'],
 ];
 
-export async function mount(root) {
-  const S = { me: null, msgs: [], people: [], sel: null, peer: null, chatErr: '', q: '' };
+const TABS = [['morse', 'Morse'], ['whatsapp', 'WhatsApp'], ['telegram', 'Telegram'], ['signal', 'Signal']];
+const TAB_ICON = {
+  morse: '<path d="M12 4.5c4.4 0 8 3 8 6.8s-3.6 6.8-8 6.8c-1 0-2-.15-2.9-.45L4.5 19.5l1.2-3.6C4.6 14.7 4 13.1 4 11.3 4 7.5 7.6 4.5 12 4.5z"/>',
+  whatsapp: '<path d="M4.5 19.5l1.1-3.6A8 8 0 1 1 8.6 19z"/><path d="M9.2 8.6c.2 2.9 3.3 5.9 6 6.1l1.1-1.4-1.9-.9-.8.8c-1-.4-2.3-1.7-2.7-2.7l.8-.8-.9-1.9z"/>',
+  telegram: '<path d="M20.5 4.5l-17 6.6 5.2 1.9 2 6 3-3.6 4.6 3.4z"/><path d="M8.7 13l8.3-5.6"/>',
+  signal: '<circle cx="12" cy="12" r="7.5"/><path d="M5.5 18.5l-1 2.5 2.7-.8"/>',
+};
+const tabSvg = (d) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.innerHTML = d; return v; }; // SVG estático
+
+export async function mount(root, ctx) {
+  const S = { me: null, msgs: [], people: [], sel: null, peer: null, chatErr: '', q: '', tab: 'morse', unread: {}, last: '', t: 0 };
+  const bar = el('div', { class: 'morse-switch', role: 'tablist', 'aria-label': 'Mensageiros' });
   const box = el('div', { class: 'morse' });
-  root.append(box);
+  const stage = el('div', { class: 'morse-stage' }, el('div', { class: 'muted morse-stage-msg', text: 'Abrindo…' }));
+  const frame = el('div', { class: 'morse-frame' }, bar, box);
+  root.append(frame);
+
+  // ---------- troca de mensageiro (1 clique)
+  function paintBar() {
+    clear(bar).append(...TABS.map(([id, name], i) => el('button', {
+      class: 'morse-tab' + (S.tab === id ? ' on' : ''), role: 'tab', 'aria-selected': String(S.tab === id), title: `${name} (⌘${i + 1})` + (id === 'signal' ? ' — abre o Signal Desktop' : ''),
+      onclick: () => switchTo(id),
+    }, tabSvg(TAB_ICON[id]), el('span', { text: name }), S.unread[id] ? el('i', { class: 'morse-badge', text: S.unread[id] > 99 ? '99+' : String(S.unread[id]) }) : null,
+      id === 'signal' ? el('span', { class: 'morse-ext', 'aria-hidden': 'true', text: '↗' }) : null)),
+    el('div', { class: 'grow' }),
+    S.tab === 'whatsapp' || S.tab === 'telegram' ? el('button', { class: 'btn morse-out', text: 'Sair desta conta…', onclick: async () => {
+      const n = S.tab === 'whatsapp' ? 'WhatsApp' : 'Telegram';
+      if (!(await confirmBox(`Sair do ${n} neste computador? Os dados do ${n} guardados aqui são apagados e o QR code será pedido de novo. Suas conversas continuam no celular.`, { ok: 'Sair' }))) return;
+      try { await invoke('messenger_logout', { service: S.tab }); S.unread[S.tab] = 0; switchTo('morse'); toast(`Saiu do ${n} neste computador.`); } catch (e) { toast(errMsg(e), true); }
+    } }) : null);
+  }
+  async function switchTo(id, phone) {
+    if (id === 'signal') {
+      try { await invoke('messenger_native', { service: 'signal' }); }
+      catch { toast('O Signal Desktop não está instalado. Abrindo a página oficial para baixar.'); ctx?.navigate?.('https://signal.org/download/'); }
+      return;
+    }
+    S.tab = id; S.last = '';
+    paintBar();
+    if (id === 'morse') { sync(); paint(); return; }
+    clear(box).append(stage);
+    sync();
+    try { await invoke('messenger_open', { service: id, phone: phone || null }); } catch (e) { toast(errMsg(e), true); }
+    sync();
+  }
+  // posiciona o WebView do mensageiro sobre a área do Morse (mesma lógica da Tavola)
+  function sync() {
+    clearTimeout(S.t);
+    S.t = setTimeout(() => {
+      const on = S.tab === 'whatsapp' || S.tab === 'telegram';
+      const r = stage.getBoundingClientRect();
+      let x1 = Math.max(r.left, 0), y1 = Math.max(r.top, 28), x2 = Math.min(r.right, innerWidth), y2 = Math.min(r.bottom, innerHeight);
+      const d = document.getElementById('dock').getBoundingClientRect();
+      if (!document.body.classList.contains('dock-auto') && x2 > d.left && x1 < d.right && y2 > d.top - 4) y2 = Math.min(y2, d.top - 4);
+      const ok = on && wm.topVisible()?.ctx === ctx && !wm.overlayActive() && stage.isConnected && x2 - x1 > 20 && y2 - y1 > 20;
+      const key = [x1, y1, x2 - x1, y2 - y1, ok].join();
+      if (key === S.last) return;
+      S.last = key;
+      invoke('messenger_set_rect', { x: x1, y: y1, w: Math.max(0, x2 - x1), h: Math.max(0, y2 - y1), visible: ok }).catch(() => {});
+    }, 0);
+  }
+  const onGeo = () => sync();
+  wm.bus.addEventListener('geometry', onGeo);
+  wm.bus.addEventListener('change', onGeo);
+  const ro = new ResizeObserver(sync); ro.observe(stage);
+  paintBar();
+  const unUnread = await listen('messenger-unread', (e) => { S.unread[e.payload.service] = e.payload.count; paintBar(); }).catch(() => null);
+  const unLink = await listen('messenger-link', (e) => { if (e.payload?.url) ctx?.navigate?.(e.payload.url); }).catch(() => null);
+  const keys = (e) => {
+    if (!e.metaKey || e.shiftKey || e.altKey || wm.topVisible()?.ctx !== ctx) return;
+    const i = ['1', '2', '3', '4'].indexOf(e.key);
+    if (i >= 0) { e.preventDefault(); switchTo(TABS[i][0]); }
+  };
+  addEventListener('keydown', keys, true);
+  inst = { ctx, cleanup: () => { removeEventListener('keydown', keys, true); wm.bus.removeEventListener('geometry', onGeo); wm.bus.removeEventListener('change', onGeo); ro.disconnect(); unUnread?.(); unLink?.(); invoke('messenger_close_all').catch(() => {}); } };
   const nameOf = (npub) => S.people.find((c) => c.npub === npub)?.name;
 
   async function loadPeople() { try { S.people = await invoke('people_list'); } catch (e) { toast(errMsg(e), true); } }
@@ -73,6 +147,7 @@ export async function mount(root) {
 
   async function openService(svc, p) {
     if (svc === 'mail') { wm.open('mail', { payload: { compose: { to: p.email, subject: '', body: '' } } }); return; }
+    if (svc === 'whatsapp' || svc === 'telegram') return switchTo(svc, p.phone); // dentro do Morse, com a conversa aberta
     try {
       const how = await invoke('morse_open', { service: svc, phone: p.phone });
       if (how === 'web') toast('O app não está instalado: abri o site oficial do serviço com o número.');
@@ -156,17 +231,19 @@ export async function mount(root) {
       el('div', { class: 'morse-apps', role: 'group', 'aria-label': 'Abrir conversa em' },
         ...SERVICES.map(([id, label, need]) => el('button', { class: 'morse-app', 'data-svc': id, disabled: !avail(need), title: avail(need) ? `Abrir ${label}` : (need === 'phone' ? 'Contato sem telefone' : 'Contato sem e-mail'),
           onclick: () => openService(id, p) }, el('span', { class: 'morse-app-ico', text: label[0] }), el('span', { text: label })))),
-      el('p', { class: 'muted', style: 'font-size:11px', text: 'Os botões abrem o app oficial de cada serviço (ou o site dele, se o app não estiver instalado). A conversa acontece nesses apps: o Excalibur não lê nem guarda essas mensagens.' }),
+      el('p', { class: 'muted', style: 'font-size:11px', text: 'WhatsApp e Telegram abrem aqui dentro, na sua conta (o cliente web oficial; entre uma vez pelo QR code). Signal, Mensagens, FaceTime e telefone abrem o app do Mac. O Excalibur não lê nem guarda essas mensagens.' }),
       p.notes ? el('div', { class: 'card', style: 'white-space:pre-wrap', text: p.notes }) : null,
       el('h3', { text: 'Conversa cifrada pelo Morse' }),
       p.npub ? chat(p.npub, p.name) : el('div', { class: 'muted', text: 'Para conversar cifrado pelo Morse, adicione a npub deste contato (Editar).' }));
   }
 
   function paint() {
+    if (S.tab !== 'morse') return; // a área está com o mensageiro
     clear(box).append(sidebar(), detail());
   }
 
+  paintBar();
   await load();
   timer = setInterval(async () => { await loadChat(); if (!box.querySelector('input:focus, textarea:focus')) paint(); }, 60000);
 }
-export function unmount() { clearInterval(timer); timer = null; }
+export function unmount(ctx) { if (inst && ctx && inst.ctx !== ctx) return; clearInterval(timer); timer = null; inst?.cleanup(); inst = null; }

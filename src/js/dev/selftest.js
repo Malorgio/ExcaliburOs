@@ -891,6 +891,28 @@ export async function runLeakScenarios() {
     assert(tabs >= 1 && s.existing.length === 0 && s.active === null, `abas na barra: ${tabs}; ${JSON.stringify(s)}`);
     return `${tabs} aba(s) hibernada(s) na barra, nenhum WebView criado`;
   });
+  await step('Morse: WhatsApp e Telegram dentro da janela, troca em 1 clique, fechar libera', async () => {
+    document.querySelectorAll('#windows .win[aria-label="Morse"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    const w = await focusApp('Morse');
+    const tab = (n) => [...w.querySelectorAll('.morse-tab')].find((b) => b.textContent.includes(n));
+    await waitFor(() => ['Morse', 'WhatsApp', 'Telegram', 'Signal'].every((n) => tab(n)), 5000, 'abas');
+    const wait = async (cond) => { let st; for (let i = 0; i < 40; i++) { st = await invoke('messenger_state'); if (cond(st)) return st; await sleep(250); } return st; };
+    tab('WhatsApp').click();
+    let st = await wait((x) => x.active === 'whatsapp' && x.visible && x.open.includes('whatsapp'));
+    assert(st.visible && /^https:\/\/web\.whatsapp\.com/.test(st.url || ''), JSON.stringify(st));
+    tab('Telegram').click();
+    st = await wait((x) => x.active === 'telegram' && x.open.includes('telegram'));
+    assert(st.visible && /^https:\/\/web\.telegram\.org/.test(st.url || '') && st.open.length === 2, JSON.stringify(st));
+    tab('Morse').click();
+    st = await wait((x) => !x.visible);
+    assert(!st.visible && w.querySelector('.morse-side'), 'Morse não voltou');
+    await rejects(invoke('messenger_open', { service: 'signal', phone: null }), /desconhecido/);
+    w.querySelector('.win-ctl .c').click();
+    st = await wait((x) => x.open.length === 0);
+    assert(st.open.length === 0, `WebViews continuam: ${JSON.stringify(st)}`);
+    return 'WhatsApp Web e Telegram Web abriram na janela; troca e fechamento ok';
+  });
   await step('Tavola: WebRTC ponto a ponto entre duas chamadas (sinais trocados em memória)', async () => {
     assert(isSecureContext, 'a interface não é um contexto seguro');
     assert(typeof RTCPeerConnection === 'function' && navigator.mediaDevices?.getUserMedia, 'WebRTC ou getUserMedia ausente');

@@ -354,8 +354,8 @@ kbd { display: inline-block; min-width: 54px; padding: 1px 6px; border-radius: 4
 .fx-side-btn:hover { background: color-mix(in srgb, var(--s2) 80%, var(--text) 20%); }
 @container (max-width: 720px) { .fluxo-side { display: none; } }
 /* ---------- Morse (agenda + mensageiros) */
-.win-body > .morse { height: 100%; display: grid; grid-template-columns: 260px 1fr; min-height: 0; }
-@container (max-width: 640px) { .win-body > .morse { grid-template-columns: 180px 1fr; } }
+.morse-frame > .morse { display: grid; grid-template-columns: 260px 1fr; min-height: 0; }
+@container (max-width: 640px) { .morse-frame > .morse { grid-template-columns: 180px 1fr; } }
 .morse-side { border-right: 1px solid var(--border); padding: 10px; overflow: auto; display: flex; flex-direction: column; gap: 8px; background: var(--panel); min-width: 0; }
 .morse-side .row input { flex: 1; min-width: 0; }
 .morse-row { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; text-align: left; width: 100%; min-width: 0; }
@@ -752,3 +752,19 @@ input[type="checkbox"].sw:disabled { opacity: .5; cursor: default; }
 .rp-dlg .hm-tabs .chip { height: 28px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; }
 .rp-dlg .hm-tabs .chip.on { background: var(--ac); border-color: var(--ac); color: var(--ac-ink, #fff); }
 .btn.link { background: none; border: 0; color: var(--ac); padding: 0; }
+
+/* ---------- Morse: troca entre mensageiros */
+.morse-frame { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.morse-frame > .morse { flex: 1; min-height: 0; }
+.morse-switch { display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--s1); flex: none; }
+.morse-tab { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; }
+.morse-tab svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.morse-tab:hover { background: var(--s2); color: var(--text); }
+.morse-tab.on { background: var(--ac); color: var(--ac-ink, #fff); }
+.morse-tab:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+.morse-badge { font-style: normal; font-size: 10.5px; font-weight: 700; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center; background: #e5484d; color: #fff; box-sizing: border-box; }
+.morse-ext { font-size: 11px; opacity: .7; }
+.morse-out { font-size: 12px; }
+.morse-frame > .morse:has(> .morse-stage) { display: flex; }
+.morse-stage { flex: 1; min-height: 0; display: grid; place-items: center; background: var(--bg); }
+.morse-stage-msg { font-size: 13px; }
