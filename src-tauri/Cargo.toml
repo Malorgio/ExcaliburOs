@@ -53,6 +53,7 @@ quick-xml = "0.37"
 zip = { version = "4", default-features = false, features = ["deflate"] }
 tauri-plugin-notification = "2"
 chrono = "0.4"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp"] }
 
 [features]
 default = ["nostr", "torrent", "mail"]

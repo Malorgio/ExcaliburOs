@@ -14,6 +14,7 @@ mod morse;
 mod teams;
 mod agenda;
 mod organizer;
+mod mosaico;
 mod planilha;
 mod downloads;
 mod files;
@@ -237,6 +238,16 @@ pub fn run() {
             documento::doc_image,
             documento::doc_print,
             chat::chat_send_group,
+            mosaico::mosaic_collections,
+            mosaico::mosaic_collection_save,
+            mosaico::mosaic_collection_delete,
+            mosaico::mosaic_pins,
+            mosaico::mosaic_pin_update,
+            mosaico::mosaic_pin_delete,
+            mosaico::mosaic_add_url,
+            mosaico::mosaic_add_file,
+            mosaico::mosaic_pick_mode,
+            mosaico::mosaic_download,
             organizer::org_plan,
             organizer::org_apply,
             organizer::org_undo,
@@ -330,6 +341,7 @@ pub fn run() {
             // autoteste (só funciona com a feature `selftest`)
             selftest::selftest_report,
             selftest::selftest_probe_tab,
+            selftest::selftest_pin_click,
             selftest::selftest_download_in_tab,
             selftest::selftest_tab_state,
         ])

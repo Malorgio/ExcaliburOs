@@ -177,6 +177,22 @@ export async function run() {
     return `${p.result}: ${decodeURIComponent(p.detail || '')}`.slice(0, 160);
   });
 
+  await step('Mosaico: Fixar no Mosaico a partir de uma aba da Avalon', async () => {
+    const id = results.__tab;
+    assert(id, 'sem aba');
+    const col = await invoke('mosaic_collection_save', { id: null, name: 'Testes' });
+    const pinned = waitEvent('mosaico-pinned', (p) => p.ok !== undefined, 15000);
+    await invoke('mosaic_pick_mode', { tab: id, collection: col });
+    await invoke('selftest_pin_click', { id });
+    const r = await pinned;
+    assert(r.ok, 'falhou: ' + r.error);
+    const pins = await invoke('mosaic_pins', { collection: col, query: '' });
+    assert(pins.length === 1 && pins[0].title === 'Quadrado de teste' && pins[0].page.startsWith('https://example.com') && pins[0].thumb.startsWith('data:image/jpeg') && pins[0].w === 2, JSON.stringify(pins.map((p) => ({ ...p, thumb: p.thumb.slice(0, 30) }))));
+    await rejects(invoke('mosaic_add_url', { collection: col, src: 'http://127.0.0.1:8080/x.png', page: null, title: null }), /rede local/);
+    await rejects(invoke('mosaic_add_url', { collection: col, src: 'http://192.168.0.1/x.png', page: null, title: null }), /rede local/);
+    return 'clique na imagem da página virou pin com miniatura local; rede local recusada';
+  });
+
   // Pedidos reais de câmera não entram aqui: no autoteste o getUserMedia nunca chegou ao tratador
   // (provável bloqueio da autorização de câmera do macOS para o processo, sem diálogo). Ver docs/TESTE-MANUAL-FASE2.md.
   await step('Permissões por site: salvar, listar, validar e remover', async () => {

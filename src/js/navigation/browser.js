@@ -2,7 +2,7 @@
 // favoritos, histórico, downloads, permissões por site, Modo Limpo, Tor e envio à Nova.
 // As abas são WebViews nativos posicionados sobre a área de conteúdo desta janela.
 import { invoke, listen } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from '../desktop/menu.js';
 
@@ -26,6 +26,7 @@ export async function mount(root, ctx) {
   const dlBadge = el('span', { class: 'dl-badge', hidden: true });
   bDl.append(dlBadge);
   const bMore = btn('⋯', 'Mais', (e) => moreMenu(e));
+  const bPin = btn('▦', 'Fixar imagens desta página no Mosaico', (e) => pinMenu(e));
   const form = el('form', { onsubmit: (e) => { e.preventDefault(); go(url.value); url.blur(); } }, url);
   // Pedido de câmera/microfone de um site (ver src-tauri/src/permissions.rs). Fica fora da área da
   // página nativa, que cobriria qualquer coisa desenhada dentro de `content`.
@@ -33,7 +34,7 @@ export async function mount(root, ctx) {
 
   root.append(el('div', { class: 'bw' },
     el('div', { class: 'bw-tabs' }, tabsBox, btn('+', 'Nova aba (⌘T)', () => newTab())),
-    el('div', { class: 'bw-tool' }, bBack, bFwd, bRel, form, bStar, bClean, bTor, bDl, bMore),
+    el('div', { class: 'bw-tool' }, bBack, bFwd, bRel, form, bStar, bPin, bClean, bTor, bDl, bMore),
     permBar,
     content));
   content.append(idle);
@@ -74,6 +75,22 @@ export async function mount(root, ctx) {
     setTimeout(un, 8000);
     call('request_page_text', { id: t.id }).catch(() => un());
   }
+  // Mosaico: escolhe a coleção e liga o modo "clique numa imagem para fixar" na aba (ver src-tauri/src/mosaico.rs)
+  async function pinMenu(e) {
+    const t = active();
+    if (!t || t.hibernated) return toast('Abra uma página primeiro.', true);
+    const r = e.currentTarget.getBoundingClientRect();
+    const cols = await invoke('mosaic_collections').catch(() => []);
+    const start = (collection) => call('mosaic_pick_mode', { tab: t.id, collection }).then(() => toast('Clique nas imagens da página para fixar. Concluir (ou Esc) encerra.')).catch(() => {});
+    popMenu(r.left - 120, r.bottom + 2, [
+      { label: 'Fixar imagens em…', disabled: true },
+      ...cols.map((c) => ({ label: `${c.name}  (${c.count})`, action: () => start(c.id) })),
+      'sep',
+      { label: 'Nova coleção…', action: async () => { const n = await ask('Nome da coleção'); if (n?.trim()) start(await call('mosaic_collection_save', { id: null, name: n })); } },
+      { label: 'Abrir o Mosaico', action: () => wm.open('mosaic') },
+    ]);
+  }
+
   async function moreMenu(e) {
     const r = e.currentTarget.getBoundingClientRect();
     const [bm, hs] = await Promise.all([invoke('bookmarks_list').catch(() => []), invoke('history_list', { limit: 12 }).catch(() => [])]);
