@@ -97,7 +97,10 @@ async function boot() {
     else if (id === 'focus-url') wm.open('browser', { payload: { focusUrl: true } });
     else if (id === 'close-tab') {
       const f = wm.focusedWin();
-      if (f?.appId === 'browser' && f.mod?.closeActiveTab) f.mod.closeActiveTab(); else if (f) wm.close(f.id);
+      if (f?.appId === 'browser' && f.mod?.closeActiveTab) f.mod.closeActiveTab();
+      // apps com abas próprias (Código): fecha a aba; sem aba aberta, fecha a janela
+      else if (f?.mod?.closeActiveTab) Promise.resolve(f.mod.closeActiveTab()).then((done) => { if (!done) wm.close(f.id); });
+      else if (f) wm.close(f.id);
     }
   });
 

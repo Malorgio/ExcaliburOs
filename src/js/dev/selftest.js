@@ -613,6 +613,43 @@ export async function runUi() {
     return 'contato salvo em E.164; 7 botões habilitados (os apps externos não são abertos no teste)';
   });
 
+  await step('Código: abre pasta, edita no Monaco, salva com ⌘S, ⌘P, ⇧⌘P e Localizar nos arquivos', async () => {
+    const home = (await invoke('fs_places'))[0].path;
+    assert(/\/(tmp|var\/folders|private)/.test(home), `HOME parece real: ${home}`);
+    const dir = `${home}/projeto-codigo`;
+    await invoke('code_create', { path: `${dir}/src`, dir: true });
+    await invoke('fs_write_text', { path: `${dir}/src/app.js`, content: 'const nome = 1;\n' });
+    await invoke('code_create', { path: `${dir}/node_modules/x`, dir: true });
+    await invoke('fs_write_text', { path: `${dir}/node_modules/x/i.js`, content: 'nome' });
+    await rejects(invoke('code_create', { path: `${dir}/src/app.js`, dir: false }), /Já existe/);
+    await rejects(invoke('code_read', { path: `${home}/.ssh/id` }), /negado|protegida|inexistente/);
+    const files = await invoke('code_files', { root: dir });
+    assert(files.includes('src/app.js') && !files.some((f) => f.startsWith('node_modules')), JSON.stringify(files));
+    const wmod = await import('../windows/wm.js');
+    document.querySelectorAll('#windows .win[aria-label="Código"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    wmod.open('code', { payload: { folder: dir } });
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Código' && x.querySelector('.cd-row')), 15000, 'Explorador do Código');
+    [...w.querySelectorAll('.cd-row')].find((r) => r.textContent.includes('src')).click();
+    (await waitFor(() => [...w.querySelectorAll('.cd-row')].find((r) => r.textContent.includes('app.js')), 4000, 'app.js na árvore')).click();
+    await waitFor(() => w.querySelector('.cd-tab') && window.monaco?.editor.getEditors().some((e) => e.getModel()?.uri.path.endsWith('/src/app.js')), 8000, 'Monaco com o arquivo');
+    const ed = window.monaco.editor.getEditors().find((e) => e.getModel()?.uri.path.endsWith('/src/app.js'));
+    ed.setPosition({ lineNumber: 1, column: 1 }); ed.focus();
+    ed.trigger('teste', 'type', { text: '// editado no Código\n' });
+    await waitFor(() => w.querySelector('.cd-tab.mod'), 2000, 'aba marcada como não salva');
+    dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', metaKey: true, bubbles: true, cancelable: true }));
+    await waitFor(() => !w.querySelector('.cd-tab.mod'), 4000, 'salvar com ⌘S');
+    const disk = await invoke('fs_read_text', { path: `${dir}/src/app.js` });
+    assert(disk === '// editado no Código\nconst nome = 1;\n', JSON.stringify(disk));
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'p', code: 'KeyP', metaKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    const pal = await waitFor(() => w.querySelector('.cd-pal input'), 2000, 'Paleta de Comandos');
+    assert(pal.value === '>' && w.querySelectorAll('.cd-pal-row').length > 10, 'paleta sem comandos');
+    pal.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const r = await invoke('code_search', { root: dir, query: 'nome', regex: false, case: false, word: true, include: null });
+    assert(r.hits.length === 1 && r.hits[0].file === 'src/app.js' && r.hits[0].line === 2, JSON.stringify(r));
+    w.querySelector('.win-ctl .c').click();
+    return 'Monaco carregado; salvo pela tela; paleta e busca ok';
+  });
   await step('Repositórios: criar, alterar, commit pela tela, branch, mesclar e desfazer (sem rede)', async () => {
     const v = await invoke('git_version');
     const home = (await invoke('fs_places'))[0].path;

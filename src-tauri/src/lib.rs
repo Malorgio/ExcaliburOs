@@ -22,6 +22,7 @@ mod downloads;
 mod weather;
 mod sysmenu;
 mod repos;
+mod code;
 mod messengers;
 mod files;
 mod fluxo;
@@ -361,6 +362,10 @@ pub fn run() {
             sysmenu::update_check,
             sysmenu::system_power,
             sysmenu::notify_test,
+            code::code_read,
+            code::code_create,
+            code::code_files,
+            code::code_search,
             repos::git_version,
             messengers::messenger_open,
             messengers::messenger_set_rect,
