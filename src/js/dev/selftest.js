@@ -950,6 +950,33 @@ export async function runLeakScenarios() {
     assert(st.open.length === 0, `WebViews continuam: ${JSON.stringify(st)}`);
     return 'WhatsApp Web e Telegram Web abriram na janela; troca e fechamento ok';
   });
+  await step('Operador: proposta aceita vira conta a receber; folha de 2026 calculada e mostrada na tela', async () => {
+    await rejects(invoke('op_party_save', { party: { id: 0, kind: 'cliente', name: 'X', doc: '111.111.111-11', email: '', phone: '', address: '', notes: '' } }), /inválido/);
+    await invoke('op_company_set', { company: { name: 'Oficina Teste Ltda', doc: '11.222.333/0001-81', email: 'contato@teste.com', phone: '', address: 'Rua A, 1' } });
+    const client = await invoke('op_party_save', { party: { id: 0, kind: 'cliente', name: 'Cliente Teste', doc: '529.982.247-25', email: '', phone: '', address: '', notes: '' } });
+    const pid = await invoke('op_proposal_save', { proposal: { id: 0, number: '', client, title: 'Site novo', status: 'rascunho', created: 0, valid_days: 15, discount: 5000, terms: '', notes: '',
+      lines: [{ description: 'Design', qty: 10, unit: 'h', price: 15000 }, { description: 'Hospedagem', qty: 12, unit: 'mês', price: 4990 }] } });
+    const props = await invoke('op_proposals');
+    const p = props.find((x) => x.id === pid);
+    assert(p && /^\d{4}-001$/.test(p.number) && p.total === 150000 + 59880 - 5000, JSON.stringify(p));
+    await invoke('op_proposal_accept', { id: pid, firstDue: '2026-06-10', installments: 3 });
+    const rec = (await invoke('op_entries')).filter((e) => e.proposal === pid);
+    assert(rec.length === 3 && rec.reduce((s, e) => s + e.amount, 0) === p.total && rec[2].due === '2026-08-10', JSON.stringify(rec));
+    await invoke('op_employee_save', { employee: { id: 0, name: 'Ana Teste', cpf: '529.982.247-25', role: 'Analista', salary: 590000, dependents: 0, admitted: '2026-01-05', active: true } });
+    const pr = await invoke('op_payroll', { month: '2026-05' });
+    const s = pr.slips.find((x) => x.name === 'Ana Teste');
+    assert(s && s.irrf > 0 && s.net === s.gross - s.inss - s.irrf && s.fgts === 47200, JSON.stringify(s));
+    const wm = await import('../windows/wm.js');
+    document.querySelectorAll('#windows .win[aria-label="Operador"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    wm.open('ops', { payload: { section: 'folha' } });
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Operador' && x.querySelector('.op-table')), 6000, 'folha na tela');
+    assert(w.textContent.includes('Ana Teste'), 'funcionário não aparece');
+    [...w.querySelectorAll('.st-nav-btn')].find((b) => b.textContent === 'Propostas').click();
+    await waitFor(() => w.textContent.includes('Site novo') && w.querySelector('.op-chip.aceita'), 3000, 'proposta aceita na lista');
+    w.querySelector('.win-ctl .c').click();
+    return `proposta ${p.number} em 3 parcelas; líquido R$ ${(s.net / 100).toFixed(2)} (INSS ${(s.inss / 100).toFixed(2)}, IRRF ${(s.irrf / 100).toFixed(2)})`;
+  });
   await step('Tavola: WebRTC ponto a ponto entre duas chamadas (sinais trocados em memória)', async () => {
     assert(isSecureContext, 'a interface não é um contexto seguro');
     assert(typeof RTCPeerConnection === 'function' && navigator.mediaDevices?.getUserMedia, 'WebRTC ou getUserMedia ausente');
