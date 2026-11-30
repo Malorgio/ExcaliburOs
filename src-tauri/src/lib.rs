@@ -16,6 +16,7 @@ mod agenda;
 mod organizer;
 mod mosaico;
 mod cloud;
+mod livreiro;
 mod planilha;
 mod downloads;
 mod files;
@@ -240,6 +241,16 @@ pub fn run() {
             documento::doc_print,
             chat::chat_send_group,
             cloud::cloud_providers,
+            livreiro::lv_list,
+            livreiro::lv_add,
+            livreiro::lv_scan,
+            livreiro::lv_update,
+            livreiro::lv_remove,
+            livreiro::lv_epub_info,
+            livreiro::lv_epub_chapter,
+            livreiro::lv_highlights,
+            livreiro::lv_highlight_save,
+            livreiro::lv_highlight_delete,
             mosaico::mosaic_collections,
             mosaico::mosaic_collection_save,
             mosaico::mosaic_collection_delete,

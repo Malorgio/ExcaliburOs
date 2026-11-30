@@ -51,6 +51,7 @@ function remember(path) {
 function openFile(path) {
   remember(path);
   if (/\.svg$/i.test(path)) return wm.open('studio', { payload: { path } });
+  if (/\.epub$/i.test(path)) return wm.open('library', { payload: { path } });
   if (/\.(pdf|html?|png|jpe?g|gif|webp|bmp)$/i.test(path)) return wm.open('reader', { payload: { path } });
   if (/\.(docx|xlsx|xlsm|xls|ods)$/i.test(path)) return wm.open('office', { payload: { path } });
   if (TEXT_EXT.test(path)) return wm.open('editor', { payload: { path } });
