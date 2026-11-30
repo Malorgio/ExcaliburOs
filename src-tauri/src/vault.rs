@@ -264,6 +264,7 @@ pub fn copy_sensitive(text: String) -> Result<(), String> {
 }
 
 fn copy_with_autoclear(text: String) -> Result<(), String> {
+    crate::utils::mark_sensitive(&text); // fora do histórico da área de transferência
     let mut cb = arboard::Clipboard::new().map_err(es)?;
     cb.set_text(text.clone()).map_err(es)?;
     std::thread::spawn(move || {

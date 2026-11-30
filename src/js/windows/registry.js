@@ -41,7 +41,7 @@ const I = {
 const app = (title, icon, load, size, extra = {}) => ({ title, icon: I[icon], load, size, single: true, dock: true, group: 0, ...extra });
 
 export const APPS = {
-  apps: app('Merlim', 'apps', () => import('../workspace/merlim.js'), [760, 560], { group: 0 }),
+  apps: app('Merlim', 'apps', () => import('../workspace/merlim.js'), [960, 640], { group: 0 }),
   // Avalon = navegador + tela inicial: sem aba ativa mostra a Avalon (busca, recentes); as abas vivem na mesma janela.
   browser: app('Avalon', 'browser', () => import('../navigation/browser.js'), [1100, 720], { group: 0 }),
   ai: app('Nova', 'ai', () => import('../ai/star.js'), [980, 680], { group: 1 }),

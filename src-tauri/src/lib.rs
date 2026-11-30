@@ -25,6 +25,7 @@ mod repos;
 mod code;
 mod messengers;
 mod operador;
+mod utils;
 mod files;
 mod fluxo;
 mod mail;
@@ -63,6 +64,7 @@ pub fn run() {
         })
         .setup(|app| {
             agenda::start_alerts(app.handle().clone()); // avisos da Agenda (uma consulta a cada 30 s)
+            utils::start(app.handle()); // histórico da área de transferência, só se o usuário ligou
             let mut wb = WindowBuilder::new(app, "main")
                 .title("Excalibur")
                 .inner_size(1280.0, 800.0)
@@ -371,6 +373,36 @@ pub fn run() {
             messengers::messenger_logout,
             messengers::messenger_state,
             messengers::messenger_native,
+            utils::util_clip_prefs,
+            utils::util_clip_set_prefs,
+            utils::util_clips,
+            utils::util_clip_copy,
+            utils::util_clip_pin,
+            utils::util_clip_delete,
+            utils::util_clip_clear,
+            utils::util_plain_text,
+            utils::util_snippets,
+            utils::util_snippet_save,
+            utils::util_snippet_delete,
+            utils::util_snippet_copy,
+            utils::util_clean_url,
+            utils::util_system,
+            utils::util_open_activity,
+            utils::util_shelf,
+            utils::util_shelf_add,
+            utils::util_shelf_remove,
+            utils::util_screenshot,
+            utils::util_ocr,
+            utils::util_copy,
+            utils::util_awake_state,
+            utils::util_awake,
+            utils::util_apps,
+            utils::util_app_scan,
+            utils::util_uninstall,
+            utils::util_caches,
+            utils::util_clean,
+            utils::util_brew_list,
+            utils::util_brew,
             operador::op_company_get,
             operador::op_company_set,
             operador::op_parties,

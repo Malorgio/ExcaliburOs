@@ -1022,6 +1022,65 @@ export async function runLeakScenarios() {
     await waitFor(() => !document.querySelector('.nq'), 2000, 'fechar Nova rápida');
     return '4 rodadas: busca, compromisso, nota, ligação negada; Desfazer ok; erros devolvidos ao modelo; ⌥Espaço ok';
   });
+  await step('Merlim › Utilidades: área de transferência (sem senhas), trechos, endereço limpo, monitor, estante, acordado, desinstalador e caches', async () => {
+    const home = (await invoke('fs_places'))[0].path;
+    assert(/\/(tmp|var\/folders|private)/.test(home), `HOME parece real: ${home}`);
+    // histórico: liga, copia um texto comum e uma senha do Cofre; só o comum entra
+    await invoke('util_clip_set_prefs', { prefs: { on: true, days: 7 } });
+    await sleep(1200);
+    const marca = 'Excalibur teste ' + Date.now();
+    await invoke('util_copy', { text: marca });
+    let clips = [];
+    for (let i = 0; i < 20 && !clips.some((c) => c.text === marca); i++) { await sleep(300); clips = await invoke('util_clips', { query: 'Excalibur teste' }); }
+    assert(clips.some((c) => c.text === marca), 'texto copiado não entrou no histórico');
+    await invoke('copy_sensitive', { text: 'senha-do-cofre-' + Date.now() });
+    await sleep(2200);
+    assert(!(await invoke('util_clips', { query: 'senha-do-cofre' })).length, 'senha do Cofre entrou no histórico');
+    // trechos com variáveis
+    const sid = await invoke('util_snippet_save', { snippet: { id: 0, name: 'Assinatura', text: 'Abraço, Felipe — {data}' } });
+    const out = await invoke('util_snippet_copy', { id: sid });
+    assert(/^Abraço, Felipe — \d{2}\/\d{2}\/\d{4}$/.test(out), out);
+    // endereço limpo
+    const c = await invoke('util_clean_url', { url: 'https://loja.com/p?id=7&utm_source=news&fbclid=x' });
+    assert(c.url === 'https://loja.com/p?id=7' && c.removed.length === 2, JSON.stringify(c));
+    // monitor (medido de verdade)
+    const sys = await invoke('util_system');
+    assert(sys.mem_total > 0 && sys.cores > 0 && sys.disk_total > 0 && sys.mem_used > 0, JSON.stringify(sys).slice(0, 200));
+    // estante
+    await invoke('fs_write_text', { path: home + '/estante.txt', content: 'oi' });
+    await invoke('util_shelf_add', { paths: [home + '/estante.txt'] });
+    assert((await invoke('util_shelf')).some((f) => f.name === 'estante.txt' && f.exists), 'estante');
+    await rejects(invoke('util_shelf_add', { paths: ['/etc/hosts'] }), /negado/);
+    // manter acordado (caffeinate) liga e desliga
+    const aw = await invoke('util_awake', { minutes: 1, on: true });
+    assert(aw.on && (await invoke('util_awake_state')).on, 'caffeinate não ligou');
+    await invoke('util_awake', { minutes: 0, on: false });
+    assert(!(await invoke('util_awake_state')).on, 'caffeinate não desligou');
+    // desinstalador: lista apps, recusa apps da Apple e caminhos de fora; limpador recusa fora de Caches
+    const apps = await invoke('util_apps');
+    assert(apps.length > 0, 'nenhum app em /Applications');
+    if (apps.some((a) => a.name === 'Safari')) await rejects(invoke('util_app_scan', { path: '/Applications/Safari.app' }), /Apple|Applications/);
+    await rejects(invoke('util_uninstall', { path: '/etc', leftovers: [], removeApp: true }), /Applications|encontrado/);
+    for (const [parent, name] of [[home, 'Library'], [home + '/Library', 'Caches'], [home + '/Library/Caches', 'com.teste.app']]) await invoke('fs_mkdir', { parent, name }).catch(() => {});
+    await invoke('fs_write_text', { path: home + '/Library/Caches/com.teste.app/cache.bin', content: 'x'.repeat(5000) });
+    const caches = await invoke('util_caches');
+    assert(caches.some((x) => x.name === 'com.teste.app'), 'cache de teste não listado');
+    await rejects(invoke('util_clean', { paths: [home + '/Documents'] }), /Caches/);
+    assert((await invoke('util_clean', { paths: [home + '/Library/Caches/com.teste.app'] })) === 1, 'limpeza');
+    // tela: Utilidades no Merlim mostra o histórico e os trechos
+    document.querySelectorAll('#windows .win[aria-label="Merlim"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    const wm = await import('../windows/wm.js');
+    wm.open('apps', { payload: { tab: 'utilidades', tool: 'clip' } });
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Merlim' && x.querySelector('.mu-clip-text')), 6000, 'histórico na tela');
+    assert(w.textContent.includes(marca), 'item do histórico não aparece');
+    [...w.querySelectorAll('.mu-nav-btn')].find((b) => b.textContent === 'Trechos').click();
+    await waitFor(() => w.textContent.includes('Assinatura'), 3000, 'trecho na tela');
+    await invoke('util_clip_set_prefs', { prefs: { on: false, days: 7 } });
+    w.querySelector('.win-ctl .c').click();
+    const brew = await invoke('util_brew_list').catch((e) => ({ installed: false, err: String(e) }));
+    return `histórico sem a senha do Cofre; trecho “${out}”; CPU ${(sys.cpu_user + sys.cpu_sys).toFixed(0)}%; ${apps.length} apps; Homebrew ${brew.installed ? brew.packages.length + ' pacotes' : 'ausente'}`;
+  });
   await step('Tavola: WebRTC ponto a ponto entre duas chamadas (sinais trocados em memória)', async () => {
     assert(isSecureContext, 'a interface não é um contexto seguro');
     assert(typeof RTCPeerConnection === 'function' && navigator.mediaDevices?.getUserMedia, 'WebRTC ou getUserMedia ausente');
