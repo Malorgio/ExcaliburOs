@@ -2,6 +2,18 @@
 import { invoke } from '../api.js';
 import { el, clear, toast, errMsg, fmtBytes, ask } from '../util.js';
 import { setAccount, initials, lock } from '../desktop/lock.js';
+import { WALLPAPERS, wallpaperUrl } from '../desktop/wallpapers.js';
+
+/** Grade de miniaturas de papel de parede; `lock_wallpaper` ganha "Igual à mesa". */
+function wpPicker(label, key, cur, save) {
+  const opts = [...(key === 'lock_wallpaper' ? [{ id: '', name: 'Igual à mesa' }] : []), ...WALLPAPERS];
+  const grid = el('div', { class: 'wp-pick', role: 'radiogroup', 'aria-label': label },
+    ...opts.map((w) => el('button', {
+      type: 'button', role: 'radio', 'aria-checked': String(cur === w.id), class: 'wp-opt' + (cur === w.id ? ' on' : ''),
+      title: w.name, onclick: () => save({ [key]: w.id }),
+    }, el('span', { class: 'wp-thumb t-' + (w.id || 'same'), style: w.img ? `background-image:url("${wallpaperUrl(w.id)}")` : '' }), el('span', { class: 'wp-name', text: w.name }))));
+  return el('div', { class: 'col' }, el('span', { text: label }), grid);
+}
 
 export async function mount(root) {
   let s = await invoke('settings_get');
@@ -83,14 +95,13 @@ export async function mount(root) {
         el('div', { class: 'row' },
           el('input', { type: 'color', value: /^#[0-9a-fA-F]{6}$/.test(s.accent) ? s.accent : '#536F96', 'aria-label': 'Cor de destaque', onchange: (e) => save({ accent: e.target.value }) }),
           el('button', { class: 'btn', text: 'Usar a cor do tema', disabled: !s.accent, onclick: () => save({ accent: '' }) }))),
-      el('label', { class: 'col' }, el('span', { text: 'Papel de parede' }),
-        el('select', { 'aria-label': 'Papel de parede', onchange: (e) => save({ wallpaper: e.target.value }) },
-          ...[['grid', 'Pontos'], ['plain', 'Cor sólida']].map(([v, n]) => el('option', { value: v, text: n, selected: s.wallpaper === v })))),
+      wpPicker('Papel de parede da mesa', 'wallpaper', s.wallpaper || 'grid', save),
+      wpPicker('Tela de bloqueio', 'lock_wallpaper', s.lock_wallpaper || '', save),
       el('div', { class: 'col' }, el('span', { text: 'Cor do fundo' }),
         el('div', { class: 'row' },
           el('input', { type: 'color', value: /^#[0-9a-fA-F]{6}$/.test(s.desktop_color) ? s.desktop_color : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#17191d', 'aria-label': 'Cor do fundo', onchange: (e) => save({ desktop_color: e.target.value }) }),
           el('button', { class: 'btn', text: 'Usar a cor do tema', disabled: !s.desktop_color, onclick: () => save({ desktop_color: '' }) })),
-        el('span', { class: 'muted', style: 'font-size:11px', text: 'Vale para os dois papéis de parede; em Pontos, os pontos ficam por cima da cor.' })),
+        el('span', { class: 'muted', style: 'font-size:11px', text: 'Vale para Pontos e Cor sólida; em Pontos, os pontos ficam por cima da cor.' })),
       el('h3', { text: 'Dock' }),
       el('label', { class: 'col' }, el('span', { text: 'Posição' }),
         el('select', { 'aria-label': 'Posição do Dock', onchange: (e) => save({ dock_position: e.target.value }) },

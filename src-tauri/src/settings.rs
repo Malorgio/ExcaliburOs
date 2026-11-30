@@ -15,8 +15,10 @@ pub struct Settings {
     pub accent: String,
     /// "auto" | "light" | "dark"
     pub theme: String,
-    /// "grid" (Pontos, padrão) | "plain" (Cor sólida)
+    /// "grid" (Pontos, padrão) | "plain" (Cor sólida) | imagem de [`IMAGES`]
     pub wallpaper: String,
+    /// Fundo da tela de bloqueio: vazio = igual à mesa; senão um valor de `wallpaper`.
+    pub lock_wallpaper: String,
     /// Cor do fundo liso (#RRGGBB); vazio = cor do tema.
     pub desktop_color: String,
     pub dock_autohide: bool,
@@ -35,6 +37,7 @@ impl Default for Settings {
             accent: String::new(),
             theme: "auto".into(),
             wallpaper: "grid".into(),
+            lock_wallpaper: String::new(),
             desktop_color: String::new(),
             dock_autohide: false,
             dock_position: "bottom".into(),
@@ -67,6 +70,13 @@ pub fn load(app: &AppHandle) -> Settings {
     s
 }
 
+/// Papéis de parede em imagem (SVG em `src/assets/wallpapers`, desenhos de Felipe).
+pub const IMAGES: [&str; 5] = ["ondas", "mares", "poente", "floresta", "brumas"];
+
+fn valid_wallpaper(w: &str) -> bool {
+    w == "plain" || w == "grid" || IMAGES.contains(&w)
+}
+
 fn is_hex(c: &str) -> bool {
     c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|c| c.is_ascii_hexdigit())
 }
@@ -88,8 +98,11 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
         }
     }
     let mut s: Settings = serde_json::from_value(cur).map_err(es)?;
-    if !["plain", "grid"].contains(&s.wallpaper.as_str()) {
+    if !valid_wallpaper(&s.wallpaper) {
         s.wallpaper = "grid".into(); // valores antigos ("waves", "aurora", "dark"…) viram o padrão
+    }
+    if !s.lock_wallpaper.is_empty() && !valid_wallpaper(&s.lock_wallpaper) {
+        s.lock_wallpaper.clear();
     }
     if !["auto", "light", "dark"].contains(&s.theme.as_str()) {
         return Err("Tema inválido.".into());
@@ -123,5 +136,11 @@ mod tests {
         assert!(!super::is_hex("#12345"));
         assert!(!super::is_hex("red"));
         assert!(!super::is_hex("#12345g"));
+    }
+
+    #[test]
+    fn papeis_de_parede() {
+        assert!(super::valid_wallpaper("brumas") && super::valid_wallpaper("grid"));
+        assert!(!super::valid_wallpaper("aurora") && !super::valid_wallpaper("../x"));
     }
 }

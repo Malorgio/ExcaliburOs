@@ -3,9 +3,12 @@
 // Limite: protege o acesso à interface; os dados em disco são protegidos pelo Cofre e pelo FileVault.
 import { invoke, listen } from '../api.js';
 import { el, overlayHooks } from '../util.js';
+import { applyWallpaper } from './wallpapers.js';
 
 let account = null, node = null, lastActive = Date.now(), timer = null;
 const subs = new Set();
+let look = {}; // ajustes atuais (papel de parede da tela de bloqueio)
+document.addEventListener('exc-settings', (e) => { look = e.detail || {}; });
 
 export const isLocked = () => !!node;
 export const getAccount = () => account;
@@ -77,6 +80,7 @@ export function lock() {
   addEventListener('keydown', node._trap, true);
   addEventListener('focusin', node._trap, true);
   overlayHooks.push();
+  applyWallpaper(node, look.lock_wallpaper || look.wallpaper, look.lock_wallpaper ? "" : look.desktop_color);
   document.body.append(node);
   document.body.classList.add('locked');
   paintDots();

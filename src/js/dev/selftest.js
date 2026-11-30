@@ -42,6 +42,15 @@ export async function run() {
     assert(g.wallpaper === 'plain', 'não persistiu');
     const bad = await invoke('settings_set', { patch: { wallpaper: 'xyz' } });
     assert(bad.wallpaper === 'grid', 'valor inválido deveria voltar ao padrão');
+    const img = await invoke('settings_set', { patch: { wallpaper: 'brumas', lock_wallpaper: 'poente' } });
+    assert(img.wallpaper === 'brumas' && img.lock_wallpaper === 'poente', JSON.stringify(img));
+    document.dispatchEvent(new CustomEvent('exc-apply', { detail: img }));
+    const bg = getComputedStyle(document.getElementById('desktop')).backgroundImage;
+    assert(bg.includes('/assets/wallpapers/brumas.svg'), bg);
+    const ok = await fetch(bg.match(/url\("?([^")]+)/)[1]).then((r) => r.ok).catch(() => false);
+    assert(ok, 'SVG do papel de parede não carregou');
+    const back = await invoke('settings_set', { patch: { wallpaper: 'plain', lock_wallpaper: '' } });
+    document.dispatchEvent(new CustomEvent('exc-apply', { detail: back }));
     return 'ok';
   });
 

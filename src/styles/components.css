@@ -561,3 +561,15 @@ details.nv-group summary { cursor: pointer; list-style: revert; }
 .lv-selbar[hidden] { display: none; } .lv-selbar .btn { color: #fff; border-color: #444; background: transparent; padding: 3px 8px; font-size: 12px; }
 .lv-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff3; }
 .lv-pdf { flex: 1; width: 100%; border: 0; }
+
+/* ---------- Ajustes: escolha de papel de parede */
+.wp-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.wp-opt { display: flex; flex-direction: column; gap: 6px; padding: 0; background: none; border: 0; color: var(--muted); font-size: 11.5px; text-align: center; cursor: pointer; }
+.wp-thumb { display: block; aspect-ratio: 16 / 10; border-radius: 9px; border: 1px solid var(--border); background: var(--bg) center / cover no-repeat; box-shadow: 0 1px 2px rgba(0,0,0,.12); transition: box-shadow .12s, transform .12s; }
+.wp-thumb.t-grid { background: radial-gradient(circle, var(--bd) 1px, transparent 1px) 0 0 / 9px 9px, var(--bg); }
+.wp-thumb.t-plain { background: var(--s2); }
+.wp-thumb.t-same { background: repeating-linear-gradient(135deg, var(--s1) 0 8px, var(--s2) 8px 16px); }
+.wp-opt:hover .wp-thumb { transform: translateY(-1px); }
+.wp-opt.on .wp-thumb { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ac); }
+.wp-opt.on { color: var(--text); font-weight: 600; }
+.wp-opt:focus-visible { outline: none; } .wp-opt:focus-visible .wp-thumb { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ac); }

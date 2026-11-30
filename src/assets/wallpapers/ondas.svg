@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 4000 2428">
+  <defs>
+    <style>
+      .cls-1{fill:url(#linear-gradient-1)}
+      .cls-2{fill:url(#linear-gradient-2)}
+      .cls-3{fill:url(#linear-gradient-3)}
+      .cls-4{fill:url(#linear-gradient-4)}
+      .cls-5{fill:url(#linear-gradient-5)}
+      .cls-6{fill:url(#linear-gradient-6)}
+      .cls-7{fill:url(#linear-gradient-7)}
+    </style>
+    <clipPath id="clip-path-1">
+      <path d="M0 0 L4000 0 L4000 2428 L0 2428 Z"/>
+    </clipPath>
+    <linearGradient id="linear-gradient-1" x1="3061.296" y1="58.578" x2="1834.977" y2="1393.659" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2e5077"/>
+      <stop offset="1" stop-color="#103659"/>
+    </linearGradient>
+    <clipPath id="clip-path-2">
+      <path d="M0 0 L4000 0 L4000 2428 L0 2428 Z"/>
+    </clipPath>
+    <clipPath id="clip-path-3">
+      <path d="M1407.785 1403.343 C1740.751 632.887 410.606 342.066 404.928 0 L0 0 L0 2428 L1478.049 2428 C1408.923 2383.129 1352.043 2332.663 1313.768 2276.5 C1157.03 2046.514 1267.885 1727.067 1407.785 1403.343"/>
+    </clipPath>
+    <linearGradient id="linear-gradient-2" x1="1666.642" y1="915.923" x2="234.862" y2="1451.901" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4da0a8"/>
+      <stop offset="1" stop-color="#2e5077"/>
+    </linearGradient>
+    <clipPath id="clip-path-4">
+      <path d="M775.957 2428 C731.532 2390.891 693.936 2351.162 665.044 2308.765 C473.68 2027.969 609.024 1637.947 779.834 1242.703 C1035.959 650.042 485.951 289.851 42.185 0 L0 0 L0 2428 Z"/>
+    </clipPath>
+    <linearGradient id="linear-gradient-3" x1="958.805" y1="916.305" x2="-347.939" y2="1798.765" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#79d6bd"/>
+      <stop offset="1" stop-color="#458b9b"/>
+    </linearGradient>
+    <clipPath id="clip-path-5">
+      <path d="M0 1605.125 C19.682 1556.061 40.48 1506.713 61.843 1457.282 C177.391 1189.912 128.818 969.882 0 782.258 Z"/>
+    </clipPath>
+    <linearGradient id="linear-gradient-4" x1="413.162" y1="902.181" x2="-995.102" y2="2167.406" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f5f3ef"/>
+      <stop offset="1" stop-color="#6bc2b4"/>
+    </linearGradient>
+    <clipPath id="clip-path-6">
+      <path d="M2592.215 1024.657 C2259.249 1795.114 3589.394 2085.934 3595.072 2428 L4000 2428 L4000 0 L2521.951 0 C2591.078 44.871 2647.959 95.337 2686.232 151.5 C2842.97 381.486 2732.115 700.933 2592.215 1024.657"/>
+    </clipPath>
+    <linearGradient id="linear-gradient-5" x1="2333.334" y1="1512.087" x2="3765.115" y2="976.108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4da0a8"/>
+      <stop offset="1" stop-color="#2e5077"/>
+    </linearGradient>
+    <clipPath id="clip-path-7">
+      <path d="M3224.043 0 C3268.467 37.11 3306.064 76.839 3334.956 119.236 C3526.321 400.031 3390.976 790.053 3220.167 1185.297 C2964.041 1777.958 3514.05 2138.15 3957.816 2428 L4000 2428 L4000 0 Z"/>
+    </clipPath>
+    <linearGradient id="linear-gradient-6" x1="3041.188" y1="1511.699" x2="4347.932" y2="629.239" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#79d6bd"/>
+      <stop offset="1" stop-color="#458b9b"/>
+    </linearGradient>
+    <clipPath id="clip-path-8">
+      <path d="M4000 822.876 C3980.318 871.939 3959.52 921.288 3938.158 970.718 C3822.609 1238.089 3871.184 1458.118 4000 1645.743 Z"/>
+    </clipPath>
+    <linearGradient id="linear-gradient-7" x1="3586.827" y1="1525.821" x2="4995.091" y2="260.633" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f5f3ef"/>
+      <stop offset="1" stop-color="#6bc2b4"/>
+    </linearGradient>
+  </defs>
+  <title>415892580_806be168-942c-4ba4-bd26-360ec6d6fdb7.svg</title>
+  <g id="Layer_1">
+    <g clip-path="url(#clip-path-1)">
+      <rect x="0" y="0" width="4000" height="2428" class="cls-1"/>
+    </g>
+    <g clip-path="url(#clip-path-2)">
+      <rect x="0" y="0" width="4000" height="2428" class="cls-1"/>
+    </g>
+    <g clip-path="url(#clip-path-3)">
+      <rect x="0" y="0" width="1740.751" height="2428" class="cls-2"/>
+    </g>
+    <g clip-path="url(#clip-path-4)">
+      <rect x="0" y="0" width="1035.959" height="2428" class="cls-3"/>
+    </g>
+    <g clip-path="url(#clip-path-5)">
+      <rect x="0" y="782.258" width="177.391" height="822.867" class="cls-4"/>
+    </g>
+    <g clip-path="url(#clip-path-6)">
+      <rect x="2259.249" y="0" width="1740.751" height="2428" class="cls-5"/>
+    </g>
+    <g clip-path="url(#clip-path-7)">
+      <rect x="2964.041" y="0" width="1035.959" height="2428" class="cls-6"/>
+    </g>
+    <g clip-path="url(#clip-path-8)">
+      <rect x="3822.609" y="822.876" width="177.391" height="822.867" class="cls-7"/>
+    </g>
+  </g>
+</svg>

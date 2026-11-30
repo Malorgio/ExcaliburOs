@@ -1,6 +1,7 @@
 // Ponto de entrada: monta o desktop (menubar, janelas, dock, busca) e conecta eventos nativos.
 // Nada pesado inicia aqui: cada app é carregado só quando aberto.
 import { invoke, listen } from './api.js';
+import { applyWallpaper } from './desktop/wallpapers.js';
 import { toast, errMsg } from './util.js';
 import * as wm from './windows/wm.js';
 import * as dock from './dock/dock.js';
@@ -29,10 +30,7 @@ export function applySettings(s) {
   if (s.theme === 'light' || s.theme === 'dark') root.dataset.theme = s.theme; else delete root.dataset.theme;
   if (/^#[0-9a-fA-F]{6}$/.test(s.accent || '')) { root.style.setProperty('--ac', s.accent); root.style.setProperty('--ac-ink', inkFor(s.accent)); }
   else { root.style.removeProperty('--ac'); root.style.removeProperty('--ac-ink'); } // volta à cor do tema
-  const wp = ['plain', 'grid'].includes(s.wallpaper) ? s.wallpaper : 'grid';
-  const desk = document.getElementById('desktop');
-  desk.className = 'wp-' + wp;
-  desk.style.backgroundColor = /^#[0-9a-fA-F]{6}$/.test(s.desktop_color || '') ? s.desktop_color : '';
+  applyWallpaper(document.getElementById('desktop'), s.wallpaper, s.desktop_color);
   dock.setAutohide(!!s.dock_autohide);
   dock.setPosition(s.dock_position);
   document.dispatchEvent(new CustomEvent('exc-settings', { detail: s }));
