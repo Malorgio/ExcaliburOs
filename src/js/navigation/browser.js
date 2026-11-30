@@ -122,14 +122,14 @@ export async function mount(root, ctx) {
   function downloadsMenu(e) {
     const r = e.currentTarget.getBoundingClientRect();
     const icon = { baixando: '⤓', 'concluído': '✓', falhou: '✕' };
-    const items = downloads.slice().reverse().slice(0, 12).map((d) => ({
+    const items = downloads.slice(0, 12).map((d) => ({
       label: `${icon[d.status] || ''} ${d.name}${d.status === 'falhou' ? ' (falhou)' : d.status === 'baixando' ? ' (baixando…)' : ''}`.slice(0, 48),
       disabled: d.status !== 'concluído',
       action: () => ctx.openFile(d.path),
     }));
     const folder = downloads[0]?.path.replace(/\/[^/]*$/, '');
     popMenu(r.right - 260, r.bottom + 2, [
-      ...(items.length ? items : [{ label: 'Nenhum download nesta sessão', disabled: true }]),
+      ...(items.length ? items : [{ label: 'Nenhum download ainda', disabled: true }]),
       'sep',
       { label: 'Abrir pasta no Acervo', disabled: !folder, action: () => ctx.openApp('files', { payload: { path: folder } }) },
       { label: 'Limpar lista (os arquivos ficam)', disabled: !downloads.some((d) => d.status !== 'baixando'), action: () => call('downloads_clear') },
@@ -218,8 +218,8 @@ export async function mount(root, ctx) {
     for (const d of downloads) {
       if (before.get(d.id) === d.status) continue;
       if (d.status === 'baixando' && !before.has(d.id)) toast('Baixando ' + d.name + '…');
-      else if (d.status === 'concluído') toast('Download concluído: ' + d.name);
-      else if (d.status === 'falhou') toast('Download falhou: ' + d.name, true);
+      else if (d.status === 'concluído' && before.has(d.id)) toast('Download concluído: ' + d.name);
+      else if (d.status === 'falhou' && before.has(d.id)) toast('Download falhou: ' + d.name, true);
     }
   });
   downloads = await invoke('downloads_list').catch(() => []); paintDl();

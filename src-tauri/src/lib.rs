@@ -19,6 +19,7 @@ mod cloud;
 mod livreiro;
 mod planilha;
 mod downloads;
+mod weather;
 mod files;
 mod fluxo;
 mod mail;
@@ -351,6 +352,8 @@ pub fn run() {
             // downloads do navegador
             downloads::downloads_list,
             downloads::downloads_clear,
+            downloads::downloads_forget,
+            weather::weather_get,
             // autoteste (só funciona com a feature `selftest`)
             selftest::selftest_report,
             selftest::selftest_probe_tab,

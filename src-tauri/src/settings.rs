@@ -29,6 +29,8 @@ pub struct Settings {
     pub ai_endpoint: String,
     pub ai_model: String,
     pub clean_mode_default: bool,
+    /// Cidade da previsão na Avalon; vazio = previsão desligada (nenhuma busca na rede).
+    pub weather_city: String,
 }
 
 impl Default for Settings {
@@ -47,6 +49,7 @@ impl Default for Settings {
             ai_endpoint: "http://127.0.0.1:11434/v1".into(),
             ai_model: String::new(),
             clean_mode_default: false,
+            weather_city: String::new(),
         }
     }
 }
@@ -113,6 +116,7 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
     if !s.desktop_color.is_empty() && !is_hex(&s.desktop_color) {
         return Err("Cor do fundo inválida (use #RRGGBB).".into());
     }
+    s.weather_city = s.weather_city.chars().filter(|c| !c.is_control()).take(80).collect::<String>().trim().to_string();
     if !["bottom", "left", "right"].contains(&s.dock_position.as_str()) {
         s.dock_position = "bottom".into();
     }

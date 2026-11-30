@@ -120,3 +120,6 @@ Nomes duplicados entre patches (ver APP-CATALOG); fluxo falso de conexão por te
 snippet de busca em notas (índice byte vs char); minimizar em wm.js; `pdf_prepare` agora usa `scoped`; nota do Tor honesta para `IsTor:false/None`; argumentos camelCase nos invokes.
 
 **Livreiro** (decisão #27): estante de EPUB/PDF, leitor EPUB paginado com temas, sumário, destaques com nota e exportação para Notas; `.epub` abre no Livreiro. 3 testes Rust (EPUB mínimo, limpeza do capítulo, caminhos no zip). **Limites:** sem DRM (livros da Amazon/Kobo protegidos não abrem), sem MOBI/AZW, posição do PDF marcada à mão, sem sincronização entre aparelhos.
+
+**Avalon (página inicial)** (decisão #28): favoritos, previsão do tempo por cidade (Open-Meteo, opt-in) e downloads/torrents por estado com pausar/retomar; histórico de downloads persistente. 2 testes Rust (clima) + 1 (downloads interrompidos) + 1 JS. **Limites:** downloads web não podem ser pausados (o WebKit não expõe isso); previsão precisa de rede.
+**Visual**: novo ícone do app (espada em degradê), ícones do Livreiro e da Lixeira refeitos, papéis de parede Ondas/Marés/Poente/Floresta/Brumas para mesa e bloqueio, botões das janelas centralizados. Autoteste: 65 ok + 1 falha de ambiente (Ollama desligado nesta máquina).

@@ -41,6 +41,7 @@ pub fn with<T>(app: &AppHandle, f: impl FnOnce(&Connection) -> rusqlite::Result<
         c.execute_batch(crate::organizer::SCHEMA).map_err(es)?;
         c.execute_batch(crate::mosaico::SCHEMA).map_err(es)?;
         c.execute_batch(crate::livreiro::SCHEMA).map_err(es)?;
+        c.execute_batch(crate::downloads::SCHEMA).map_err(es)?;
         c.execute_batch(crate::controle::SCHEMA).map_err(es)?;
         c.execute_batch(crate::conta::SCHEMA).map_err(es)?;
         *g = Some(c);
