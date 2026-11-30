@@ -672,6 +672,25 @@ export async function runUi() {
     return '2 arquivos organizados e desfeitos; 1 duplicata na Lixeira; lembrete criado pelo chat';
   });
 
+  await step('Nuvem: serviços viram pastas no Acervo', async () => {
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+    const mk = async (parent, ...names) => { let p = parent; for (const n of names) { await invoke('fs_mkdir', { parent: p, name: n }).catch(() => {}); p += '/' + n; } return p; };
+    const icloud = await mk(home, 'Library', 'Mobile Documents', 'com~apple~CloudDocs');
+    await mk(home, 'Library', 'CloudStorage', 'GoogleDrive-teste@exemplo.com');
+    await invoke('fs_write_text', { path: icloud + '/no iCloud.txt', content: 'oi' });
+    const list = await invoke('cloud_providers');
+    const found = list.filter((p) => p.mode === 'pasta').map((p) => p.id + ':' + p.account);
+    assert(found.includes('icloud:') && found.includes('gdrive:teste@exemplo.com'), JSON.stringify(found));
+    assert(list.some((p) => p.id === 'onedrive' && p.mode === 'ausente'), 'serviços ausentes listados');
+    document.querySelectorAll('#windows .win[aria-label="Acervo"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    const w = await focusApp('Acervo');
+    const item = await waitFor(() => [...w.querySelectorAll('.list-item')].find((x) => x.textContent.startsWith('iCloud Drive')), 4000, 'iCloud Drive na seção Nuvem');
+    item.click();
+    await waitFor(() => w.textContent.includes('no iCloud.txt'), 4000, 'arquivo do iCloud listado');
+    return 'iCloud Drive e Google Drive (com a conta) na seção Nuvem; pasta abre no Acervo';
+  });
+
   await step('UI: Cofre — nova entrada pelo formulário', async () => {
     document.querySelector('#dock button[aria-label="Cofre"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');

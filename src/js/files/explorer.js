@@ -10,7 +10,7 @@ import { fileIconSvg, fileTypeLabel } from './icons.js';
 const icon = (e, cls) => { const s = el('span', { class: cls }); s.innerHTML = fileIconSvg(e); return s; };
 
 export async function mount(root, ctx) {
-  const S = { loc: null, path: null, entries: [], sel: null, view: 'list', sort: ['name', 1], hidden: false, hist: [], fwd: [], clip: null, places: [], dbx: false, query: '', results: null };
+  const S = { loc: null, path: null, entries: [], sel: null, view: 'list', sort: ['name', 1], hidden: false, hist: [], fwd: [], clip: null, places: [], dbx: false, clouds: [], query: '', results: null };
   const isDbx = () => S.loc === 'dropbox';
 
   const side = el('div', { style: 'width:170px;flex:none;background:var(--panel);border-right:1px solid var(--border);padding:8px;overflow:auto' });
@@ -71,8 +71,14 @@ export async function mount(root, ctx) {
     clear(side);
     side.append(el('div', { class: 'muted', style: 'font-size:11px;margin:4px 0', text: 'FAVORITOS' }));
     S.places.forEach((p) => side.append(el('div', { class: 'list-item' + (!isDbx() && S.path === p.path ? ' active' : ''), text: p.name, onclick: () => go('local', p.path) })));
+    // Nuvem: uma pasta por serviço encontrado (apps oficiais) + Dropbox por API; o app Nuvem gerencia
+    const clouds = S.clouds.filter((c) => c.mode !== 'ausente');
     side.append(el('div', { class: 'muted', style: 'font-size:11px;margin:12px 0 4px', text: 'NUVEM' }),
-      el('div', { class: 'list-item' + (isDbx() ? ' active' : ''), onclick: openDropbox }, el('div', { text: 'Dropbox' }), el('div', { class: 'muted', style: 'font-size:11px', text: S.dbx ? 'Conectado' : 'Não conectado' })),
+      ...clouds.map((c) => el('div', { class: 'list-item' + ((c.mode === 'api' ? isDbx() : !isDbx() && S.path?.startsWith(c.path)) ? ' active' : ''), title: c.path,
+        onclick: () => (c.mode === 'api' ? openDropbox() : go('local', c.path)) },
+      el('div', { text: c.name }), el('div', { class: 'muted', style: 'font-size:11px', text: c.account || (c.mode === 'api' ? 'conectado por API' : 'sincronizado pelo app oficial') }))),
+      ...(clouds.length ? [] : [el('div', { class: 'muted', style: 'font-size:11px;padding:2px 10px', text: 'Nenhum serviço encontrado.' })]),
+      el('div', { class: 'list-item', onclick: () => ctx.openApp('cloud') }, el('div', { text: 'Gerenciar nuvens…', class: 'muted' })),
       el('div', { class: 'muted', style: 'font-size:11px;margin:12px 0 4px', text: 'SISTEMA' }),
       el('div', { class: 'list-item', text: 'Lixeira', onclick: () => ctx.openApp('trash') }),
       el('div', { class: 'list-item', text: 'Torrents', onclick: () => ctx.openApp('torrents') }));
@@ -80,7 +86,7 @@ export async function mount(root, ctx) {
 
   async function openDropbox() {
     S.dbx = await invoke('dropbox_connected').catch(() => false);
-    if (!S.dbx) { toast('Dropbox não conectado: Ajustes → Contas (Cofre desbloqueado).', true); return renderSide(); }
+    if (!S.dbx) { toast('Dropbox não conectado: conecte no app Nuvem (Cofre desbloqueado).', true); ctx.openApp('cloud'); return renderSide(); }
     go('dropbox', '/');
   }
 
@@ -193,6 +199,7 @@ export async function mount(root, ctx) {
   inst = { go };
   S.places = await invoke('fs_places').catch(() => []);
   S.dbx = await invoke('dropbox_connected').catch(() => false);
+  S.clouds = await invoke('cloud_providers').catch(() => []);
   await go('local', ctx.payload?.path || S.places[0]?.path || '/', false);
 }
 

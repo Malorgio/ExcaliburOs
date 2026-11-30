@@ -15,6 +15,7 @@ mod teams;
 mod agenda;
 mod organizer;
 mod mosaico;
+mod cloud;
 mod planilha;
 mod downloads;
 mod files;
@@ -238,6 +239,7 @@ pub fn run() {
             documento::doc_image,
             documento::doc_print,
             chat::chat_send_group,
+            cloud::cloud_providers,
             mosaico::mosaic_collections,
             mosaico::mosaic_collection_save,
             mosaico::mosaic_collection_delete,
