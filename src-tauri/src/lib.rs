@@ -10,6 +10,7 @@ mod db;
 mod documento;
 mod estudio;
 mod conta;
+mod morse;
 mod planilha;
 mod downloads;
 mod files;
@@ -230,6 +231,10 @@ pub fn run() {
             documento::doc_save,
             documento::doc_image,
             documento::doc_print,
+            morse::people_list,
+            morse::person_save,
+            morse::person_delete,
+            morse::morse_open,
             conta::account_get,
             conta::account_set,
             conta::pin_verify,

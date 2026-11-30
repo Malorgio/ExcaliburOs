@@ -34,6 +34,8 @@ pub fn with<T>(app: &AppHandle, f: impl FnOnce(&Connection) -> rusqlite::Result<
         c.execute_batch(SCHEMA).map_err(es)?;
         c.execute_batch(crate::fluxo::SCHEMA).map_err(es)?;
         crate::fluxo::migrate(&c).map_err(es)?;
+        c.execute_batch(crate::morse::SCHEMA).map_err(es)?;
+        crate::morse::migrate(&c).map_err(es)?;
         c.execute_batch(crate::controle::SCHEMA).map_err(es)?;
         c.execute_batch(crate::conta::SCHEMA).map_err(es)?;
         *g = Some(c);
@@ -198,7 +200,8 @@ pub struct Contact {
 #[tauri::command]
 pub fn contacts_list(app: AppHandle) -> Result<Vec<Contact>, String> {
     with(&app, |c| {
-        let mut st = c.prepare("SELECT npub, name FROM contacts ORDER BY name COLLATE NOCASE")?;
+        // agenda do Morse (morse.rs): só quem tem npub conversa pelo canal cifrado
+        let mut st = c.prepare("SELECT npub, name FROM morse_people WHERE npub <> '' ORDER BY name COLLATE NOCASE")?;
         let rows = st.query_map([], |r| Ok(Contact { npub: r.get(0)?, name: r.get(1)? }))?;
         rows.collect()
     })
@@ -215,17 +218,17 @@ pub fn contact_save(app: AppHandle, npub: String, name: String) -> Result<(), St
         return Err("Informe um nome de até 60 caracteres.".into());
     }
     with(&app, |c| {
-        c.execute(
-            "INSERT INTO contacts(npub,name,ts) VALUES(?1,?2,?3) ON CONFLICT(npub) DO UPDATE SET name=excluded.name",
-            params![npub, name, now_secs() as i64],
-        )
-        .map(|_| ())
+        let n = c.execute("UPDATE morse_people SET name=?2 WHERE npub=?1", params![npub, name])?;
+        if n == 0 {
+            c.execute("INSERT INTO morse_people(name, npub, ts) VALUES(?2, ?1, ?3)", params![npub, name, now_secs() as i64])?;
+        }
+        Ok(())
     })
 }
 
 #[tauri::command]
 pub fn contact_delete(app: AppHandle, npub: String) -> Result<(), String> {
-    with(&app, |c| c.execute("DELETE FROM contacts WHERE npub=?1", params![npub]).map(|_| ()))
+    with(&app, |c| c.execute("DELETE FROM morse_people WHERE npub=?1", params![npub]).map(|_| ()))
 }
 
 #[cfg_attr(not(feature = "nostr"), allow(dead_code))]

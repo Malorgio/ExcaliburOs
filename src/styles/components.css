@@ -353,3 +353,24 @@ kbd { display: inline-block; min-width: 54px; padding: 1px 6px; border-radius: 4
 .fx-side-btn { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 4px; background: var(--s2); color: var(--text); font-size: 14px; text-align: left; width: 100%; }
 .fx-side-btn:hover { background: color-mix(in srgb, var(--s2) 80%, var(--text) 20%); }
 @container (max-width: 720px) { .fluxo-side { display: none; } }
+/* ---------- Morse (agenda + mensageiros) */
+.win-body > .morse { height: 100%; display: grid; grid-template-columns: 260px 1fr; min-height: 0; }
+@container (max-width: 640px) { .win-body > .morse { grid-template-columns: 180px 1fr; } }
+.morse-side { border-right: 1px solid var(--border); padding: 10px; overflow: auto; display: flex; flex-direction: column; gap: 8px; background: var(--panel); min-width: 0; }
+.morse-side .row input { flex: 1; min-width: 0; }
+.morse-row { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; text-align: left; width: 100%; min-width: 0; }
+.morse-row:hover { background: var(--s2); } .morse-row.sel { background: var(--accent-soft); }
+.morse-row strong, .morse-row .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .morse-row .muted { font-size: 11px; }
+.morse-detail { overflow: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.morse-detail.empty-state { max-width: 520px; }
+.morse-hero { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } .morse-hero h2 { margin: 0; font-size: 20px; }
+.fx-avatar.lg { width: 64px; height: 64px; font-size: 22px; }
+.morse-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.morse-app { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 10px; background: var(--s2); color: var(--text); font-size: 12px; }
+.morse-app:hover:not(:disabled) { background: var(--accent-soft); } .morse-app:disabled { opacity: .4; cursor: default; }
+.morse-app-ico { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; background: var(--muted); }
+.morse-app[data-svc="whatsapp"] .morse-app-ico { background: #1f9d55; } .morse-app[data-svc="telegram"] .morse-app-ico { background: #2a8bd8; }
+.morse-app[data-svc="signal"] .morse-app-ico { background: #3a6fe0; } .morse-app[data-svc="sms"] .morse-app-ico { background: #34a853; }
+.morse-app[data-svc="tel"] .morse-app-ico, .morse-app[data-svc="facetime"] .morse-app-ico { background: #2f9e6b; } .morse-app[data-svc="mail"] .morse-app-ico { background: var(--accent); }
+.morse-chat { display: flex; flex-direction: column; gap: 4px; min-height: 260px; }
+.morse-msgs { flex: 1; overflow: auto; padding: 8px; border: 1px solid var(--border); border-radius: 10px; min-height: 200px; max-height: 420px; }

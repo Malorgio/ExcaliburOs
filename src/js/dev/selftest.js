@@ -555,6 +555,24 @@ export async function runUi() {
     return '.docx com título, negrito e lista; cartão criado pelo painel Enviar para…';
   });
 
+  await step('Morse: contato com telefone pelo formulário e botões dos mensageiros', async () => {
+    const w = await focusApp('Morse');
+    (await waitFor(() => w.querySelector('.morse-side button[aria-label="Novo contato"]'), 4000, 'botão Novo contato')).click();
+    const dlg = await waitFor(() => document.querySelector('[role=dialog][aria-label="Novo contato"]'), 2000, 'ficha');
+    const set = (label, v) => { const i = dlg.querySelector(`[aria-label="${label}"]`); i.value = v; };
+    set('Nome', 'Carla Teste'); set('Telefone (com DDD)', '(31) 91234-5678'); set('E-mail', 'carla@exemplo.com');
+    [...dlg.querySelectorAll('button')].find((b) => b.textContent === 'Salvar').click();
+    await waitFor(() => !document.querySelector('[role=dialog][aria-label="Novo contato"]'), 3000, 'ficha fecha');
+    const hero = await waitFor(() => w.querySelector('.morse-hero'), 3000, 'contato aberto');
+    assert(hero.textContent.includes('Carla Teste') && hero.textContent.includes('+55 31 91234-5678'), hero.textContent);
+    const enabled = [...w.querySelectorAll('.morse-app')].filter((b) => !b.disabled).map((b) => b.dataset.svc).join();
+    assert(enabled === 'whatsapp,telegram,signal,sms,tel,facetime,mail', enabled);
+    const people = await invoke('people_list');
+    assert(people.some((p) => p.name === 'Carla Teste' && p.phone === '+5531912345678'), JSON.stringify(people));
+    await rejects(invoke('morse_open', { service: 'whatsapp', phone: 'abc' }), /inválid/);
+    return 'contato salvo em E.164; 7 botões habilitados (os apps externos não são abertos no teste)';
+  });
+
   await step('UI: Cofre — nova entrada pelo formulário', async () => {
     document.querySelector('#dock button[aria-label="Cofre"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');
