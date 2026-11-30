@@ -598,16 +598,17 @@ export async function runUi() {
     return 'contato salvo em E.164; 7 botões habilitados (os apps externos não são abertos no teste)';
   });
 
-  await step('Chamada (Teams): salas, convites validados, equipes e canais', async () => {
+  await step('Tavola: chamadas próprias, convites validados, equipes e canais', async () => {
     const audio = await invoke('call_room', { mode: 'audio' });
-    assert(audio.startsWith('https://meet.jit.si/excalibur-') && audio.includes('#') && audio.includes('startAudioOnly=true'), audio);
+    assert(/^tavola:[a-z0-9]{16}$/.test(audio), audio);
     const video = await invoke('call_room', { mode: 'video' });
-    assert(!video.includes('startAudioOnly'), video);
+    assert(video !== audio, 'id repetido');
     await rejects(invoke('call_room', { mode: 'tela' }), /inválido/);
     const npub = 'npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6';
-    const meta = (o) => ({ conv: '', subject: '', call: null, team: null, ...o });
+    const meta = (o) => ({ conv: '', subject: '', call: null, team: null, sig: null, ...o });
     await rejects(invoke('chat_send_group', { members: ['npub1ruim'], text: 'oi', meta: meta({}) }), /inválidos/);
-    await rejects(invoke('chat_send_group', { members: [npub], text: 'oi', meta: meta({ call: { url: 'https://evil.example/x', mode: 'video' } }) }), /aceitos/);
+    await rejects(invoke('chat_send_group', { members: [npub], text: 'oi', meta: meta({ call: { url: 'https://evil.example/x', mode: 'video' } }) }), /inválida/);
+    await rejects(invoke('chat_send_group', { members: [npub], text: 'x', meta: meta({ sig: { call: 'abc', kind: 'hack', to: '' } }) }), /inválido/);
     const id = await invoke('team_create', { name: 'Equipe Teste', me: { npub, name: 'Eu' }, members: [] });
     await invoke('team_channel_create', { team: id, name: 'Design' });
     await invoke('team_accept', { invite: { id: 'conv1dado', name: 'Convidada', channels: [['c1', 'Vendas']] }, from: npub, members: [{ npub, name: 'Eu' }] });
@@ -616,7 +617,7 @@ export async function runUi() {
     assert(t.channels.map((c) => c.name).join() === 'Geral,Design' && inv.channels.length === 2, JSON.stringify(teams));
     await invoke('team_leave', { team: 'conv1dado' });
     assert((await invoke('teams_dismissed')).includes('conv1dado'), 'sair registra recusa');
-    return 'salas de vídeo/áudio com senha no fragmento; convites inválidos recusados; equipe com canais';
+    return 'chamadas tavola:<id> de vídeo/áudio; convites e sinais inválidos recusados; equipe com canais';
   });
 
   await step('Agenda: evento pela interface, repetição, lembrete e .ics', async () => {
@@ -829,35 +830,60 @@ export async function runLeakScenarios() {
     assert(tabs >= 1 && s.existing.length === 0 && s.active === null, `abas na barra: ${tabs}; ${JSON.stringify(s)}`);
     return `${tabs} aba(s) hibernada(s) na barra, nenhum WebView criado`;
   });
-  await step('Chamada: sala abre dentro da própria janela, não na Avalon', async () => {
+  await step('Tavola: WebRTC ponto a ponto entre duas chamadas (sinais trocados em memória)', async () => {
+    assert(isSecureContext, 'a interface não é um contexto seguro');
+    assert(typeof RTCPeerConnection === 'function' && navigator.mediaDevices?.getUserMedia, 'WebRTC ou getUserMedia ausente');
+    const { TavolaCall } = await import('../communication/tavola-rtc.js');
+    const fake = () => { const c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'); const t = setInterval(() => { g.fillStyle = `hsl(${Date.now() % 360} 60% 50%)`; g.fillRect(0, 0, 160, 90); }, 50); const st = c.captureStream(15); st.stop = () => clearInterval(t); return st; };
+    const A = 'npub1aaaa', B = 'npub1bbbb', calls = {};
+    const mk = (me) => new TavolaCall({ id: 'teste123', mode: 'video', me, iceServers: [], send: async (kind, to, text) => {
+      for (const [who, c] of Object.entries(calls)) if (who !== me && (!to || to === who)) setTimeout(() => c.onSignal(me, { call: 'teste123', kind, to }, text), 0);
+    } });
+    calls[A] = mk(A); calls[B] = mk(B);
+    const streams = [fake(), fake()];
+    Object.values(calls).forEach((c, i) => { c.local = streams[i]; c.active = true; c.started = Date.now(); });
+    await calls[B].send('join', '', 'video'); // B chega; A oferece; B responde
+    let ok = false;
+    for (let i = 0; i < 60 && !ok; i++) { await sleep(250); ok = calls[A].peers.get(B)?.state === 'conectado' && calls[B].peers.get(A)?.state === 'conectado' && calls[B].peers.get(A).stream.getVideoTracks().length > 0; }
+    const st = `${calls[A].peers.get(B)?.state} / ${calls[B].peers.get(A)?.state}`;
+    await Promise.all(Object.values(calls).map((c) => c.hangup()));
+    streams.forEach((x) => x.stop());
+    assert(ok, `não conectou: ${st}`);
+    return 'oferta/resposta trocadas, conexão direta e vídeo recebido; encerrado';
+  });
+  await step('Tavola: reunião do Google Meet abre dentro da própria janela, não na Avalon', async () => {
     const tabsBefore = (await tabState()).existing.length;
-    const w = await focusApp('Chamada de vídeo');
+    const w = await focusApp('Tavola');
     (await waitFor(() => [...w.querySelectorAll('.tm-rail-btn')].find((b) => b.textContent.includes('Chamadas')), 5000, 'seção Chamadas')).click();
-    (await waitFor(() => [...w.querySelectorAll('.tm-head .btn')].find((b) => b.textContent.trim() === 'Reunir agora'), 3000, 'Reunir agora')).click();
+    const link = await waitFor(() => w.querySelector('input[aria-label="Link da reunião"]'), 3000, 'campo do link');
+    link.value = 'https://meet.google.com/abc-defg-hij';
+    link.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     let st = null;
     for (let i = 0; i < 40; i++) { st = await invoke('meet_state'); if (st.open && st.visible) break; await sleep(250); }
-    assert(st.open && st.visible && /^https:\/\/meet\.jit\.si\//.test(st.url || ''), JSON.stringify(st));
+    await sleep(4000); st = await invoke('meet_state'); // o Meet redireciona se recusar o navegador
+    assert(st.open && st.visible && /^https:\/\/[a-z.]*google\.com\//.test(st.url || '') && !/unsupported/.test(st.url), JSON.stringify(st));
     const s = await tabState();
     assert(s.existing.length === tabsBefore, `abriu aba na Avalon: ${JSON.stringify(s)}`);
     assert(w.querySelector('.meet-stage') && [...w.querySelectorAll('.tm-head .btn')].some((b) => b.textContent === 'Sair'), 'tela da chamada');
-    return `${st.url} dentro da janela da Chamada; nenhuma aba criada`;
+    return `${st.url} dentro da janela da Tavola; nenhuma aba criada`;
   });
   await step('Chamada: outro app por cima esconde a chamada', async () => {
     await focusApp('Notas'); await sleep(500);
     const st = await invoke('meet_state');
     assert(st.open && !st.visible, JSON.stringify(st));
-    await focusApp('Chamada de vídeo'); await sleep(500);
+    await focusApp('Tavola'); await sleep(500);
     const back = await invoke('meet_state');
     assert(back.visible, `não voltou a aparecer: ${JSON.stringify(back)}`);
     return 'escondida e reexibida';
   });
   await step('Chamada: link de outro site é recusado', async () => {
-    await rejects(invoke('meet_open', { url: 'https://evil.com/?vdo.ninja' }), /Só são aceitos/);
-    await rejects(invoke('meet_open', { url: 'https://vdo.ninja.evil.com/' }), /Só são aceitos/);
+    await rejects(invoke('meet_open', { url: 'https://evil.com/?meet.google.com' }), /Só são aceitos/);
+    await rejects(invoke('meet_open', { url: 'https://zoom.us.evil.com/j/1' }), /Só são aceitos/);
+    await rejects(invoke('meet_open', { url: 'https://meet.jit.si/sala' }), /Só são aceitos/);
     return 'recusados';
   });
   await step('Chamada: fechar a janela encerra a chamada', async () => {
-    const w = await focusApp('Chamada de vídeo');
+    const w = await focusApp('Tavola');
     w.querySelector('.win-ctl .c').click();
     await sleep(1200);
     const st = await invoke('meet_state');

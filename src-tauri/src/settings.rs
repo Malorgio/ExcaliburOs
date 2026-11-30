@@ -31,6 +31,8 @@ pub struct Settings {
     pub clean_mode_default: bool,
     /// Cidade da previsão na Avalon; vazio = previsão desligada (nenhuma busca na rede).
     pub weather_city: String,
+    /// Servidor STUN das chamadas da Tavola ("stun:host:porta"); vazio = nenhum (só conexões diretas).
+    pub call_stun: String,
 }
 
 impl Default for Settings {
@@ -50,6 +52,7 @@ impl Default for Settings {
             ai_model: String::new(),
             clean_mode_default: false,
             weather_city: String::new(),
+            call_stun: String::new(),
         }
     }
 }
@@ -78,6 +81,12 @@ pub const IMAGES: [&str; 5] = ["ondas", "mares", "poente", "floresta", "brumas"]
 
 fn valid_wallpaper(w: &str) -> bool {
     w == "plain" || w == "grid" || IMAGES.contains(&w)
+}
+
+fn valid_stun(s: &str) -> bool {
+    let Some(rest) = s.strip_prefix("stun:") else { return false };
+    let (host, port) = rest.split_once(':').unwrap_or((rest, "3478"));
+    !host.is_empty() && host.len() <= 200 && host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-') && port.parse::<u16>().is_ok()
 }
 
 fn is_hex(c: &str) -> bool {
@@ -117,6 +126,10 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
         return Err("Cor do fundo inválida (use #RRGGBB).".into());
     }
     s.weather_city = s.weather_city.chars().filter(|c| !c.is_control()).take(80).collect::<String>().trim().to_string();
+    s.call_stun = s.call_stun.trim().to_string();
+    if !s.call_stun.is_empty() && !valid_stun(&s.call_stun) {
+        return Err("Servidor STUN inválido: use stun:endereço:porta (ex.: stun:stun.exemplo.org:3478).".into());
+    }
     if !["bottom", "left", "right"].contains(&s.dock_position.as_str()) {
         s.dock_position = "bottom".into();
     }
@@ -146,5 +159,11 @@ mod tests {
     fn papeis_de_parede() {
         assert!(super::valid_wallpaper("brumas") && super::valid_wallpaper("grid"));
         assert!(!super::valid_wallpaper("aurora") && !super::valid_wallpaper("../x"));
+    }
+
+    #[test]
+    fn stun() {
+        assert!(super::valid_stun("stun:stun.exemplo.org:3478") && super::valid_stun("stun:10.0.0.2"));
+        assert!(!super::valid_stun("turn:x:1") && !super::valid_stun("stun:a b") && !super::valid_stun("stun:x:99999"));
     }
 }

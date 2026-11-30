@@ -123,3 +123,5 @@ snippet de busca em notas (índice byte vs char); minimizar em wm.js; `pdf_prepa
 
 **Avalon (página inicial)** (decisão #28): favoritos, previsão do tempo por cidade (Open-Meteo, opt-in) e downloads/torrents por estado com pausar/retomar; histórico de downloads persistente. 2 testes Rust (clima) + 1 (downloads interrompidos) + 1 JS. **Limites:** downloads web não podem ser pausados (o WebKit não expõe isso); previsão precisa de rede.
 **Visual**: novo ícone do app (espada em degradê), ícones do Livreiro e da Lixeira refeitos, papéis de parede Ondas/Marés/Poente/Floresta/Brumas para mesa e bloqueio, botões das janelas centralizados. Autoteste: 65 ok + 1 falha de ambiente (Ollama desligado nesta máquina).
+
+**Tavola** (decisão #29): chamadas próprias por WebRTC ponto a ponto (sinais cifrados pelo Morse, ao vivo), atender/recusar, microfone/câmera/tela, links de Teams/Meet/Zoom. Autoteste no app real conecta duas chamadas por WebRTC e confere vídeo recebido. **Limites:** sem TURN; sem STUN por padrão (fora da mesma rede pode não conectar até configurar um); chamada só toca com a Tavola aberta; não testado ainda entre dois Macs reais.

@@ -210,7 +210,7 @@ pub fn run() {
             vault::copy_sensitive,
             vault::vault_generate,
             // chat / reunião
-            chat::meet_create,
+            chat::chat_live,
             meet::meet_open,
             meet::meet_set_rect,
             meet::meet_close,

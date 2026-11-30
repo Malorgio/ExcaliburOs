@@ -1,7 +1,8 @@
 //! Chamada (estilo Teams): equipes com canais, conversas em grupo e convites de chamada sobre o Morse (Nostr NIP-17).
 //! Aqui ficam o armazenamento local (SQLite) e a leitura/escrita das marcas que o Excalibur põe nas mensagens:
 //!   ["exc","conv",<id>]            conversa em grupo ou canal ("team:<equipe>:<canal>")
-//!   ["exc","call",<url>,<modo>]    convite de chamada (url de sala aceita por meet.rs; modo "video" | "audio")
+//!   ["exc","call",<url>,<modo>]    convite de chamada: "tavola:<id>" (chamada própria) ou link de Teams/Meet/Zoom
+//!   ["exc","sig",<id>,<tipo>,<para>] sinalização WebRTC da Tavola (join|offer|answer|bye|decline; SDP no texto)
 //!   ["exc","team",<id>,<nome>]     convite/atualização de equipe, com os canais em ["exc","chan",<id>,<nome>]
 //! Convites de equipe nunca entram sozinhos: aparecem como pendentes e o usuário aceita ou recusa.
 use crate::db::with;
@@ -27,6 +28,27 @@ pub struct Meta {
     pub subject: String,
     pub call: Option<Call>,
     pub team: Option<TeamInvite>,
+    #[serde(default)]
+    pub sig: Option<Signal>,
+}
+
+/// Sinal de uma chamada da Tavola. `to` vazio = para todos da chamada.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Signal {
+    pub call: String,
+    pub kind: String,
+    pub to: String,
+}
+
+const SIG_KINDS: &[&str] = &["join", "offer", "answer", "bye", "decline"];
+
+/// Endereço de chamada aceito: "tavola:<id>" ou link de Teams/Meet/Zoom.
+pub fn call_url_ok(url: &str) -> bool {
+    url.strip_prefix("tavola:").map(valid_id).unwrap_or(false) || crate::meet::room_url(url).is_ok()
+}
+
+fn sig_ok(call: &str, kind: &str, to: &str) -> bool {
+    valid_id(call) && SIG_KINDS.contains(&kind) && (to.is_empty() || crate::db::valid_npub(to))
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -88,7 +110,8 @@ pub fn parse_meta(tags: &[Vec<String>]) -> Meta {
         match v.as_slice() {
             ["subject", s, ..] => m.subject = s.chars().filter(|c| !c.is_control()).take(120).collect(),
             ["exc", "conv", c, ..] if c.len() <= 120 && c.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == ':') => m.conv = c.to_string(),
-            ["exc", "call", url, mode, ..] if crate::meet::room_url(url).is_ok() && (*mode == "video" || *mode == "audio") => {
+            ["exc", "sig", call, kind, to, ..] if sig_ok(call, kind, to) => m.sig = Some(Signal { call: call.to_string(), kind: kind.to_string(), to: to.to_string() }),
+            ["exc", "call", url, mode, ..] if call_url_ok(url) && (*mode == "video" || *mode == "audio") => {
                 m.call = Some(Call { url: url.to_string(), mode: mode.to_string() })
             }
             ["exc", "team", id, name, ..] if valid_id(id) => {
@@ -123,6 +146,9 @@ pub fn meta_tags(m: &Meta) -> Vec<Vec<String>> {
     if let Some(c) = &m.call {
         out.push(s(&["exc", "call", &c.url, &c.mode]));
     }
+    if let Some(g) = &m.sig {
+        out.push(s(&["exc", "sig", &g.call, &g.kind, &g.to]));
+    }
     if let Some(t) = &m.team {
         out.push(s(&["exc", "team", &t.id, &t.name]));
         for (id, name) in &t.channels {
@@ -134,8 +160,15 @@ pub fn meta_tags(m: &Meta) -> Vec<Vec<String>> {
 
 /// Valida o que vem da interface antes de enviar.
 pub fn check_meta(m: &Meta) -> Result<(), String> {
+    if let Some(g) = &m.sig {
+        if !sig_ok(&g.call, &g.kind, &g.to) {
+            return Err("Sinal de chamada inválido.".into());
+        }
+    }
     if let Some(c) = &m.call {
-        crate::meet::room_url(&c.url)?;
+        if !call_url_ok(&c.url) {
+            return Err("Chamada inválida: use uma chamada da Tavola ou um link do Teams, Meet ou Zoom.".into());
+        }
         if c.mode != "video" && c.mode != "audio" {
             return Err("Tipo de chamada inválido.".into());
         }
@@ -271,15 +304,14 @@ pub fn team_leave(app: AppHandle, team: String) -> Result<(), String> {
     })
 }
 
-/// Cria a sala da chamada (Jitsi) já no modo pedido; o segredo vai no fragmento (#), que não chega ao servidor.
+/// Cria uma chamada da Tavola (o modo é validado aqui e vai no convite).
 #[tauri::command]
 pub fn call_room(mode: String) -> Result<String, String> {
-    let r = crate::chat::meet_create(Some("jitsi".into()));
-    Ok(match mode.as_str() {
-        "audio" => format!("{}&config.startWithVideoMuted=true&config.startAudioOnly=true", r.url),
-        "video" => r.url,
-        _ => return Err("Tipo de chamada inválido.".into()),
-    })
+    if mode != "audio" && mode != "video" {
+        return Err("Tipo de chamada inválido.".into());
+    }
+    // chamada própria da Tavola (WebRTC ponto a ponto); o id identifica a sala nos sinais
+    Ok(format!("tavola:{}", new_id()))
 }
 
 #[cfg(test)]
@@ -299,8 +331,9 @@ mod tests {
         let m = Meta {
             conv: "team:abc123:geral".into(),
             subject: "Projeto".into(),
-            call: Some(Call { url: "https://meet.jit.si/excalibur-x#config.password=\"y\"".into(), mode: "audio".into() }),
+            call: Some(Call { url: "tavola:k3x9abc".into(), mode: "audio".into() }),
             team: Some(TeamInvite { id: "abc123".into(), name: "Projeto".into(), channels: vec![("geral".into(), "Geral".into()), ("k9".into(), "Design".into())] }),
+            sig: Some(Signal { call: "k3x9abc".into(), kind: "offer".into(), to: A.into() }),
         };
         assert_eq!(parse_meta(&meta_tags(&m)), m);
         assert!(check_meta(&m).is_ok());
@@ -309,9 +342,18 @@ mod tests {
     #[test]
     fn marcas_invalidas_sao_ignoradas() {
         let t = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        let m = parse_meta(&[t(&["exc", "call", "https://evil.example/x", "video"]), t(&["exc", "call", "https://meet.jit.si/x", "screen"]), t(&["exc", "team", "../x", "Ruim"]), t(&["exc", "conv", "a b"])]);
+        let m = parse_meta(&[
+            t(&["exc", "call", "https://evil.example/x", "video"]),
+            t(&["exc", "call", "https://meet.google.com/abc-defg-hij", "screen"]),
+            t(&["exc", "call", "tavola:../x", "video"]),
+            t(&["exc", "sig", "abc", "hack", ""]),
+            t(&["exc", "sig", "abc", "offer", "npub1ruim"]),
+            t(&["exc", "team", "../x", "Ruim"]),
+            t(&["exc", "conv", "a b"]),
+        ]);
         assert_eq!(m, Meta::default());
         assert!(check_meta(&Meta { call: Some(Call { url: "javascript:alert(1)".into(), mode: "video".into() }), ..Default::default() }).is_err());
+        assert!(parse_meta(&[t(&["exc", "call", "https://teams.microsoft.com/l/meetup-join/x", "video"])]).call.is_some(), "link do Teams aceito");
     }
 
     #[test]
