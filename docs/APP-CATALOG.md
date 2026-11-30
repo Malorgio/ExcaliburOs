@@ -38,7 +38,7 @@ O HTML renomeia apps em camadas sucessivas e termina com colisões. Resolução 
 | `vault` | **Cofre** | ⚿ `#0f766e` | Senha mestra, lista, gerar, copiar | código (`workspace/vault.js` + `vault.rs`) | Testar; exportação segura; categorias já no backend |
 | `security` | **Segurança** | ⛨ `#16a34a` | Chaves: Tor, Modo Limpo, anúncios, sessões efêmeras; log | parcial (`browser.rs`, `tor.rs`; **sem `privacy.js`**) | UI; relatório por domínio; permissões por site |
 | `settings` | **Ajustes** | ⚙ `#64748b` | Geral, Aparência, Mesa e Dock, Notificações, Privacidade, Conta, Rede, Sobre | parcial (`settings.rs`; **sem `settings.js`**) | UI com as 8 seções do design + IA/modelos |
-| `git` | **Repositórios** | ⑂ `#303030` | Novo repo, publicar, alterações/histórico/arquivos (simulado) | — | Ver `specs/NEW-FEATURES.md` §3 |
+| `git` | **Repositórios** | ⑂ `#303030` | Novo repo, publicar, alterações/histórico/arquivos (simulado) | parcial (`repos.rs`, `repos.js`) | Local completo e testado; publicar/clonar privado em GitHub/GitLab/Bitbucket/Codeberg aguardando teste com contas reais |
 | `typeface` | **Fonte** | Aa `#475569` | Lista de famílias, amostra, tamanho, salvar; coleções, favoritos, comparar (simulado, carrega Google CDN) | — | Ver `specs/NEW-FEATURES.md` §2 |
 | `inspire` | **Mosaico** | ▦ `#647a67` | Mural com categorias, salvar, coleções (simulado, imagens do Unsplash) | — | Ver `specs/NEW-FEATURES.md` §1 |
 | `expenses` | **Controle** | ＄ `#3f7664` | Despesas/receitas, por categoria, 50/30/20, exportar CSV | parcial (`controle.rs` + `controle.js`: lançamentos em centavos, resumo, 50/30/20, CSV; autoteste) | Gráfico por mês/ano; metas por categoria; teste manual |

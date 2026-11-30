@@ -613,6 +613,52 @@ export async function runUi() {
     return 'contato salvo em E.164; 7 botões habilitados (os apps externos não são abertos no teste)';
   });
 
+  await step('Repositórios: criar, alterar, commit pela tela, branch, mesclar e desfazer (sem rede)', async () => {
+    const v = await invoke('git_version');
+    const home = (await invoke('fs_places'))[0].path;
+    assert(/\/(tmp|var\/folders|private)/.test(home), `HOME parece real: ${home}`);
+    const author = { name: 'Teste', email: 'teste@exemplo.com' };
+    const path = await invoke('repo_create', { repo: { parent: home + '/Repositórios', name: 'demo', description: 'Projeto de teste', readme: true, gitignore: 'macos', license: 'mit', author } });
+    let log = await invoke('repo_log', { path });
+    assert(log.length === 1 && log[0].subject === 'Commit inicial', JSON.stringify(log));
+    await invoke('fs_write_text', { path: path + '/README.md', content: '# demo\n\nNova linha.\n' });
+    let st = await invoke('repo_status', { path });
+    assert(st.files.length === 1 && st.files[0].path === 'README.md' && st.files[0].worktree === 'M', JSON.stringify(st));
+    const diff = await invoke('repo_diff', { path, file: 'README.md', staged: false, untracked: false });
+    assert(diff.includes('+Nova linha.'), diff);
+    await rejects(invoke('repo_diff', { path, file: '../../etc/passwd', staged: false, untracked: false }), /inválido/);
+    // commit pela interface
+    const wm = await import('../windows/wm.js');
+    document.querySelectorAll('#windows .win[aria-label="Repositórios"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(400);
+    wm.open('git');
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Repositórios' && x.querySelector('.rp-file')), 8000, 'lista de alterações');
+    w.querySelector('.rp-file').click();
+    await waitFor(() => w.querySelector('.rp-ln.add'), 4000, 'diferença na tela');
+    const sum = w.querySelector('input[aria-label="Resumo do commit"]');
+    sum.value = 'Atualiza o README';
+    w.querySelector('.rp-commit-btn').click();
+    await waitFor(() => !w.querySelector('.rp-file'), 6000, 'lista limpa depois do commit');
+    log = await invoke('repo_log', { path });
+    assert(log[0].subject === 'Atualiza o README' && log.length === 2, JSON.stringify(log.map((c) => c.subject)));
+    // branch, mesclar, desfazer
+    await invoke('repo_branch', { path, action: 'create', name: 'recurso/x' });
+    await invoke('fs_write_text', { path: path + '/novo.txt', content: 'oi\n' });
+    await invoke('repo_stage', { path, files: ['novo.txt'], stage: true });
+    await invoke('repo_commit', { path, summary: 'Arquivo novo', description: '', author });
+    await invoke('repo_branch', { path, action: 'switch', name: 'main' });
+    await invoke('repo_branch', { path, action: 'merge', name: 'recurso/x' });
+    st = await invoke('repo_status', { path });
+    assert(st.branch === 'main' && st.files.length === 0, JSON.stringify(st));
+    await rejects(invoke('repo_branch', { path, action: 'create', name: '../x' }), /inválido/);
+    await invoke('repo_undo_commit', { path });
+    st = await invoke('repo_status', { path });
+    assert(st.files.some((f) => f.path === 'novo.txt'), 'desfazer não devolveu o arquivo');
+    await rejects(invoke('repo_sync', { path, op: 'push' }), /.+/); // sem remoto: erro claro, nada de rede
+    await rejects(invoke('repo_clone', { url: 'git@github.com:a/b.git', parent: home }), /https/);
+    w.querySelector('.win-ctl .c').click();
+    return `git ${v}; init/commit/diff/branch/merge/undo ok; commit feito pela tela`;
+  });
   await step('Tavola: chamadas próprias, convites validados, equipes e canais', async () => {
     const audio = await invoke('call_room', { mode: 'audio' });
     assert(/^tavola:[a-z0-9]{16}$/.test(audio), audio);

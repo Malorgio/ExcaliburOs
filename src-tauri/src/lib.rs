@@ -21,6 +21,7 @@ mod planilha;
 mod downloads;
 mod weather;
 mod sysmenu;
+mod repos;
 mod files;
 mod fluxo;
 mod mail;
@@ -359,6 +360,29 @@ pub fn run() {
             sysmenu::update_check,
             sysmenu::system_power,
             sysmenu::notify_test,
+            repos::git_version,
+            repos::repo_list,
+            repos::repo_add,
+            repos::repo_forget,
+            repos::repo_create,
+            repos::repo_clone,
+            repos::repo_status,
+            repos::repo_diff,
+            repos::repo_stage,
+            repos::repo_discard,
+            repos::repo_commit,
+            repos::repo_undo_commit,
+            repos::repo_log,
+            repos::repo_show,
+            repos::repo_branches,
+            repos::repo_branch,
+            repos::repo_merge_abort,
+            repos::repo_sync,
+            repos::git_accounts,
+            repos::git_account_connect,
+            repos::git_account_disconnect,
+            repos::git_remote_repos,
+            repos::repo_publish,
             // autoteste (só funciona com a feature `selftest`)
             selftest::selftest_report,
             selftest::selftest_probe_tab,
