@@ -1,0 +1,38 @@
+/* Fonte — gerenciador de tipografia */
+.ft-page { gap: 12px; --ft-size: 36px; }
+.ft-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ft-head h2 { margin: 0; font-size: 20px; }
+.ft-nav-ic { width: 17px; height: 17px; flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--muted); border: 1.5px solid currentColor; border-radius: 5px; }
+.st-nav-btn.on .ft-nav-ic { color: inherit; }
+.ft-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ft-tools input[type=search] { flex: 1 1 200px; min-width: 160px; }
+.ft-sample-row { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; }
+.ft-sample-row input[type=text] { flex: 1; min-width: 120px; }
+.ft-size { width: 52px; font-variant-numeric: tabular-nums; font-size: 12px; }
+.ft-note { font-size: 12px; margin: 0; }
+.ft-list { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.ft-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--s1); }
+.ft-row:last-child { border-bottom: 0; }
+.ft-row-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ft-row-main .muted { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ft-star { font-size: 16px; color: var(--muted); }
+.ft-star.on { color: var(--ac); }
+.ft-more { align-self: center; }
+.ft-cards { display: flex; flex-direction: column; gap: 10px; }
+.ft-card, .ft-cmp, .ft-col { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--s1); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ft-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ft-card-head .muted { font-size: 12px; }
+.ft-card-head h3 { margin: 0; font-size: 15px; }
+.ft-name { border: 0; background: none; padding: 0; color: var(--text); font: inherit; font-weight: 650; cursor: pointer; }
+.ft-name:hover { text-decoration: underline; }
+.ft-name:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; border-radius: 4px; }
+.ft-sample { font-size: var(--ft-size); line-height: 1.25; overflow-wrap: anywhere; color: var(--text); transition: opacity .2s; }
+.ft-sample.loading { opacity: .25; }
+.ft-sample.err { opacity: .5; text-decoration: line-through; }
+.ft-compare { display: grid; gap: 12px; }
+.ft-weight { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.ft-weight .muted { font-size: 11.5px; }
+.ft-license { white-space: pre-wrap; font-size: 11.5px; max-height: 280px; overflow: auto; background: var(--s2); padding: 10px; border-radius: 8px; }
+.btn.on { outline: 2px solid var(--ac); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { .ft-sample { transition: none; } }
+@media (max-width: 720px) { .ft-compare { grid-template-columns: 1fr !important; } }

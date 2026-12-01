@@ -20,7 +20,7 @@
 - [ ] Nova (AI Star) com Ollama; Cofre; Acervo+Lixeira; Notas; Leitor; Editor
 - [ ] Courier, Morse, Chamada de vídeo, Segurança, Ajustes, Torrents (UI)
 ## Fase 3 — Novas funcionalidades
-- [ ] Mosaico · [ ] Fonte · [ ] Repositórios (ver specs/NEW-FEATURES.md)
+- [ ] Mosaico · [x] Fonte (autoteste 81 ok: catálogo real, Lora baixada e desenhada, instalar sem sobrescrever, CSS) · [ ] Repositórios (ver specs/NEW-FEATURES.md)
 ## Fase 4 — Produtividade e criativos
 - [ ] Controle · [ ] Agenda · [ ] Estúdio · [ ] Player · [ ] Guia · [ ] Tela de bloqueio (se decidido)
 - [ ] Tardios: Transmitir (SFTP), Caderno, Kamelot, Pulso/Imprensa (se decidido)

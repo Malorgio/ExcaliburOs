@@ -12,6 +12,8 @@ const I = {
   // Leitor: livro aberto (desenho de Sari Braga, Noun Project), redesenhado na grade 24 com traço 1.5
   reader: '<path d="M4 5L12 8.4L20 5V15.3C20 17.3 17.2 19.6 12 19.6C6.8 19.6 4 17.3 4 15.3Z"/><path d="M12 8.4V19.6"/>',
   editor: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  // Fonte: "Aa" desenhado (A com travessão e a de bojo)
+  typeface: '<path d="M3 19L8 5l5 14M5 14.5h6"/><circle cx="17.5" cy="15.5" r="3.2"/><path d="M20.7 12v7"/>',
   office: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   studio: '<path d="M12 20l-5.5-9.5L9 4h6l2.5 6.5z"/><circle cx="12" cy="11" r="1.4"/><path d="M12 12.5V20"/>',
   agenda: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13h2M12 13h2M16 13h.01M8 16.5h2M12 16.5h2"/>',
@@ -56,6 +58,7 @@ export const APPS = {
   // Editor de texto (.md/.txt/código): fora da Dock; abre pelo Acervo/Merlim/⌘K
   editor: app('Editor de Texto', 'editor', () => import('../documents/editor.js'), [820, 640], { group: 2, single: false, dock: false }),
   studio: app('Estúdio', 'studio', () => import('../studio/estudio.js'), [1180, 760], { group: 2, single: false }),
+  typeface: app('Fonte', 'typeface', () => import('../fonts/fonte.js'), [1060, 740], { group: 2, dock: false }),
   mosaic: app('Mosaico', 'mosaic', () => import('../workspace/mosaico.js'), [1100, 740], { group: 2 }),
   cloud: app('Nuvem', 'cloud', () => import('../files/nuvem.js'), [760, 640], { group: 2, dock: false }),
   fluxo: app('Fluxo', 'fluxo', () => import('../workspace/fluxo.js'), [1100, 680], { group: 2 }),

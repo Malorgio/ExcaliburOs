@@ -29,6 +29,7 @@ mod operador_verbas;
 mod utils;
 mod files;
 mod fluxo;
+mod fonte;
 mod mail;
 mod meet;
 mod notes;
@@ -432,6 +433,21 @@ pub fn run() {
             operador_verbas::op_vacation,
             operador_verbas::op_thirteenth,
             operador_verbas::op_termination,
+            fonte::font_catalog,
+            fonte::font_catalog_refresh,
+            fonte::font_library,
+            fonte::font_add,
+            fonte::font_file,
+            fonte::font_license,
+            fonte::font_remove,
+            fonte::font_install,
+            fonte::font_uninstall,
+            fonte::font_export_css,
+            fonte::font_favs,
+            fonte::font_fav,
+            fonte::font_collections,
+            fonte::font_collection_save,
+            fonte::font_collection_delete,
             code::code_read,
             code::code_create,
             code::code_files,

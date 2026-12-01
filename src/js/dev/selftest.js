@@ -1109,6 +1109,69 @@ export async function runLeakScenarios() {
     w.querySelector('.win-ctl .c').click();
     return `13º R$ ${(d13.net / 100).toFixed(2)} líquido na 2ª parcela; férias com abono; rescisão R$ ${(entry.amount / 100).toFixed(2)} lançada a pagar; Ana inativa`;
   });
+  await step('Fonte: catálogo sob clique, baixar do google/fonts, amostra na própria fonte, favorito, coleção, comparar, instalar sem sobrescrever e exportar CSS', async () => {
+    const home = (await invoke('vault_path')).replace(/\/Documents\/ExcaliburVault$/, '');
+    const wm = await import('../windows/wm.js');
+    // a janela do autoteste é um app real: se alguém já mexeu no Fonte, começa de um estado conhecido
+    for (const f of await invoke('font_library')) { if (f.installed.length) await invoke('font_uninstall', { family: f.family }); await invoke('font_remove', { family: f.family }); }
+    const ts0 = (await invoke('font_catalog')).ts;
+    wm.open('typeface');
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Fonte' && focusedWin(), 6000, 'janela do Fonte');
+    (await import('../fonts/fonte.js')).onOpen({ payload: { section: 'catalogo' } });
+    await sleep(1500);
+    // abrir não baixa nada: o catálogo só muda depois do clique
+    assert((await invoke('font_catalog')).ts === ts0, 'o catálogo foi baixado sem clique');
+    const refresh = await waitFor(() => byText(w, 'button', 'Atualizar catálogo'), 4000, 'botão Atualizar catálogo');
+    await sleep(1100); // o carimbo é em segundos
+    refresh.click();
+    const cat = await (async () => { for (let i = 0; i < 300; i++) { const c = await invoke('font_catalog'); if (c.ts > ts0) return c; await sleep(200); } throw new Error('catálogo não atualizou em 60 s'); })();
+    await waitFor(() => w.querySelectorAll('.ft-row').length > 50, 8000, 'catálogo na tela');
+    assert(cat.families.length > 1000 && cat.families.some((f) => f.family === 'Lora' && f.category === 'Serifada'), `catálogo: ${cat.families.length}`);
+    // busca e Baixar pela tela
+    setInput(w.querySelector('input[type=search]'), 'Lora');
+    const baixar = await waitFor(() => w.querySelector('button[aria-label="Baixar Lora"]'), 4000, 'Baixar Lora');
+    baixar.click();
+    await waitFor(() => byText(w, 'button', 'Ver amostra'), 60000, 'Lora baixada');
+    const lora = (await invoke('font_library')).find((f) => f.family === 'Lora');
+    assert(lora && lora.files.length >= 2 && lora.files.some((f) => f.wmax >= 700) && lora.license === 'OFL', JSON.stringify(lora));
+    // amostra desenhada com a fonte baixada (sem rede: bytes pelo comando)
+    byText(w, 'button', 'Ver amostra').click();
+    await waitFor(() => w.querySelector('.ft-sample') && !w.querySelector('.ft-sample.loading'), 8000, 'amostra carregada');
+    assert(document.fonts.check('24px "Lora"') && [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'Lora' && f.status === 'loaded'), 'Lora não foi registrada');
+    assert(!w.querySelector('.ft-sample.err'), 'amostra com erro');
+    const lic = await invoke('font_license', { family: 'Lora' });
+    assert(/SIL Open Font License/i.test(lic), 'licença não veio');
+    // favorito, coleção e comparar
+    await invoke('font_fav', { family: 'Lora', on: true });
+    const colId = await invoke('font_collection_save', { collection: { id: 0, name: 'Projeto X', families: ['Lora'] } });
+    await rejects(invoke('font_collection_save', { collection: { id: 0, name: 'Projeto X', families: [] } }), /Já existe/);
+    assert((await invoke('font_favs')).includes('Lora') && (await invoke('font_collections')).find((c) => c.id === colId).families[0] === 'Lora', 'favorito/coleção');
+    byText(w, 'button', '← Voltar').click();
+    w.querySelector('.st-nav-btn[aria-label="Biblioteca"]').click();
+    const cmp = await waitFor(() => byText(w, 'button', 'Comparar'), 4000, 'botão Comparar');
+    cmp.click();
+    w.querySelector('.st-nav-btn[aria-label="Comparar"]').click();
+    await waitFor(() => w.querySelectorAll('.ft-cmp').length === 1, 4000, 'comparação');
+    // instalar no "sistema" (HOME temporário): não sobrescreve um arquivo que já existe
+    const sys = `${home}/Library/Fonts`;
+    await invoke('fs_mkdir', { parent: home, name: 'Library' }).catch(() => {});
+    await invoke('fs_mkdir', { parent: `${home}/Library`, name: 'Fonts' }).catch(() => {});
+    await invoke('fs_write_text', { path: `${sys}/${lora.files[0].file}`, content: 'arquivo do usuario' });
+    const rep = await invoke('font_install', { family: 'Lora' });
+    assert(rep.skipped.includes(lora.files[0].file) && rep.installed.length === lora.files.length - 1, JSON.stringify(rep));
+    assert((await invoke('fs_read_text', { path: `${sys}/${lora.files[0].file}` })) === 'arquivo do usuario', 'sobrescreveu');
+    await rejects(invoke('font_remove', { family: 'Lora' }), /sistema antes/);
+    assert((await invoke('font_uninstall', { family: 'Lora' })) === rep.installed.length, 'desinstalar');
+    assert((await invoke('fs_read_text', { path: `${sys}/${lora.files[0].file}` })) === 'arquivo do usuario', 'apagou arquivo do usuário');
+    // exportar @font-face
+    const out = await invoke('font_export_css', { families: ['Lora'], dest: home });
+    const css = await invoke('fs_read_text', { path: `${out}/fontes.css` });
+    assert(css.includes('font-family: "Lora";') && css.includes('fonts/lora/'), css.slice(0, 200));
+    // arquivo fora da família é recusado
+    await rejects(invoke('font_file', { family: 'Lora', file: '../../settings.json' }), /fora da família/);
+    return `${cat.families.length} famílias (${cat.source}); Lora com ${lora.files.length} arquivos desenhada na tela; ${rep.installed.length} instalado(s), 1 preservado; CSS exportado`;
+  });
+
   await step('Nova agente: ferramentas reais nos apps (modelo simulado), Desfazer e confirmação obrigatória', async () => {
     const { runAgent } = await import('../ai/nova-agent.js');
     await invoke('person_save', { person: { id: 0, name: 'Bruna Agente', phone: '+5531977776666', email: 'bruna@exemplo.com', npub: '', notes: '' } });
