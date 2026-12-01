@@ -1188,7 +1188,8 @@ export async function runLeakScenarios() {
     assert(/"wght" 700/.test(w.querySelector('.gf-area').style.fontVariationSettings), 'eixo não aplicado');
     const feat = await waitFor(() => w.querySelector('.gf-feats [data-feat]'), 8000, 'recursos OpenType');
     const tag = feat.dataset.feat; feat.click();
-    await waitFor(() => new RegExp(`"${tag}" 1`).test(w.querySelector('.gf-area')?.style.fontFeatureSettings || ''), 4000, 'recurso aplicado');
+    // o WebKit escreve `"liga" 1` como `"liga"` (1 é o valor padrão)
+    await waitFor(() => new RegExp(`"${tag}"(\\s+1)?\\s*(,|$)`).test(w.querySelector('.gf-area')?.style.fontFeatureSettings || ''), 4000, 'recurso aplicado');
     w.querySelector('.gf-tab[data-tab="glifos"]').click();
     await waitFor(() => w.querySelectorAll('.gf-glyph').length > 100, 8000, 'grade de glifos');
     w.querySelector('.gf-glyph').click();
