@@ -4,12 +4,13 @@ import { el, clear, toast } from '../util.js';
 import { APPS, DEFAULT_DOCK, iconSvg } from '../windows/registry.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from '../desktop/menu.js';
-import { placed } from './dock-core.js';
+import { placed, dockLook, TILE_COLORS, TILE_FALLBACK } from './dock-core.js';
 
 const dock = document.getElementById('dock');
 let pinned = [...DEFAULT_DOCK];
 let hideTimer = null;
 let side = 'bottom', autohide = false;
+let look = dockLook();
 
 // ---------- dica com o nome do app (pílula acima do ícone; ao lado quando o Dock fica na lateral)
 const tip = el('div', { class: 'dk-tip', role: 'tooltip', 'aria-hidden': 'true' });
@@ -113,6 +114,7 @@ export function render() {
         placeAt(id, appId, side === 'bottom' ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2);
       },
     });
+    b.style.setProperty('--tile', TILE_COLORS[appId] || TILE_FALLBACK);
     b.innerHTML = iconSvg(appId); // SVG estático do registro (não contém dados externos)
     b.append(el('span', { class: 'dot' }));
     dock.append(b);
@@ -124,7 +126,18 @@ function layout() {
   for (const s of ['bottom', 'left', 'right']) document.body.classList.toggle('dock-' + s, side === s);
   dock.classList.toggle('hidden', autohide);
   // embaixo: reserva a faixa do Dock na área das janelas; nas laterais o CSS recua #windows
-  wm.setDockReserve(side === 'bottom' ? (autohide ? 16 : 84) : 0);
+  wm.setDockReserve(side === 'bottom' ? (autohide ? look.reserveAuto : look.reserve) : 0);
+}
+/** Visual (Ajustes › Mesa e Dock): estilo dos ícones, barra e tamanho; aplica na hora. */
+export function setLook(s) {
+  look = dockLook(s);
+  dock.dataset.icons = look.icons;
+  dock.dataset.bar = look.bar;
+  dock.dataset.size = look.size;
+  const root = document.documentElement.style;
+  root.setProperty('--dock-h', look.h + 'px'); // as laterais recuam #windows por esta altura
+  root.setProperty('--dk', look.px + 'px');
+  layout(); hideTip();
 }
 export function setAutohide(on) { autohide = !!on; layout(); }
 export function setPosition(p) { side = ['left', 'right'].includes(p) ? p : 'bottom'; layout(); hideTip(); }

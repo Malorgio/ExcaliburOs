@@ -55,6 +55,10 @@ export async function mount(root, ctx) {
   const toggle = (label, key, hint) => el('label', { class: 'st-row' },
     el('span', { class: 'col', style: 'gap:2px;flex:1;min-width:0' }, el('span', { text: label }), hint ? el('span', { class: 'muted', style: 'font-size:11px', text: hint }) : null),
     el('input', { type: 'checkbox', class: 'sw', role: 'switch', checked: s[key] ? true : null, 'aria-label': label, onchange: (e) => save({ [key]: e.target.checked }) }));
+  // lista de opções numa linha (rótulo à esquerda), como a Posição do Dock
+  const choice = (label, key, def, opts) => el('label', { class: 'st-row' }, el('span', { style: 'flex:1', text: label }),
+    el('select', { 'aria-label': label, 'data-key': key, onchange: (e) => save({ [key]: e.target.value }) },
+      ...opts.map(([v, n]) => el('option', { value: v, text: n, selected: (s[key] || def) === v }))));
   const note = (t) => el('span', { class: 'muted', style: 'font-size:11px', text: t });
   const group = (...kids) => el('div', { class: 'st-group' }, ...kids.filter(Boolean));
 
@@ -154,6 +158,11 @@ export async function mount(root, ctx) {
             ...[['bottom', 'Embaixo'], ['left', 'À esquerda'], ['right', 'À direita']].map(([v, n]) => el('option', { value: v, text: n, selected: (s.dock_position || 'bottom') === v })))),
         toggle('Ocultar e mostrar o Dock automaticamente', 'dock_autohide', 'O Dock aparece ao levar o mouse até a borda.'),
         note('Para fixar ou tirar um app do Dock, clique nele com o botão direito.')),
+      group(el('h3', { text: 'Visual do Dock' }),
+        choice('Ícones', 'dock_icons', 'plain', [['plain', 'Contorno'], ['tiles', 'Caixas coloridas']]),
+        choice('Barra', 'dock_bar', 'solid', [['solid', 'Sólida'], ['translucent', 'Translúcida']]),
+        choice('Tamanho dos ícones', 'dock_size', 'medium', [['small', 'Pequeno'], ['medium', 'Médio'], ['large', 'Grande']]),
+        note('As mudanças aparecem no Dock na hora. Com “Reduzir transparência” ligado no macOS, a barra fica sólida.')),
       group(el('h3', { text: 'Mesa' }),
         note('Clique com o botão direito na mesa para abrir apps, trocar o papel de parede ou mostrar a mesa.'),
         el('button', { class: 'btn', text: 'Escolher o papel de parede…', onclick: () => current.go('aparencia') })),

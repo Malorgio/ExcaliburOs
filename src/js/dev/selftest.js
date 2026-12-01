@@ -416,6 +416,44 @@ export async function runUi() {
     return 'reordenar, fim, remover arrastando, fixar do Merlim, menu e gravação ok';
   });
 
+  await step('Dock: visual pelos Ajustes (caixas coloridas, barra translúcida, tamanho) muda na hora e persiste', async () => {
+    const wm = await import('../windows/wm.js');
+    const saved = await invoke('settings_get');
+    const dk = document.getElementById('dock');
+    const first = () => dk.querySelector('.dk');
+    const w0 = first().offsetWidth; // offsetWidth ignora o zoom do hover (o ponteiro real pode estar sobre a Dock)
+    try {
+      wm.open('settings', { payload: { section: 'mesa' } });
+      const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Ajustes' && x.querySelector('select[data-key="dock_icons"]')), 5000, 'Ajustes › Mesa e Dock');
+      const pick = async (key, value) => {
+        const sel = await waitFor(() => w.querySelector(`select[data-key="${key}"]`), 3000, key);
+        sel.value = value; sel.dispatchEvent(new Event('change', { bubbles: true }));
+        await waitFor(() => dk.dataset[{ dock_icons: 'icons', dock_bar: 'bar', dock_size: 'size' }[key]] === value, 3000, `${key}=${value} na Dock`);
+      };
+      await pick('dock_icons', 'tiles');
+      const tile = getComputedStyle(first(), '::before');
+      assert(tile.content !== 'none' && /gradient/.test(tile.backgroundImage), `caixa colorida não apareceu: ${tile.content} ${tile.backgroundImage}`);
+      assert(getComputedStyle(first()).color === 'rgb(255, 255, 255)', 'glifo não ficou branco');
+      await pick('dock_bar', 'translucent');
+      const bf = getComputedStyle(dk).webkitBackdropFilter || getComputedStyle(dk).backdropFilter;
+      assert(/blur\(12px\)/.test(bf), `barra translúcida sem o desfoque sóbrio: ${bf}`);
+      await pick('dock_size', 'large');
+      const w1 = first().offsetWidth;
+      assert(w1 === 52 && w1 > w0, `tamanho grande não aplicou: ${w0} -> ${w1}`);
+      const disk = await invoke('settings_get');
+      assert(disk.dock_icons === 'tiles' && disk.dock_bar === 'translucent' && disk.dock_size === 'large', `não persistiu: ${JSON.stringify([disk.dock_icons, disk.dock_bar, disk.dock_size])}`);
+      // o arrastar continua: o ícone ainda é arrastável com o visual novo
+      assert(first().getAttribute('draggable') === 'true', 'ícone deixou de ser arrastável');
+      w.querySelector('.win-ctl .c').click();
+    } finally {
+      const back = await invoke('settings_set', { patch: { dock_icons: saved.dock_icons || 'plain', dock_bar: saved.dock_bar || 'solid', dock_size: saved.dock_size || 'medium' } });
+      document.dispatchEvent(new CustomEvent('exc-apply', { detail: back }));
+    }
+    await waitFor(() => dk.dataset.icons === 'plain' && dk.dataset.bar === 'solid' && first().offsetWidth === w0, 3000, 'visual padrão')
+      .catch(() => { throw new Error(`não voltou ao padrão: ícones ${dk.dataset.icons}, barra ${dk.dataset.bar}, ${first().offsetWidth}px (antes ${w0}px)`); });
+    return `caixas, barra translúcida e ícone ${w0}→52px aplicados ao vivo e gravados; padrão restaurado`;
+  });
+
   await step('Fluxo: quadro, cartões e mover entre listas', async () => {
     const id = await invoke('fluxo_board_create', { title: 'Lançamento' });
     let b = await invoke('fluxo_board_get', { id });

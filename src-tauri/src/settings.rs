@@ -25,6 +25,12 @@ pub struct Settings {
     /// "bottom" (padrão) | "left" | "right"
     pub dock_position: String,
     pub dock_order: Vec<String>,
+    /// Ícones da Dock: "plain" (contorno, padrão) | "tiles" (caixas coloridas)
+    pub dock_icons: String,
+    /// Barra da Dock: "solid" (padrão) | "translucent"
+    pub dock_bar: String,
+    /// Tamanho dos ícones da Dock: "small" | "medium" (padrão) | "large"
+    pub dock_size: String,
     pub hibernate_secs: u64,
     pub ai_endpoint: String,
     pub ai_model: String,
@@ -46,6 +52,9 @@ impl Default for Settings {
             dock_autohide: false,
             dock_position: "bottom".into(),
             dock_order: vec![],
+            dock_icons: "plain".into(),
+            dock_bar: "solid".into(),
+            dock_size: "medium".into(),
             hibernate_secs: 180,
             // Ollama (local). Qualquer endpoint compatível com a API /v1 de chat pode ser usado.
             ai_endpoint: "http://127.0.0.1:11434/v1".into(),
@@ -87,6 +96,19 @@ fn valid_stun(s: &str) -> bool {
     let Some(rest) = s.strip_prefix("stun:") else { return false };
     let (host, port) = rest.split_once(':').unwrap_or((rest, "3478"));
     !host.is_empty() && host.len() <= 200 && host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-') && port.parse::<u16>().is_ok()
+}
+
+/// Visual da Dock: valor fora da lista volta ao padrão (configurações antigas ou editadas à mão).
+fn dock_look(s: &mut Settings) {
+    if !["plain", "tiles"].contains(&s.dock_icons.as_str()) {
+        s.dock_icons = "plain".into();
+    }
+    if !["solid", "translucent"].contains(&s.dock_bar.as_str()) {
+        s.dock_bar = "solid".into();
+    }
+    if !["small", "medium", "large"].contains(&s.dock_size.as_str()) {
+        s.dock_size = "medium".into();
+    }
 }
 
 fn is_hex(c: &str) -> bool {
@@ -133,6 +155,7 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
     if !["bottom", "left", "right"].contains(&s.dock_position.as_str()) {
         s.dock_position = "bottom".into();
     }
+    dock_look(&mut s);
     if !(30..=86_400).contains(&s.hibernate_secs) {
         return Err("Tempo de hibernação deve ficar entre 30s e 24h.".into());
     }
@@ -159,6 +182,25 @@ mod tests {
     fn papeis_de_parede() {
         assert!(super::valid_wallpaper("brumas") && super::valid_wallpaper("grid"));
         assert!(!super::valid_wallpaper("aurora") && !super::valid_wallpaper("../x"));
+    }
+
+    #[test]
+    fn visual_da_dock() {
+        let mut s = super::Settings::default();
+        assert_eq!((s.dock_icons.as_str(), s.dock_bar.as_str(), s.dock_size.as_str()), ("plain", "solid", "medium"));
+        s.dock_icons = "tiles".into();
+        s.dock_bar = "translucent".into();
+        s.dock_size = "large".into();
+        super::dock_look(&mut s);
+        assert_eq!((s.dock_icons.as_str(), s.dock_bar.as_str(), s.dock_size.as_str()), ("tiles", "translucent", "large"));
+        s.dock_icons = "<script>".into();
+        s.dock_bar = "glass".into();
+        s.dock_size = "".into();
+        super::dock_look(&mut s);
+        assert_eq!((s.dock_icons.as_str(), s.dock_bar.as_str(), s.dock_size.as_str()), ("plain", "solid", "medium"));
+        // settings.json antigo, sem os campos novos: entra com o padrão
+        let old: super::Settings = serde_json::from_str(r#"{"theme":"dark"}"#).unwrap();
+        assert_eq!(old.dock_icons, "plain");
     }
 
     #[test]

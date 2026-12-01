@@ -31,6 +31,7 @@ export function applySettings(s) {
   if (/^#[0-9a-fA-F]{6}$/.test(s.accent || '')) { root.style.setProperty('--ac', s.accent); root.style.setProperty('--ac-ink', inkFor(s.accent)); }
   else { root.style.removeProperty('--ac'); root.style.removeProperty('--ac-ink'); } // volta à cor do tema
   applyWallpaper(document.getElementById('desktop'), s.wallpaper, s.desktop_color);
+  dock.setLook(s);
   dock.setAutohide(!!s.dock_autohide);
   dock.setPosition(s.dock_position);
   document.dispatchEvent(new CustomEvent('exc-settings', { detail: s }));
