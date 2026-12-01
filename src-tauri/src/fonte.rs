@@ -1,6 +1,6 @@
 //! Fonte: gerenciador de tipografia com o acervo do Google Fonts (decisão #38).
 //!
-//! - Catálogo: baixado **só quando o usuário clica em "Atualizar catálogo"**: com a chave da Developer API na Bainha
+//! - Catálogo: baixado **só quando o usuário clica em "Atualizar catálogo"**: com a chave da Developer API no Cofre
 //!   (`google_fonts_key`) usa a API oficial; sem chave, a lista pública que o próprio fonts.google.com usa.
 //!   Fica em cache no SQLite.
 //! - Arquivos: "Baixar" copia os TTF/OTF e a licença do repositório público `google/fonts` (GitHub) para a pasta
@@ -306,7 +306,7 @@ pub fn font_catalog(app: AppHandle) -> Result<Catalog, String> {
     })
 }
 
-/// Baixa o catálogo (clique do usuário). Com a chave na Bainha desbloqueada usa a API oficial.
+/// Baixa o catálogo (clique do usuário). Com a chave na Cofre desbloqueado usa a API oficial.
 #[tauri::command]
 pub async fn font_catalog_refresh(app: AppHandle, state: State<'_, AppState>) -> Result<Catalog, String> {
     let key = crate::bainha::comandos::segredo(&state, "google_fonts_key").ok().flatten().filter(|k| !k.trim().is_empty());

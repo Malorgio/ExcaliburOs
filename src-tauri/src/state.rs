@@ -38,7 +38,7 @@ pub struct AppState {
     pub blocked: AtomicU64,
     pub seq: AtomicU64,
     pub tor_child: Mutex<Option<std::process::Child>>,
-    /// Bainha (senhas do usuário + segredos internos dos outros apps). Substituiu a Bainha.
+    /// Bainha (senhas do usuário + segredos internos dos outros apps). Substituiu o Cofre antigo.
     pub bainha: crate::bainha::comandos::Bainha,
     pub db: Mutex<Option<rusqlite::Connection>>,
     /// Gerações de IA em andamento: conv_id -> flag de cancelamento.

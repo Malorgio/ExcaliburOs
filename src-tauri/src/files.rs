@@ -22,7 +22,7 @@ fn trash_dir() -> PathBuf {
     d
 }
 
-/// Pastas fora do alcance do Acervo: dados da Bainha e do Excalibur, chaves e chaveiros do sistema.
+/// Pastas fora do alcance do Acervo: dados do Cofre e do Excalibur, chaves e chaveiros do sistema.
 fn denied() -> Vec<PathBuf> {
     let mut v = vec![home().join(".ssh"), home().join(".gnupg"), home().join("Library").join("Keychains")];
     if let Some(d) = dirs::data_dir() {
@@ -369,12 +369,12 @@ pub fn trash_empty() -> Result<(), String> {
     Ok(())
 }
 
-// ------------------------------------------------------------------ Dropbox (token pessoal guardado na Bainha)
+// ------------------------------------------------------------------ Dropbox (token pessoal guardado no Cofre)
 
 const DBX_SECRET: &str = "dropbox_token";
 
 fn dbx_token(state: &AppState) -> Result<String, String> {
-    segredos::segredo(state, DBX_SECRET)?.ok_or_else(|| "Dropbox não conectado (salve um token em Configurações → Contas, com a Bainha desbloqueada).".to_string())
+    segredos::segredo(state, DBX_SECRET)?.ok_or_else(|| "Dropbox não conectado (salve um token em Configurações → Contas, com a Cofre desbloqueado).".to_string())
 }
 
 #[tauri::command]

@@ -160,7 +160,7 @@ pub fn ler_dispositivo(path: &Path) -> Option<[u8; 16]> {
 /// Cria a conta. Devolve a sessão aberta e a Secret Key formatada (para o Kit de Emergência).
 pub fn criar(arq: &Arquivos, mestra: &str, dados: Dados, agora: u64) -> Result<(Sessao, String), String> {
     if arq.conta.exists() {
-        return Err("Já existe uma conta da Bainha neste computador.".into());
+        return Err("Já existe um Cofre neste computador.".into());
     }
     chave::validar_mestra(mestra)?;
     let sk: Zeroizing<[u8; 16]> = Zeroizing::new(aleatorio());

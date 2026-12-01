@@ -1,6 +1,6 @@
 //! AI Star (backend): conversa em streaming com qualquer endpoint compatível com a API
 //! `/v1/chat/completions` (Ollama local por padrão). Sem endpoint ativo, o app segue funcionando.
-//! O contexto enviado é sempre o que o usuário autorizou na UI; a Bainha nunca é lida aqui,
+//! O contexto enviado é sempre o que o usuário autorizou na UI; o Cofre nunca é lido aqui,
 //! exceto a chave de API opcional do próprio provedor.
 
 use crate::state::AppState;

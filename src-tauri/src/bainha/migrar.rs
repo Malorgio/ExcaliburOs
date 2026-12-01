@@ -1,4 +1,4 @@
-//! Migração do Cofre antigo do Excalibur (`vault.rs`, removido) para a Bainha.
+//! Migração do Cofre antigo do Excalibur (`vault.rs`, removido) para o Cofre novo (`bainha`).
 //!
 //! Formato antigo `<dados>/Excalibur/.vault.enc`: `"EXV1"` + sal (16) + nonce (12) + JSON cifrado com
 //! AES-256-GCM, chave = Argon2id(senha, sal; 64 MiB, t=3, p=1). O JSON tem `entries` (senhas do usuário)
@@ -60,8 +60,8 @@ pub fn abrir(path: &Path, senha: &str) -> Result<CofreAntigo, String> {
     serde_json::from_slice(&claro).map_err(|e| format!("Conteúdo do Cofre antigo ilegível: {e}"))
 }
 
-/// Junta o Cofre antigo aos dados da Bainha. Devolve (itens criados, segredos trazidos).
-/// Segredos que já existem na Bainha não são sobrescritos.
+/// Junta o Cofre antigo aos dados do Cofre novo. Devolve (itens criados, segredos trazidos).
+/// Segredos que já existem no Cofre não são sobrescritos.
 pub fn aplicar(d: &mut Dados, antigo: CofreAntigo, cofre: &str, novo_id: impl Fn() -> String, agora: u64) -> (usize, usize) {
     let mut itens = 0;
     for e in antigo.entries {

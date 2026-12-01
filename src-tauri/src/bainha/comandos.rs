@@ -1,5 +1,5 @@
-//! Comandos Tauri da Bainha. Todos com prefixo `bainha_`. Argumentos chegam em camelCase do JS.
-//! A Bainha substituiu o Cofre (`vault.rs`): além das senhas do usuário, guarda num cofre oculto
+//! Comandos Tauri do Cofre. Todos com prefixo `bainha_`. Argumentos chegam em camelCase do JS.
+//! O Cofre novo (código `bainha`, reconstrução do 1Password) substituiu o antigo (`vault.rs`): além das senhas do usuário, guarda num cofre oculto
 //! os segredos internos dos outros apps (`segredo` / `definir_segredo`, decisão #42 em docs/DECISIONS.md).
 
 use crate::state::AppState;
@@ -38,7 +38,7 @@ impl Default for Prefs {
     }
 }
 
-/// Estado da Bainha: campo `bainha` do `AppState` do Excalibur.
+/// Estado do Cofre: campo `bainha` do `AppState` do Excalibur.
 #[derive(Default)]
 pub struct Bainha {
     sessao: Mutex<Option<Sessao>>,
@@ -82,7 +82,7 @@ fn com_sessao<T>(b: &Bainha, f: impl FnOnce(&mut Sessao) -> Result<T, String>) -
     if g.as_ref().is_some_and(|s| t.saturating_sub(s.ultimo_uso) > limite) {
         *g = None; // Drop zera a chave (Zeroizing)
     }
-    let s = g.as_mut().ok_or("Bainha bloqueada")?;
+    let s = g.as_mut().ok_or("Cofre bloqueado")?;
     s.ultimo_uso = t;
     f(s)
 }
@@ -103,7 +103,7 @@ fn achar<'a>(d: &'a Dados, id: &str) -> Result<&'a Item, String> {
 // ---------- segredos internos (cofre oculto "Sistema") ----------
 
 /// Uso interno (Morse, Courier, Repositórios, Nuvem, Nova, Fonte): lê um segredo nomeado.
-/// Erro "Bainha bloqueada" se a conta não estiver aberta.
+/// Erro "Cofre bloqueado" se a conta não estiver aberta.
 pub fn segredo(st: &AppState, nome: &str) -> Result<Option<String>, String> {
     com_sessao(&st.bainha, |s| Ok(s.dados.segredos.get(nome).cloned()))
 }
@@ -154,7 +154,7 @@ pub struct ResultadoMigracao {
     pub segredos: usize,
 }
 
-/// Traz o Cofre antigo (`.vault.enc`) para a Bainha aberta: entradas viram Logins no primeiro cofre,
+/// Traz o Cofre antigo (`.vault.enc`) para o Cofre novo aberto: entradas viram Logins no primeiro cofre,
 /// segredos nomeados vão para o cofre oculto (sem sobrescrever os que já existem). O arquivo antigo é
 /// renomeado para `.vault.enc.migrado` (não é apagado).
 #[tauri::command]
@@ -207,7 +207,7 @@ pub async fn bainha_trocar_senha(st: State<'_, AppState>, atual: String, nova: S
     let (atual, nova) = (Zeroizing::new(atual), Zeroizing::new(nova));
     // Argon2 roda duas vezes (conferir + derivar nova): fora da thread da interface, mas com o lock
     let mut g = b.sessao.lock().map_err(es)?;
-    let s = g.as_mut().ok_or("Bainha bloqueada")?;
+    let s = g.as_mut().ok_or("Cofre bloqueado")?;
     conta::trocar_mestra(&arquivos(), s, &atual, &nova)
 }
 
@@ -525,7 +525,7 @@ pub async fn bainha_vazamentos(st: State<'_, AppState>) -> Result<Vec<Vazamento>
             })
             .collect())
     })?;
-    let cli = reqwest::Client::builder().timeout(std::time::Duration::from_secs(20)).user_agent("Bainha (Excalibur)").build().map_err(es)?;
+    let cli = reqwest::Client::builder().timeout(std::time::Duration::from_secs(20)).user_agent("Cofre (Excalibur)").build().map_err(es)?;
     let mut cache: std::collections::HashMap<String, String> = Default::default();
     let mut out = vec![];
     for (id, titulo, pre, suf) in alvos {

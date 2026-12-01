@@ -1,6 +1,6 @@
 //! SHA-1, SHA-256, HMAC e HKDF só com a biblioteca padrão.
 //!
-//! Por que aqui e não um crate: estes módulos formam o núcleo "puro" da Bainha, que compila e roda os testes
+//! Por que aqui e não um crate: estes módulos formam o núcleo "puro" do Cofre, que compila e roda os testes
 //! com `rustc --test` mesmo sem acesso ao crates.io (ver `tests/rust/puro.sh`). Os vetores de teste oficiais
 //! (FIPS 180, RFC 2202, RFC 4231, RFC 5869) estão no fim do arquivo.
 //!

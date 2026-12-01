@@ -59,7 +59,7 @@ export async function mount(root, ctx) {
     const unl = await T.event.listen('clip-added', fill).catch(() => null);
     S.unlisten = unl;
     fill();
-    return [head('Área de transferência', 'Histórico do que você copia, para colar de novo. Senhas da Bainha e de gerenciadores de senha nunca entram.',
+    return [head('Área de transferência', 'Histórico do que você copia, para colar de novo. Senhas do Cofre e de gerenciadores de senha nunca entram.',
       el('button', { class: 'btn', text: 'Colar sem formatação', title: 'Troca o que está copiado pela versão só texto', onclick: async () => { const n = await call('util_plain_text'); toast(`Formatação removida (${n} caracteres). Cole com ⌘V.`); } })),
     el('div', { class: 'mu-card' }, el('label', { class: 'st-row' }, el('span', { style: 'flex:1', text: 'Guardar o que eu copio' }), on),
       el('label', { class: 'st-row' }, el('span', { style: 'flex:1', text: 'Apagar automaticamente depois de' }), days)),

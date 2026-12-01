@@ -69,9 +69,9 @@ export async function run() {
     return 'ok';
   });
 
-  await step('Bainha: ciclo completo e segredos internos', async () => {
+  await step('Cofre: ciclo completo e segredos internos', async () => {
     let st = await invoke('bainha_status');
-    assert(!st.existe, 'conta da Bainha já existe no HOME temporário');
+    assert(!st.existe, 'Cofre já existe no HOME temporário');
     await rejects(invoke('bainha_criar', { mestra: 'curta' }), /10 caracteres/);
     const sk = await invoke('bainha_criar', { mestra: 'senha-mestra-teste' });
     assert(/^B1-/.test(sk), `Secret Key inesperada: ${sk}`);
@@ -84,13 +84,13 @@ export async function run() {
     const senha = det.campos.find((c) => c.id === 'senha');
     assert(senha.preenchido && senha.valor === '', 'o detalhe não pode devolver a senha');
     assert(await invoke('bainha_revelar', { id, campo: 'senha' }) === 'S3gredo!', 'revelar não devolveu a senha');
-    // segredo interno (cofre oculto): o token do Dropbox vai para a Bainha e não aparece como item
+    // segredo interno (cofre oculto): o token do Dropbox vai para o Cofre e não aparece como item
     await invoke('dropbox_connect', { token: 'token-de-teste' });
     assert(await invoke('dropbox_connected'), 'segredo interno não foi gravado');
     assert((await invoke('bainha_itens')).length === 1, 'segredo interno apareceu como item');
     await invoke('bainha_bloquear');
-    await rejects(invoke('bainha_itens'), /bloqueada/i);
-    assert(!(await invoke('dropbox_connected')), 'segredo legível com a Bainha bloqueada');
+    await rejects(invoke('bainha_itens'), /bloqueado/i);
+    assert(!(await invoke('dropbox_connected')), 'segredo legível com a Cofre bloqueado');
     await rejects(invoke('bainha_desbloquear', { mestra: 'senha-errada-xyz', secretKey: null }), /incorreta/);
     await invoke('bainha_desbloquear', { mestra: 'senha-mestra-teste', secretKey: null });
     st = await invoke('bainha_status');
@@ -418,7 +418,7 @@ export async function runUi() {
       assert(it, `item “${label}” não apareceu`); it.click(); await sleep(200);
     };
     await menuPick('vault', 'Remover da Dock');
-    // com a janela da Bainha aberta o ícone fica na Dock como app aberto (igual ao macOS); conta a lista fixa
+    // com a janela da Cofre aberto o ícone fica na Dock como app aberto (igual ao macOS); conta a lista fixa
     assert(!dockMod.isPinned('vault'), 'menu não removeu');
     await sleep(400);
     const disk = (await invoke('settings_get')).dock_order;
@@ -944,10 +944,10 @@ export async function runUi() {
     return 'iCloud Drive e Google Drive (com a conta) na seção Nuvem; pasta abre no Acervo';
   });
 
-  await step('UI: Bainha — novo login pelo formulário', async () => {
-    document.querySelector('#dock button[aria-label="Bainha"]').click();
-    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Bainha' && focusedWin(), 4000, 'Bainha');
-    await waitFor(() => w.querySelector('.bn-list'), 4000, 'lista de itens (Bainha aberta)');
+  await step('UI: Cofre — novo login pelo formulário', async () => {
+    document.querySelector('#dock button[aria-label="Cofre"]').click();
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');
+    await waitFor(() => w.querySelector('.bn-list'), 4000, 'lista de itens (Cofre aberto)');
     const antes = (await invoke('bainha_itens')).length;
     w.querySelector('button[aria-label="Novo item"]').click();
     const login = await waitFor(() => document.querySelector('.bn-menu[aria-label="Novo item"] button'), 3000, 'menu Novo item');
@@ -1310,7 +1310,7 @@ export async function runLeakScenarios() {
   await step('Merlim › Utilidades: área de transferência (sem senhas), trechos, endereço limpo, monitor, estante, acordado, desinstalador e caches', async () => {
     const home = (await invoke('fs_places'))[0].path;
     assert(/\/(tmp|var\/folders|private)/.test(home), `HOME parece real: ${home}`);
-    // histórico: liga, copia um texto comum e um texto sensível (copy_sensitive, como a Bainha); só o comum entra
+    // histórico: liga, copia um texto comum e um texto sensível (copy_sensitive, como o Cofre); só o comum entra
     await invoke('util_clip_set_prefs', { prefs: { on: true, days: 7 } });
     await sleep(1200);
     const marca = 'Excalibur teste ' + Date.now();

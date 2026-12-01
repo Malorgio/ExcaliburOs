@@ -107,7 +107,7 @@ export async function mount(root, ctx) {
       el('select', { 'aria-label': 'Bloquear depois de parado', disabled: !acc.has_pin, onchange: (e) => saveAcc({ lockMin: Number(e.target.value) }) },
         ...[[0, 'Nunca (só ao abrir e pelo menu)'], [1, '1 minuto'], [5, '5 minutos'], [10, '10 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora']]
           .map(([v, n]) => el('option', { value: String(v), text: n, selected: acc.lock_min === v })))),
-    el('span', { class: 'muted', style: 'font-size:11px', text: 'O bloqueio protege o acesso à interface. Para proteger os arquivos em disco, use a Bainha e o FileVault do macOS.' }),
+    el('span', { class: 'muted', style: 'font-size:11px', text: 'O bloqueio protege o acesso à interface. Para proteger os arquivos em disco, use o Cofre e o FileVault do macOS.' }),
   ];
 
   async function checkUpdate(out) {
@@ -185,7 +185,7 @@ export async function mount(root, ctx) {
       group(el('h3', { text: 'Proteções' }),
         el('div', { class: 'row', style: 'flex-wrap:wrap' },
           el('button', { class: 'btn', text: 'Abrir o Escudo (bloqueios e Tor)', onclick: () => openApp('privacy') }),
-          el('button', { class: 'btn', text: 'Abrir a Bainha', onclick: () => openApp('vault') }))),
+          el('button', { class: 'btn', text: 'Abrir o Cofre', onclick: () => openApp('vault') }))),
     ],
     conta: () => [group(...accountSection())],
     rede: () => [
@@ -214,7 +214,7 @@ export async function mount(root, ctx) {
           note('A verificação só acontece quando você pede: consulta a última versão publicada no GitHub.'),
           el('div', {}, el('button', { class: 'btn', text: 'Verificar agora', onclick: () => checkUpdate(out) })), out),
         group(el('h3', { text: 'Princípios' }),
-          note('Gratuito, sem anúncios e sem telemetria. Seus dados ficam neste computador; segredos só na Bainha (Argon2id + AES-256-GCM).')),
+          note('Gratuito, sem anúncios e sem telemetria. Seus dados ficam neste computador; segredos só no Cofre (Argon2id + AES-256-GCM).')),
       ];
     },
   };

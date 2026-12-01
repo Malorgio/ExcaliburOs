@@ -4,7 +4,7 @@
 //!
 //! - Área de transferência: histórico **opcional** (desligado por padrão), só texto, guardado no SQLite local,
 //!   com limpeza automática por idade; itens marcados como ocultos/transitórios por gerenciadores de senha
-//!   (`org.nspasteboard.ConcealedType` etc.) e cópias da Bainha do Excalibur nunca entram.
+//!   (`org.nspasteboard.ConcealedType` etc.) e cópias do Cofre do Excalibur nunca entram.
 //! - Trechos (snippets) com variáveis, limpar endereço de rastreadores, monitor do sistema, estante de arquivos,
 //!   captura de tela com OCR offline, manter acordado, desinstalador e limpador (Lixeira, com prévia) e Homebrew.
 //!
@@ -64,7 +64,7 @@ async fn run_ok(prog: &str, args: &[&str], timeout: u64) -> Result<String, Strin
 
 // ================================================================ área de transferência
 
-/// Textos que a Bainha (ou `copy_sensitive`) copiou (hash): nunca entram no histórico.
+/// Textos que o Cofre (ou `copy_sensitive`) copiou (hash): nunca entram no histórico.
 static SENSITIVE: Lazy<Mutex<HashSet<u64>>> = Lazy::new(|| Mutex::new(HashSet::new()));
 static WATCHING: AtomicBool = AtomicBool::new(false);
 const MAX_CLIP: usize = 100_000;
@@ -77,7 +77,7 @@ fn hash(s: &str) -> u64 {
 }
 
 /// Copia um texto sensível (ex.: link de sala da Tavola) fora do histórico e limpa após 30 s,
-/// se ninguém tiver copiado outra coisa. Herdado da Bainha antigo.
+/// se ninguém tiver copiado outra coisa. Herdado do Cofre antigo.
 #[tauri::command]
 pub fn copy_sensitive(text: String) -> Result<(), String> {
     mark_sensitive(&text);
@@ -94,7 +94,7 @@ pub fn copy_sensitive(text: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Chamado pela Bainha antes de copiar uma senha.
+/// Chamado pelo Cofre antes de copiar uma senha.
 pub fn mark_sensitive(text: &str) {
     if let Ok(mut s) = SENSITIVE.lock() {
         if s.len() > 500 {

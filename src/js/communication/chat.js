@@ -1,6 +1,6 @@
 // Morse: agenda de contatos (nome, telefone, e-mail, npub) que abre a conversa no mensageiro que a pessoa usa
 // (WhatsApp, Telegram, Signal, Mensagens, telefone, FaceTime, Courier) e, para quem tem npub, o canal cifrado próprio
-// (Nostr NIP-17, não auditado; a chave fica na Bainha). Ver src-tauri/src/morse.rs.
+// (Nostr NIP-17, não auditado; a chave fica no Cofre). Ver src-tauri/src/morse.rs.
 // WhatsApp e Telegram abrem DENTRO do Morse (cliente web oficial num WebView com sessão própria, messengers.rs):
 // a barra do topo troca entre Morse, WhatsApp, Telegram e Signal com um clique (⌘1…⌘4). Signal não tem versão
 // web: o botão abre o Signal Desktop oficial.
@@ -178,8 +178,8 @@ export async function mount(root, ctx) {
   // ---------- conversa cifrada (Nostr)
   function chat(npub, name) {
     if (S.chatErr) return el('div', { class: 'card col' }, el('strong', { text: 'Conversa cifrada indisponível' }), el('div', { class: 'muted', text: S.chatErr }),
-      el('div', { class: 'muted', style: 'font-size:12px', text: 'O Morse usa a chave guardada na Bainha. Crie ou desbloqueie a Bainha e tente de novo.' }),
-      el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Abrir a Bainha', onclick: () => wm.open('vault') }), el('button', { class: 'btn primary', text: 'Tentar de novo', onclick: load })));
+      el('div', { class: 'muted', style: 'font-size:12px', text: 'O Morse usa a chave guardada no Cofre. Crie ou desbloqueie o Cofre e tente de novo.' }),
+      el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Abrir o Cofre', onclick: () => wm.open('vault') }), el('button', { class: 'btn primary', text: 'Tentar de novo', onclick: load })));
     const list = S.msgs.filter((m) => m.from === npub).sort((a, b) => a.at - b.at);
     const input = el('input', { placeholder: 'Mensagem cifrada', style: 'flex:1', 'aria-label': 'Mensagem' });
     const send = async () => {
@@ -214,7 +214,7 @@ export async function mount(root, ctx) {
         el('p', { class: 'muted', text: 'Seus contatos em um lugar só. Cada contato abre a conversa no app que a pessoa usa — WhatsApp, Telegram, Signal, Mensagens, telefone ou e-mail — ou no canal cifrado do Morse, se tiver npub.' }),
         el('div', { class: 'card col', style: 'gap:4px' }, el('strong', { text: 'Você' }),
           el('span', { text: [a?.name, fmtPhone(a?.phone)].filter(Boolean).join(' · ') || 'Preencha nome e telefone em Ajustes › Conta.' }),
-          el('span', { class: 'muted', style: 'font-size:12px', text: S.me ? `npub: ${short(S.me)}` : 'npub: disponível com a Bainha desbloqueada' }),
+          el('span', { class: 'muted', style: 'font-size:12px', text: S.me ? `npub: ${short(S.me)}` : 'npub: disponível com a Cofre desbloqueado' }),
           el('div', { class: 'row' },
             S.me ? el('button', { class: 'btn', text: 'Copiar minha npub', onclick: () => navigator.clipboard.writeText(S.me).then(() => toast('npub copiada (é pública).')) }) : null,
             el('button', { class: 'btn', text: 'Editar Conta', onclick: () => wm.open('settings') }))),

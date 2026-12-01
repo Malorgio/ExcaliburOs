@@ -1,4 +1,4 @@
-//! Configurações em JSON (sem segredos: chaves de API vão para a Bainha).
+//! Configurações em JSON (sem segredos: chaves de API vão para o Cofre).
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

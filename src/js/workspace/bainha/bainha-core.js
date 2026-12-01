@@ -1,4 +1,4 @@
-// Funções puras da Bainha (sem DOM, sem Tauri): testadas com `node --test tests/js`.
+// Funções puras do Cofre (sem DOM, sem Tauri): testadas com `node --test tests/js`.
 
 export const CATEGORIAS = [
   { id: 'login', nome: 'Login', plural: 'Logins' },

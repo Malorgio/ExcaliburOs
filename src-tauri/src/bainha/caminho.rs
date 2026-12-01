@@ -1,6 +1,6 @@
 //! Validação de caminhos vindos da interface (exportar CSV, salvar backup).
 //! Mesma política do `files::scoped()` do Excalibur: só dentro da pasta do usuário, sem symlink escapando,
-//! nunca em `.ssh`, `.gnupg`, Keychains nem na pasta de dados da própria Bainha.
+//! nunca em `.ssh`, `.gnupg`, Keychains nem na pasta de dados do próprio Cofre.
 
 use std::path::{Component, Path, PathBuf};
 
@@ -23,7 +23,7 @@ pub fn saida(pedido: &str, home: &Path, dados_app: &Path) -> Result<PathBuf, Str
     }
     if let Ok(d) = dados_app.canonicalize() {
         if pai.starts_with(&d) {
-            return Err("Não é permitido salvar na pasta de dados da Bainha.".into());
+            return Err("Não é permitido salvar na pasta de dados do Cofre.".into());
         }
     }
     if pai.components().any(|c| PROIBIDAS.iter().any(|x| c.as_os_str() == *x)) {

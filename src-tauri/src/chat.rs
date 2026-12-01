@@ -1,5 +1,5 @@
 //! Chat criptografado sobre Nostr (`nostr-sdk`, NIP-17). Também leva a sinalização das chamadas da Tavola.
-//! Chaves nsec/npub ficam na Bainha; nada é inicializado antes do primeiro uso.
+//! Chaves nsec/npub ficam no Cofre; nada é inicializado antes do primeiro uso.
 
 use crate::state::AppState;
 use crate::bainha::comandos as segredos;
@@ -25,7 +25,7 @@ mod imp {
         e.to_string()
     }
 
-    /// Carrega (ou cria e guarda na Bainha) a identidade e conecta aos relays sob demanda.
+    /// Carrega (ou cria e guarda no Cofre) a identidade e conecta aos relays sob demanda.
     pub async fn client(state: &AppState) -> Result<(Client, Keys), String> {
         let mut g = CLIENT.lock().await;
         if let Some(c) = g.as_ref() {

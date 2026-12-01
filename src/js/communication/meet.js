@@ -1,5 +1,5 @@
 // Tavola (estilo Teams): Atividade, Chat (1:1 e em grupo), Equipes com canais e Chamadas — tudo sobre o canal cifrado
-// do Morse (Nostr NIP-17; a chave fica na Bainha). As chamadas são da própria Tavola: WebRTC ponto a ponto (tavola-rtc.js),
+// do Morse (Nostr NIP-17; a chave fica no Cofre). As chamadas são da própria Tavola: WebRTC ponto a ponto (tavola-rtc.js),
 // com convite e sinalização cifrados pelo Morse — sem Jitsi nem outro serviço. Links de Teams, Meet e Zoom abrem o
 // cliente web do serviço dentro desta janela, num WebView nativo dedicado (meet.rs).
 import { invoke, listen } from '../api.js';
@@ -470,10 +470,10 @@ export async function mount(root, ctx) {
 
   function paint() {
     if (S.loading) { clear(box).append(el('div', { class: 'muted', style: 'padding:30px;text-align:center', text: 'Carregando conversas…' })); return; }
-    // sem a Bainha: Chat, Equipes e Atividade explicam o motivo; Chamadas (Reunir agora, entrar por link) funciona sempre
+    // sem o Cofre: Chat, Equipes e Atividade explicam o motivo; Chamadas (Reunir agora, entrar por link) funciona sempre
     const locked = () => [el('section', { class: 'tm-main tm-empty', style: 'grid-column: 2 / -1' }, el('h2', { text: 'Conversas indisponíveis' }), el('div', { class: 'muted', text: S.err }),
-      el('div', { class: 'muted', text: 'Chat, equipes e convites usam a identidade do Morse guardada na Bainha. Crie ou desbloqueie a Bainha e tente de novo. Reuniões por link continuam em Chamadas.' }),
-      el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Abrir a Bainha', onclick: () => wm.open('vault') }), el('button', { class: 'btn primary', text: 'Tentar de novo', onclick: () => { S.loading = true; paint(); load(); } })))];
+      el('div', { class: 'muted', text: 'Chat, equipes e convites usam a identidade do Morse guardada no Cofre. Crie ou desbloqueie o Cofre e tente de novo. Reuniões por link continuam em Chamadas.' }),
+      el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Abrir o Cofre', onclick: () => wm.open('vault') }), el('button', { class: 'btn primary', text: 'Tentar de novo', onclick: () => { S.loading = true; paint(); load(); } })))];
     const parts = S.view === 'call' && S.call ? tavolaView() : S.view === 'call' && S.room ? callView() : S.view === 'calls' ? callsView() : S.err ? locked() : S.view === 'teams' ? teamsView() : S.view === 'activity' ? activityView() : chatView();
     clear(box).append(rail(), ...parts);
     const rb = ringBanner(); if (rb) box.append(rb);

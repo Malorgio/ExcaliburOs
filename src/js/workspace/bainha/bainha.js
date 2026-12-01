@@ -31,7 +31,7 @@ const IC = {
   gerador: ['M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', 'M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z'],
   ajustes: ['M4 7h9M17 7h3M4 17h3M11 17h9', 'M15 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM9 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4z'],
   bloquear: ['M6 10h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z', 'M8 10V7a4 4 0 0 1 8 0v3'],
-  bainha: ['M9.5 3h5l-.6 12.5L12 21l-1.9-5.5z', 'M7 6.5h10', 'M12 9.5v4'],
+  bainha: ['M5.5 3.5h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z', 'M12 7.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4z', 'M12 7.8v1.2M12 13v1.2M8.8 11H10M14 11h1.2', 'M17 8.5v5', 'M6.5 18.5v2M17.5 18.5v2'],
   mais: ['M12 5v14M5 12h14'],
   menu: ['M4 7h16M4 12h16M4 17h16'],
   voltar: ['M15 5l-7 7 7 7'],
@@ -76,7 +76,7 @@ export async function mount(root, ctx) {
   const call = async (cmd, args) => {
     try { return await invoke(cmd, args); } catch (e) {
       const m = errMsg(e);
-      if (m === 'Bainha bloqueada') { await bloqueou(); throw e; }
+      if (m === 'Cofre bloqueado') { await bloqueou(); throw e; }
       toast(m, true); throw e;
     }
   };
@@ -117,7 +117,7 @@ export async function mount(root, ctx) {
     setTimeout(() => (st.pedeSecretKey ? sk : mestra).focus(), 0);
     return el('div', { class: 'bn-lock' }, el('div', { class: 'bn-lock-card' },
       el('div', { class: 'logo' }, ico('bainha', 'bn-ico')),
-      el('h1', { text: 'Bainha bloqueada' }),
+      el('h1', { text: 'Cofre bloqueado' }),
       el('div', { class: 'muted', text: st.pedeSecretKey ? 'Este computador ainda não tem a Secret Key desta conta. Digite-a — ela está no seu Kit de Emergência — junto com a senha mestra.' : 'Digite a senha mestra para abrir seus cofres.' }),
       sk, mestra, btn,
       st.pedeSecretKey ? null : el('button', { class: 'muted', style: 'font-size:12px', text: 'Abrir com a Secret Key do Kit de Emergência', onclick: (e) => { sk.style.display = ''; e.target.remove(); sk.focus(); } }),
@@ -146,7 +146,7 @@ export async function mount(root, ctx) {
     setTimeout(() => m1.focus(), 0);
     return el('div', { class: 'bn-lock' }, el('div', { class: 'bn-lock-card' },
       el('div', { class: 'logo' }, ico('bainha', 'bn-ico')),
-      el('h1', { text: 'Bem-vindo à Bainha' }),
+      el('h1', { text: 'Bem-vindo ao Cofre' }),
       el('div', { class: 'muted', text: 'Crie a senha mestra que vai proteger todos os seus cofres. Ela nunca sai deste computador.' }),
       m1, medidor.node, m2,
       el('label', { class: 'switch', for: 'bn-ciente', style: 'text-align:left;font-size:12px' }, ciente,
@@ -180,11 +180,11 @@ export async function mount(root, ctx) {
   function folhaKit(chave) {
     const linha = (rot) => el('div', null, el('div', { style: 'font-size:11px;color:#555', text: rot }), el('div', { class: 'linha' }));
     return el('div', { class: 'bn-kit-print', 'aria-hidden': 'true' },
-      el('h1', { style: 'font-size:22px;margin-bottom:4px', text: 'Bainha — Kit de Emergência' }),
+      el('h1', { style: 'font-size:22px;margin-bottom:4px', text: 'Cofre — Kit de Emergência' }),
       el('p', { text: `Gerado em ${new Date().toLocaleDateString('pt-BR')}. Guarde este papel em local seguro.` }),
       el('p', { style: 'margin-top:18px;font-weight:600', text: 'Secret Key' }), el('div', { class: 'bn-sk', text: chave }),
       el('p', { style: 'margin-top:18px;font-weight:600', text: 'Senha mestra (escreva à mão, se quiser)' }), linha(''),
-      el('p', { style: 'margin-top:18px', text: 'Para abrir em outro computador: instale a Bainha, copie o arquivo bainha.enc (backup) para a pasta de dados e, na tela de bloqueio, use “Abrir com a Secret Key do Kit de Emergência”.' }),
+      el('p', { style: 'margin-top:18px', text: 'Para abrir em outro computador: instale o Excalibur, copie o arquivo bainha.enc (backup) para a pasta de dados e, na tela de bloqueio, use “Abrir com a Secret Key do Kit de Emergência”.' }),
       linha('Observações'));
   }
 
@@ -198,15 +198,15 @@ export async function mount(root, ctx) {
     if (S.status.cofreAntigo && !S.migracaoAdiada) migrarCofre();
   }
 
-  /** A Bainha substituiu o Cofre do Excalibur: traz as entradas e os segredos dos outros apps (Morse, Courier…). */
+  /** O Cofre foi reconstruído (antes: Bainha): traz as entradas e os segredos dos outros apps (Morse, Courier…). */
   async function migrarCofre() {
     const m = el('input', { type: 'password', placeholder: 'Senha mestra do Cofre antigo', 'aria-label': 'Senha mestra do Cofre antigo', autocomplete: 'off' });
     const ok = await dialogo('Trazer o Cofre antigo', [
-      el('div', { class: 'muted', text: 'A Bainha substituiu o Cofre do Excalibur. Digite a senha mestra do Cofre para trazer as senhas dele (viram logins no primeiro cofre) e as chaves que o Morse, o Courier, os Repositórios, a Nuvem, a Nova e a Fonte guardavam lá.' }),
+      el('div', { class: 'muted', text: 'O Cofre foi reconstruído. Digite a senha mestra do Cofre antigo para trazer as senhas dele (viram logins no primeiro cofre) e as chaves que o Morse, o Courier, os Repositórios, a Nuvem, a Nova e a Fonte guardavam lá.' }),
       m,
       el('div', { class: 'muted', style: 'font-size:12px', text: 'O arquivo antigo não é apagado: fica renomeado como “.vault.enc.migrado” na pasta de dados do Excalibur.' }),
     ], 'Trazer', () => (m.value ? true : (m.focus(), false)));
-    if (!ok) { S.migracaoAdiada = true; toast('Você pode trazer o Cofre antigo depois em Ajustes da Bainha.'); return; }
+    if (!ok) { S.migracaoAdiada = true; toast('Você pode trazer o Cofre antigo depois em Ajustes do Cofre.'); return; }
     const r = await call('bainha_migrar_cofre', { senha: m.value }).catch(() => null);
     m.value = '';
     if (!r) return;
@@ -264,7 +264,7 @@ export async function mount(root, ctx) {
     };
     const achados = totalAchados(S.relatorio);
     side.append(
-      el('div', { class: 'bn-conta' }, el('div', { class: 'bn-av', 'data-cat': 'login' }, ico('bainha')), el('span', { class: 'nome', text: 'Bainha' })),
+      el('div', { class: 'bn-conta' }, el('div', { class: 'bn-av', 'data-cat': 'login' }, ico('bainha')), el('span', { class: 'nome', text: 'Cofre' })),
       el('div', { style: 'height:8px' }),
       nav({ tipo: 'todos' }, 'todos', 'Todos os itens', c.todos),
       nav({ tipo: 'favoritos' }, 'favoritos', 'Favoritos', c.favoritos),
@@ -452,7 +452,7 @@ export async function mount(root, ctx) {
           frente.setAttribute('stroke-dashoffset', String(C * (1 - r.restante / r.periodo)));
           anel.classList.toggle('fim', r.restante <= 5);
           linha.setAttribute('aria-label', `Código ${r.codigo}, ${r.restante} segundos restantes`);
-        } catch (e) { clearInterval(t); if (errMsg(e) === 'Bainha bloqueada') bloqueou(); else cod.textContent = 'erro na chave'; }
+        } catch (e) { clearInterval(t); if (errMsg(e) === 'Cofre bloqueado') bloqueou(); else cod.textContent = 'erro na chave'; }
       };
       const t = setInterval(tique, 1000); timers.push(t); setTimeout(tique, 0); // depois de a linha entrar no DOM
       ops.append(el('button', { class: 'bn-ib', text: 'Copiar', onclick: () => copiar(d.id, 'totp', 'Código') }));
@@ -882,7 +882,7 @@ export async function mount(root, ctx) {
   }
 
   async function backup() {
-    const p = await pickSave(`Bainha-backup-${new Date().toISOString().slice(0, 10)}.enc`, [{ name: 'Backup da Bainha', extensions: ['enc'] }]).catch(() => null);
+    const p = await pickSave(`Cofre-backup-${new Date().toISOString().slice(0, 10)}.enc`, [{ name: 'Backup do Cofre', extensions: ['enc'] }]).catch(() => null);
     if (!p) return;
     await call('bainha_backup', { caminho: p }).then(() => toast('Backup cifrado salvo.')).catch(() => {});
   }
@@ -891,7 +891,7 @@ export async function mount(root, ctx) {
     if (!(await confirmBox('O CSV terá suas senhas em texto claro. Qualquer pessoa ou programa com acesso ao arquivo poderá lê-las. Continuar?', { ok: 'Entendi, continuar' }))) return;
     const m = await pedirMestra('Exportar CSV', 'Confirme a senha mestra para exportar.', 'Escolher destino…');
     if (m == null) return;
-    const p = await pickSave('Bainha-export.csv', [{ name: 'CSV', extensions: ['csv'] }]).catch(() => null);
+    const p = await pickSave('Cofre-export.csv', [{ name: 'CSV', extensions: ['csv'] }]).catch(() => null);
     if (!p) return;
     const n = await call('bainha_exportar_csv', { caminho: p, mestra: m }).catch(() => null);
     if (n != null) toast(`${n} ${n === 1 ? 'item exportado' : 'itens exportados'}. Apague o arquivo quando não precisar mais.`);

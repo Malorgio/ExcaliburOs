@@ -1,4 +1,4 @@
-//! Modelo de dados da Bainha: cofres, itens por categoria, campos e histórico de senhas.
+//! Modelo de dados do Cofre: cofres, itens por categoria, campos e histórico de senhas.
 //!
 //! Regra herdada do Cofre do Excalibur: a interface **nunca** recebe valores ocultos (senha, CVV, chave TOTP)
 //! nas listagens nem no detalhe. Eles só saem do backend em `item_revelar` (ação explícita do usuário) ou
@@ -120,7 +120,7 @@ pub struct Dados {
     pub itens: Vec<Item>,
     /// Cofre oculto "Sistema": segredos nomeados que outros apps do Excalibur guardam (chave Nostr do Morse,
     /// senhas de app do Courier, tokens de Repositórios/Dropbox, chaves de API da Nova e da Fonte).
-    /// Nunca aparece na interface da Bainha, não entra no CSV exportado e só é lido pelo Rust.
+    /// Nunca aparece na interface do Cofre, não entra no CSV exportado e só é lido pelo Rust.
     pub segredos: std::collections::BTreeMap<String, String>,
 }
 
