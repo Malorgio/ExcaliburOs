@@ -5,10 +5,34 @@ mod adblock;
 mod ai;
 mod browser;
 mod chat;
+mod controle;
 mod db;
+mod documento;
+mod estudio;
+mod conta;
+mod morse;
+mod teams;
+mod agenda;
+mod organizer;
+mod mosaico;
+mod cloud;
+mod livreiro;
+mod planilha;
 mod downloads;
+mod weather;
+mod sysmenu;
+mod repos;
+mod code;
+mod messengers;
+mod operador;
+mod operador_verbas;
+mod utils;
 mod files;
+mod fluxo;
+mod fonte;
+mod fonte_local;
 mod mail;
+mod meet;
 mod notes;
 mod permissions;
 mod pdf;
@@ -34,6 +58,7 @@ pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .manage(AppState::default())
         .on_window_event(|window, event| {
             if let WindowEvent::Resized(_) = event {
@@ -41,6 +66,8 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            agenda::start_alerts(app.handle().clone()); // avisos da Agenda (uma consulta a cada 30 s)
+            utils::start(app.handle()); // histórico da área de transferência, só se o usuário ligou
             let mut wb = WindowBuilder::new(app, "main")
                 .title("Excalibur")
                 .inner_size(1280.0, 800.0)
@@ -57,7 +84,9 @@ pub fn run() {
             let f = window.scale_factor()?;
             window.add_child(
                 {
-                    let ui = WebviewBuilder::new("ui", WebviewUrl::App("index.html".into())).auto_resize();
+                    // sem o tratador nativo de soltar arquivos: no macOS ele engole o `drop` do HTML (Dock, Merlim, Fluxo);
+                    // nenhum código usa os eventos nativos de drag-drop do Tauri.
+                    let ui = WebviewBuilder::new("ui", WebviewUrl::App("index.html".into())).auto_resize().disable_drag_drop_handler();
                     #[cfg(feature = "selftest")]
                     let ui = ui.initialization_script(selftest::FLAG_SCRIPT);
                     ui
@@ -115,6 +144,7 @@ pub fn run() {
             browser::tab_close,
             browser::tab_navigate,
             browser::tab_history,
+            browser::tab_home,
             browser::tabs_snapshot,
             browser::get_stats,
             browser::suggest,
@@ -132,6 +162,8 @@ pub fn run() {
             ai::ai_status,
             ai::ai_send,
             ai::ai_cancel,
+            ai::ai_complete,
+            ai::ai_msg_add,
             db::conv_list,
             db::conv_new,
             db::conv_rename,
@@ -192,7 +224,11 @@ pub fn run() {
             vault::copy_sensitive,
             vault::vault_generate,
             // chat / reunião
-            chat::meet_create,
+            chat::chat_live,
+            meet::meet_open,
+            meet::meet_set_rect,
+            meet::meet_close,
+            meet::meet_state,
             chat::chat_identity,
             chat::chat_send,
             chat::chat_fetch,
@@ -213,6 +249,114 @@ pub fn run() {
             // torrent
             torrent::torrent_add,
             torrent::torrent_list,
+            // Escritório › Documento
+            documento::doc_open,
+            documento::doc_save,
+            documento::doc_image,
+            documento::doc_print,
+            chat::chat_send_group,
+            cloud::cloud_providers,
+            livreiro::lv_list,
+            livreiro::lv_add,
+            livreiro::lv_scan,
+            livreiro::lv_update,
+            livreiro::lv_remove,
+            livreiro::lv_epub_info,
+            livreiro::lv_epub_chapter,
+            livreiro::lv_highlights,
+            livreiro::lv_highlight_save,
+            livreiro::lv_highlight_delete,
+            mosaico::mosaic_collections,
+            mosaico::mosaic_collection_save,
+            mosaico::mosaic_collection_delete,
+            mosaico::mosaic_pins,
+            mosaico::mosaic_pin_update,
+            mosaico::mosaic_pin_delete,
+            mosaico::mosaic_add_url,
+            mosaico::mosaic_add_file,
+            mosaico::mosaic_pick_mode,
+            mosaico::mosaic_download,
+            organizer::org_plan,
+            organizer::org_apply,
+            organizer::org_undo,
+            organizer::dup_scan,
+            organizer::dup_trash,
+            agenda::agenda_range,
+            agenda::agenda_event_save,
+            agenda::agenda_event_delete,
+            agenda::reminders_list,
+            agenda::reminder_save,
+            agenda::reminder_delete,
+            agenda::agenda_export,
+            agenda::agenda_import,
+            teams::teams_list,
+            teams::teams_dismissed,
+            teams::team_create,
+            teams::team_channel_create,
+            teams::team_accept,
+            teams::team_dismiss,
+            teams::team_leave,
+            teams::call_room,
+            morse::people_list,
+            morse::person_save,
+            morse::person_delete,
+            morse::morse_open,
+            conta::account_get,
+            conta::account_set,
+            conta::pin_verify,
+            conta::pin_set,
+            conta::pin_clear,
+            estudio::studio_write_bytes,
+            estudio::studio_read_bytes,
+            planilha::sheet_open,
+            planilha::sheet_save,
+            // Controle (finanças)
+            controle::controle_list,
+            controle::controle_summary,
+            controle::controle_save,
+            controle::controle_delete,
+            controle::controle_export,
+            controle::controle_import,
+            // Fluxo (quadros)
+            fluxo::fluxo_boards,
+            fluxo::fluxo_board_create,
+            fluxo::fluxo_board_get,
+            fluxo::fluxo_board_rename,
+            fluxo::fluxo_board_delete,
+            fluxo::fluxo_list_create,
+            fluxo::fluxo_list_rename,
+            fluxo::fluxo_list_delete,
+            fluxo::fluxo_list_move,
+            fluxo::fluxo_card_create,
+            fluxo::fluxo_card_update,
+            fluxo::fluxo_card_move,
+            fluxo::fluxo_card_delete,
+            fluxo::fluxo_export,
+            fluxo::fluxo_board_set,
+            fluxo::fluxo_archived,
+            fluxo::fluxo_label_save,
+            fluxo::fluxo_label_delete,
+            fluxo::fluxo_card_toggle_label,
+            fluxo::fluxo_member_add,
+            fluxo::fluxo_member_remove,
+            fluxo::fluxo_card_toggle_member,
+            fluxo::fluxo_list_archive,
+            fluxo::fluxo_list_archive_cards,
+            fluxo::fluxo_list_copy,
+            fluxo::fluxo_list_sort,
+            fluxo::fluxo_card_get,
+            fluxo::fluxo_card_copy,
+            fluxo::fluxo_card_archive,
+            fluxo::fluxo_checklist_add,
+            fluxo::fluxo_checklist_rename,
+            fluxo::fluxo_checklist_delete,
+            fluxo::fluxo_item_add,
+            fluxo::fluxo_item_update,
+            fluxo::fluxo_item_delete,
+            fluxo::fluxo_comment_add,
+            fluxo::fluxo_comment_delete,
+            fluxo::fluxo_attach_add,
+            fluxo::fluxo_attach_delete,
             permissions::site_perms_list,
             permissions::site_perm_set,
             permissions::site_perm_delete,
@@ -222,9 +366,126 @@ pub fn run() {
             // downloads do navegador
             downloads::downloads_list,
             downloads::downloads_clear,
+            downloads::downloads_forget,
+            weather::weather_get,
+            sysmenu::system_about,
+            sysmenu::update_check,
+            sysmenu::system_power,
+            sysmenu::notify_test,
+            messengers::messenger_open,
+            messengers::messenger_set_rect,
+            messengers::messenger_close_all,
+            messengers::messenger_logout,
+            messengers::messenger_state,
+            messengers::messenger_native,
+            utils::util_clip_prefs,
+            utils::util_clip_set_prefs,
+            utils::util_clips,
+            utils::util_clip_copy,
+            utils::util_clip_pin,
+            utils::util_clip_delete,
+            utils::util_clip_clear,
+            utils::util_plain_text,
+            utils::util_snippets,
+            utils::util_snippet_save,
+            utils::util_snippet_delete,
+            utils::util_snippet_copy,
+            utils::util_clean_url,
+            utils::util_system,
+            utils::util_open_activity,
+            utils::util_shelf,
+            utils::util_shelf_add,
+            utils::util_shelf_remove,
+            utils::util_screenshot,
+            utils::util_ocr,
+            utils::util_copy,
+            utils::util_awake_state,
+            utils::util_awake,
+            utils::util_apps,
+            utils::util_app_scan,
+            utils::util_uninstall,
+            utils::util_caches,
+            utils::util_clean,
+            utils::util_brew_list,
+            utils::util_brew,
+            operador::op_company_get,
+            operador::op_company_set,
+            operador::op_parties,
+            operador::op_party_save,
+            operador::op_party_delete,
+            operador::op_items,
+            operador::op_item_save,
+            operador::op_item_delete,
+            operador::op_proposals,
+            operador::op_proposal_save,
+            operador::op_proposal_delete,
+            operador::op_proposal_accept,
+            operador::op_entries,
+            operador::op_entry_save,
+            operador::op_entry_delete,
+            operador::op_employees,
+            operador::op_employee_save,
+            operador::op_employee_delete,
+            operador::op_adjust_save,
+            operador::op_adjust_delete,
+            operador::op_payroll,
+            operador::op_tables_get,
+            operador::op_tables_set,
+            operador_verbas::op_vacation,
+            operador_verbas::op_thirteenth,
+            operador_verbas::op_termination,
+            fonte::font_catalog,
+            fonte::font_catalog_refresh,
+            fonte::font_library,
+            fonte::font_add,
+            fonte::font_file,
+            fonte::font_license,
+            fonte::font_remove,
+            fonte::font_export_css,
+            fonte::font_favs,
+            fonte::font_fav,
+            fonte::font_collections,
+            fonte::font_collection_save,
+            fonte::font_collection_delete,
+            fonte_local::font_faces,
+            fonte_local::font_face_bytes,
+            fonte_local::font_face_detail,
+            fonte_local::font_folders,
+            fonte_local::font_folder_add,
+            fonte_local::font_folder_remove,
+            fonte_local::font_activate,
+            fonte_local::font_deactivate,
+            code::code_read,
+            code::code_create,
+            code::code_files,
+            code::code_search,
+            repos::git_version,
+            repos::repo_list,
+            repos::repo_add,
+            repos::repo_forget,
+            repos::repo_create,
+            repos::repo_clone,
+            repos::repo_status,
+            repos::repo_diff,
+            repos::repo_stage,
+            repos::repo_discard,
+            repos::repo_commit,
+            repos::repo_undo_commit,
+            repos::repo_log,
+            repos::repo_show,
+            repos::repo_branches,
+            repos::repo_branch,
+            repos::repo_merge_abort,
+            repos::repo_sync,
+            repos::git_accounts,
+            repos::git_account_connect,
+            repos::git_account_disconnect,
+            repos::git_remote_repos,
+            repos::repo_publish,
             // autoteste (só funciona com a feature `selftest`)
             selftest::selftest_report,
             selftest::selftest_probe_tab,
+            selftest::selftest_pin_click,
             selftest::selftest_download_in_tab,
             selftest::selftest_tab_state,
         ])

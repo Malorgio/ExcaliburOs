@@ -61,6 +61,28 @@ pub fn selftest_probe_tab(app: AppHandle, id: String) -> Result<(), String> {
     }
 }
 
+/// Mosaico: põe uma imagem na página de teste e clica nela como o usuário faria (só no build de autoteste).
+#[tauri::command]
+pub fn selftest_pin_click(app: AppHandle, id: String) -> Result<(), String> {
+    #[cfg(feature = "selftest")]
+    {
+        let wv = app.get_webview(&format!("tab-{id}")).ok_or("aba sem WebView")?;
+        // PNG 2×2 vermelho embutido; o clique segue o mesmo caminho do mouse (evento click no documento)
+        let js = r#"(function(){
+  var i = document.createElement('img'); i.alt = 'Quadrado de teste'; i.width = 200; i.height = 200;
+  i.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8AARAwQCgAf7gP9i18U1AAAAABJRU5ErkJggg==';
+  document.body.appendChild(i);
+  setTimeout(function(){ i.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, 300);
+})();"#;
+        wv.eval(js).map_err(|e| e.to_string())
+    }
+    #[cfg(not(feature = "selftest"))]
+    {
+        let _ = (app, id);
+        Err("Autoteste indisponível neste build.".into())
+    }
+}
+
 /// Dispara, DENTRO de uma aba web, um download de um arquivo gerado na página (link `download` + blob).
 #[tauri::command]
 pub fn selftest_download_in_tab(app: AppHandle, id: String) -> Result<(), String> {

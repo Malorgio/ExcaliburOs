@@ -1,12 +1,14 @@
 // Ponto de entrada: monta o desktop (menubar, janelas, dock, busca) e conecta eventos nativos.
 // Nada pesado inicia aqui: cada app é carregado só quando aberto.
 import { invoke, listen } from './api.js';
+import { applyWallpaper } from './desktop/wallpapers.js';
 import { toast, errMsg } from './util.js';
 import * as wm from './windows/wm.js';
 import * as dock from './dock/dock.js';
 import * as menubar from './desktop/menubar.js';
 import * as spotlight from './desktop/spotlight.js';
 import * as deskMenu from './desktop/context.js';
+import * as lockScreen from './desktop/lock.js';
 
 let settings = {};
 
@@ -28,9 +30,10 @@ export function applySettings(s) {
   if (s.theme === 'light' || s.theme === 'dark') root.dataset.theme = s.theme; else delete root.dataset.theme;
   if (/^#[0-9a-fA-F]{6}$/.test(s.accent || '')) { root.style.setProperty('--ac', s.accent); root.style.setProperty('--ac-ink', inkFor(s.accent)); }
   else { root.style.removeProperty('--ac'); root.style.removeProperty('--ac-ink'); } // volta à cor do tema
-  const wp = ['waves', 'plain', 'aurora', 'grid'].includes(s.wallpaper) ? s.wallpaper : 'waves';
-  document.getElementById('desktop').className = 'wp-' + wp;
+  applyWallpaper(document.getElementById('desktop'), s.wallpaper, s.desktop_color);
+  dock.setLook(s);
   dock.setAutohide(!!s.dock_autohide);
+  dock.setPosition(s.dock_position);
   document.dispatchEvent(new CustomEvent('exc-settings', { detail: s }));
 }
 // Ajustes (e qualquer app) pede para reaplicar sem depender de import circular.
@@ -46,7 +49,10 @@ function remember(path) {
 
 function openFile(path) {
   remember(path);
-  if (/\.(pdf|html?|png|jpe?g|gif|webp|svg|bmp)$/i.test(path)) return wm.open('reader', { payload: { path } });
+  if (/\.svg$/i.test(path)) return wm.open('studio', { payload: { path } });
+  if (/\.epub$/i.test(path)) return wm.open('library', { payload: { path } });
+  if (/\.(pdf|html?|png|jpe?g|gif|webp|bmp)$/i.test(path)) return wm.open('reader', { payload: { path } });
+  if (/\.(docx|xlsx|xlsm|xls|ods)$/i.test(path)) return wm.open('office', { payload: { path } });
   if (TEXT_EXT.test(path)) return wm.open('editor', { payload: { path } });
   if (/\.torrent$/i.test(path)) return wm.open('torrents', { payload: { source: path } });
   toast('Sem aplicativo do Excalibur para este tipo de arquivo.');
@@ -62,15 +68,32 @@ Object.assign(wm.ctxBase, {
 });
 
 async function boot() {
-  try { applySettings(await invoke('settings_get')); } catch { applySettings({ accent: '', theme: 'auto', wallpaper: 'waves', dock_order: [], dock_autohide: false }); }
+  try { applySettings(await invoke('settings_get')); } catch { applySettings({ accent: '', theme: 'auto', wallpaper: 'grid', dock_order: [], dock_autohide: false }); }
   dock.init(settings);
   spotlight.init({ openApp: wm.open, navigate: wm.ctxBase.navigate, openFile });
   deskMenu.init({ settings: () => settings });
+  // Nova rápida (estilo Siri): ⌥Espaço em qualquer lugar; o módulo só carrega no primeiro uso
+  addEventListener('keydown', (e) => {
+    if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'Space') { e.preventDefault(); import('./ai/nova-quick.js').then((m) => m.toggle()); }
+  }, true);
+  document.addEventListener('nova-quick', () => import('./ai/nova-quick.js').then((m) => m.toggle(true)));
   menubar.init({
     openSettings: () => wm.open('settings'),
     openSearch: spotlight.show,
-    about: () => toast('Excalibur 0.1 — sem telemetria, sem anúncios, código próprio.'),
+    lock: () => { if (!lockScreen.lock()) { toast('Defina um PIN em Ajustes › Conta para usar o bloqueio.'); wm.open('settings'); } },
   });
+  // ⌃⇧L bloqueia (⌃⌘Q é o bloqueio do próprio macOS)
+  addEventListener('keydown', (e) => {
+    if (lockScreen.isLocked()) return;
+    if (e.ctrlKey && e.shiftKey && !e.metaKey && e.code === 'KeyL') { e.preventDefault(); lockScreen.lock(); }
+    else if (e.metaKey && !e.shiftKey && !e.altKey && !e.ctrlKey && e.code === 'Comma') { e.preventDefault(); wm.open('settings'); }
+  });
+  await lockScreen.init(); // com PIN definido, o Excalibur abre bloqueado
+
+  // avisos da Agenda (o Rust também manda a notificação do sistema)
+  listen('agenda-alert', (e) => toast(`⏰ ${e.payload.title} — ${e.payload.body}`));
+  // Mosaico: resultado de cada imagem fixada pela Avalon
+  listen('mosaico-pinned', (e) => { const p = e.payload || {}; if (p.done) return; toast(p.ok ? `Fixado no Mosaico${p.title ? ': ' + p.title : ''}.` : `Não foi possível fixar: ${p.error}`, !p.ok); });
 
   // atalhos vindos do menu nativo (funcionam também com o foco numa aba web)
   listen('menu', (e) => {
@@ -80,11 +103,14 @@ async function boot() {
     else if (id === 'focus-url') wm.open('browser', { payload: { focusUrl: true } });
     else if (id === 'close-tab') {
       const f = wm.focusedWin();
-      if (f?.appId === 'browser' && f.mod?.closeActiveTab) f.mod.closeActiveTab(); else if (f) wm.close(f.id);
+      if (f?.appId === 'browser' && f.mod?.closeActiveTab) f.mod.closeActiveTab();
+      // apps com abas próprias (Código): fecha a aba; sem aba aberta, fecha a janela
+      else if (f?.mod?.closeActiveTab) Promise.resolve(f.mod.closeActiveTab()).then((done) => { if (!done) wm.close(f.id); });
+      else if (f) wm.close(f.id);
     }
   });
 
-  wm.open('home');
+  wm.open('browser'); // Avalon
   // Autoteste de ponta a ponta: o flag só existe em builds com a feature `selftest`.
   if (window.__EXC_SELFTEST__) import('./dev/selftest.js');
 }

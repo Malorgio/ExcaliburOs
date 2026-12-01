@@ -1,7 +1,8 @@
-// Excalibur Browser: abas, barra unificada, favoritos, histórico, Modo Limpo, Tor e envio ao AI Star.
+// Avalon: navegador + tela inicial. Sem aba ativa mostra a Avalon (busca, recentes); abas, barra unificada,
+// favoritos, histórico, downloads, permissões por site, Modo Limpo, Tor e envio à Nova.
 // As abas são WebViews nativos posicionados sobre a área de conteúdo desta janela.
 import { invoke, listen } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from '../desktop/menu.js';
 
@@ -25,6 +26,7 @@ export async function mount(root, ctx) {
   const dlBadge = el('span', { class: 'dl-badge', hidden: true });
   bDl.append(dlBadge);
   const bMore = btn('⋯', 'Mais', (e) => moreMenu(e));
+  const bPin = btn('▦', 'Fixar imagens desta página no Mosaico', (e) => pinMenu(e));
   const form = el('form', { onsubmit: (e) => { e.preventDefault(); go(url.value); url.blur(); } }, url);
   // Pedido de câmera/microfone de um site (ver src-tauri/src/permissions.rs). Fica fora da área da
   // página nativa, que cobriria qualquer coisa desenhada dentro de `content`.
@@ -32,7 +34,7 @@ export async function mount(root, ctx) {
 
   root.append(el('div', { class: 'bw' },
     el('div', { class: 'bw-tabs' }, tabsBox, btn('+', 'Nova aba (⌘T)', () => newTab())),
-    el('div', { class: 'bw-tool' }, bBack, bFwd, bRel, form, bStar, bClean, bTor, bDl, bMore),
+    el('div', { class: 'bw-tool' }, bBack, bFwd, bRel, form, bStar, bPin, bClean, bTor, bDl, bMore),
     permBar,
     content));
   content.append(idle);
@@ -44,7 +46,8 @@ export async function mount(root, ctx) {
     const t = active();
     if (t) await call('tab_navigate', { id: t.id, input }); else await call('tab_new', { url: input });
   }
-  const newTab = (u) => call('tab_new', { url: u ?? '' });
+  // sem endereço = volta para a tela inicial da Avalon (a busca de lá cria a aba)
+  const newTab = (u) => (u ? call('tab_new', { url: u }) : call('tab_home').then(() => setTimeout(() => S.home?.root.querySelector('.search input')?.focus(), 150)));
   const hist = (action) => { const t = active(); if (t && !t.hibernated) call('tab_history', { id: t.id, action }).catch(() => {}); };
   async function toggleBookmark() {
     const t = active(); if (!t) return;
@@ -72,6 +75,22 @@ export async function mount(root, ctx) {
     setTimeout(un, 8000);
     call('request_page_text', { id: t.id }).catch(() => un());
   }
+  // Mosaico: escolhe a coleção e liga o modo "clique numa imagem para fixar" na aba (ver src-tauri/src/mosaico.rs)
+  async function pinMenu(e) {
+    const t = active();
+    if (!t || t.hibernated) return toast('Abra uma página primeiro.', true);
+    const r = e.currentTarget.getBoundingClientRect();
+    const cols = await invoke('mosaic_collections').catch(() => []);
+    const start = (collection) => call('mosaic_pick_mode', { tab: t.id, collection }).then(() => toast('Clique nas imagens da página para fixar. Concluir (ou Esc) encerra.')).catch(() => {});
+    popMenu(r.left - 120, r.bottom + 2, [
+      { label: 'Fixar imagens em…', disabled: true },
+      ...cols.map((c) => ({ label: `${c.name}  (${c.count})`, action: () => start(c.id) })),
+      'sep',
+      { label: 'Nova coleção…', action: async () => { const n = await ask('Nome da coleção'); if (n?.trim()) start(await call('mosaic_collection_save', { id: null, name: n })); } },
+      { label: 'Abrir o Mosaico', action: () => wm.open('mosaic') },
+    ]);
+  }
+
   async function moreMenu(e) {
     const r = e.currentTarget.getBoundingClientRect();
     const [bm, hs] = await Promise.all([invoke('bookmarks_list').catch(() => []), invoke('history_list', { limit: 12 }).catch(() => [])]);
@@ -103,14 +122,14 @@ export async function mount(root, ctx) {
   function downloadsMenu(e) {
     const r = e.currentTarget.getBoundingClientRect();
     const icon = { baixando: '⤓', 'concluído': '✓', falhou: '✕' };
-    const items = downloads.slice().reverse().slice(0, 12).map((d) => ({
+    const items = downloads.slice(0, 12).map((d) => ({
       label: `${icon[d.status] || ''} ${d.name}${d.status === 'falhou' ? ' (falhou)' : d.status === 'baixando' ? ' (baixando…)' : ''}`.slice(0, 48),
       disabled: d.status !== 'concluído',
       action: () => ctx.openFile(d.path),
     }));
     const folder = downloads[0]?.path.replace(/\/[^/]*$/, '');
     popMenu(r.right - 260, r.bottom + 2, [
-      ...(items.length ? items : [{ label: 'Nenhum download nesta sessão', disabled: true }]),
+      ...(items.length ? items : [{ label: 'Nenhum download ainda', disabled: true }]),
       'sep',
       { label: 'Abrir pasta no Acervo', disabled: !folder, action: () => ctx.openApp('files', { payload: { path: folder } }) },
       { label: 'Limpar lista (os arquivos ficam)', disabled: !downloads.some((d) => d.status !== 'baixando'), action: () => call('downloads_clear') },
@@ -199,8 +218,8 @@ export async function mount(root, ctx) {
     for (const d of downloads) {
       if (before.get(d.id) === d.status) continue;
       if (d.status === 'baixando' && !before.has(d.id)) toast('Baixando ' + d.name + '…');
-      else if (d.status === 'concluído') toast('Download concluído: ' + d.name);
-      else if (d.status === 'falhou') toast('Download falhou: ' + d.name, true);
+      else if (d.status === 'concluído' && before.has(d.id)) toast('Download concluído: ' + d.name);
+      else if (d.status === 'falhou' && before.has(d.id)) toast('Download falhou: ' + d.name, true);
     }
   });
   downloads = await invoke('downloads_list').catch(() => []); paintDl();

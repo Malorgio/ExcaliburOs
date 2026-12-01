@@ -4,18 +4,24 @@
 .win.max { border-radius: 0; }
 .win.anim { transition: left .16s, top .16s, width .16s, height .16s; }
 @media (prefers-reduced-motion: reduce) { .win.anim { transition: none; } }
-.win-bar { height: 40px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 14px; background: var(--s1); border-bottom: 1px solid var(--border); cursor: default; }
-.win-ctl { display: flex; gap: 8px; }
-/* Semáforo no padrão macOS: colorido na janela em foco, neutro nas demais; glifo aparece no hover. */
-.win-ctl button { width: 13px; height: 13px; border-radius: 50%; background: var(--ctl); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); display: grid; place-items: center; font-size: 9px; font-weight: 700; line-height: 1; color: transparent; }
-.win.focused .win-ctl button.c, .win-ctl:hover button.c { background: #ff5f57; }
-.win.focused .win-ctl button.m, .win-ctl:hover button.m { background: #febc2e; }
-.win.focused .win-ctl button.z, .win-ctl:hover button.z { background: #28c840; }
-.win-ctl:hover button.c { color: #4d0000; } .win-ctl:hover button.m { color: #5a3600; } .win-ctl:hover button.z { color: #003d00; }
-.win-ctl button:focus-visible { color: rgba(0,0,0,.6); }
+.win-bar { height: 40px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 14px; background: var(--s1); border-bottom: 1px solid var(--border); cursor: default; }
+.win-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Controles da janela (decisão #18): à direita, botões-fantasma com o mesmo traço dos ícones do Dock;
+   minimizar · maximizar · fechar. Sem semáforo colorido: só o fechar ganha cor, e só no hover. */
+.win-ctl { order: 2; display: flex; align-items: center; align-self: center; height: 24px; gap: 2px; margin-left: auto; flex: none; }
+.win-ctl button { width: 28px; height: 24px; padding: 0; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; font-size: 0; line-height: 0; border: 0; min-height: 0; color: var(--muted); background: transparent; transition: background .12s, color .12s; }
+.win-ctl button::before { content: ""; display: block; flex: none; width: 12px; height: 12px; background: currentColor; -webkit-mask: var(--glyph) center / 12px 12px no-repeat; mask: var(--glyph) center / 12px 12px no-repeat; }
+.win-ctl button.m { order: 1; --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6h7'/%3E%3C/svg%3E"); }
+.win-ctl button.z { order: 2; --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.5' y='2.5' width='7' height='7' rx='1.5'/%3E%3C/svg%3E"); }
+.win.max .win-ctl button.z { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='6' height='6' rx='1.3'/%3E%3Cpath d='M4.5 2h4A1.5 1.5 0 0 1 10 3.5v4'/%3E%3C/svg%3E"); }
+.win-ctl button.c { order: 3; --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3l6 6M9 3L3 9'/%3E%3C/svg%3E"); }
+.win-ctl button:hover { background: var(--s2); color: var(--text); }
+.win-ctl button.c:hover { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
+.win-ctl button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; color: var(--text); }
+.win:not(.focused) .win-ctl button { opacity: .55; } .win:not(.focused) .win-ctl:hover button { opacity: 1; }
 .win-title { flex: 1; text-align: left; color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .win.focused .win-title { color: var(--text); }
-.win-body { flex: 1; min-height: 0; position: relative; overflow: auto; }
+.win-body { flex: 1; min-height: 0; position: relative; overflow: auto; container-type: inline-size; }
 .rz { position: absolute; z-index: 3; } .win.max .rz { display: none; }
 .rz.n { top: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; } .rz.s { bottom: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
 .rz.e { right: -3px; top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; } .rz.w { left: -3px; top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }

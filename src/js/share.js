@@ -1,0 +1,115 @@
+// "Enviar para…": um painel único de compartilhamento entre apps do Excalibur (ECOSSISTEMA.md §2).
+// Nada sai do computador sem o usuário escolher o destino e confirmar; destinos externos dizem para onde vai.
+// item: { title, text?, path?, url? }
+import { invoke } from './api.js';
+import { el, clear, toast, errMsg, overlayHooks } from './util.js';
+import * as wm from './windows/wm.js';
+
+const short = (s, n = 140) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+/** Destinos. `accepts(item)` decide se aparece; `run(item, ui)` executa (pode abrir um passo extra no painel). */
+const TARGETS = [
+  {
+    id: 'morse', label: 'Morse', hint: 'Mensagem cifrada (Nostr) para um contato', accepts: (i) => !!(i.text || i.url),
+    async run(item, ui) {
+      let contacts = [];
+      try { contacts = await invoke('contacts_list'); } catch (e) { toast(errMsg(e), true); return; }
+      if (!contacts.length) { toast('Nenhum contato no Morse ainda. Adicione um contato primeiro.', true); wm.open('chat'); ui.close(); return; }
+      const msg = [item.title, item.text, item.url].filter(Boolean).join('\n\n');
+      ui.step('Enviar pelo Morse para…', contacts.map((c) => ({
+        label: c.name, sub: c.npub.slice(0, 16) + '…',
+        run: async () => {
+          try { await invoke('chat_send', { to: c.npub, text: msg.slice(0, 20000) }); toast(`Enviado para ${c.name} pelo Morse.`); ui.close(); } catch (e) { toast(errMsg(e), true); }
+        },
+      })));
+    },
+  },
+  {
+    id: 'mail', label: 'Courier', hint: 'Abre uma mensagem nova (você revisa antes de enviar)', accepts: () => true,
+    run(item, ui) {
+      wm.open('mail', { payload: { compose: { subject: item.title || '', body: [item.text, item.url].filter(Boolean).join('\n\n'), files: item.path ? [item.path] : [] } } });
+      ui.close();
+    },
+  },
+  {
+    id: 'ai', label: 'Nova', hint: 'Usa como contexto da conversa (fica no seu computador)', accepts: (i) => !!i.text,
+    run(item, ui) { wm.open('ai', { payload: { context: { label: item.title || 'Conteúdo', text: item.text } } }); ui.close(); },
+  },
+  {
+    id: 'notes', label: 'Notas', hint: 'Cria uma nota com este conteúdo', accepts: (i) => !!(i.text || i.url) && i.from !== 'notes',
+    async run(item, ui) {
+      try {
+        const path = await invoke('notes_create', { name: (item.title || 'Nota').slice(0, 80), folder: null });
+        await invoke('notes_write', { path, content: [item.text, item.url].filter(Boolean).join('\n\n') });
+        wm.open('notes', { query: 'open=' + encodeURIComponent(path) });
+        toast('Nota criada.'); ui.close();
+      } catch (e) { toast(errMsg(e), true); }
+    },
+  },
+  {
+    id: 'fluxo', label: 'Fluxo', hint: 'Vira um cartão num quadro', accepts: () => true,
+    async run(item, ui) {
+      let boards = [];
+      try { boards = await invoke('fluxo_boards'); } catch (e) { toast(errMsg(e), true); return; }
+      if (!boards.length) { toast('Crie um quadro no Fluxo primeiro.', true); wm.open('fluxo'); ui.close(); return; }
+      ui.step('Escolha o quadro', boards.map((b) => ({
+        label: b.title,
+        run: async () => {
+          const board = await invoke('fluxo_board_get', { id: b.id });
+          ui.step(`Lista em “${b.title}”`, board.lists.map((l) => ({
+            label: l.title, sub: `${l.cards.length} cartões`,
+            run: async () => {
+              try {
+                const id = await invoke('fluxo_card_create', { list: l.id, title: (item.title || 'Sem título').slice(0, 200) });
+                const notes = [item.text, item.url, item.path].filter(Boolean).join('\n\n');
+                if (notes) await invoke('fluxo_card_update', { id, patch: { notes: notes.slice(0, 20000) } });
+                toast(`Cartão criado em ${b.title} › ${l.title}.`); ui.close();
+              } catch (e) { toast(errMsg(e), true); }
+            },
+          })));
+        },
+      })));
+    },
+  },
+  {
+    id: 'copy', label: 'Copiar', hint: 'Para a área de transferência', accepts: (i) => !!(i.text || i.url || i.path),
+    async run(item, ui) {
+      try { await navigator.clipboard.writeText(item.text || item.url || item.path); toast('Copiado.'); } catch { toast('Não foi possível copiar.', true); }
+      ui.close();
+    },
+  },
+];
+
+export const targetsFor = (item) => TARGETS.filter((t) => t.id !== item.from && t.accepts(item));
+
+/** Abre o painel "Enviar para…". */
+export function share(item) {
+  const list = el('div', { class: 'share-list', role: 'list' });
+  const head = el('div', { class: 'share-head' });
+  const done = () => { overlay.remove(); overlayHooks.pop(); removeEventListener('keydown', esc, true); };
+  const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(); } };
+  const ui = {
+    close: done,
+    step(title, rows) {
+      clear(head).append(el('button', { class: 'ib', text: '←', 'aria-label': 'Voltar', onclick: root }), el('strong', { text: title }));
+      clear(list).append(...rows.map((r) => el('button', { class: 'share-row', role: 'listitem', onclick: r.run }, el('span', { text: r.label }), r.sub ? el('span', { class: 'muted', text: r.sub }) : null)));
+      list.querySelector('button')?.focus();
+    },
+  };
+  function root() {
+    clear(head).append(el('strong', { text: 'Enviar para…' }));
+    clear(list).append(...targetsFor(item).map((t) => el('button', { class: 'share-row', role: 'listitem', onclick: () => t.run(item, ui) },
+      el('span', { text: t.label }), el('span', { class: 'muted', text: t.hint }))));
+    list.querySelector('button')?.focus();
+  }
+  const preview = el('div', { class: 'share-preview' }, el('strong', { text: item.title || 'Sem título' }),
+    item.text ? el('div', { class: 'muted', text: short(item.text) }) : null,
+    item.path ? el('div', { class: 'muted', text: '📎 ' + item.path.split('/').pop() }) : null);
+  const overlay = el('div', { class: 'share-overlay', onclick: (e) => { if (e.target === overlay) done(); } },
+    el('div', { class: 'share-card card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Enviar para' }, head, preview, list,
+      el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'btn', text: 'Cancelar', onclick: done }))));
+  addEventListener('keydown', esc, true);
+  overlayHooks.push();
+  document.body.append(overlay);
+  root();
+}

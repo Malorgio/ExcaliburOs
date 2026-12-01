@@ -15,14 +15,30 @@ pub struct Settings {
     pub accent: String,
     /// "auto" | "light" | "dark"
     pub theme: String,
-    /// "plain" | "aurora" | "grid"
+    /// "grid" (Pontos, padrão) | "plain" (Cor sólida) | imagem de [`IMAGES`]
     pub wallpaper: String,
+    /// Fundo da tela de bloqueio: vazio = igual à mesa; senão um valor de `wallpaper`.
+    pub lock_wallpaper: String,
+    /// Cor do fundo liso (#RRGGBB); vazio = cor do tema.
+    pub desktop_color: String,
     pub dock_autohide: bool,
+    /// "bottom" (padrão) | "left" | "right"
+    pub dock_position: String,
     pub dock_order: Vec<String>,
+    /// Ícones da Dock: "plain" (contorno, padrão) | "tiles" (caixas coloridas)
+    pub dock_icons: String,
+    /// Barra da Dock: "solid" (padrão) | "translucent"
+    pub dock_bar: String,
+    /// Tamanho dos ícones da Dock: "small" | "medium" (padrão) | "large"
+    pub dock_size: String,
     pub hibernate_secs: u64,
     pub ai_endpoint: String,
     pub ai_model: String,
     pub clean_mode_default: bool,
+    /// Cidade da previsão na Avalon; vazio = previsão desligada (nenhuma busca na rede).
+    pub weather_city: String,
+    /// Servidor STUN das chamadas da Tavola ("stun:host:porta"); vazio = nenhum (só conexões diretas).
+    pub call_stun: String,
 }
 
 impl Default for Settings {
@@ -30,14 +46,22 @@ impl Default for Settings {
         Self {
             accent: String::new(),
             theme: "auto".into(),
-            wallpaper: "waves".into(),
+            wallpaper: "grid".into(),
+            lock_wallpaper: String::new(),
+            desktop_color: String::new(),
             dock_autohide: false,
+            dock_position: "bottom".into(),
             dock_order: vec![],
+            dock_icons: "plain".into(),
+            dock_bar: "solid".into(),
+            dock_size: "medium".into(),
             hibernate_secs: 180,
             // Ollama (local). Qualquer endpoint compatível com a API /v1 de chat pode ser usado.
             ai_endpoint: "http://127.0.0.1:11434/v1".into(),
             ai_model: String::new(),
             clean_mode_default: false,
+            weather_city: String::new(),
+            call_stun: String::new(),
         }
     }
 }
@@ -61,6 +85,36 @@ pub fn load(app: &AppHandle) -> Settings {
     s
 }
 
+/// Papéis de parede em imagem (SVG em `src/assets/wallpapers`, desenhos de Felipe).
+pub const IMAGES: [&str; 5] = ["ondas", "mares", "poente", "floresta", "brumas"];
+
+fn valid_wallpaper(w: &str) -> bool {
+    w == "plain" || w == "grid" || IMAGES.contains(&w)
+}
+
+fn valid_stun(s: &str) -> bool {
+    let Some(rest) = s.strip_prefix("stun:") else { return false };
+    let (host, port) = rest.split_once(':').unwrap_or((rest, "3478"));
+    !host.is_empty() && host.len() <= 200 && host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-') && port.parse::<u16>().is_ok()
+}
+
+/// Visual da Dock: valor fora da lista volta ao padrão (configurações antigas ou editadas à mão).
+fn dock_look(s: &mut Settings) {
+    if !["plain", "tiles"].contains(&s.dock_icons.as_str()) {
+        s.dock_icons = "plain".into();
+    }
+    if !["solid", "translucent"].contains(&s.dock_bar.as_str()) {
+        s.dock_bar = "solid".into();
+    }
+    if !["small", "medium", "large"].contains(&s.dock_size.as_str()) {
+        s.dock_size = "medium".into();
+    }
+}
+
+fn is_hex(c: &str) -> bool {
+    c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|c| c.is_ascii_hexdigit())
+}
+
 #[tauri::command]
 pub fn settings_get(app: AppHandle) -> Settings {
     load(&app)
@@ -78,19 +132,30 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
         }
     }
     let mut s: Settings = serde_json::from_value(cur).map_err(es)?;
-    if !["waves", "plain", "aurora", "grid"].contains(&s.wallpaper.as_str()) {
-        s.wallpaper = "waves".into(); // valores antigos ("dark"…) viram o padrão
+    if !valid_wallpaper(&s.wallpaper) {
+        s.wallpaper = "grid".into(); // valores antigos ("waves", "aurora", "dark"…) viram o padrão
+    }
+    if !s.lock_wallpaper.is_empty() && !valid_wallpaper(&s.lock_wallpaper) {
+        s.lock_wallpaper.clear();
     }
     if !["auto", "light", "dark"].contains(&s.theme.as_str()) {
         return Err("Tema inválido.".into());
     }
-    if !s.accent.is_empty()
-        && (!s.accent.starts_with('#')
-            || s.accent.len() != 7
-            || !s.accent[1..].chars().all(|c| c.is_ascii_hexdigit()))
-    {
+    if !s.accent.is_empty() && !is_hex(&s.accent) {
         return Err("Cor de destaque inválida (use #RRGGBB).".into());
     }
+    if !s.desktop_color.is_empty() && !is_hex(&s.desktop_color) {
+        return Err("Cor do fundo inválida (use #RRGGBB).".into());
+    }
+    s.weather_city = s.weather_city.chars().filter(|c| !c.is_control()).take(80).collect::<String>().trim().to_string();
+    s.call_stun = s.call_stun.trim().to_string();
+    if !s.call_stun.is_empty() && !valid_stun(&s.call_stun) {
+        return Err("Servidor STUN inválido: use stun:endereço:porta (ex.: stun:stun.exemplo.org:3478).".into());
+    }
+    if !["bottom", "left", "right"].contains(&s.dock_position.as_str()) {
+        s.dock_position = "bottom".into();
+    }
+    dock_look(&mut s);
     if !(30..=86_400).contains(&s.hibernate_secs) {
         return Err("Tempo de hibernação deve ficar entre 30s e 24h.".into());
     }
@@ -101,4 +166,46 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
     std::fs::write(&tmp, serde_json::to_vec_pretty(&s).map_err(es)?).map_err(es)?;
     std::fs::rename(tmp, path(&app)?).map_err(es)?;
     Ok(s)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn cores_hex() {
+        assert!(super::is_hex("#1a2B3c"));
+        assert!(!super::is_hex("#12345"));
+        assert!(!super::is_hex("red"));
+        assert!(!super::is_hex("#12345g"));
+    }
+
+    #[test]
+    fn papeis_de_parede() {
+        assert!(super::valid_wallpaper("brumas") && super::valid_wallpaper("grid"));
+        assert!(!super::valid_wallpaper("aurora") && !super::valid_wallpaper("../x"));
+    }
+
+    #[test]
+    fn visual_da_dock() {
+        let mut s = super::Settings::default();
+        assert_eq!((s.dock_icons.as_str(), s.dock_bar.as_str(), s.dock_size.as_str()), ("plain", "solid", "medium"));
+        s.dock_icons = "tiles".into();
+        s.dock_bar = "translucent".into();
+        s.dock_size = "large".into();
+        super::dock_look(&mut s);
+        assert_eq!((s.dock_icons.as_str(), s.dock_bar.as_str(), s.dock_size.as_str()), ("tiles", "translucent", "large"));
+        s.dock_icons = "<script>".into();
+        s.dock_bar = "glass".into();
+        s.dock_size = "".into();
+        super::dock_look(&mut s);
+        assert_eq!((s.dock_icons.as_str(), s.dock_bar.as_str(), s.dock_size.as_str()), ("plain", "solid", "medium"));
+        // settings.json antigo, sem os campos novos: entra com o padrão
+        let old: super::Settings = serde_json::from_str(r#"{"theme":"dark"}"#).unwrap();
+        assert_eq!(old.dock_icons, "plain");
+    }
+
+    #[test]
+    fn stun() {
+        assert!(super::valid_stun("stun:stun.exemplo.org:3478") && super::valid_stun("stun:10.0.0.2"));
+        assert!(!super::valid_stun("turn:x:1") && !super::valid_stun("stun:a b") && !super::valid_stun("stun:x:99999"));
+    }
 }

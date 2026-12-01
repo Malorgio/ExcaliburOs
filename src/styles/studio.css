@@ -1,0 +1,46 @@
+/* Estúdio (suíte criativa) — hoje: Vetor */
+.win-body > .studio { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.vt { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.vt-top { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--s2); flex-wrap: wrap; }
+.vt-top .btn { padding: 3px 9px; font-size: 12px; } .vt-top select { height: 26px; font-size: 12px; }
+.vt-zoom { min-width: 44px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.vt-main { flex: 1; min-height: 0; display: flex; }
+.vt-tools { display: flex; flex-direction: column; gap: 2px; padding: 6px; border-right: 1px solid var(--border); background: var(--s1); }
+.vt-tools .ib { width: 34px; height: 34px; border-radius: 8px; color: var(--muted); display: grid; place-items: center; }
+.vt-tools .ib:hover { background: var(--s2); color: var(--text); }
+.vt-tools .ib.on { background: var(--accent-soft); color: var(--accent-2); }
+.vt-tools svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.vt-desk { flex: 1; min-width: 0; overflow: auto; background: var(--s2); outline: none; display: grid; }
+.vt-desk:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.vt-stage { margin: auto; padding: 40px; }
+.vt-art { display: block; box-shadow: 0 1px 3px rgba(0,0,0,.18), 0 8px 28px rgba(0,0,0,.1); touch-action: none; }
+.vt-desk[data-tool="select"] .vt-art [data-id] { cursor: move; }
+.vt-desk[data-tool="rect"] .vt-art, .vt-desk[data-tool="ellipse"] .vt-art, .vt-desk[data-tool="line"] .vt-art, .vt-desk[data-tool="pen"] .vt-art, .vt-desk[data-tool="pencil"] .vt-art { cursor: crosshair; }
+.vt-desk[data-tool="text"] .vt-art { cursor: text; } .vt-desk[data-tool="hand"] .vt-art { cursor: grab; }
+.vt-art rect.transparent { fill: #fff; } /* fundo "nenhum": xadrez de transparência */
+.vt-art .vt-overlay { pointer-events: none; } .vt-art .vt-overlay .vt-handle { pointer-events: all; cursor: nwse-resize; }
+.vt-art .vt-handle[data-h="ne"], .vt-art .vt-handle[data-h="sw"] { cursor: nesw-resize; }
+.vt-selbox { fill: none; stroke: #2f7bf5; stroke-width: 1.5; }
+.vt-handle { fill: #fff; stroke: #2f7bf5; stroke-width: 1.5; }
+.vt-draft { fill: rgba(47,123,245,.08); stroke: #2f7bf5; stroke-width: 1.5; stroke-dasharray: 4 3; }
+polyline.vt-draft { fill: none; }
+.vt-side { width: 230px; flex: none; border-left: 1px solid var(--border); background: var(--s1); overflow: auto; display: flex; flex-direction: column; }
+.vt-props, .vt-layers { padding: 10px 12px; } .vt-layers { border-top: 1px solid var(--border); flex: 1; }
+.vt-side h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; margin: 8px 0 6px; }
+.vt-side h4:first-child { margin-top: 0; }
+.vt-field { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+.vt-field input:not([type=checkbox]):not([type=color]), .vt-field select { width: 100%; height: 26px; font-size: 12px; }
+.vt-field input[type=color] { width: 36px; height: 26px; padding: 2px; border-radius: 6px; }
+.vt-field input[type=range] { width: 100%; }
+.vt-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+.vt-none { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); margin-right: 8px; }
+.vt-row { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 6px; }
+.vt-row .ib { width: 28px; height: 28px; border-radius: 6px; color: var(--text); font-size: 13px; } .vt-row .ib:hover { background: var(--s2); }
+.vt-hint { font-size: 11px; line-height: 1.45; }
+.vt-layer-list { list-style: none; margin: 0; padding: 0; }
+.vt-layer-list li { display: flex; align-items: center; gap: 2px; padding: 3px 4px 3px 8px; border-radius: 6px; font-size: 12px; cursor: default; }
+.vt-layer-list li:hover { background: var(--s2); } .vt-layer-list li.on { background: var(--accent-soft); }
+.vt-layer-list .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vt-layer-list .ib { width: 22px; height: 22px; font-size: 11px; color: var(--muted); border-radius: 5px; }
+.vt-status { padding: 4px 12px; font-size: 11px; border-top: 1px solid var(--border); }
+@container (max-width: 760px) { .vt-side { width: 190px; } }

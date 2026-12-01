@@ -35,13 +35,37 @@ export async function run() {
   });
   if (!results[0].ok) return finish();
 
+  await step('Ajustes: barra lateral com as 8 seções e Sobre com a versão', async () => {
+    const a = await invoke('system_about');
+    assert(/^\d+\.\d+\.\d+/.test(a.version), JSON.stringify(a));
+    await rejects(invoke('system_power', { action: 'formatar' }), /inválida/); // nunca suspende/desliga de verdade no teste
+    const wm = await import('../windows/wm.js');
+    wm.open('settings', { payload: { section: 'sobre' } });
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Ajustes' && x.querySelector('.st-nav-btn')), 5000, 'Ajustes');
+    const names = [...w.querySelectorAll('.st-nav-btn')].map((b) => b.textContent);
+    assert(names.join('|') === 'Geral|Aparência|Mesa e Dock|Notificações|Privacidade|Conta|Rede|Sobre', names.join('|'));
+    await waitFor(() => w.querySelector('.st-page h2')?.textContent === 'Sobre' && w.querySelector('.st-hero'), 3000, 'seção Sobre');
+    [...w.querySelectorAll('.st-nav-btn')].find((b) => b.textContent === 'Mesa e Dock').click();
+    await waitFor(() => w.querySelector('.st-page input.sw[role="switch"]'), 3000, 'chave deslizante');
+    w.querySelector('.win-ctl .c').click();
+    return `versão ${a.version}; seções e chave deslizante ok`;
+  });
   await step('Ajustes: salvar e ler', async () => {
-    const s = await invoke('settings_set', { patch: { wallpaper: 'grid', theme: 'dark' } });
-    assert(s.wallpaper === 'grid' && s.theme === 'dark', JSON.stringify(s));
+    const s = await invoke('settings_set', { patch: { wallpaper: 'plain', theme: 'dark' } });
+    assert(s.wallpaper === 'plain' && s.theme === 'dark', JSON.stringify(s));
     const g = await invoke('settings_get');
-    assert(g.wallpaper === 'grid', 'não persistiu');
+    assert(g.wallpaper === 'plain', 'não persistiu');
     const bad = await invoke('settings_set', { patch: { wallpaper: 'xyz' } });
-    assert(bad.wallpaper === 'waves', 'valor inválido deveria voltar ao padrão');
+    assert(bad.wallpaper === 'grid', 'valor inválido deveria voltar ao padrão');
+    const img = await invoke('settings_set', { patch: { wallpaper: 'brumas', lock_wallpaper: 'poente' } });
+    assert(img.wallpaper === 'brumas' && img.lock_wallpaper === 'poente', JSON.stringify(img));
+    document.dispatchEvent(new CustomEvent('exc-apply', { detail: img }));
+    const bg = getComputedStyle(document.getElementById('desktop')).backgroundImage;
+    assert(bg.includes('/assets/wallpapers/brumas.svg'), bg);
+    const ok = await fetch(bg.match(/url\("?([^")]+)/)[1]).then((r) => r.ok).catch(() => false);
+    assert(ok, 'SVG do papel de parede não carregou');
+    const back = await invoke('settings_set', { patch: { wallpaper: 'plain', lock_wallpaper: '' } });
+    document.dispatchEvent(new CustomEvent('exc-apply', { detail: back }));
     return 'ok';
   });
 
@@ -155,9 +179,34 @@ export async function run() {
     return `${chunks} pedaços, modelo ${model}: ${reply.slice(0, 60)}`;
   });
 
+  await step('Nova agente com modelo real: pedidos em português viram ações nos apps', async () => {
+    const st = await invoke('ai_status');
+    if (!st.reachable) throw new Error(`Ollama inacessível: ${st.error}`);
+    const model = st.models.find((m) => /qwen2\.5:(7|14|32)b|llama3\.[1-3]/.test(m));
+    if (!model) return 'pulado: sem modelo com ferramentas (7B+) instalado';
+    const { runAgent } = await import('../ai/nova-agent.js');
+    await invoke('person_save', { person: { id: 0, name: 'Carlos Real', phone: '+5531966665555', email: 'carlos@exemplo.com', npub: '', notes: '' } });
+    const asked = [];
+    const confirm = async (c) => { asked.push(c.name); return false; };
+    const t0 = Date.now();
+    const d = new Date(); d.setDate(d.getDate() + 1);
+    const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const a = await runAgent({ text: 'Marque na agenda "Reunião com Carlos" amanhã às 15h no escritório.', model, confirm });
+    const occ = await invoke('agenda_range', { from: ymd + 'T00:00', to: ymd + 'T23:59' });
+    const ev = occ.find((o) => /carlos/i.test(o.title));
+    assert(ev && ev.occ_start.slice(11, 16) === '15:00', `evento: ${JSON.stringify(occ)} | passos ${JSON.stringify(a.steps.map((x) => [x.name, x.status, x.error, x.args]))} | ${a.reply}`);
+    const b = await runAgent({ text: 'Crie uma nota chamada "Ideias do projeto" com três ideias curtas para um app de tarefas.', model, confirm });
+    const notes = await invoke('notes_search', { query: 'Ideias do projeto' });
+    assert(notes.length || b.steps.some((x) => x.name === 'create_note' && x.status === 'done'), `nota: ${JSON.stringify(b.steps.map((x) => [x.name, x.status, x.error]))} | ${b.reply}`);
+    const c = await runAgent({ text: 'Ligue para o Carlos Real.', model, confirm });
+    assert(asked.includes('call_contact'), `ligação sem pedir confirmação: ${JSON.stringify(c.steps.map((x) => [x.name, x.status]))} | ${c.reply}`);
+    const trail = [a, b, c].map((r) => r.steps.map((x) => `${x.name}:${x.status}`).join('+')).join(' | ');
+    return `${model} em ${Math.round((Date.now() - t0) / 1000)}s: compromisso às 15h, nota criada, ligação só com confirmação (negada) [${trail}] — “${c.reply.slice(0, 60)}”`;
+  });
+
   await step('Browser: abrir aba, carregar página, fechar', async () => {
     // abas só têm WebView com a janela do Browser aberta
-    document.querySelector('#dock button[aria-label="Excalibur Browser"]').click();
+    document.querySelector('#dock button[aria-label="Avalon"]').click();
     await sleep(1500);
     const loaded = waitEvent('tabs-changed', (s) => s.tabs.some((t) => t.url.startsWith('https://example.com')), 30000);
     const snap = await invoke('tab_new', { url: 'https://example.com' });
@@ -175,6 +224,22 @@ export async function run() {
     const p = await probe;
     assert(p.result !== 'allowed', `PÁGINA REMOTA CONSEGUIU CHAMAR vault_status: ${p.detail}`);
     return `${p.result}: ${decodeURIComponent(p.detail || '')}`.slice(0, 160);
+  });
+
+  await step('Mosaico: Fixar no Mosaico a partir de uma aba da Avalon', async () => {
+    const id = results.__tab;
+    assert(id, 'sem aba');
+    const col = await invoke('mosaic_collection_save', { id: null, name: 'Testes' });
+    const pinned = waitEvent('mosaico-pinned', (p) => p.ok !== undefined, 15000);
+    await invoke('mosaic_pick_mode', { tab: id, collection: col });
+    await invoke('selftest_pin_click', { id });
+    const r = await pinned;
+    assert(r.ok, 'falhou: ' + r.error);
+    const pins = await invoke('mosaic_pins', { collection: col, query: '' });
+    assert(pins.length === 1 && pins[0].title === 'Quadrado de teste' && pins[0].page.startsWith('https://example.com') && pins[0].thumb.startsWith('data:image/jpeg') && pins[0].w === 2, JSON.stringify(pins.map((p) => ({ ...p, thumb: p.thumb.slice(0, 30) }))));
+    await rejects(invoke('mosaic_add_url', { collection: col, src: 'http://127.0.0.1:8080/x.png', page: null, title: null }), /rede local/);
+    await rejects(invoke('mosaic_add_url', { collection: col, src: 'http://192.168.0.1/x.png', page: null, title: null }), /rede local/);
+    return 'clique na imagem da página virou pin com miniatura local; rede local recusada';
   });
 
   // Pedidos reais de câmera não entram aqui: no autoteste o getUserMedia nunca chegou ao tratador
@@ -221,7 +286,14 @@ export async function run() {
 // ---------------------------------------------------------------- interface (cliques no DOM real)
 const jsErrors = [];
 addEventListener('error', (e) => jsErrors.push(`${e.message} @ ${e.filename}:${e.lineno}`));
-addEventListener('unhandledrejection', (e) => jsErrors.push(`rejeição: ${e.reason?.message ?? e.reason}`));
+// diagnóstico: guarda o último comando que falhou com cada mensagem, para dizer de onde veio a rejeição
+const failedCmds = new Map();
+try {
+  const core = window.__TAURI__.core, orig = core.invoke.bind(core);
+  const wrapped = (cmd, args, o) => orig(cmd, args, o).catch((err) => { failedCmds.set(String(err?.message ?? err), `${cmd} ${JSON.stringify(args || {}).slice(0, 160)}`); throw err; });
+  Object.defineProperty(core, 'invoke', { value: wrapped, configurable: true, writable: true });
+} catch { /* objeto congelado: segue sem o diagnóstico */ }
+addEventListener('unhandledrejection', (e) => { const m = String(e.reason?.message ?? e.reason); jsErrors.push(`rejeição: ${m}${failedCmds.has(m) ? ` [de ${failedCmds.get(m)}]` : ''}`); });
 const errToasts = [];
 new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.classList?.contains('err') && errToasts.push(n.textContent))))
   .observe(document.getElementById('toasts'), { childList: true });
@@ -253,6 +325,608 @@ export async function runUi() {
       return toasts.length ? `abriu; aviso(s) de erro: ${toasts.join(' | ')}` : 'abriu sem erros';
     });
   }
+
+  await step('Acervo: cada formato aparece com seu ícone e tipo', async () => {
+    const home = (await invoke('vault_path')).replace(/\/Documents\/ExcaliburVault$/, '');
+    for (const n of ['foto.png', 'relatorio.pdf', 'planilha.xlsx', 'musica.mp3', 'codigo.rs', 'pacote.zip']) {
+      await invoke('fs_write_text', { path: `${home}/teste/${n}`, content: 'x' });
+    }
+    const w = await focusApp('Acervo');
+    const mod = await import('../files/explorer.js');
+    if (mod.onOpen) mod.onOpen({ payload: { path: `${home}/teste` } });
+    const rows = await waitFor(() => { const r = [...w.querySelectorAll('tbody tr')]; return r.some((x) => x.textContent.includes('relatorio.pdf')) && r; }, 5000, 'lista da pasta');
+    const info = rows.map((r) => [r.querySelector('.name-cell span:last-child')?.textContent, r.children[1]?.textContent, !!r.querySelector('.fi svg')]);
+    const want = { 'foto.png': 'Imagem', 'relatorio.pdf': 'PDF', 'planilha.xlsx': 'Planilha', 'musica.mp3': 'Áudio', 'codigo.rs': 'Código', 'pacote.zip': 'Arquivo compactado' };
+    for (const [name, type] of Object.entries(want)) {
+      const row = info.find((x) => x[0] === name);
+      assert(row && row[1] === type && row[2], `${name}: ${JSON.stringify(row)}`);
+    }
+    assert(!w.textContent.includes('···') && !/\bTXT\b|\bIMG\b/.test(w.querySelector('tbody').textContent), 'rótulos antigos ainda aparecem');
+    return `${info.length} linhas com ícone SVG e tipo em pt-BR`;
+  });
+
+  await step('Merlim: remover e fixar um app fechado muda o Dock', async () => {
+    const w = await focusApp('Merlim');
+    const dockHas = (l) => [...document.querySelectorAll('#dock button')].some((b) => b.getAttribute('aria-label') === l);
+    const pin = () => [...w.querySelectorAll('.merlim-app')].find((c) => c.querySelector('.merlim-name')?.textContent === 'Leitor').querySelector('.merlim-pin');
+    document.querySelectorAll('#windows .win[aria-label="Leitor"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(600);
+    assert(dockHas('Leitor'), 'Leitor deveria começar no Dock');
+    pin().click(); await sleep(300);
+    assert(!dockHas('Leitor') && pin().textContent === 'Fixar na Dock', 'não saiu do Dock');
+    pin().click(); await sleep(300);
+    assert(dockHas('Leitor') && pin().textContent === 'Remover da Dock', 'não voltou ao Dock');
+    const tops = [...w.querySelectorAll('.merlim-pin')].map((b) => Math.round(b.getBoundingClientRect().top));
+    const rows = new Map(); [...w.querySelectorAll('.merlim-app')].forEach((c, i) => { const r = Math.round(c.getBoundingClientRect().top); rows.set(r, [...(rows.get(r) || []), tops[i]]); });
+    assert([...rows.values()].every((t) => new Set(t).size === 1), 'botões desalinhados na mesma linha');
+    return 'removido e fixado de novo; botões alinhados por linha';
+  });
+
+  await step('Dock: arrastar reordena, solto fora remove, do Merlim fixa no ponto e o menu remove', async () => {
+    const order = () => [...document.querySelectorAll('#dock .dk')].map((b) => b.dataset.app);
+    const btn = (id) => document.querySelector(`#dock .dk[data-app="${id}"]`);
+    const fire = (node, type, dt, x = 0, y = 0) => node.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }));
+    const saved = await invoke('settings_get');
+    const before = order();
+    const dockMod = await import('../dock/dock.js');
+    try {
+    // 1) Lixeira para antes do Merlim (metade esquerda do alvo)
+    let dt = new DataTransfer(), src = btn('trash'), t = btn('apps'), r = t.getBoundingClientRect();
+    fire(src, 'dragstart', dt); fire(t, 'dragover', dt, r.left + 2, r.top + 4); fire(t, 'drop', dt, r.left + 2, r.top + 4); fire(src, 'dragend', dt);
+    assert(order().indexOf('trash') === order().indexOf('apps') - 1, `não reordenou: ${order()}`);
+    // 2) metade direita do último ícone: vira o último
+    const last = order().filter((a) => a !== 'trash').pop();
+    dt = new DataTransfer(); src = btn('trash'); t = btn(last); r = t.getBoundingClientRect();
+    fire(src, 'dragstart', dt); fire(t, 'drop', dt, r.right - 2, r.top + 4); fire(src, 'dragend', dt);
+    assert(order().at(-1) === 'trash', `não foi para o fim: ${order()}`);
+    // 3) solto longe da Dock: sai da Dock
+    const victim = ['privacy', 'vault', 'settings', 'mail'].find((a) => dockMod.isPinned(a) && btn(a));
+    assert(victim, `nenhum app fixado para o teste: ${order()}`);
+    dt = new DataTransfer(); src = btn(victim);
+    const dr = document.getElementById('dock').getBoundingClientRect(), far = { x: Math.round(innerWidth / 2), y: Math.max(5, Math.round(dr.top - 200)) };
+    let seen = null; const spy = (e) => { seen = [e.clientX, e.clientY, e.dataTransfer ? 'dt' : 'sem dt']; };
+    document.addEventListener('dragover', spy, true);
+    const okStart = fire(src, 'dragstart', dt); fire(document.body, 'dragover', dt, far.x, far.y);
+    const marked = src.classList.contains('dragging');
+    fire(src, 'dragend', dt, far.x, far.y);
+    document.removeEventListener('dragover', spy, true);
+    assert(!dockMod.isPinned(victim), `arrastar ${victim} para fora não removeu (marcado ${marked}; dock ${Math.round(dr.left)},${Math.round(dr.top)} ${Math.round(dr.width)}x${Math.round(dr.height)}; ponto ${far.x},${far.y}; dragover visto ${JSON.stringify(seen)}; dragstart ${okStart}; janela ${innerWidth}x${innerHeight})`);
+    // 4) app vindo do Merlim solto sobre um ícone: fixa antes dele
+    dt = new DataTransfer(); dt.setData('application/x-excalibur-app', victim); t = btn('chat'); r = t.getBoundingClientRect();
+    fire(t, 'dragover', dt, r.left + 2, r.top + 4); fire(t, 'drop', dt, r.left + 2, r.top + 4);
+    assert(dockMod.isPinned(victim) && order()[order().indexOf('chat') - 1] === victim, `do Merlim não fixou no ponto: ${order()}`);
+    // 5) menu do botão direito: Remover da Dock e Manter na Dock
+    const menuPick = async (id, label) => {
+      btn(id).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      await sleep(150);
+      // só dentro do menu aberto: o Merlim tem botões com o mesmo texto
+      const it = [...document.querySelectorAll('.menu[role=menu] button, .menu[role=menu] [role=menuitem]')].find((x) => x.textContent.trim() === label);
+      assert(it, `item “${label}” não apareceu`); it.click(); await sleep(200);
+    };
+    await menuPick('vault', 'Remover da Dock');
+    // com a janela do Cofre aberta o ícone fica na Dock como app aberto (igual ao macOS); conta a lista fixa
+    assert(!dockMod.isPinned('vault'), 'menu não removeu');
+    await sleep(400);
+    const disk = (await invoke('settings_get')).dock_order;
+    assert(!disk.includes('vault') && disk.at(-1) === 'trash', `ordem não foi salva: ${disk}`);
+    } finally {
+      await invoke('settings_set', { patch: { dock_order: saved.dock_order.length ? saved.dock_order : before } });
+      dockMod.setPinned(saved.dock_order.length ? saved.dock_order : before);
+    }
+    return 'reordenar, fim, remover arrastando, fixar do Merlim, menu e gravação ok';
+  });
+
+  await step('Dock: visual pelos Ajustes (caixas coloridas, barra translúcida, tamanho) muda na hora e persiste', async () => {
+    const wm = await import('../windows/wm.js');
+    const saved = await invoke('settings_get');
+    const dk = document.getElementById('dock');
+    const first = () => dk.querySelector('.dk');
+    const w0 = first().offsetWidth; // offsetWidth ignora o zoom do hover (o ponteiro real pode estar sobre a Dock)
+    try {
+      wm.open('settings', { payload: { section: 'mesa' } });
+      const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Ajustes' && x.querySelector('select[data-key="dock_icons"]')), 5000, 'Ajustes › Mesa e Dock');
+      const pick = async (key, value) => {
+        const sel = await waitFor(() => w.querySelector(`select[data-key="${key}"]`), 3000, key);
+        sel.value = value; sel.dispatchEvent(new Event('change', { bubbles: true }));
+        await waitFor(() => dk.dataset[{ dock_icons: 'icons', dock_bar: 'bar', dock_size: 'size' }[key]] === value, 3000, `${key}=${value} na Dock`);
+      };
+      await pick('dock_icons', 'tiles');
+      const tile = getComputedStyle(first(), '::before');
+      assert(tile.content !== 'none' && /gradient/.test(tile.backgroundImage), `caixa colorida não apareceu: ${tile.content} ${tile.backgroundImage}`);
+      assert(getComputedStyle(first()).color === 'rgb(255, 255, 255)', 'glifo não ficou branco');
+      await pick('dock_bar', 'translucent');
+      const bf = getComputedStyle(dk).webkitBackdropFilter || getComputedStyle(dk).backdropFilter;
+      assert(/blur\(12px\)/.test(bf), `barra translúcida sem o desfoque sóbrio: ${bf}`);
+      await pick('dock_size', 'large');
+      const w1 = first().offsetWidth;
+      assert(w1 === 52 && w1 > w0, `tamanho grande não aplicou: ${w0} -> ${w1}`);
+      const disk = await invoke('settings_get');
+      assert(disk.dock_icons === 'tiles' && disk.dock_bar === 'translucent' && disk.dock_size === 'large', `não persistiu: ${JSON.stringify([disk.dock_icons, disk.dock_bar, disk.dock_size])}`);
+      // o arrastar continua: o ícone ainda é arrastável com o visual novo
+      assert(first().getAttribute('draggable') === 'true', 'ícone deixou de ser arrastável');
+      w.querySelector('.win-ctl .c').click();
+    } finally {
+      const back = await invoke('settings_set', { patch: { dock_icons: saved.dock_icons || 'plain', dock_bar: saved.dock_bar || 'solid', dock_size: saved.dock_size || 'medium' } });
+      document.dispatchEvent(new CustomEvent('exc-apply', { detail: back }));
+    }
+    await waitFor(() => dk.dataset.icons === 'plain' && dk.dataset.bar === 'solid' && first().offsetWidth === w0, 3000, 'visual padrão')
+      .catch(() => { throw new Error(`não voltou ao padrão: ícones ${dk.dataset.icons}, barra ${dk.dataset.bar}, ${first().offsetWidth}px (antes ${w0}px)`); });
+    return `caixas, barra translúcida e ícone ${w0}→52px aplicados ao vivo e gravados; padrão restaurado`;
+  });
+
+  await step('Fluxo: quadro, cartões e mover entre listas', async () => {
+    const id = await invoke('fluxo_board_create', { title: 'Lançamento' });
+    let b = await invoke('fluxo_board_get', { id });
+    const [afazer, fazendo] = b.lists.map((l) => l.id);
+    const c1 = await invoke('fluxo_card_create', { list: afazer, title: 'Escrever release notes' });
+    await invoke('fluxo_card_create', { list: afazer, title: 'Gerar .app' });
+    await invoke('fluxo_card_update', { id: c1, patch: { label: 'vermelho', due: '2026-12-01', notes: 'ver STATUS.md' } });
+    await invoke('fluxo_card_move', { id: c1, toList: fazendo, index: 0 });
+    b = await invoke('fluxo_board_get', { id });
+    assert(b.lists[0].cards.map((c) => c.title).join() === 'Gerar .app' && b.lists[1].cards[0].labels[0] === b.labels.find((l) => l.color === 'vermelho').id, JSON.stringify(b));
+    const w = await focusApp('Fluxo');
+    let cols = null;
+    for (let i = 0; i < 25 && !cols; i++) { const c = [...w.querySelectorAll('.fluxo-list')]; if (c.length === 3) cols = c; else await sleep(200); }
+    assert(cols, `colunas não apareceram; janela: ${w.querySelector('.win-body').innerText.slice(0, 200).replace(/\n/g, ' | ')} | quadros: ${JSON.stringify(await invoke('fluxo_boards'))}`);
+    assert(cols[1].textContent.includes('Escrever release notes') && cols[1].querySelector('.fx-label.fx-c-vermelho'), 'cartão não aparece na coluna certa');
+    const md = await invoke('fluxo_export', { id });
+    const txt = await invoke('fs_read_text', { path: md });
+    assert(txt.includes('## Fazendo') && txt.includes('- [ ] Escrever release notes #vermelho (prazo: 2026-12-01)'), txt);
+    // como o usuário: "+ Adicionar um cartão", digita, Enter; a caixa continua aberta para o próximo
+    const listN = () => [...w.querySelectorAll('.fluxo-list')][2];
+    listN().querySelector('.fluxo-addcard').click();
+    for (const t of ['Revisar ícones', 'Publicar']) {
+      const ta = await waitFor(() => listN().querySelector('textarea.fluxo-compose'), 3000, 'caixa de novo cartão');
+      ta.value = t;
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await waitFor(() => listN().textContent.includes(t), 3000, `cartão ${t}`);
+    }
+    const ta = await waitFor(() => listN().querySelector('textarea.fluxo-compose'), 3000, 'caixa continua aberta');
+    ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await waitFor(() => listN().querySelector('.fluxo-addcard'), 3000, 'Esc fecha a caixa');
+    b = await invoke('fluxo_board_get', { id });
+    assert(b.lists[2].cards.map((c) => c.title).join() === 'Revisar ícones,Publicar', JSON.stringify(b.lists[2]));
+    return '3 colunas; 2 cartões criados pela interface; exportado em Markdown';
+  });
+
+  await step('Fluxo como o Trello: cartão aberto, etiqueta, checklist, comentário, atalhos e desfazer', async () => {
+    const w = await focusApp('Fluxo');
+    const q = (sel) => w.querySelector(sel);
+    const card = await waitFor(() => [...w.querySelectorAll('.fluxo-card')].find((c) => c.textContent.includes('Revisar ícones')), 4000, 'cartão Revisar ícones');
+    card.click();
+    await waitFor(() => q('.fx-back'), 3000, 'cartão aberto');
+    const side = (t) => [...w.querySelectorAll('.fx-side-btn')].find((b) => b.textContent.trim() === t);
+    side('Etiquetas').click();
+    (await waitFor(() => w.querySelectorAll('.fx-pop .fx-lrow input')[3], 2000, 'lista de etiquetas')).click();
+    await waitFor(() => w.querySelector('.fx-details .fx-label.fx-c-vermelho'), 3000, 'etiqueta vermelha no cartão');
+    q('.fx-pop .ib').click();
+    side('Checklist').click();
+    (await waitFor(() => [...w.querySelectorAll('.fx-pop .btn')].find((b) => b.textContent === 'Adicionar'), 2000, 'botão Adicionar checklist')).click();
+    (await waitFor(() => [...w.querySelectorAll('.fx-back .btn')].find((b) => b.textContent === 'Adicionar um item'), 3000, 'Adicionar um item')).click();
+    const ta = await waitFor(() => w.querySelector('.fx-back .fx-sec textarea'), 2000, 'caixa do item');
+    ta.value = 'Ícone da Avalon';
+    ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await waitFor(() => [...w.querySelectorAll('.fx-item span')].some((s) => s.textContent === 'Ícone da Avalon'), 3000, 'item na checklist');
+    const cm = q('.fx-comment'); cm.dispatchEvent(new FocusEvent('focus')); cm.value = 'Revisado no autoteste';
+    [...w.querySelectorAll('.fx-back .btn')].find((b) => b.textContent === 'Salvar' && !b.hidden).click();
+    await waitFor(() => [...w.querySelectorAll('.fx-ctext')].some((x) => x.textContent === 'Revisado no autoteste'), 3000, 'comentário');
+    q('.fx-close').click();
+    await waitFor(() => !q('.fx-back'), 3000, 'cartão fecha');
+    const front = await waitFor(() => [...w.querySelectorAll('.fluxo-card')].find((c) => c.textContent.includes('Revisar ícones')), 3000, 'frente atualizada');
+    assert(front.querySelector('.fx-label.fx-c-vermelho') && /0\/1/.test(front.textContent), `frente: ${front.textContent}`);
+    // atalhos: passar o mouse + c arquiva; z desfaz
+    front.dispatchEvent(new MouseEvent('mouseenter'));
+    const shell = q('.fluxo');
+    shell.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true }));
+    await waitFor(() => ![...w.querySelectorAll('.fluxo-card')].some((c) => c.textContent.includes('Revisar ícones')), 3000, 'c arquiva');
+    shell.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true }));
+    await waitFor(() => [...w.querySelectorAll('.fluxo-card')].some((c) => c.textContent.includes('Revisar ícones')), 3000, 'z desfaz');
+    return 'etiqueta, checklist e comentário pelo cartão aberto; c arquiva e z desfaz';
+  });
+
+  await step('Controle: lançar pelo formulário, totais, 50/30/20 e CSV', async () => {
+    const w = await focusApp('Controle');
+    const fill = async (descr, valor, tipo, cat) => {
+      const f = await waitFor(() => w.querySelector('.ctl-form'), 4000, 'formulário');
+      const set = (sel, v) => { const i = f.querySelector(sel); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+      set('input[aria-label="Descrição"]', descr); set('input[aria-label="Valor em reais"]', valor);
+      set('select[aria-label="Tipo"]', tipo); set('select[aria-label="Categoria"]', cat);
+      f.requestSubmit();
+      await waitFor(() => w.querySelector('.ctl-list')?.textContent.includes(descr), 4000, `linha ${descr}`);
+    };
+    await fill('Salário', '5.000,00', 'in', 'Outros');
+    await fill('Aluguel', '1800', 'out', 'Moradia');
+    await fill('Cinema', '60,5', 'out', 'Lazer');
+    const metrics = [...w.querySelectorAll('.ctl-metrics strong')].map((x) => x.textContent.replace(/\s/g, ' '));
+    assert(/1\.860,50/.test(metrics[0]) && /5\.000,00/.test(metrics[1]) && /3\.139,50/.test(metrics[2]), `métricas: ${metrics}`);
+    const plan = [...w.querySelectorAll('.ctl-lower .ctl-panel')[1].querySelectorAll('.ctl-row')].map((r) => r.textContent.replace(/\s/g, ' '));
+    assert(plan[0].includes('Necessidades') && /1\.800,00 de R\$ 2\.500,00/.test(plan[0]), `50/30/20: ${plan}`);
+    const csvPath = await invoke('controle_export');
+    const csv = await invoke('fs_read_text', { path: csvPath });
+    assert(csv.includes('Salário,receita,Outros,5000.00') && csv.includes('Cinema,despesa,Lazer,60.50'), csv);
+    const r = await invoke('controle_import', { path: csvPath });
+    assert(r.imported === 3 && r.skipped.length === 0, JSON.stringify(r));
+    return `métricas ${metrics.join(' | ')}; CSV exportado e reimportado`;
+  });
+
+  await step('Escritório: documento editado na folha, salvo em .docx e reaberto', async () => {
+    const w = await focusApp('Escritório');
+    (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Novo documento'), 4000, 'botão Novo documento')).click();
+    const paper = await waitFor(() => w.querySelector('.doc-paper'), 4000, 'folha');
+    // digita como o usuário: título, parágrafo com negrito, lista numerada
+    paper.focus();
+    document.execCommand('insertText', false, 'Relatório anual');
+    w.querySelector('select[aria-label="Estilo"]').value = 'h1';
+    w.querySelector('select[aria-label="Estilo"]').dispatchEvent(new Event('change'));
+    document.execCommand('insertParagraph');
+    document.execCommand('formatBlock', false, 'p');
+    document.execCommand('insertText', false, 'Receita ');
+    w.querySelector('button[aria-label="Negrito (⌘B)"]').click();
+    document.execCommand('insertText', false, 'cresceu');
+    w.querySelector('button[aria-label="Negrito (⌘B)"]').click();
+    document.execCommand('insertParagraph');
+    w.querySelector('button[aria-label="Lista numerada"]').click();
+    document.execCommand('insertText', false, 'Primeiro item');
+    const { readDoc } = await import('../office/doc-model.js');
+    const doc = readDoc(paper);
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+    const path = `${home}/Documents/relatorio.docx`;
+    await invoke('doc_save', { path, doc });
+    const back = await invoke('doc_open', { path });
+    const txt = (b) => b.runs.map((r) => r.text).join('');
+    assert(back.blocks[0].style === 'h1' && txt(back.blocks[0]) === 'Relatório anual', `título: ${JSON.stringify(back.blocks[0])}`);
+    const p2 = back.blocks[1];
+    assert(txt(p2) === 'Receita cresceu' && p2.runs.find((r) => r.text === 'cresceu')?.b, `negrito: ${JSON.stringify(p2)}`);
+    assert(back.blocks[2].list?.ordered && txt(back.blocks[2]) === 'Primeiro item', `lista: ${JSON.stringify(back.blocks[2])}`);
+    await rejects(invoke('doc_save', { path: `${home}/.ssh/x.docx`, doc }), /negad|proteg|não permitid|fora/i);
+    // fechar com alterações não salvas pede confirmação
+    w.querySelector('.win-ctl .c').click();
+    const discard = await waitFor(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Fechar sem salvar'), 3000, 'confirmação ao fechar');
+    assert(document.body.contains(w), 'a janela fechou sem confirmar');
+    discard.click();
+    await waitFor(() => !document.body.contains(w), 3000, 'janela fechada');
+    return `${back.blocks.length} blocos de volta do .docx; fechar pediu confirmação`;
+  });
+
+  await step('Escritório: planilha digitada na grade, salva em .xlsx e reaberta', async () => {
+    const w = await focusApp('Escritório');
+    const homeBtn = await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova planilha'), 4000, 'botão Nova planilha');
+    homeBtn.click();
+    const ed = await waitFor(() => w.querySelector('.sh-edit'), 4000, 'grade');
+    // digita como o usuário: o campo da célula recebe o texto (input) e Enter confirma
+    const typeCell = (text, keyName = 'Enter') => {
+      ed.value = text;
+      ed.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
+      ed.dispatchEvent(new KeyboardEvent('keydown', { key: keyName, bubbles: true, cancelable: true }));
+    };
+    typeCell('Produto', 'Tab'); typeCell('Preço');
+    ed.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    typeCell('Café', 'Tab'); typeCell('R$ 12,50');
+    ed.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    typeCell('Chá', 'Tab'); typeCell('8');
+    typeCell('=SOMA(B2:B3)');
+    ed.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    ed.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', metaKey: true, bubbles: true, cancelable: true }));
+    const shown = [...w.querySelectorAll('.sh-c')].map((c) => c.textContent.replace(/\s/g, ' '));
+    assert(shown.includes('R$ 12,50') && shown.includes('20,5'), `grade: ${shown.join(' | ')}`);
+    const { instances } = await import('../office/planilha.js');
+    const sheetApi = instances.get(w.querySelector('.office'));
+    assert(sheetApi, 'instância da planilha');
+    const book = sheetApi.model();
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+    const path = `${home}/Documents/precos.xlsx`;
+    await invoke('sheet_save', { path, book });
+    const back = await invoke('sheet_open', { path });
+    const cell = (r, c) => back.sheets[0].cells.find((x) => x.r === r && x.c === c);
+    assert(cell(0, 0)?.v === 'Produto' && cell(1, 0)?.v === 'Café', `textos: ${JSON.stringify(back.sheets[0].cells.slice(0, 4))}`);
+    assert(cell(1, 1)?.v === 12.5 && /R\$/.test(cell(1, 1)?.st?.fmt || ''), `moeda: ${JSON.stringify(cell(1, 1))}`);
+    assert(cell(3, 1)?.f === 'SUM(B2:B3)' && cell(3, 1)?.v === 20.5 && cell(3, 1)?.st?.b, `fórmula: ${JSON.stringify(cell(3, 1))}`);
+    await rejects(invoke('sheet_save', { path: `${home}/.ssh/x.xlsx`, book }), /negad|proteg|não permitid|fora/i);
+    // fechar com alterações não salvas pede confirmação
+    w.querySelector('.win-ctl .c').click();
+    const discard = await waitFor(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Fechar sem salvar'), 3000, 'confirmação ao fechar');
+    discard.click();
+    await waitFor(() => !document.body.contains(w), 3000, 'janela fechada');
+    // reabre pelo Acervo: o .xlsx vai para o Escritório e aparece na grade
+    const { openFile } = (await import('../windows/wm.js')).ctxBase;
+    openFile(path);
+    const w2 = await waitFor(() => { const f = focusedWin(); return f?.getAttribute('aria-label') === 'Escritório' && f.querySelector('.sh-c') && f; }, 5000, 'planilha reaberta');
+    const again = [...w2.querySelectorAll('.sh-c')].map((c) => c.textContent.replace(/\s/g, ' '));
+    assert(again.includes('20,5') && again.includes('R$ 12,50'), `reaberta: ${again.join(' | ')}`);
+    w2.querySelector('.win-ctl .c').click();
+    await waitFor(() => !document.body.contains(w2), 3000, 'segunda janela fechada');
+    return `${back.sheets[0].cells.length} células de volta do .xlsx; =SOMA guardada como SUM; reaberta pelo Acervo`;
+  });
+
+  await step('Estúdio › Vetor: desenhar, salvar .svg e PNG, reabrir', async () => {
+    const w = await focusApp('Estúdio');
+    (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova ilustração'), 4000, 'botão Nova ilustração')).click();
+    const art = await waitFor(() => w.querySelector('.vt-art'), 4000, 'prancheta');
+    await sleep(300);
+    const r = art.getBoundingClientRect();
+    const ev = (t, x, y) => art.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: r.left + x, clientY: r.top + y, button: 0, pointerId: 1 }));
+    const drag = (tool, x1, y1, x2, y2) => { w.querySelector(`[data-tool=${tool}]`).click(); ev('pointerdown', x1, y1); ev('pointermove', x2, y2); ev('pointerup', x2, y2); };
+    drag('rect', r.width * 0.1, r.height * 0.1, r.width * 0.4, r.height * 0.3);
+    drag('ellipse', r.width * 0.5, r.height * 0.1, r.width * 0.8, r.height * 0.4);
+    drag('line', r.width * 0.1, r.height * 0.6, r.width * 0.9, r.height * 0.7);
+    const layers = [...w.querySelectorAll('.vt-layer-list .nm')].map((x) => x.textContent);
+    assert(layers.join() === 'Linha,Elipse,Retângulo', `camadas: ${layers}`);
+    const ed = w.querySelector('.studio').excEditor;
+    const { toSvg } = await import('../studio/vetor-core.js');
+    const { renderPng } = await import('../studio/vetor.js');
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+    const svgPath = `${home}/Documents/ilustracao.svg`, pngPath = `${home}/Documents/ilustracao.png`;
+    await invoke('fs_write_text', { path: svgPath, content: toSvg(ed.getDoc()) });
+    await invoke('studio_write_bytes', { path: pngPath, data: await renderPng(ed.getDoc(), 0.5) });
+    const png = await invoke('studio_read_bytes', { path: pngPath });
+    assert(png.mime === 'image/png' && atob(png.data.slice(0, 8)).slice(1, 4) === 'PNG', 'PNG inválido');
+    await rejects(invoke('studio_write_bytes', { path: `${home}/Documents/x.sh`, data: 'AA==' }), /não permitido/);
+    // reabre pelo Acervo (openFile) numa nova janela do Estúdio
+    const { open } = await import('../windows/wm.js');
+    const w2 = open('studio', { payload: { path: svgPath } }).el;
+    await waitFor(() => w2.querySelectorAll('.vt-layer-list .nm').length === 3, 4000, 'camadas reabertas');
+    for (const x of [w2, w]) {
+      x.querySelector('.win-ctl .c').click();
+      const d = await waitFor(() => !document.body.contains(x) || [...document.querySelectorAll('button')].find((b) => b.textContent === 'Fechar sem salvar'), 3000, 'fechar');
+      if (d !== true && d.click) d.click();
+      await waitFor(() => !document.body.contains(x), 3000, 'janela fechada');
+    }
+    return `3 formas desenhadas; .svg e PNG (${Math.round(png.data.length * 0.75 / 1024)} KB) gravados e reabertos`;
+  });
+
+  await step('Conta, PIN e tela de bloqueio', async () => {
+    const a = await invoke('account_set', { patch: { name: 'Teste Excalibur', email: 'Teste@Exemplo.com', phone: '(11) 98765-4321', lockMin: 5 } });
+    assert(a.phone === '+5511987654321' && a.email === 'teste@exemplo.com' && a.lock_min === 5, JSON.stringify(a));
+    await rejects(invoke('account_set', { patch: { email: 'sem-arroba' } }), /inválido/);
+    await rejects(invoke('pin_set', { current: null, pin: '12' }), /4 a 8/);
+    let acc = await invoke('pin_set', { current: null, pin: '2468' });
+    assert(acc.has_pin, 'PIN não ficou definido');
+    assert((await invoke('pin_verify', { pin: '1111' })) === false && (await invoke('pin_verify', { pin: '2468' })) === true, 'verificação do PIN');
+    const lockMod = await import('../desktop/lock.js');
+    lockMod.setAccount(acc);
+    assert(lockMod.lock(), 'não bloqueou');
+    const lk = await waitFor(() => document.getElementById('lock'), 2000, 'tela de bloqueio');
+    assert(lk.textContent.includes('Teste Excalibur'), 'nome da conta não aparece no bloqueio');
+    const press = (k) => [...lk.querySelectorAll('.lk-key')].find((b) => b.getAttribute('aria-label') === k).click();
+    for (const k of '9999') press(k); press('Desbloquear');
+    await waitFor(() => lk.querySelector('.lk-msg').textContent.includes('incorreto'), 3000, 'aviso de PIN incorreto');
+    for (const k of '2468') press(k); press('Desbloquear');
+    await waitFor(() => !document.getElementById('lock'), 4000, 'desbloquear');
+    acc = await invoke('pin_clear', { current: '2468' });
+    lockMod.setAccount(acc);
+    assert(!acc.has_pin, 'PIN não foi removido');
+    return 'perfil validado; PIN com hash; errado avisa, certo desbloqueia';
+  });
+
+  await step('Notas › Exportar .docx e Enviar para… › Fluxo', async () => {
+    const { markdownToDoc } = await import('../export.js');
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+    const path = `${home}/Documents/nota-exportada.docx`;
+    await invoke('doc_save', { path, doc: markdownToDoc('# Ata\n\nDecidimos **lançar** sexta.\n\n1. testar\n2. publicar') });
+    const back = await invoke('doc_open', { path });
+    assert(back.blocks[0].style === 'h1' && back.blocks[1].runs.some((r) => r.b && r.text === 'lançar') && back.blocks[2].list?.ordered, JSON.stringify(back.blocks));
+    const { share } = await import('../share.js');
+    share({ from: 'notes', title: 'Ata da reunião', text: 'Decidimos lançar sexta.' });
+    const row = (t) => waitFor(() => [...document.querySelectorAll('.share-row')].find((r) => r.textContent.startsWith(t)), 3000, `opção ${t}`);
+    (await row('Fluxo')).click();
+    (await row('Lançamento')).click();
+    (await row('A fazer')).click();
+    await waitFor(() => !document.querySelector('.share-overlay'), 3000, 'painel fecha');
+    const boards = await invoke('fluxo_boards');
+    const b = await invoke('fluxo_board_get', { id: boards.find((x) => x.title === 'Lançamento').id });
+    const card = b.lists[0].cards.find((c) => c.title === 'Ata da reunião');
+    assert(card && card.notes === 'Decidimos lançar sexta.', JSON.stringify(b.lists[0]));
+    return '.docx com título, negrito e lista; cartão criado pelo painel Enviar para…';
+  });
+
+  await step('Morse: contato com telefone pelo formulário e botões dos mensageiros', async () => {
+    const w = await focusApp('Morse');
+    (await waitFor(() => w.querySelector('.morse-side button[aria-label="Novo contato"]'), 4000, 'botão Novo contato')).click();
+    const dlg = await waitFor(() => document.querySelector('[role=dialog][aria-label="Novo contato"]'), 2000, 'ficha');
+    const set = (label, v) => { const i = dlg.querySelector(`[aria-label="${label}"]`); i.value = v; };
+    set('Nome', 'Carla Teste'); set('Telefone (com DDD)', '(31) 91234-5678'); set('E-mail', 'carla@exemplo.com');
+    [...dlg.querySelectorAll('button')].find((b) => b.textContent === 'Salvar').click();
+    await waitFor(() => !document.querySelector('[role=dialog][aria-label="Novo contato"]'), 3000, 'ficha fecha');
+    const hero = await waitFor(() => w.querySelector('.morse-hero'), 3000, 'contato aberto');
+    assert(hero.textContent.includes('Carla Teste') && hero.textContent.includes('+55 31 91234-5678'), hero.textContent);
+    const enabled = [...w.querySelectorAll('.morse-app')].filter((b) => !b.disabled).map((b) => b.dataset.svc).join();
+    assert(enabled === 'whatsapp,telegram,signal,sms,tel,facetime,mail', enabled);
+    const people = await invoke('people_list');
+    assert(people.some((p) => p.name === 'Carla Teste' && p.phone === '+5531912345678'), JSON.stringify(people));
+    await rejects(invoke('morse_open', { service: 'whatsapp', phone: 'abc' }), /inválid/);
+    return 'contato salvo em E.164; 7 botões habilitados (os apps externos não são abertos no teste)';
+  });
+
+  await step('Código: abre pasta, edita no Monaco, salva com ⌘S, ⌘P, ⇧⌘P e Localizar nos arquivos', async () => {
+    const home = (await invoke('fs_places'))[0].path;
+    assert(/\/(tmp|var\/folders|private)/.test(home), `HOME parece real: ${home}`);
+    const dir = `${home}/projeto-codigo`;
+    await invoke('code_create', { path: `${dir}/src`, dir: true });
+    await invoke('fs_write_text', { path: `${dir}/src/app.js`, content: 'const nome = 1;\n' });
+    await invoke('code_create', { path: `${dir}/node_modules/x`, dir: true });
+    await invoke('fs_write_text', { path: `${dir}/node_modules/x/i.js`, content: 'nome' });
+    await rejects(invoke('code_create', { path: `${dir}/src/app.js`, dir: false }), /Já existe/);
+    await rejects(invoke('code_read', { path: `${home}/.ssh/id` }), /negado|protegida|inexistente/);
+    const files = await invoke('code_files', { root: dir });
+    assert(files.includes('src/app.js') && !files.some((f) => f.startsWith('node_modules')), JSON.stringify(files));
+    const wmod = await import('../windows/wm.js');
+    document.querySelectorAll('#windows .win[aria-label="Código"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    wmod.open('code', { payload: { folder: dir } });
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Código' && x.querySelector('.cd-row')), 15000, 'Explorador do Código');
+    [...w.querySelectorAll('.cd-row')].find((r) => r.textContent.includes('src')).click();
+    (await waitFor(() => [...w.querySelectorAll('.cd-row')].find((r) => r.textContent.includes('app.js')), 4000, 'app.js na árvore')).click();
+    await waitFor(() => w.querySelector('.cd-tab') && window.monaco?.editor.getEditors().some((e) => e.getModel()?.uri.path.endsWith('/src/app.js')), 8000, 'Monaco com o arquivo');
+    const ed = window.monaco.editor.getEditors().find((e) => e.getModel()?.uri.path.endsWith('/src/app.js'));
+    ed.setPosition({ lineNumber: 1, column: 1 }); ed.focus();
+    ed.trigger('teste', 'type', { text: '// editado no Código\n' });
+    await waitFor(() => w.querySelector('.cd-tab.mod'), 2000, 'aba marcada como não salva');
+    dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', metaKey: true, bubbles: true, cancelable: true }));
+    await waitFor(() => !w.querySelector('.cd-tab.mod'), 4000, 'salvar com ⌘S');
+    const disk = await invoke('fs_read_text', { path: `${dir}/src/app.js` });
+    assert(disk === '// editado no Código\nconst nome = 1;\n', JSON.stringify(disk));
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'p', code: 'KeyP', metaKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    const pal = await waitFor(() => w.querySelector('.cd-pal input'), 2000, 'Paleta de Comandos');
+    assert(pal.value === '>' && w.querySelectorAll('.cd-pal-row').length > 10, 'paleta sem comandos');
+    pal.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const r = await invoke('code_search', { root: dir, query: 'nome', regex: false, case: false, word: true, include: null });
+    assert(r.hits.length === 1 && r.hits[0].file === 'src/app.js' && r.hits[0].line === 2, JSON.stringify(r));
+    w.querySelector('.win-ctl .c').click();
+    return 'Monaco carregado; salvo pela tela; paleta e busca ok';
+  });
+  await step('Repositórios: criar, alterar, commit pela tela, branch, mesclar e desfazer (sem rede)', async () => {
+    const v = await invoke('git_version');
+    const home = (await invoke('fs_places'))[0].path;
+    assert(/\/(tmp|var\/folders|private)/.test(home), `HOME parece real: ${home}`);
+    const author = { name: 'Teste', email: 'teste@exemplo.com' };
+    const path = await invoke('repo_create', { repo: { parent: home + '/Repositórios', name: 'demo', description: 'Projeto de teste', readme: true, gitignore: 'macos', license: 'mit', author } });
+    let log = await invoke('repo_log', { path });
+    assert(log.length === 1 && log[0].subject === 'Commit inicial', JSON.stringify(log));
+    await invoke('fs_write_text', { path: path + '/README.md', content: '# demo\n\nNova linha.\n' });
+    let st = await invoke('repo_status', { path });
+    assert(st.files.length === 1 && st.files[0].path === 'README.md' && st.files[0].worktree === 'M', JSON.stringify(st));
+    const diff = await invoke('repo_diff', { path, file: 'README.md', staged: false, untracked: false });
+    assert(diff.includes('+Nova linha.'), diff);
+    await rejects(invoke('repo_diff', { path, file: '../../etc/passwd', staged: false, untracked: false }), /inválido/);
+    // commit pela interface
+    const wm = await import('../windows/wm.js');
+    document.querySelectorAll('#windows .win[aria-label="Repositórios"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(400);
+    wm.open('git');
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Repositórios' && x.querySelector('.rp-file')), 8000, 'lista de alterações');
+    w.querySelector('.rp-file').click();
+    await waitFor(() => w.querySelector('.rp-ln.add'), 4000, 'diferença na tela');
+    const sum = w.querySelector('input[aria-label="Resumo do commit"]');
+    sum.value = 'Atualiza o README';
+    w.querySelector('.rp-commit-btn').click();
+    await waitFor(() => !w.querySelector('.rp-file'), 6000, 'lista limpa depois do commit');
+    log = await invoke('repo_log', { path });
+    assert(log[0].subject === 'Atualiza o README' && log.length === 2, JSON.stringify(log.map((c) => c.subject)));
+    // branch, mesclar, desfazer
+    await invoke('repo_branch', { path, action: 'create', name: 'recurso/x' });
+    await invoke('fs_write_text', { path: path + '/novo.txt', content: 'oi\n' });
+    await invoke('repo_stage', { path, files: ['novo.txt'], stage: true });
+    await invoke('repo_commit', { path, summary: 'Arquivo novo', description: '', author });
+    await invoke('repo_branch', { path, action: 'switch', name: 'main' });
+    await invoke('repo_branch', { path, action: 'merge', name: 'recurso/x' });
+    st = await invoke('repo_status', { path });
+    assert(st.branch === 'main' && st.files.length === 0, JSON.stringify(st));
+    await rejects(invoke('repo_branch', { path, action: 'create', name: '../x' }), /inválido/);
+    await invoke('repo_undo_commit', { path });
+    st = await invoke('repo_status', { path });
+    assert(st.files.some((f) => f.path === 'novo.txt'), 'desfazer não devolveu o arquivo');
+    await rejects(invoke('repo_sync', { path, op: 'push' }), /.+/); // sem remoto: erro claro, nada de rede
+    await rejects(invoke('repo_clone', { url: 'git@github.com:a/b.git', parent: home }), /https/);
+    w.querySelector('.win-ctl .c').click();
+    return `git ${v}; init/commit/diff/branch/merge/undo ok; commit feito pela tela`;
+  });
+  await step('Tavola: chamadas próprias, convites validados, equipes e canais', async () => {
+    const audio = await invoke('call_room', { mode: 'audio' });
+    assert(/^tavola:[a-z0-9]{16}$/.test(audio), audio);
+    const video = await invoke('call_room', { mode: 'video' });
+    assert(video !== audio, 'id repetido');
+    await rejects(invoke('call_room', { mode: 'tela' }), /inválido/);
+    const npub = 'npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6';
+    const meta = (o) => ({ conv: '', subject: '', call: null, team: null, sig: null, ...o });
+    await rejects(invoke('chat_send_group', { members: ['npub1ruim'], text: 'oi', meta: meta({}) }), /inválidos/);
+    await rejects(invoke('chat_send_group', { members: [npub], text: 'oi', meta: meta({ call: { url: 'https://evil.example/x', mode: 'video' } }) }), /inválida/);
+    await rejects(invoke('chat_send_group', { members: [npub], text: 'x', meta: meta({ sig: { call: 'abc', kind: 'hack', to: '' } }) }), /inválido/);
+    const id = await invoke('team_create', { name: 'Equipe Teste', me: { npub, name: 'Eu' }, members: [] });
+    await invoke('team_channel_create', { team: id, name: 'Design' });
+    await invoke('team_accept', { invite: { id: 'conv1dado', name: 'Convidada', channels: [['c1', 'Vendas']] }, from: npub, members: [{ npub, name: 'Eu' }] });
+    const teams = await invoke('teams_list');
+    const t = teams.find((x) => x.id === id), inv = teams.find((x) => x.id === 'conv1dado');
+    assert(t.channels.map((c) => c.name).join() === 'Geral,Design' && inv.channels.length === 2, JSON.stringify(teams));
+    await invoke('team_leave', { team: 'conv1dado' });
+    assert((await invoke('teams_dismissed')).includes('conv1dado'), 'sair registra recusa');
+    return 'chamadas tavola:<id> de vídeo/áudio; convites e sinais inválidos recusados; equipe com canais';
+  });
+
+  await step('Agenda: evento pela interface, repetição, lembrete e .ics', async () => {
+    const w = await focusApp('Agenda');
+    const ag = await waitFor(() => w.querySelector('.ag'), 4000, 'agenda');
+    ag.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', metaKey: true, bubbles: true }));
+    const dlg = await waitFor(() => document.querySelector('[role=dialog][aria-label="Novo evento"]'), 3000, 'diálogo ⌘N');
+    const p = (n) => String(n).padStart(2, '0'), d = new Date(), today = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    dlg.querySelector('[aria-label="Título"]').value = 'Daily do time';
+    dlg.querySelector('[aria-label="Data de início"]').value = today; dlg.querySelector('[aria-label="Hora de início"]').value = '09:00';
+    dlg.querySelector('[aria-label="Data de término"]').value = today; dlg.querySelector('[aria-label="Hora de término"]').value = '09:15';
+    dlg.querySelector('[aria-label="Repetir"]').value = 'daily';
+    [...dlg.querySelectorAll('button')].find((b) => b.textContent === 'Salvar').click();
+    await waitFor(() => !document.querySelector('[role=dialog][aria-label="Novo evento"]'), 3000, 'diálogo fecha');
+    const end = new Date(d.getTime() + 7 * 864e5), to = `${end.getFullYear()}-${p(end.getMonth() + 1)}-${p(end.getDate())}T00:00`;
+    const occ = await invoke('agenda_range', { from: today + 'T00:00', to });
+    assert(occ.filter((o) => o.title === 'Daily do time').length === 7, `ocorrências: ${occ.length}`);
+    await invoke('reminder_save', { reminder: { id: 0, title: 'Pagar a luz', at: today + 'T18:00', done: false, notes: '' } });
+    assert((await invoke('reminders_list')).some((r) => r.title === 'Pagar a luz'), 'lembrete');
+    const ics = await invoke('agenda_export');
+    const txt = await invoke('fs_read_text', { path: ics });
+    assert(txt.includes('SUMMARY:Daily do time') && txt.includes('RRULE:FREQ=DAILY'), txt.slice(0, 300));
+    const n = await invoke('agenda_import', { path: ics });
+    assert(n >= 1, 'importou ' + n);
+    await rejects(invoke('agenda_event_save', { event: { id: 0, title: 'x', start: '10/12/2026', end: '', all_day: false, location: '', notes: '', color: '', remind: -1, freq: '', until: '' } }), /inválido/);
+    return '7 ocorrências diárias na semana; lembrete; .ics exportado e reimportado';
+  });
+
+  await step('Nova agente: organizar com desfazer, duplicatas para a Lixeira e lembrete pelo chat', async () => {
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+    for (const d of ['Desktop', 'Downloads']) await invoke('fs_mkdir', { parent: home, name: d }).catch(() => {});
+    await invoke('fs_write_text', { path: `${home}/Desktop/Relatorio.pdf`, content: '%PDF-1.4 teste' });
+    await invoke('fs_write_text', { path: `${home}/Desktop/Captura de Tela 2026-01-01 às 10.00.00.png`, content: 'png' });
+    const plan = await invoke('org_plan', { dirs: [`${home}/Desktop`], root: `${home}/Documents`, minAge: 0 });
+    assert(plan.length === 2 && plan.some((m) => m.category === 'Documentos › PDFs') && plan.some((m) => m.category === 'Imagens › Capturas de tela'), JSON.stringify(plan));
+    await rejects(invoke('org_apply', { moves: [{ ...plan[0], to: `${home}/../fora.pdf` }], root: `${home}/Documents` }), /inválido|negado/);
+    const [batch, n] = await invoke('org_apply', { moves: plan, root: `${home}/Documents` });
+    assert(n === 2, 'moveu ' + n);
+    const pdfs = await invoke('fs_list', { path: `${home}/Documents/Documentos/PDFs` });
+    assert(pdfs.some((e) => e.name === 'Relatorio.pdf'), 'PDF no lugar');
+    assert((await invoke('org_undo', { batch })) === 2, 'desfazer');
+    assert((await invoke('fs_list', { path: `${home}/Desktop` })).length === 2, 'voltaram para a Mesa');
+    const big = 'excalibur '.repeat(300);
+    await invoke('fs_write_text', { path: `${home}/Downloads/foto.txt`, content: big });
+    await invoke('fs_write_text', { path: `${home}/Desktop/foto cópia.txt`, content: big });
+    const groups = await invoke('dup_scan', { dirs: [`${home}/Downloads`, `${home}/Desktop`] });
+    const g = groups.find((x) => x.some((f) => f.path.endsWith('foto.txt')));
+    assert(g && g.length === 2, JSON.stringify(groups));
+    const [k] = await invoke('dup_trash', { choices: [{ keep: g[0].path, remove: [g[1].path] }] });
+    assert(k === 1 && (await invoke('trash_list')).some((t) => t.name.startsWith('foto')), 'cópia na Lixeira');
+    const [k2] = await invoke('dup_trash', { choices: [{ keep: g[0].path, remove: [g[0].path] }] });
+    assert(k2 === 0, 'nunca remove a cópia mantida');
+    const w = await focusApp('Nova');
+    const inp = await waitFor(() => w.querySelector('.ai-in textarea'), 4000, 'chat da Nova');
+    inp.value = 'me lembra de regar as plantas amanhã às 8h';
+    inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    // sem modelo com ferramentas: cartão do leitor offline; com modelo: o agente cria direto (com Desfazer)
+    const st = await invoke('ai_status').catch(() => ({ reachable: false, models: [] }));
+    const agentOn = st.reachable && st.models.some((m) => /qwen2\.5:(7|14|32)b|llama3\.[1-3]/.test(m)) && /qwen2\.5:(7|14|32)b|llama3/.test(w.querySelector('select[aria-label="Modelo"]')?.value || '');
+    if (!agentOn) {
+      const card = await waitFor(() => w.querySelector('.nv-intent'), 3000, 'cartão de confirmação');
+      [...card.querySelectorAll('button')].find((b) => b.textContent === 'Criar').click();
+    }
+    let made = false;
+    for (let i = 0; i < (agentOn ? 600 : 30) && !made; i++) { made = (await invoke('reminders_list')).some((r) => /regar as plantas/i.test(r.title) && r.at.endsWith('T08:00')); if (!made) await sleep(100); }
+    assert(made, `lembrete criado pelo chat (${agentOn ? 'agente' : 'leitor offline'}): ${JSON.stringify(await invoke('reminders_list'))}`);
+    return `2 arquivos organizados e desfeitos; 1 duplicata na Lixeira; lembrete criado pelo chat (${agentOn ? 'agente com modelo' : 'leitor offline'})`;
+  });
+
+  await step('Nuvem: serviços viram pastas no Acervo', async () => {
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+    const mk = async (parent, ...names) => { let p = parent; for (const n of names) { await invoke('fs_mkdir', { parent: p, name: n }).catch(() => {}); p += '/' + n; } return p; };
+    const icloud = await mk(home, 'Library', 'Mobile Documents', 'com~apple~CloudDocs');
+    await mk(home, 'Library', 'CloudStorage', 'GoogleDrive-teste@exemplo.com');
+    await invoke('fs_write_text', { path: icloud + '/no iCloud.txt', content: 'oi' });
+    const list = await invoke('cloud_providers');
+    const found = list.filter((p) => p.mode === 'pasta').map((p) => p.id + ':' + p.account);
+    assert(found.includes('icloud:') && found.includes('gdrive:teste@exemplo.com'), JSON.stringify(found));
+    assert(list.some((p) => p.id === 'onedrive' && p.mode === 'ausente'), 'serviços ausentes listados');
+    document.querySelectorAll('#windows .win[aria-label="Acervo"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    const w = await focusApp('Acervo');
+    const item = await waitFor(() => [...w.querySelectorAll('.list-item')].find((x) => x.textContent.startsWith('iCloud Drive')), 4000, 'iCloud Drive na seção Nuvem');
+    item.click();
+    await waitFor(() => w.textContent.includes('no iCloud.txt'), 4000, 'arquivo do iCloud listado');
+    return 'iCloud Drive e Google Drive (com a conta) na seção Nuvem; pasta abre no Acervo';
+  });
 
   await step('UI: Cofre — nova entrada pelo formulário', async () => {
     document.querySelector('#dock button[aria-label="Cofre"]').click();
@@ -319,49 +993,428 @@ async function focusApp(label) {
   if (focusedWin()?.getAttribute('aria-label') !== label) dockBtn(label).click();
   return waitFor(() => focusedWin()?.getAttribute('aria-label') === label && focusedWin(), 4000, label);
 }
-async function searchFromAvalon(q) {
+/** Garante a tela inicial da Avalon visível (sem aba ativa) e devolve o campo de busca. */
+async function avalonHome() {
   const w = await focusApp('Avalon');
-  const input = w.querySelector('.search input');
+  if (!w.querySelector('.search input')) {
+    [...w.querySelectorAll('button')].find((b) => b.getAttribute('aria-label')?.startsWith('Nova aba')).click();
+  }
+  return waitFor(() => w.querySelector('.search input'), 5000, 'busca da Avalon');
+}
+async function searchFromAvalon(q) {
+  const input = await avalonHome();
   input.value = q;
   input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Excalibur Browser', 5000, 'Browser abrir');
   for (let i = 0; i < 60; i++) { const s = await tabState(); if (s.shown.length) return s; await sleep(250); }
   return tabState();
 }
 
 export async function runLeakScenarios() {
-  await step('Abas: busca pela Avalon mostra a página no Browser', async () => {
+  await step('Avalon: busca abre a aba na própria janela da Avalon', async () => {
     const s = await searchFromAvalon('https://example.com');
+    const wins = [...document.querySelectorAll('#windows .win')].map((x) => x.getAttribute('aria-label'));
     assert(s.shown.length === 1 && s.visible, JSON.stringify(s) + ' ui=' + JSON.stringify((await import('../navigation/browser.js'))._debug()));
+    assert(wins.filter((x) => x === 'Avalon').length === 1 && !wins.includes('Excalibur Browser'), `janelas: ${wins}`);
     return JSON.stringify(s);
   });
-  await step('Abas: voltar para a Avalon esconde a página', async () => {
-    await focusApp('Avalon'); await sleep(600);
+  await step('Avalon: "+" volta para a tela inicial e esconde a página', async () => {
+    const w = focusedWin();
+    [...w.querySelectorAll('button')].find((b) => b.getAttribute('aria-label')?.startsWith('Nova aba')).click();
+    await waitFor(() => w.querySelector('.search input'), 4000, 'tela inicial');
+    await sleep(400);
+    const s = await tabState();
+    assert(s.shown.length === 0 && s.active === null && s.existing.length === 1, JSON.stringify(s));
+    w.querySelector('.tab')?.click(); // volta para a aba
+    for (let i = 0; i < 20 && !(await tabState()).shown.length; i++) await sleep(200);
+    return 'aba continua aberta na barra; ' + JSON.stringify(await tabState());
+  });
+  await step('Abas: outro app por cima esconde a página', async () => {
+    await focusApp('Notas'); await sleep(600);
     const s = await tabState();
     assert(s.shown.length === 0, `página continua visível: ${JSON.stringify(s)}`);
     return JSON.stringify(s);
   });
-  await step('Abas: minimizar o Browser esconde a página', async () => {
-    await focusApp('Excalibur Browser'); await sleep(600);
+  await step('Abas: minimizar a Avalon esconde a página', async () => {
+    await focusApp('Avalon'); await sleep(600);
     focusedWin().querySelector('.win-ctl .m').click(); await sleep(600);
     const s = await tabState();
     assert(s.shown.length === 0, JSON.stringify(s));
     return JSON.stringify(s);
   });
-  await step('Abas: fechar o Browser remove as páginas', async () => {
-    await focusApp('Excalibur Browser'); await sleep(600);
+  await step('Abas: fechar a Avalon remove as páginas', async () => {
+    await focusApp('Avalon'); await sleep(600);
     focusedWin().querySelector('.win-ctl .c').click(); await sleep(1200);
     const s = await tabState();
     assert(s.existing.length === 0 && s.shown.length === 0, JSON.stringify(s));
     return JSON.stringify(s);
   });
-  await step('Abas: fechar o Browser durante a abertura de uma aba', async () => {
+  await step('Avalon: reabrir restaura as abas sem carregar nada', async () => {
     const w = await focusApp('Avalon');
-    const input = w.querySelector('.search input');
+    await waitFor(() => w.querySelector('.search input'), 5000, 'tela inicial');
+    await sleep(800);
+    const s = await tabState();
+    const tabs = w.querySelectorAll('.tab').length;
+    assert(tabs >= 1 && s.existing.length === 0 && s.active === null, `abas na barra: ${tabs}; ${JSON.stringify(s)}`);
+    return `${tabs} aba(s) hibernada(s) na barra, nenhum WebView criado`;
+  });
+  await step('Morse: WhatsApp e Telegram dentro da janela, troca em 1 clique, fechar libera', async () => {
+    document.querySelectorAll('#windows .win[aria-label="Morse"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    const w = await focusApp('Morse');
+    const tab = (n) => [...w.querySelectorAll('.morse-tab')].find((b) => b.textContent.includes(n));
+    await waitFor(() => ['Morse', 'WhatsApp', 'Telegram', 'Signal'].every((n) => tab(n)), 5000, 'abas');
+    const wait = async (cond) => { let st; for (let i = 0; i < 40; i++) { st = await invoke('messenger_state'); if (cond(st)) return st; await sleep(250); } return st; };
+    tab('WhatsApp').click();
+    let st = await wait((x) => x.active === 'whatsapp' && x.visible && x.open.includes('whatsapp'));
+    assert(st.visible && /^https:\/\/web\.whatsapp\.com/.test(st.url || ''), JSON.stringify(st));
+    tab('Telegram').click();
+    st = await wait((x) => x.active === 'telegram' && x.open.includes('telegram'));
+    assert(st.visible && /^https:\/\/web\.telegram\.org/.test(st.url || '') && st.open.length === 2, JSON.stringify(st));
+    tab('Morse').click();
+    st = await wait((x) => !x.visible);
+    assert(!st.visible && w.querySelector('.morse-side'), 'Morse não voltou');
+    await rejects(invoke('messenger_open', { service: 'signal', phone: null }), /desconhecido/);
+    w.querySelector('.win-ctl .c').click();
+    st = await wait((x) => x.open.length === 0);
+    assert(st.open.length === 0, `WebViews continuam: ${JSON.stringify(st)}`);
+    return 'WhatsApp Web e Telegram Web abriram na janela; troca e fechamento ok';
+  });
+  await step('Operador: proposta aceita vira conta a receber; folha de 2026 calculada e mostrada na tela', async () => {
+    await rejects(invoke('op_party_save', { party: { id: 0, kind: 'cliente', name: 'X', doc: '111.111.111-11', email: '', phone: '', address: '', notes: '' } }), /inválido/);
+    await invoke('op_company_set', { company: { name: 'Oficina Teste Ltda', doc: '11.222.333/0001-81', email: 'contato@teste.com', phone: '', address: 'Rua A, 1' } });
+    const client = await invoke('op_party_save', { party: { id: 0, kind: 'cliente', name: 'Cliente Teste', doc: '529.982.247-25', email: '', phone: '', address: '', notes: '' } });
+    const pid = await invoke('op_proposal_save', { proposal: { id: 0, number: '', client, title: 'Site novo', status: 'rascunho', created: 0, valid_days: 15, discount: 5000, terms: '', notes: '',
+      lines: [{ description: 'Design', qty: 10, unit: 'h', price: 15000 }, { description: 'Hospedagem', qty: 12, unit: 'mês', price: 4990 }] } });
+    const props = await invoke('op_proposals');
+    const p = props.find((x) => x.id === pid);
+    assert(p && /^\d{4}-001$/.test(p.number) && p.total === 150000 + 59880 - 5000, JSON.stringify(p));
+    await invoke('op_proposal_accept', { id: pid, firstDue: '2026-06-10', installments: 3 });
+    const rec = (await invoke('op_entries')).filter((e) => e.proposal === pid);
+    assert(rec.length === 3 && rec.reduce((s, e) => s + e.amount, 0) === p.total && rec[2].due === '2026-08-10', JSON.stringify(rec));
+    await invoke('op_employee_save', { employee: { id: 0, name: 'Ana Teste', cpf: '529.982.247-25', role: 'Analista', salary: 590000, dependents: 0, admitted: '2026-01-05', active: true } });
+    const pr = await invoke('op_payroll', { month: '2026-05' });
+    const s = pr.slips.find((x) => x.name === 'Ana Teste');
+    assert(s && s.irrf > 0 && s.net === s.gross - s.inss - s.irrf && s.fgts === 47200, JSON.stringify(s));
+    const wm = await import('../windows/wm.js');
+    document.querySelectorAll('#windows .win[aria-label="Operador"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    wm.open('ops', { payload: { section: 'folha' } });
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Operador' && x.querySelector('.op-table')), 6000, 'folha na tela');
+    assert(w.textContent.includes('Ana Teste'), 'funcionário não aparece');
+    [...w.querySelectorAll('.st-nav-btn')].find((b) => b.textContent === 'Propostas').click();
+    await waitFor(() => w.textContent.includes('Site novo') && w.querySelector('.op-chip.aceita'), 3000, 'proposta aceita na lista');
+    w.querySelector('.win-ctl .c').click();
+    return `proposta ${p.number} em 3 parcelas; líquido R$ ${(s.net / 100).toFixed(2)} (INSS ${(s.inss / 100).toFixed(2)}, IRRF ${(s.irrf / 100).toFixed(2)})`;
+  });
+  await step('Operador: férias, 13º e rescisão calculados; rescisão pela tela, lançada a pagar e funcionário inativado', async () => {
+    const ana = (await invoke('op_employees')).find((e) => e.name === 'Ana Teste');
+    assert(ana, 'funcionária da etapa anterior');
+    const amt = (st, re) => st.lines.find((l) => re.test(l.label))?.amount ?? 0;
+    const d13 = await invoke('op_thirteenth', { employee: ana.id, year: 2026, average: 0, firstPaid: null });
+    assert(amt(d13, /^13º salário \(12\/12/) === 590000 && amt(d13, /^1ª parcela/) === 295000 && d13.net === d13.gross - d13.discounts && amt(d13, /^INSS/) > 0, JSON.stringify(d13));
+    const fer = await invoke('op_vacation', { employee: ana.id, start: '2026-12-01', absences: 0, days: 0, sell: true, average: 0 });
+    assert(amt(fer, /^Férias \(20 dias\)/) === 393333 && amt(fer, /^Abono pecuniário/) === 196667 && fer.fgts > 0, JSON.stringify(fer.lines));
+    await rejects(invoke('op_vacation', { employee: ana.id, start: '2026-12-01', absences: 40, days: 0, sell: false, average: 0 }), /faltas/);
+    // rescisão pela tela: botão direito › Rescisão… › Calcular
+    const wm = await import('../windows/wm.js');
+    document.querySelectorAll('#windows .win[aria-label="Operador"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    wm.open('ops', { payload: { section: 'folha' } });
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Operador' && x.querySelector('.op-table')), 6000, 'folha na tela');
+    const row = [...w.querySelectorAll('.op-tr')].find((r) => r.textContent.includes('Ana Teste'));
+    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 300, clientY: 300 }));
+    const item = await waitFor(() => [...document.querySelectorAll('.menu .it')].find((x) => x.textContent.includes('Rescisão…')), 2000, 'menu Rescisão');
+    item.click();
+    const dlg = await waitFor(() => document.querySelector('[role="dialog"][aria-label^="Rescisão — Ana"]'), 3000, 'formulário da rescisão');
+    const endI = dlg.querySelector('input[type="date"]');
+    endI.value = '2026-06-15';
+    [...dlg.querySelectorAll('.btn.primary')].find((b) => b.textContent === 'Calcular').click();
+    const stD = await waitFor(() => document.querySelector('.op-stmt'), 5000, 'demonstrativo');
+    const txt = stD.textContent;
+    for (const want of ['Saldo de salário (15 dias)', 'Aviso prévio indenizado (30 dias)', '13º proporcional (7/12)', 'Férias proporcionais (6/12)', 'Saque de 100% do FGTS'])
+      assert(txt.includes(want), `faltou “${want}” em: ${txt.slice(0, 400)}`);
+    [...stD.querySelectorAll('.btn')].find((b) => b.textContent === 'Lançar a pagar').click();
+    const due = await waitFor(() => document.querySelector('[role="dialog"][aria-label="Lançar a pagar"]'), 3000, 'vencimento');
+    [...due.querySelectorAll('.btn.primary')].find((b) => b.textContent === 'Lançar').click();
+    const until = async (fn, what) => { for (let i = 0; i < 50; i++) { const v = await fn(); if (v) return v; await sleep(80); } throw new Error(`timeout: ${what}`); };
+    const entry = await until(async () => (await invoke('op_entries')).find((e) => e.kind === 'pagar' && /Rescisão/.test(e.description)), 'conta a pagar');
+    assert(entry.amount > 0, JSON.stringify(entry));
+    [...stD.querySelectorAll('.btn')].find((b) => b.textContent === 'Marcar como inativo').click();
+    const ok = await waitFor(() => [...document.querySelectorAll('.btn')].find((b) => b.textContent === 'Marcar inativo'), 3000, 'confirmação');
+    ok.click();
+    await until(async () => (await invoke('op_employees')).find((e) => e.id === ana.id && !e.active), 'inativa');
+    [...stD.querySelectorAll('.btn')].find((b) => b.textContent === 'Fechar').click();
+    w.querySelector('.win-ctl .c').click();
+    return `13º R$ ${(d13.net / 100).toFixed(2)} líquido na 2ª parcela; férias com abono; rescisão R$ ${(entry.amount / 100).toFixed(2)} lançada a pagar; Ana inativa`;
+  });
+  await step('Fonte (estilo Google Fonts): catálogo sob clique, sistema e pastas no índice, baixar pela tela, Amostra/Testar/Glifos/Sobre, favorito, coleção por arrastar, ativar sem sobrescrever, CSS e outros apps', async () => {
+    const home = (await invoke('vault_path')).replace(/\/Documents\/ExcaliburVault$/, '');
+    // a janela do autoteste é um app real: começa de um estado conhecido
+    for (const f of await invoke('font_library')) await invoke('font_remove', { family: f.family });
+    const ts0 = (await invoke('font_catalog')).ts;
+    const wm = await import('../windows/wm.js');
+    const fonte = await import('../fonts/fonte.js');
+    wm.open('typeface');
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Fonte' && focusedWin()?.querySelector('.gf') && focusedWin(), 8000, 'janela do Fonte');
+    await waitFor(() => !/Lendo as fontes/.test(w.querySelector('.gf-count')?.textContent || 'Lendo as fontes'), 60000, 'índice das fontes do computador');
+    await sleep(1200);
+    assert((await invoke('font_catalog')).ts === ts0, 'o catálogo foi baixado sem clique');
+    const fams = () => fonte._debug().families();
+    const sys = fams().filter((f) => f.sources.includes('sistema'));
+    assert(sys.length > 10 && sys.some((f) => f.faces.length > 1), `fontes do sistema no índice: ${sys.length}`);
+    // filtro por origem pela gaveta
+    w.querySelector('.gf-chip[data-src="sistema"]').click();
+    await waitFor(() => w.querySelectorAll('.gf-card').length > 0 && [...w.querySelectorAll('.gf-card')].every((c) => fams().find((f) => f.key === c.dataset.family)?.sources.includes('sistema')), 6000, 'filtro Sistema');
+    byText(w, 'button', 'Limpar filtros').click();
+    // catálogo pelo clique (faixa "Baixar catálogo" ou ícone de atualizar)
+    await sleep(1100);
+    (byText(w, 'button', 'Baixar catálogo') || w.querySelector('button[aria-label="Atualizar catálogo do Google Fonts"]')).click();
+    const cat = await (async () => { for (let i = 0; i < 300; i++) { const c = await invoke('font_catalog'); if (c.ts > ts0) return c; await sleep(200); } throw new Error('catálogo não atualizou em 60 s'); })();
+    assert(cat.families.length > 1000, `catálogo: ${cat.families.length}`);
+    // buscar e baixar pela tela
+    setInput(w.querySelector('.gf-search input'), 'Lora');
+    const baixar = await waitFor(() => w.querySelector('.gf-card[data-family="lora"] button[aria-label="Baixar Lora"]'), 6000, 'Baixar Lora no cartão');
+    baixar.click();
+    await waitFor(() => w.querySelector('.gf-card[data-family="lora"] .gf-prev:not(.loading)'), 90000, 'Lora baixada e desenhada');
+    const lora = fams().find((f) => f.key === 'lora');
+    assert(lora.faces.length >= 2 && lora.variable && lora.sources.includes('biblioteca') && lora.sources.includes('google'), JSON.stringify(lora.sources));
+    assert(!w.querySelector('.gf-card[data-family="lora"] .gf-prev.err'), 'amostra com erro');
+    // página da família
+    w.querySelector('.gf-card[data-family="lora"]').click();
+    await waitFor(() => w.querySelector('.gf-tab[data-tab="amostra"].on') && w.querySelectorAll('.gf-style .gf-prev:not(.loading)').length >= 2, 8000, 'Amostra');
+    w.querySelector('.gf-tab[data-tab="testar"]').click();
+    const wght = await waitFor(() => w.querySelector('input[data-axis="wght"]'), 6000, 'eixo wght');
+    wght.value = '700'; wght.dispatchEvent(new Event('input', { bubbles: true }));
+    assert(/"wght" 700/.test(w.querySelector('.gf-area').style.fontVariationSettings), 'eixo não aplicado');
+    const feat = await waitFor(() => w.querySelector('.gf-feats [data-feat]'), 8000, 'recursos OpenType');
+    const tag = feat.dataset.feat; feat.click();
+    // o WebKit escreve `"liga" 1` como `"liga"` (1 é o valor padrão)
+    await waitFor(() => new RegExp(`"${tag}"(\\s+1)?\\s*(,|$)`).test(w.querySelector('.gf-area')?.style.fontFeatureSettings || ''), 4000, 'recurso aplicado');
+    w.querySelector('.gf-tab[data-tab="glifos"]').click();
+    await waitFor(() => w.querySelectorAll('.gf-glyph').length > 100, 8000, 'grade de glifos');
+    w.querySelector('.gf-glyph').click();
+    assert(!w.querySelector('.gf-glyph-big').hidden, 'glifo ampliado');
+    w.querySelector('.gf-tab[data-tab="sobre"]').click();
+    await waitFor(() => /SIL Open Font License/i.test(w.querySelector('.gf-license')?.textContent || ''), 6000, 'licença');
+    // favorito pela página e coleção arrastando o cartão
+    w.querySelector('.gf-fam-head button[aria-label="Favoritar"]').click();
+    await sleep(400);
+    assert((await invoke('font_favs')).includes('Lora'), 'favorito');
+    const colId = await invoke('font_collection_save', { collection: { id: 0, name: 'Projeto X', families: [] } });
+    await fonte._debug().reload();
+    w.querySelector('button[aria-label="Voltar para a lista"]').click();
+    const cardEl = await waitFor(() => w.querySelector('.gf-card[data-family="lora"]'), 4000, 'cartão Lora');
+    const colEl = await waitFor(() => w.querySelector(`.gf-col[data-col="${colId}"]`), 4000, 'coleção na gaveta');
+    const dt = new DataTransfer();
+    cardEl.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+    colEl.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+    colEl.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+    for (let i = 0; i < 20 && !(await invoke('font_collections')).find((c) => c.id === colId)?.families.includes('Lora'); i++) await sleep(150);
+    assert((await invoke('font_collections')).find((c) => c.id === colId).families.includes('Lora'), 'arrastar para a coleção');
+    // ativar no "Mac" (HOME temporário): não sobrescreve um arquivo que já existe
+    const sysDir = `${home}/Library/Fonts`;
+    await invoke('fs_mkdir', { parent: home, name: 'Library' }).catch(() => {});
+    await invoke('fs_mkdir', { parent: `${home}/Library`, name: 'Fonts' }).catch(() => {});
+    await invoke('fs_write_text', { path: `${sysDir}/${lora.faces[0].file}`, content: 'arquivo do usuario' });
+    const act = await invoke('font_activate', { ids: lora.faces.map((f) => f.id) });
+    assert(act.skipped.includes(lora.faces[0].file) && act.activated === lora.faces.length - 1, JSON.stringify(act));
+    assert((await invoke('font_deactivate', { ids: lora.faces.map((f) => f.id) })) === act.activated, 'desativar');
+    assert((await invoke('fs_read_text', { path: `${sysDir}/${lora.faces[0].file}` })) === 'arquivo do usuario', 'mexeu no arquivo do usuário');
+    // exportar @font-face e usar a pasta exportada como "pasta de fontes"
+    const out = await invoke('font_export_css', { families: ['Lora'], dest: home });
+    const css = await invoke('fs_read_text', { path: `${out}/fontes.css` });
+    assert(css.includes('font-family: "Lora";'), css.slice(0, 160));
+    const withFolder = await invoke('font_folder_add', { path: out });
+    assert(withFolder.some((f) => f.source === 'pasta' && f.family === 'Lora'), 'pasta não entrou no índice');
+    await invoke('font_folder_remove', { path: out });
+    // glifos de uma fonte do sistema e ids inválidos recusados
+    const helv = sys.find((f) => /helvetica|arial|geneva/i.test(f.family)) || sys[0];
+    const det = await invoke('font_face_detail', { id: helv.faces[0].id });
+    assert(det.chars.includes(65), `glifos de ${helv.family}`);
+    await rejects(invoke('font_face_bytes', { id: '../../etc/passwd' }), /não encontrada/);
+    await rejects(invoke('font_file', { family: 'Lora', file: '../../settings.json' }), /fora da família/);
+    // Estúdio › Vetor e Escritório › Documento enxergam a família baixada
+    const { renderPng } = await import('../studio/vetor.js');
+    const { fontList, newDoc } = await import('../studio/vetor-core.js');
+    const { libraryFonts } = await import('../fonts/fonts-load.js');
+    assert(fontList((await libraryFonts(true)).map((f) => f.family)).includes('Lora'), 'Lora fora do seletor do Vetor');
+    const txt = (font) => ({ ...newDoc(), w: 400, h: 120, bg: '#ffffff', items: [{ id: 't', type: 'text', x: 10, y: 10, w: 380, h: 80, text: 'Agora Lora', size: 64, font, weight: 'normal', fill: '#000000', stroke: 'none', sw: 0, opacity: 1 }] });
+    assert((await renderPng(txt('Lora'))) !== (await renderPng(txt('Helvetica'))), 'PNG com a Lora igual ao da Helvetica');
+    const { createDocumento } = await import('../office/documento.js');
+    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;height:600px'; document.body.append(host);
+    try { createDocumento(host); await waitFor(() => [...host.querySelectorAll('select[aria-label="Fonte"] option')].some((o) => o.value === 'Lora'), 4000, 'Lora no Documento'); } finally { host.remove(); }
+    return `${cat.families.length} no Google Fonts; ${sys.length} famílias do sistema; Lora baixada pela tela (${lora.faces.length} faces) com eixo, recurso “${tag}”, glifos e licença; coleção por arrastar; ativar preservou o arquivo do usuário; pasta local indexada; Vetor e Documento ok`;
+  });
+
+  await step('Nova agente: ferramentas reais nos apps (modelo simulado), Desfazer e confirmação obrigatória', async () => {
+    const { runAgent } = await import('../ai/nova-agent.js');
+    await invoke('person_save', { person: { id: 0, name: 'Bruna Agente', phone: '+5531977776666', email: 'bruna@exemplo.com', npub: '', notes: '' } });
+    // o "modelo" pede ferramentas em sequência, como um modelo com tools faria
+    const script = [
+      [{ id: 'c1', name: 'search_contacts', arguments: '{"query":"bruna"}' }],
+      [{ id: 'c2', name: 'create_event', arguments: '{"title":"Café com Bruna","start":"2026-12-03T10:00","location":"Padaria"}' },
+       { id: 'c3', name: 'create_note', arguments: '{"title":"Pauta do café","content":"- orçamento\\n- prazos"}' }],
+      [{ id: 'c4', name: 'call_contact', arguments: '{"who":"Bruna Agente"}' }],
+      null,
+    ];
+    const seen = [];
+    let round = 0;
+    const complete = async (msgs, tools) => {
+      seen.push(msgs[msgs.length - 1]);
+      assert(tools.some((t) => t.function.name === 'create_event') && msgs[0].role === 'system' && /Nova/.test(msgs[0].content), 'prompt/ferramentas');
+      const calls = script[round++];
+      return calls ? { content: '', tool_calls: calls } : { content: 'Marquei o café com a Bruna na quarta às 10h e criei a pauta.', tool_calls: [] };
+    };
+    const asked = [];
+    const { reply, steps } = await runAgent({ text: 'marca um café com a Bruna quarta 10h, cria a pauta e liga pra ela', complete, confirm: async (c) => { asked.push(c.name); return false; } });
+    assert(/café/i.test(reply), reply);
+    assert(seen.some((m) => m.role === 'tool' && /Bruna Agente/.test(m.content)), 'resultado da busca não voltou ao modelo');
+    assert(asked.join() === 'call_contact', `confirmação: ${asked}`);
+    const st = Object.fromEntries(steps.map((x) => [x.name, x]));
+    assert(st.create_event.status === 'done' && st.create_note.status === 'done' && st.call_contact.status === 'denied', JSON.stringify(steps.map((x) => [x.name, x.status, x.error])));
+    const occ = await invoke('agenda_range', { from: '2026-12-03T00:00', to: '2026-12-04T00:00' });
+    assert(occ.some((o) => o.title === 'Café com Bruna' && o.location === 'Padaria'), 'compromisso não criado');
+    const notes = await invoke('notes_search', { query: 'orçamento' });
+    assert(notes.some((n) => /Pauta do café/.test(n.name)), 'nota não criada');
+    await st.create_event.undo();
+    const after = await invoke('agenda_range', { from: '2026-12-03T00:00', to: '2026-12-04T00:00' });
+    assert(!after.some((o) => o.title === 'Café com Bruna'), 'Desfazer não apagou');
+    await st.create_note.undo();
+    // ferramenta inexistente e data inválida viram erro para o modelo, sem quebrar
+    let r2 = 0;
+    const { steps: s2 } = await runAgent({ text: 'x', complete: async () => (r2++ === 0 ? { content: '', tool_calls: [{ id: 'z', name: 'format_disk', arguments: '{}' }, { id: 'y', name: 'create_event', arguments: '{"title":"x","start":"amanhã"}' }] } : { content: 'ok', tool_calls: [] }) });
+    assert(s2.every((x) => x.status === 'error'), JSON.stringify(s2));
+    // Nova rápida abre com ⌥Espaço e fecha com Esc
+    dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', altKey: true, bubbles: true }));
+    const q = await waitFor(() => document.querySelector('.nq input'), 4000, 'Nova rápida');
+    q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await waitFor(() => !document.querySelector('.nq'), 2000, 'fechar Nova rápida');
+    return '4 rodadas: busca, compromisso, nota, ligação negada; Desfazer ok; erros devolvidos ao modelo; ⌥Espaço ok';
+  });
+  await step('Merlim › Utilidades: área de transferência (sem senhas), trechos, endereço limpo, monitor, estante, acordado, desinstalador e caches', async () => {
+    const home = (await invoke('fs_places'))[0].path;
+    assert(/\/(tmp|var\/folders|private)/.test(home), `HOME parece real: ${home}`);
+    // histórico: liga, copia um texto comum e uma senha do Cofre; só o comum entra
+    await invoke('util_clip_set_prefs', { prefs: { on: true, days: 7 } });
+    await sleep(1200);
+    const marca = 'Excalibur teste ' + Date.now();
+    await invoke('util_copy', { text: marca });
+    let clips = [];
+    for (let i = 0; i < 20 && !clips.some((c) => c.text === marca); i++) { await sleep(300); clips = await invoke('util_clips', { query: 'Excalibur teste' }); }
+    assert(clips.some((c) => c.text === marca), 'texto copiado não entrou no histórico');
+    await invoke('copy_sensitive', { text: 'senha-do-cofre-' + Date.now() });
+    await sleep(2200);
+    assert(!(await invoke('util_clips', { query: 'senha-do-cofre' })).length, 'senha do Cofre entrou no histórico');
+    // trechos com variáveis
+    const sid = await invoke('util_snippet_save', { snippet: { id: 0, name: 'Assinatura', text: 'Abraço, Felipe — {data}' } });
+    const out = await invoke('util_snippet_copy', { id: sid });
+    assert(/^Abraço, Felipe — \d{2}\/\d{2}\/\d{4}$/.test(out), out);
+    // endereço limpo
+    const c = await invoke('util_clean_url', { url: 'https://loja.com/p?id=7&utm_source=news&fbclid=x' });
+    assert(c.url === 'https://loja.com/p?id=7' && c.removed.length === 2, JSON.stringify(c));
+    // monitor (medido de verdade)
+    const sys = await invoke('util_system');
+    assert(sys.mem_total > 0 && sys.cores > 0 && sys.disk_total > 0 && sys.mem_used > 0, JSON.stringify(sys).slice(0, 200));
+    // estante
+    await invoke('fs_write_text', { path: home + '/estante.txt', content: 'oi' });
+    await invoke('util_shelf_add', { paths: [home + '/estante.txt'] });
+    assert((await invoke('util_shelf')).some((f) => f.name === 'estante.txt' && f.exists), 'estante');
+    await rejects(invoke('util_shelf_add', { paths: ['/etc/hosts'] }), /negado/);
+    // manter acordado (caffeinate) liga e desliga
+    const aw = await invoke('util_awake', { minutes: 1, on: true });
+    assert(aw.on && (await invoke('util_awake_state')).on, 'caffeinate não ligou');
+    await invoke('util_awake', { minutes: 0, on: false });
+    assert(!(await invoke('util_awake_state')).on, 'caffeinate não desligou');
+    // desinstalador: lista apps, recusa apps da Apple e caminhos de fora; limpador recusa fora de Caches
+    const apps = await invoke('util_apps');
+    assert(apps.length > 0, 'nenhum app em /Applications');
+    if (apps.some((a) => a.name === 'Safari')) await rejects(invoke('util_app_scan', { path: '/Applications/Safari.app' }), /Apple|Applications/);
+    await rejects(invoke('util_uninstall', { path: '/etc', leftovers: [], removeApp: true }), /Applications|encontrado/);
+    for (const [parent, name] of [[home, 'Library'], [home + '/Library', 'Caches'], [home + '/Library/Caches', 'com.teste.app']]) await invoke('fs_mkdir', { parent, name }).catch(() => {});
+    await invoke('fs_write_text', { path: home + '/Library/Caches/com.teste.app/cache.bin', content: 'x'.repeat(5000) });
+    const caches = await invoke('util_caches');
+    assert(caches.some((x) => x.name === 'com.teste.app'), 'cache de teste não listado');
+    await rejects(invoke('util_clean', { paths: [home + '/Documents'] }), /Caches/);
+    assert((await invoke('util_clean', { paths: [home + '/Library/Caches/com.teste.app'] })) === 1, 'limpeza');
+    // tela: Utilidades no Merlim mostra o histórico e os trechos
+    document.querySelectorAll('#windows .win[aria-label="Merlim"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    const wm = await import('../windows/wm.js');
+    wm.open('apps', { payload: { tab: 'utilidades', tool: 'clip' } });
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Merlim' && x.querySelector('.mu-clip-text')), 6000, 'histórico na tela');
+    assert(w.textContent.includes(marca), 'item do histórico não aparece');
+    [...w.querySelectorAll('.mu-nav-btn')].find((b) => b.textContent === 'Trechos').click();
+    await waitFor(() => w.textContent.includes('Assinatura'), 3000, 'trecho na tela');
+    await invoke('util_clip_set_prefs', { prefs: { on: false, days: 7 } });
+    w.querySelector('.win-ctl .c').click();
+    const brew = await invoke('util_brew_list').catch((e) => ({ installed: false, err: String(e) }));
+    return `histórico sem a senha do Cofre; trecho “${out}”; CPU ${(sys.cpu_user + sys.cpu_sys).toFixed(0)}%; ${apps.length} apps; Homebrew ${brew.installed ? brew.packages.length + ' pacotes' : 'ausente'}`;
+  });
+  await step('Tavola: WebRTC ponto a ponto entre duas chamadas (sinais trocados em memória)', async () => {
+    assert(isSecureContext, 'a interface não é um contexto seguro');
+    assert(typeof RTCPeerConnection === 'function' && navigator.mediaDevices?.getUserMedia, 'WebRTC ou getUserMedia ausente');
+    const { TavolaCall } = await import('../communication/tavola-rtc.js');
+    const fake = () => { const c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'); const t = setInterval(() => { g.fillStyle = `hsl(${Date.now() % 360} 60% 50%)`; g.fillRect(0, 0, 160, 90); }, 50); const st = c.captureStream(15); st.stop = () => clearInterval(t); return st; };
+    const A = 'npub1aaaa', B = 'npub1bbbb', calls = {};
+    const mk = (me) => new TavolaCall({ id: 'teste123', mode: 'video', me, iceServers: [], send: async (kind, to, text) => {
+      for (const [who, c] of Object.entries(calls)) if (who !== me && (!to || to === who)) setTimeout(() => c.onSignal(me, { call: 'teste123', kind, to }, text), 0);
+    } });
+    calls[A] = mk(A); calls[B] = mk(B);
+    const streams = [fake(), fake()];
+    Object.values(calls).forEach((c, i) => { c.local = streams[i]; c.active = true; c.started = Date.now(); });
+    await calls[B].send('join', '', 'video'); // B chega; A oferece; B responde
+    let ok = false;
+    for (let i = 0; i < 60 && !ok; i++) { await sleep(250); ok = calls[A].peers.get(B)?.state === 'conectado' && calls[B].peers.get(A)?.state === 'conectado' && calls[B].peers.get(A).stream.getVideoTracks().length > 0; }
+    const st = `${calls[A].peers.get(B)?.state} / ${calls[B].peers.get(A)?.state}`;
+    await Promise.all(Object.values(calls).map((c) => c.hangup()));
+    streams.forEach((x) => x.stop());
+    assert(ok, `não conectou: ${st}`);
+    return 'oferta/resposta trocadas, conexão direta e vídeo recebido; encerrado';
+  });
+  await step('Tavola: reunião do Google Meet abre dentro da própria janela, não na Avalon', async () => {
+    const tabsBefore = (await tabState()).existing.length;
+    const w = await focusApp('Tavola');
+    (await waitFor(() => [...w.querySelectorAll('.tm-rail-btn')].find((b) => b.textContent.includes('Chamadas')), 5000, 'seção Chamadas')).click();
+    const link = await waitFor(() => w.querySelector('input[aria-label="Link da reunião"]'), 3000, 'campo do link');
+    link.value = 'https://meet.google.com/abc-defg-hij';
+    link.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    let st = null;
+    for (let i = 0; i < 40; i++) { st = await invoke('meet_state'); if (st.open && st.visible) break; await sleep(250); }
+    await sleep(4000); st = await invoke('meet_state'); // o Meet redireciona se recusar o navegador
+    assert(st.open && st.visible && /^https:\/\/[a-z.]*google\.com\//.test(st.url || '') && !/unsupported/.test(st.url), JSON.stringify(st));
+    const s = await tabState();
+    assert(s.existing.length === tabsBefore, `abriu aba na Avalon: ${JSON.stringify(s)}`);
+    assert(w.querySelector('.meet-stage') && [...w.querySelectorAll('.tm-head .btn')].some((b) => b.textContent === 'Sair'), 'tela da chamada');
+    return `${st.url} dentro da janela da Tavola; nenhuma aba criada`;
+  });
+  await step('Chamada: outro app por cima esconde a chamada', async () => {
+    await focusApp('Notas'); await sleep(500);
+    const st = await invoke('meet_state');
+    assert(st.open && !st.visible, JSON.stringify(st));
+    await focusApp('Tavola'); await sleep(500);
+    const back = await invoke('meet_state');
+    assert(back.visible, `não voltou a aparecer: ${JSON.stringify(back)}`);
+    return 'escondida e reexibida';
+  });
+  await step('Chamada: link de outro site é recusado', async () => {
+    await rejects(invoke('meet_open', { url: 'https://evil.com/?meet.google.com' }), /Só são aceitos/);
+    await rejects(invoke('meet_open', { url: 'https://zoom.us.evil.com/j/1' }), /Só são aceitos/);
+    await rejects(invoke('meet_open', { url: 'https://meet.jit.si/sala' }), /Só são aceitos/);
+    return 'recusados';
+  });
+  await step('Chamada: fechar a janela encerra a chamada', async () => {
+    const w = await focusApp('Tavola');
+    w.querySelector('.win-ctl .c').click();
+    await sleep(1200);
+    const st = await invoke('meet_state');
+    assert(!st.open, `WebView da chamada continua: ${JSON.stringify(st)}`);
+    return 'WebView fechado (câmera/microfone liberados)';
+  });
+  await step('Abas: fechar a Avalon durante a abertura de uma aba', async () => {
+    const input = await avalonHome();
     input.value = 'https://example.org';
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    const b = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Excalibur Browser' && focusedWin(), 5000, 'Browser');
-    b.querySelector('.win-ctl .c').click();
+    focusedWin().querySelector('.win-ctl .c').click();
     await sleep(4000);
     const s = await tabState();
     assert(s.shown.length === 0 && s.existing.length === 0, `WebView órfão depois de fechar: ${JSON.stringify(s)}`);

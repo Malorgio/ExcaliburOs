@@ -2,6 +2,9 @@
 import { invoke } from '../api.js';
 import { el, clear, debounce, toast, errMsg, ask, confirmBox } from '../util.js';
 import { renderMarkdown } from '../md.js';
+import { exportMenuItems } from '../export.js';
+import { share } from '../share.js';
+import { popMenu } from '../desktop/menu.js';
 
 let inst = null;
 
@@ -23,7 +26,15 @@ export async function mount(root, ctx) {
 
   const bar = el('div', { class: 'ed-bar' }, titleEl, btnFav, btnMode,
     el('button', { class: 'btn', text: 'Grafo', onclick: toggleGraph }),
-    el('button', { class: 'btn', text: 'PDF', title: 'Exportar via impressão do sistema', onclick: exportPdf }),
+    el('button', { class: 'btn', text: 'Exportar', title: 'Exportar como Word, PDF, Markdown ou HTML', 'aria-haspopup': 'menu', onclick: (e) => {
+      if (!S.current) return toast('Abra uma nota primeiro.', true);
+      const r = e.currentTarget.getBoundingClientRect();
+      popMenu(r.left, r.bottom + 2, exportMenuItems(() => ({ md: area.value, title: titleEl.textContent })));
+    } }),
+    el('button', { class: 'btn', text: 'Enviar…', title: 'Enviar para Morse, Courier, Nova, Fluxo…', onclick: () => {
+      if (!S.current) return toast('Abra uma nota primeiro.', true);
+      share({ from: 'notes', title: titleEl.textContent, text: area.value });
+    } }),
     el('button', { class: 'btn', text: '✨ Nova', onclick: () => S.current ? ctx.openApp('ai', { payload: { context: { label: 'Nota: ' + titleEl.textContent, text: area.value } } }) : toast('Abra uma nota primeiro.', true) }),
     el('button', { class: 'btn danger', text: 'Excluir', onclick: removeNote }));
 
@@ -159,11 +170,6 @@ export async function mount(root, ctx) {
     else if (e.key === 'Escape') closeAc();
   });
   area.addEventListener('blur', () => setTimeout(closeAc, 150));
-
-  function exportPdf() {
-    if (!S.current) return toast('Abra uma nota primeiro', true);
-    setMode('view'); setTimeout(() => window.print(), 100);
-  }
 
   // ---------- grafo em <canvas>
   let raf = 0;

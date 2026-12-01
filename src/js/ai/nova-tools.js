@@ -1,0 +1,208 @@
+// Ferramentas da Nova: o que ela pode ler e fazer em cada app do Excalibur.
+// Cada ferramenta tem um nível:
+//   read — só consulta (roda direto);
+//   act  — cria ou muda algo reversível (roda direto e deixa "Desfazer");
+//   ask  — liga, apaga, grava arquivo ou mexe em algo sensível (só roda depois de você confirmar).
+// Nada aqui envia mensagem sozinho: WhatsApp, e-mail e SMS abrem o rascunho para você revisar e enviar.
+// O Cofre nunca é lido pela Nova.
+import { invoke } from '../api.js';
+import * as wm from '../windows/wm.js';
+import { APPS } from '../windows/registry.js';
+import { checkDateTime, matchPeople, clip } from './nova-core.js';
+
+const S = (type, description, extra = {}) => ({ type, description, ...extra });
+const tool = (name, level, description, properties, required, run) => ({ name, level, description, properties, required, run });
+const home = async () => (await invoke('fs_places'))[0]?.path || '';
+const occ = (o) => `${o.all_day ? o.occ_start.slice(0, 10) + ' (dia todo)' : o.occ_start.replace('T', ' ')} — ${o.title}${o.location ? ' @ ' + o.location : ''} [id ${o.id}]`;
+
+async function findPerson(who) {
+  const people = await invoke('people_list');
+  const hit = matchPeople(people, who);
+  if (!hit.length) throw new Error(`Não achei “${who}” nos contatos do Morse.`);
+  if (hit.length > 1 && hit[0].name.toLowerCase() !== String(who).toLowerCase()) throw new Error(`Mais de um contato combina com “${who}”: ${hit.slice(0, 5).map((p) => p.name).join(', ')}. Diga qual.`);
+  return hit[0];
+}
+
+export const TOOLS = [
+  // ---------------------------------------------------------------- sistema e janelas
+  tool('open_app', 'act', 'Abre um app do Excalibur. Ids: ' + Object.entries(APPS).map(([id, a]) => `${id} (${a.title})`).join(', '),
+    { app: S('string', 'id do app') }, ['app'],
+    async ({ app }) => { if (!APPS[app]) throw new Error('App desconhecido: ' + app); wm.open(app); return { text: `Abri ${APPS[app].title}.`, say: `Abri ${APPS[app].title}` }; }),
+  tool('list_windows', 'read', 'Lista as janelas abertas e qual está em foco.', {}, [],
+    async () => { const f = wm.focusedWin(); return { text: wm.list().map((w) => `${w.titleEl.textContent}${w === f ? ' (em foco)' : ''}${w.state === 'min' ? ' (minimizada)' : ''}`).join('\n') || 'Nenhuma janela aberta.' }; }),
+  tool('open_url', 'act', 'Abre um endereço ou faz uma busca na Avalon (navegador).', { url: S('string', 'endereço https ou termos de busca') }, ['url'],
+    async ({ url }) => { wm.ctxBase.navigate(url); return { text: 'Aberto na Avalon.', say: `Abri na Avalon: ${clip(url, 60)}` }; }),
+  tool('set_theme', 'act', 'Muda o tema do sistema.', { theme: S('string', 'auto, light ou dark', { enum: ['auto', 'light', 'dark'] }) }, ['theme'],
+    async ({ theme }) => {
+      const before = (await invoke('settings_get')).theme;
+      const apply = async (t) => { const s = await invoke('settings_set', { patch: { theme: t } }); document.dispatchEvent(new CustomEvent('exc-apply', { detail: s })); };
+      await apply(theme);
+      return { text: 'Tema alterado.', say: `Tema: ${{ auto: 'automático', light: 'claro', dark: 'escuro' }[theme]}`, undo: () => apply(before) };
+    }),
+  tool('set_wallpaper', 'act', 'Muda o papel de parede da mesa.', { wallpaper: S('string', 'grid, plain, ondas, mares, poente, floresta ou brumas') }, ['wallpaper'],
+    async ({ wallpaper }) => {
+      const before = (await invoke('settings_get')).wallpaper;
+      const apply = async (w) => { const s = await invoke('settings_set', { patch: { wallpaper: w } }); document.dispatchEvent(new CustomEvent('exc-apply', { detail: s })); };
+      await apply(wallpaper);
+      return { text: 'Papel de parede alterado.', say: `Papel de parede: ${wallpaper}`, undo: () => apply(before) };
+    }),
+  tool('lock_screen', 'ask', 'Bloqueia a tela do Excalibur (precisa de PIN definido).', {}, [],
+    async () => { const { lock } = await import('../desktop/lock.js'); if (!lock()) throw new Error('Defina um PIN em Ajustes › Conta primeiro.'); return { text: 'Tela bloqueada.' }; }),
+
+  // ---------------------------------------------------------------- Agenda
+  tool('list_agenda', 'read', 'Compromissos da Agenda num período (datas AAAA-MM-DD).', { from: S('string', 'início AAAA-MM-DD'), to: S('string', 'fim AAAA-MM-DD (exclusivo)') }, ['from', 'to'],
+    async ({ from, to }) => { const l = await invoke('agenda_range', { from: from.slice(0, 10) + 'T00:00', to: to.slice(0, 10) + 'T00:00' }); return { text: l.length ? l.map(occ).join('\n') : 'Nenhum compromisso no período.' }; }),
+  tool('create_event', 'act', 'Cria um compromisso na Agenda.', {
+    title: S('string', 'título'), start: S('string', 'início AAAA-MM-DDTHH:MM (ou AAAA-MM-DD para dia todo)'), end: S('string', 'fim (opcional; padrão 1 hora depois)'),
+    location: S('string', 'local (opcional)'), notes: S('string', 'observações (opcional)'), remind_minutes: S('integer', 'aviso em minutos antes (padrão 15; -1 sem aviso)'),
+    repeat: S('string', 'repetição opcional', { enum: ['', 'daily', 'weekly', 'monthly', 'yearly'] }),
+  }, ['title', 'start'],
+    async (a) => {
+      const start = checkDateTime(a.start);
+      const allDay = start.length === 10;
+      let end = a.end ? checkDateTime(a.end) : '';
+      if (!end) { if (allDay) end = start; else { const d = new Date(start); d.setHours(d.getHours() + 1); end = checkDateTime(new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16)); } }
+      const id = await invoke('agenda_event_save', { event: { id: 0, title: a.title, start, end, all_day: allDay, location: a.location || '', notes: a.notes || '', color: '', remind: a.remind_minutes ?? (allDay ? -1 : 15), freq: a.repeat || '', until: '' } });
+      return { text: `Compromisso criado (id ${id}).`, say: `📅 ${a.title} — ${start.replace('T', ' ')}`, undo: () => invoke('agenda_event_delete', { id }), open: () => wm.open('agenda') };
+    }),
+  tool('update_event', 'act', 'Corrige um compromisso existente (use list_agenda para achar o id).', {
+    id: S('integer', 'id do compromisso'), title: S('string', 'novo título'), start: S('string', 'novo início'), end: S('string', 'novo fim'), location: S('string', 'novo local'), notes: S('string', 'novas observações'),
+  }, ['id'],
+    async (a) => {
+      const y = new Date().getFullYear();
+      const found = (await invoke('agenda_range', { from: `${y - 1}-01-01T00:00`, to: `${y + 3}-01-01T00:00` })).find((o) => o.id === a.id);
+      if (!found) throw new Error('Compromisso não encontrado.');
+      const { occ_start: _s, occ_end: _e, ...ev } = found; // eslint-disable-line no-unused-vars
+      const before = { ...ev };
+      const next = { ...ev, ...(a.title ? { title: a.title } : {}), ...(a.start ? { start: checkDateTime(a.start) } : {}), ...(a.end ? { end: checkDateTime(a.end) } : {}), ...(a.location != null ? { location: a.location } : {}), ...(a.notes != null ? { notes: a.notes } : {}) };
+      await invoke('agenda_event_save', { event: next });
+      return { text: 'Compromisso atualizado.', say: `📅 Atualizei “${next.title}”`, undo: () => invoke('agenda_event_save', { event: before }) };
+    }),
+  tool('delete_event', 'ask', 'Apaga um compromisso da Agenda.', { id: S('integer', 'id do compromisso'), title: S('string', 'título (para confirmar)') }, ['id'],
+    async ({ id, title }) => { await invoke('agenda_event_delete', { id }); return { text: 'Compromisso apagado.', say: `🗑 Apaguei “${title || id}” da Agenda` }; }),
+  tool('list_reminders', 'read', 'Lembretes pendentes.', {}, [],
+    async () => { const l = (await invoke('reminders_list')).filter((r) => !r.done); return { text: l.length ? l.map((r) => `${r.title}${r.at ? ' — ' + r.at.replace('T', ' ') : ''} [id ${r.id}]`).join('\n') : 'Nenhum lembrete pendente.' }; }),
+  tool('create_reminder', 'act', 'Cria um lembrete (com aviso na hora, se tiver data/hora).', { title: S('string', 'o que lembrar'), at: S('string', 'quando: AAAA-MM-DDTHH:MM (opcional)') }, ['title'],
+    async ({ title, at }) => {
+      const when = at ? checkDateTime(at) : '';
+      const id = await invoke('reminder_save', { reminder: { id: 0, title, at: when, done: false, notes: '' } });
+      return { text: `Lembrete criado (id ${id}).`, say: `⏰ ${title}${when ? ' — ' + when.replace('T', ' ') : ''}`, undo: () => invoke('reminder_delete', { id }) };
+    }),
+
+  // ---------------------------------------------------------------- Morse (contatos, ligar, mensagens)
+  tool('search_contacts', 'read', 'Procura pessoas nos contatos do Morse (nome, telefone ou e-mail).', { query: S('string', 'nome, parte do nome, telefone ou e-mail') }, ['query'],
+    async ({ query }) => { const l = matchPeople(await invoke('people_list'), query); return { text: l.length ? l.slice(0, 10).map((p) => `${p.name} [id ${p.id}] tel ${p.phone || '—'} e-mail ${p.email || '—'}${p.npub ? ' (tem Morse cifrado)' : ''}`).join('\n') : 'Ninguém encontrado.' }; }),
+  tool('save_contact', 'act', 'Cria ou corrige um contato no Morse.', { id: S('integer', 'id para corrigir (0 = novo)'), name: S('string', 'nome'), phone: S('string', 'telefone com DDD'), email: S('string', 'e-mail'), notes: S('string', 'observações') }, ['name'],
+    async (a) => {
+      const people = await invoke('people_list');
+      const old = a.id ? people.find((p) => p.id === a.id) : null;
+      const person = { id: a.id || 0, name: a.name, phone: a.phone ?? old?.phone ?? '', email: a.email ?? old?.email ?? '', npub: old?.npub || '', notes: a.notes ?? old?.notes ?? '' };
+      const id = await invoke('person_save', { person });
+      return { text: `Contato salvo (id ${id}).`, say: `👤 ${a.name}`, undo: old ? () => invoke('person_save', { person: old }) : () => invoke('person_delete', { id }) };
+    }),
+  tool('call_contact', 'ask', 'Liga para um contato (pelo app Telefone do iPhone via Mac, ou FaceTime).', { who: S('string', 'nome do contato ou número'), via: S('string', 'phone ou facetime', { enum: ['phone', 'facetime'] }) }, ['who'],
+    async ({ who, via }) => {
+      const phone = /\d{8,}/.test(String(who).replace(/\D/g, '')) && !/[a-z]/i.test(who) ? who : (await findPerson(who)).phone;
+      if (!phone) throw new Error('Esse contato não tem telefone.');
+      await invoke('morse_open', { service: via === 'facetime' ? 'facetime' : 'tel', phone });
+      return { text: 'Chamada iniciada no macOS.', say: `📞 Ligando para ${who}` };
+    }),
+  tool('message_contact', 'act', 'Abre a conversa com um contato com o texto já escrito, para você revisar e enviar. Serviços: whatsapp, telegram, sms, email, morse.', {
+    who: S('string', 'nome do contato'), service: S('string', 'serviço', { enum: ['whatsapp', 'telegram', 'sms', 'email', 'morse'] }), text: S('string', 'mensagem'), subject: S('string', 'assunto (e-mail)'),
+  }, ['who', 'service', 'text'],
+    async ({ who, service, text, subject }) => {
+      const p = await findPerson(who);
+      if (service === 'email') { if (!p.email) throw new Error(`${p.name} não tem e-mail.`); wm.open('mail', { payload: { compose: { to: p.email, subject: subject || '', body: text } } }); }
+      else if (service === 'whatsapp' || service === 'telegram') { if (!p.phone) throw new Error(`${p.name} não tem telefone.`); wm.open('chat', { payload: { messenger: service, phone: p.phone, text } }); await navigator.clipboard?.writeText(text).catch(() => {}); }
+      else if (service === 'sms') { if (!p.phone) throw new Error(`${p.name} não tem telefone.`); await navigator.clipboard?.writeText(text).catch(() => {}); await invoke('morse_open', { service: 'sms', phone: p.phone }); }
+      else { if (!p.npub) throw new Error(`${p.name} não tem npub para o Morse cifrado.`); await invoke('chat_send', { to: p.npub, text }); return { text: 'Mensagem cifrada enviada pelo Morse.', say: `✉️ Enviei pelo Morse para ${p.name}` }; }
+      return { text: `Rascunho aberto no ${service} para ${p.name}; o usuário revisa e envia.`, say: `✉️ Rascunho para ${p.name} no ${service} (revise e envie)` };
+    }),
+
+  // ---------------------------------------------------------------- Notas
+  tool('search_notes', 'read', 'Busca nas Notas.', { query: S('string', 'termos') }, ['query'],
+    async ({ query }) => { const l = await invoke('notes_search', { query }); return { text: l.length ? l.slice(0, 12).map((h) => `${h.name} (${h.path}): ${clip(h.snippet, 120)}`).join('\n') : 'Nada encontrado nas Notas.' }; }),
+  tool('read_note', 'read', 'Lê uma nota (caminho vindo de search_notes).', { path: S('string', 'caminho da nota') }, ['path'],
+    async ({ path }) => ({ text: clip(await invoke('notes_read', { path }), 12000) })),
+  tool('create_note', 'act', 'Cria uma nota em Markdown.', { title: S('string', 'título'), content: S('string', 'conteúdo em Markdown'), folder: S('string', 'pasta (opcional)') }, ['title', 'content'],
+    async ({ title, content, folder }) => {
+      const path = await invoke('notes_create', { name: title.slice(0, 80), folder: folder || null });
+      await invoke('notes_write', { path, content: content.startsWith('#') ? content : `# ${title}\n\n${content}` });
+      return { text: `Nota criada: ${path}`, say: `📝 ${title}`, undo: () => invoke('notes_delete', { path }), open: () => wm.open('notes', { query: 'open=' + encodeURIComponent(path) }) };
+    }),
+  tool('edit_note', 'act', 'Substitui o conteúdo de uma nota (corrigir, reescrever, acrescentar). Leia antes com read_note.', { path: S('string', 'caminho'), content: S('string', 'novo conteúdo completo') }, ['path', 'content'],
+    async ({ path, content }) => {
+      const before = await invoke('notes_read', { path });
+      await invoke('notes_write', { path, content });
+      return { text: 'Nota atualizada.', say: `📝 Atualizei ${path.split('/').pop()}`, undo: () => invoke('notes_write', { path, content: before }) };
+    }),
+
+  // ---------------------------------------------------------------- Arquivos e código
+  tool('search_files', 'read', 'Procura arquivos pelo nome na pasta pessoal.', { query: S('string', 'parte do nome'), folder: S('string', 'pasta (opcional; padrão a pasta pessoal)') }, ['query'],
+    async ({ query, folder }) => { const l = await invoke('fs_search', { root: folder || await home(), query, limit: 30 }); return { text: l.length ? l.map((e) => e.path).join('\n') : 'Nenhum arquivo encontrado.' }; }),
+  tool('read_file', 'read', 'Lê um arquivo de texto ou código (para resumir, revisar ou sugerir melhorias).', { path: S('string', 'caminho completo') }, ['path'],
+    async ({ path }) => ({ text: clip(await invoke('fs_read_text', { path, maxBytes: 120000 }), 60000) })),
+  tool('write_file', 'ask', 'Grava um arquivo de texto ou código (corrigir código, aplicar melhoria). Leia antes com read_file e mande o conteúdo COMPLETO.', {
+    path: S('string', 'caminho completo'), content: S('string', 'conteúdo completo novo'), summary: S('string', 'o que mudou, em uma frase'),
+  }, ['path', 'content', 'summary'],
+    async ({ path, content }) => {
+      let before = null;
+      try { before = await invoke('fs_read_text', { path, maxBytes: 2_000_000 }); } catch { /* arquivo novo */ }
+      await invoke('fs_write_text', { path, content });
+      return { text: 'Arquivo gravado.', say: `💾 ${path.split('/').pop()}`, undo: before != null ? () => invoke('fs_write_text', { path, content: before }) : null, open: () => wm.open('code', { payload: { path } }) };
+    }),
+  tool('open_file', 'act', 'Abre um arquivo no app certo (código vai para o Código).', { path: S('string', 'caminho completo'), line: S('integer', 'linha (opcional, para código)') }, ['path'],
+    async ({ path, line }) => {
+      if (/\.(js|mjs|ts|tsx|jsx|rs|py|go|java|c|cpp|h|css|scss|html|json|toml|ya?ml|sh|swift|kt|rb|php|sql)$/i.test(path)) wm.open('code', { payload: { path, line } });
+      else wm.ctxBase.openFile(path);
+      return { text: 'Aberto.', say: `📂 ${path.split('/').pop()}` };
+    }),
+
+  // ---------------------------------------------------------------- Fluxo
+  tool('list_boards', 'read', 'Quadros do Fluxo com listas e cartões.', { board: S('integer', 'id de um quadro (opcional; sem ele lista os quadros)') }, [],
+    async ({ board }) => {
+      if (!board) { const b = await invoke('fluxo_boards'); return { text: b.length ? b.map((x) => `${x.title} [id ${x.id}]`).join('\n') : 'Nenhum quadro.' }; }
+      const f = await invoke('fluxo_board_get', { id: board });
+      return { text: f.lists.map((l) => `## ${l.title} [lista ${l.id}]\n` + l.cards.map((c) => `- ${c.title} [cartão ${c.id}]`).join('\n')).join('\n') };
+    }),
+  tool('create_card', 'act', 'Cria um cartão numa lista do Fluxo.', { list: S('integer', 'id da lista'), title: S('string', 'título'), description: S('string', 'descrição (opcional)') }, ['list', 'title'],
+    async ({ list, title, description }) => {
+      const id = await invoke('fluxo_card_create', { list, title });
+      if (description) await invoke('fluxo_card_update', { id, patch: { description } }).catch(() => {});
+      return { text: `Cartão criado (id ${id}).`, say: `🗂 ${title}`, undo: () => invoke('fluxo_card_delete', { id }), open: () => wm.open('fluxo') };
+    }),
+  tool('move_card', 'act', 'Move um cartão para outra lista do Fluxo.', { card: S('integer', 'id do cartão'), to_list: S('integer', 'id da lista de destino') }, ['card', 'to_list'],
+    async ({ card, to_list }) => {
+      const c = await invoke('fluxo_card_get', { id: card });
+      await invoke('fluxo_card_move', { id: card, toList: to_list, index: 0 });
+      return { text: 'Cartão movido.', say: `🗂 Movi “${c.title}”`, undo: c.list ? () => invoke('fluxo_card_move', { id: card, toList: c.list, index: 0 }) : null };
+    }),
+
+  // ---------------------------------------------------------------- Controle (finanças pessoais) e Operador (empresa)
+  tool('add_transaction', 'act', 'Lança uma despesa ou receita no Controle (finanças pessoais).', {
+    description: S('string', 'descrição'), amount: S('number', 'valor em reais'), kind: S('string', 'out = despesa, in = receita', { enum: ['out', 'in'] }), category: S('string', 'categoria'), date: S('string', 'AAAA-MM-DD (padrão hoje)'),
+  }, ['description', 'amount', 'kind'],
+    async (a) => {
+      const date = a.date ? checkDateTime(a.date).slice(0, 10) : new Date().toISOString().slice(0, 10);
+      const id = await invoke('controle_save', { tx: { id: 0, descr: a.description, cents: Math.round(Number(a.amount) * 100), kind: a.kind, cat: a.category || 'Outros', date } });
+      return { text: `Lançado (id ${id}).`, say: `💰 ${a.kind === 'in' ? '+' : '−'} R$ ${Number(a.amount).toFixed(2).replace('.', ',')} ${a.description}`, undo: () => invoke('controle_delete', { id }) };
+    }),
+  tool('finance_summary', 'read', 'Resumo do mês no Controle (receitas, despesas, por categoria).', { month: S('string', 'AAAA-MM') }, ['month'],
+    async ({ month }) => ({ text: JSON.stringify(await invoke('controle_summary', { month })) })),
+  tool('business_overview', 'read', 'Visão do Operador (empresa): propostas, contas a receber/pagar e funcionários.', {}, [],
+    async () => {
+      const [p, e, f] = await Promise.all([invoke('op_proposals'), invoke('op_entries'), invoke('op_employees')]);
+      const brl = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      return { text: [`Propostas: ${p.map((x) => `${x.number} ${x.title} (${x.status}, ${brl(x.total)})`).join('; ') || 'nenhuma'}`,
+        `Em aberto: ${e.filter((x) => !x.paid).map((x) => `${x.kind} ${x.description} ${brl(x.amount)} vence ${x.due}`).join('; ') || 'nada'}`,
+        `Funcionários ativos: ${f.filter((x) => x.active).length}`].join('\n') };
+    }),
+];
+
+export const byName = new Map(TOOLS.map((t) => [t.name, t]));
+
+/** Formato OpenAI de ferramentas (aceito pelo Ollama). */
+export const toolSchemas = () => TOOLS.map((t) => ({
+  type: 'function',
+  function: { name: t.name, description: t.description, parameters: { type: 'object', properties: t.properties, required: t.required } },
+}));

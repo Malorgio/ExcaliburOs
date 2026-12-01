@@ -39,7 +39,11 @@ function fit(w) {
   Object.assign(w.el.style, { left: '0px', top: '0px', width: a.width + 'px', height: a.height - dockReserve + 'px' });
 }
 
+// ids antigos: `home` virou parte da Avalon (`browser`)
+const ALIAS = { home: 'browser' };
+
 export function open(appId, opts = {}) {
+  appId = ALIAS[appId] || appId;
   const app = APPS[appId];
   if (!app) return null;
   if (app.single) {
@@ -58,9 +62,9 @@ export function open(appId, opts = {}) {
   const body = el('div', { class: 'win-body' });
   const bar = el('div', { class: 'win-bar' },
     el('div', { class: 'win-ctl' },
-      el('button', { class: 'c', title: 'Fechar', 'aria-label': 'Fechar', text: '×', onclick: () => close(id) }),
-      el('button', { class: 'm', title: 'Minimizar', 'aria-label': 'Minimizar', text: '–', onclick: () => minimize(id) }),
-      el('button', { class: 'z', title: 'Maximizar', 'aria-label': 'Maximizar', text: '+', onclick: () => toggleMax(id) })),
+      el('button', { class: 'c', title: 'Fechar', 'aria-label': 'Fechar', onclick: () => close(id) }),
+      el('button', { class: 'm', title: 'Minimizar', 'aria-label': 'Minimizar', onclick: () => minimize(id) }),
+      el('button', { class: 'z', title: 'Maximizar', 'aria-label': 'Maximizar', onclick: () => toggleMax(id) })),
     titleEl);
   const node = el('div', { class: 'win', role: 'dialog', 'aria-label': app.title, style: `left:${Math.max(10, (a.width - w) / 2 - 60 + off)}px;top:${14 + off}px;width:${w}px;height:${h}px` },
     bar, body, ...['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map((d) => el('div', { class: 'rz ' + d, 'data-d': d })));
@@ -130,9 +134,15 @@ export function toggleMax(id) {
   emit('geometry', { id }); emit('change');
 }
 
-export async function close(id) {
+export async function close(id, { force = false } = {}) {
   const w = wins.get(id);
   if (!w) return;
+  // o app pode segurar o fechamento (ex.: documento com alterações não salvas)
+  if (!force && w.ctx?.beforeClose) {
+    let ok = true;
+    try { ok = await w.ctx.beforeClose(); } catch { ok = true; }
+    if (!ok || !wins.has(id)) return;
+  }
   // some da tela na hora; o unmount só roda depois que o mount terminar (ver `ready` em open)
   w.el.remove();
   wins.delete(id);

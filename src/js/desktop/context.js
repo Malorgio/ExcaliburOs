@@ -3,8 +3,7 @@ import { invoke } from '../api.js';
 import { APPS } from '../windows/registry.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from './menu.js';
-
-const WALLPAPERS = [['waves', 'Ondas'], ['plain', 'Liso'], ['aurora', 'Aurora'], ['grid', 'Pontos']];
+import { WALLPAPERS } from './wallpapers.js';
 
 async function setWallpaper(wallpaper) {
   try {
@@ -20,13 +19,13 @@ export function init({ settings }) {
     const cur = settings().wallpaper;
     const open = (id) => () => wm.open(id);
     popMenu(e.clientX, e.clientY, [
-      { label: 'Abrir Avalon', action: open('home') },
+      { label: 'Abrir Avalon', action: open('browser') },
       ...(APPS.apps ? [{ label: 'Abrir Merlim', action: open('apps') }] : []),
       { label: 'Abrir Acervo', action: open('files') },
       'sep',
       { label: 'Mostrar a mesa', disabled: !wm.list().some((w) => w.state !== 'min'), action: () => wm.list().forEach((w) => wm.minimize(w.id)) },
       'sep',
-      ...WALLPAPERS.map(([v, n]) => ({ label: 'Papel de parede: ' + n, checked: cur === v, action: () => setWallpaper(v) })),
+      { label: 'Papel de parede', items: WALLPAPERS.map((w) => ({ label: w.name, checked: cur === w.id, action: () => setWallpaper(w.id) })) },
       'sep',
       { label: 'Ajustes…', action: open('settings') },
     ]);

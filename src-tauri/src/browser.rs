@@ -94,6 +94,8 @@ fn handle_bridge(app: &AppHandle, tab_id: &str, u: &Url) {
         "selftest" => {
             let _ = app.emit("selftest-probe", serde_json::json!({"tab": tab_id, "result": key, "detail": payload}));
         }
+        // Mosaico: imagem escolhida no modo "Fixar no Mosaico" (código por aba, validado em mosaico.rs)
+        "pin" => crate::mosaico::on_bridge(app, tab_id, &key, &payload),
         "pagetext" => {
             let valid = BRIDGE.lock().ok().and_then(|mut b| b.remove(&key)).map(|(k, ts)| k == "pagetext" && now_secs().saturating_sub(ts) <= 30).unwrap_or(false);
             if valid && payload.len() <= 2_000_000 {
@@ -331,6 +333,15 @@ pub async fn tab_navigate(app: AppHandle, state: State<'_, AppState>, id: String
     Ok(snapshot(&state))
 }
 
+/// Volta para a tela inicial da Avalon: nenhuma aba ativa (as abas continuam abertas na barra).
+#[tauri::command]
+pub fn tab_home(app: AppHandle, state: State<'_, AppState>) -> Result<TabsSnapshot, String> {
+    *state.active.lock().map_err(es)? = None;
+    apply_layout(&app)?;
+    emit_tabs(&app);
+    Ok(snapshot(&state))
+}
+
 #[tauri::command]
 pub fn tab_history(app: AppHandle, id: String, action: String) -> Result<(), String> {
     let wv = app.get_webview(&format!("tab-{id}")).ok_or("aba sem WebView (hibernada?)")?;
@@ -362,8 +373,9 @@ pub fn tabs_snapshot(app: AppHandle, state: State<'_, AppState>, restore: Option
                 if let Ok(mut tabs) = state.tabs.lock() {
                     *tabs = saved;
                 }
+                // nenhuma aba ativa: a janela abre na Avalon e nada é carregado até o usuário escolher uma aba
                 if let Ok(mut a) = state.active.lock() {
-                    *a = state.tabs.lock().ok().and_then(|t| t.first().map(|x| x.id.clone()));
+                    *a = None;
                 }
             }
         }
@@ -399,6 +411,8 @@ pub async fn privacy_wipe(app: AppHandle, state: State<'_, AppState>) -> Result<
 #[tauri::command]
 pub fn browser_suspend(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     state.browser_open.store(false, Ordering::Relaxed);
+    // ao reabrir, a janela mostra a Avalon e nenhuma aba é carregada sozinha
+    *state.active.lock().map_err(es)? = None;
     let ids: Vec<String> = {
         let mut tabs = state.tabs.lock().map_err(es)?;
         tabs.iter_mut().map(|t| { t.hibernated = true; t.playing = false; t.id.clone() }).collect()

@@ -1,13 +1,46 @@
 // Configurações: valores validados no Rust (settings_set). Segredos (chave de API) NÃO ficam aqui.
 import { invoke } from '../api.js';
-import { el, clear, toast, errMsg, fmtBytes } from '../util.js';
+import { el, clear, toast, errMsg, fmtBytes, ask, confirmBox } from '../util.js';
+import { APPS } from '../windows/registry.js';
+import { setAccount, initials, lock } from '../desktop/lock.js';
+import { WALLPAPERS, wallpaperUrl } from '../desktop/wallpapers.js';
 
-export async function mount(root) {
+/** Grade de miniaturas de papel de parede; `lock_wallpaper` ganha "Igual à mesa". */
+function wpPicker(label, key, cur, save) {
+  const opts = [...(key === 'lock_wallpaper' ? [{ id: '', name: 'Igual à mesa' }] : []), ...WALLPAPERS];
+  const grid = el('div', { class: 'wp-pick', role: 'radiogroup', 'aria-label': label },
+    ...opts.map((w) => el('button', {
+      type: 'button', role: 'radio', 'aria-checked': String(cur === w.id), class: 'wp-opt' + (cur === w.id ? ' on' : ''),
+      title: w.name, onclick: () => save({ [key]: w.id }),
+    }, el('span', { class: 'wp-thumb t-' + (w.id || 'same'), style: w.img ? `background-image:url("${wallpaperUrl(w.id)}")` : '' }), el('span', { class: 'wp-name', text: w.name }))));
+  return el('div', { class: 'col' }, el('span', { text: label }), grid);
+}
+
+const SECTIONS = [
+  ['geral', 'Geral', '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>'],
+  ['aparencia', 'Aparência', '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/>'],
+  ['mesa', 'Mesa e Dock', '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 20.5h10"/><path d="M8 13.5h8"/>'],
+  ['notificacoes', 'Notificações', '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>'],
+  ['privacidade', 'Privacidade', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'],
+  ['conta', 'Conta', '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>'],
+  ['rede', 'Rede', '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.6 16a5 5 0 0 1 6.8 0"/><path d="M12 19.5h.01"/>'],
+  ['sobre', 'Sobre', '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.5h.01"/>'],
+];
+let current = null;
+const openApp = (id) => import('../windows/wm.js').then((wm) => { if (APPS[id]) wm.open(id); });
+
+export async function mount(root, ctx) {
   let s = await invoke('settings_get');
+  let acc = await invoke('account_get');
   let sys = null;
   try { sys = await invoke('system_stats'); } catch { /* opcional */ }
-  const box = el('div', { class: 'page col', style: 'max-width:560px' });
-  root.append(box);
+  let sec = ctx?.payload?.section && SECTIONS.some(([k]) => k === ctx.payload.section) ? ctx.payload.section : 'geral';
+  let wantCheck = !!ctx?.payload?.check;
+  const nav = el('nav', { class: 'st-nav', 'aria-label': 'Seções dos Ajustes' });
+  const box = el('div', { class: 'page col st-page' });
+  root.append(el('div', { class: 'st' }, nav, el('div', { class: 'st-scroll' }, box)));
+  const icon = (d) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.innerHTML = d; return v; }; // SVG estático
+  current = { go: (k, check) => { if (SECTIONS.some(([x]) => x === k)) { sec = k; wantCheck = !!check; paint(); } } };
 
   const save = async (patch) => {
     try { s = await invoke('settings_set', { patch }); document.dispatchEvent(new CustomEvent('exc-apply', { detail: s })); toast('Salvo.'); } catch (e) { toast(errMsg(e), true); }
@@ -18,35 +51,180 @@ export async function mount(root) {
     i.addEventListener('change', () => save({ [key]: type === 'number' ? Number(i.value) : i.value }));
     return el('label', { class: 'col' }, el('span', { text: label }), i, hint ? el('span', { class: 'muted', style: 'font-size:11px', text: hint }) : null);
   };
-  const toggle = (label, key) => el('label', { class: 'row' }, el('input', { type: 'checkbox', checked: s[key] ? true : null, onchange: (e) => save({ [key]: e.target.checked }) }), el('span', { text: label }));
+  // chave deslizante (como no protótipo): o texto à esquerda, a chave à direita
+  const toggle = (label, key, hint) => el('label', { class: 'st-row' },
+    el('span', { class: 'col', style: 'gap:2px;flex:1;min-width:0' }, el('span', { text: label }), hint ? el('span', { class: 'muted', style: 'font-size:11px', text: hint }) : null),
+    el('input', { type: 'checkbox', class: 'sw', role: 'switch', checked: s[key] ? true : null, 'aria-label': label, onchange: (e) => save({ [key]: e.target.checked }) }));
+  // lista de opções numa linha (rótulo à esquerda), como a Posição do Dock
+  const choice = (label, key, def, opts) => el('label', { class: 'st-row' }, el('span', { style: 'flex:1', text: label }),
+    el('select', { 'aria-label': label, 'data-key': key, onchange: (e) => save({ [key]: e.target.value }) },
+      ...opts.map(([v, n]) => el('option', { value: v, text: n, selected: (s[key] || def) === v }))));
+  const note = (t) => el('span', { class: 'muted', style: 'font-size:11px', text: t });
+  const group = (...kids) => el('div', { class: 'st-group' }, ...kids.filter(Boolean));
+
+  // ---------- Conta (perfil local + PIN). Os dados ficam no seu computador; o PIN é guardado só como hash.
+  const saveAcc = async (patch) => {
+    try { acc = await invoke('account_set', { patch }); setAccount(acc); toast('Conta atualizada.'); } catch (e) { toast(errMsg(e), true); }
+    paint();
+  };
+  const accField = (label, key, attrs = {}) => {
+    const i = el('input', { value: acc[key] || '', style: 'width:100%', 'aria-label': label, ...attrs });
+    i.addEventListener('change', () => saveAcc({ [key]: i.value }));
+    return el('label', { class: 'col' }, el('span', { text: label }), i);
+  };
+  async function askPin(label) {
+    const p = await ask(label, { type: 'password', ok: 'Continuar' });
+    return p == null ? null : p.trim();
+  }
+  async function setPin() {
+    const current = acc.has_pin ? await askPin('PIN atual') : null;
+    if (acc.has_pin && current == null) return;
+    const p1 = await askPin('Novo PIN (4 a 8 números)'); if (p1 == null) return;
+    const p2 = await askPin('Repita o novo PIN'); if (p2 == null) return;
+    if (p1 !== p2) { toast('Os PINs não conferem.', true); return; }
+    try { acc = await invoke('pin_set', { current, pin: p1 }); setAccount(acc); toast(current ? 'PIN trocado.' : 'PIN definido. O Excalibur vai pedir o PIN ao abrir.'); } catch (e) { toast(errMsg(e), true); }
+    paint();
+  }
+  async function clearPin() {
+    const current = await askPin('PIN atual para remover o bloqueio'); if (current == null) return;
+    try { acc = await invoke('pin_clear', { current }); setAccount(acc); toast('Bloqueio com PIN removido.'); } catch (e) { toast(errMsg(e), true); }
+    paint();
+  }
+  const accountSection = () => [
+    el('div', { class: 'row', style: 'gap:12px;align-items:center' },
+      el('div', { class: 'acc-avatar', 'aria-hidden': 'true', text: initials(acc.name) }),
+      el('div', { class: 'col', style: 'gap:2px' }, el('strong', { text: acc.name || 'Sem nome' }), el('span', { class: 'muted', style: 'font-size:12px', text: [acc.email, acc.phone].filter(Boolean).join(' · ') || 'Preencha abaixo' }))),
+    accField('Nome', 'name', { maxlength: '80', autocomplete: 'name' }),
+    accField('E-mail', 'email', { type: 'email', autocomplete: 'email' }),
+    accField('Telefone (com DDD)', 'phone', { type: 'tel', autocomplete: 'tel', placeholder: '+55 11 98765-4321' }),
+    el('span', { class: 'muted', style: 'font-size:11px', text: 'Usados pelo Courier (remetente), pelo Morse (seu número) e nos documentos. Ficam só neste computador.' }),
+    el('div', { class: 'col' }, el('span', { text: 'Tela de bloqueio' }),
+      el('div', { class: 'row' },
+        el('button', { class: 'btn' + (acc.has_pin ? '' : ' primary'), text: acc.has_pin ? 'Trocar PIN' : 'Definir PIN', onclick: setPin }),
+        acc.has_pin ? el('button', { class: 'btn', text: 'Remover PIN', onclick: clearPin }) : null,
+        acc.has_pin ? el('button', { class: 'btn', text: 'Bloquear agora', onclick: () => lock() }) : null)),
+    el('label', { class: 'col' }, el('span', { text: 'Bloquear depois de parado' }),
+      el('select', { 'aria-label': 'Bloquear depois de parado', disabled: !acc.has_pin, onchange: (e) => saveAcc({ lockMin: Number(e.target.value) }) },
+        ...[[0, 'Nunca (só ao abrir e pelo menu)'], [1, '1 minuto'], [5, '5 minutos'], [10, '10 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora']]
+          .map(([v, n]) => el('option', { value: String(v), text: n, selected: acc.lock_min === v })))),
+    el('span', { class: 'muted', style: 'font-size:11px', text: 'O bloqueio protege o acesso à interface. Para proteger os arquivos em disco, use o Cofre e o FileVault do macOS.' }),
+  ];
+
+  async function checkUpdate(out) {
+    clear(out).append(el('span', { class: 'muted', text: 'Consultando o GitHub…' }));
+    try {
+      const u = await invoke('update_check');
+      clear(out);
+      if (!u.latest) out.append(el('span', { text: `Você está na versão ${u.current}. Nenhuma versão foi publicada ainda.` }));
+      else if (!u.newer) out.append(el('span', { text: `Tudo em dia: ${u.current} é a versão mais recente.` }));
+      else out.append(el('strong', { text: `Nova versão disponível: ${u.latest} (você tem ${u.current}).` }),
+        u.notes ? el('pre', { class: 'st-notes', text: u.notes }) : null,
+        u.url ? el('button', { class: 'btn primary', text: 'Abrir a página da versão', onclick: () => ctx?.navigate?.(u.url) }) : null);
+    } catch (e) { clear(out).append(el('span', { class: 'muted', text: errMsg(e) })); }
+  }
+
+  const PAGES = {
+    geral: () => [
+      group(el('h3', { text: 'Navegador' }),
+        field('Hibernar abas inativas após (segundos)', 'hibernate_secs', 'number', 'Abas ativas e com mídia tocando nunca hibernam.'),
+        toggle('Iniciar com o Modo Limpo ligado', 'clean_mode_default', 'Remove parâmetros de rastreio dos endereços e esconde avisos de cookies.')),
+      group(el('h3', { text: 'Uso de recursos (medido)' }),
+        sys ? el('div', { class: 'col', style: 'gap:4px' },
+          el('div', { text: `Memória do processo principal: ${sys.rss_kb ? fmtBytes(sys.rss_kb * 1024) : 'indisponível'}` }),
+          el('div', { text: `Abas: ${sys.tabs_live} ativas, ${sys.tabs_hibernated} hibernadas` }),
+          note(sys.note)) : note('Indisponível.')),
+    ],
+    aparencia: () => [
+      group(
+        el('label', { class: 'col' }, el('span', { text: 'Tema' }),
+          el('select', { 'aria-label': 'Tema', onchange: (e) => save({ theme: e.target.value }) },
+            ...[['auto', 'Automático (segue o sistema)'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => el('option', { value: v, text: n, selected: s.theme === v })))),
+        el('div', { class: 'col' }, el('span', { text: 'Cor de destaque' }),
+          el('div', { class: 'row' },
+            el('input', { type: 'color', value: /^#[0-9a-fA-F]{6}$/.test(s.accent) ? s.accent : '#536F96', 'aria-label': 'Cor de destaque', onchange: (e) => save({ accent: e.target.value }) }),
+            el('button', { class: 'btn', text: 'Usar a cor do tema', disabled: !s.accent, onclick: () => save({ accent: '' }) })))),
+      group(wpPicker('Papel de parede da mesa', 'wallpaper', s.wallpaper || 'grid', save),
+        el('div', { class: 'col' }, el('span', { text: 'Cor do fundo' }),
+          el('div', { class: 'row' },
+            el('input', { type: 'color', value: /^#[0-9a-fA-F]{6}$/.test(s.desktop_color) ? s.desktop_color : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#17191d', 'aria-label': 'Cor do fundo', onchange: (e) => save({ desktop_color: e.target.value }) }),
+            el('button', { class: 'btn', text: 'Usar a cor do tema', disabled: !s.desktop_color, onclick: () => save({ desktop_color: '' }) })),
+          note('Vale para Pontos e Cor sólida; em Pontos, os pontos ficam por cima da cor.'))),
+      group(wpPicker('Tela de bloqueio', 'lock_wallpaper', s.lock_wallpaper || '', save)),
+    ],
+    mesa: () => [
+      group(el('h3', { text: 'Dock' }),
+        el('label', { class: 'st-row' }, el('span', { style: 'flex:1', text: 'Posição na tela' }),
+          el('select', { 'aria-label': 'Posição do Dock', onchange: (e) => save({ dock_position: e.target.value }) },
+            ...[['bottom', 'Embaixo'], ['left', 'À esquerda'], ['right', 'À direita']].map(([v, n]) => el('option', { value: v, text: n, selected: (s.dock_position || 'bottom') === v })))),
+        toggle('Ocultar e mostrar o Dock automaticamente', 'dock_autohide', 'O Dock aparece ao levar o mouse até a borda.'),
+        note('Para fixar ou tirar um app do Dock, clique nele com o botão direito.')),
+      group(el('h3', { text: 'Visual do Dock' }),
+        choice('Ícones', 'dock_icons', 'plain', [['plain', 'Contorno'], ['tiles', 'Caixas coloridas']]),
+        choice('Barra', 'dock_bar', 'solid', [['solid', 'Sólida'], ['translucent', 'Translúcida']]),
+        choice('Tamanho dos ícones', 'dock_size', 'medium', [['small', 'Pequeno'], ['medium', 'Médio'], ['large', 'Grande']]),
+        note('As mudanças aparecem no Dock na hora. Com “Reduzir transparência” ligado no macOS, a barra fica sólida.')),
+      group(el('h3', { text: 'Mesa' }),
+        note('Clique com o botão direito na mesa para abrir apps, trocar o papel de parede ou mostrar a mesa.'),
+        el('button', { class: 'btn', text: 'Escolher o papel de parede…', onclick: () => current.go('aparencia') })),
+    ],
+    notificacoes: () => [
+      group(el('h3', { text: 'Notificações do sistema' }),
+        note('A Agenda avisa compromissos e lembretes pelo Centro de Notificações do macOS. Para permitir, silenciar ou mudar o estilo, use Ajustes do Sistema › Notificações › Excalibur.'),
+        el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Enviar uma notificação de teste', onclick: () => invoke('notify_test').then(() => toast('Enviada. Se não apareceu, libere o Excalibur nos Ajustes do Sistema.')).catch((e) => toast(errMsg(e), true)) }))),
+      group(el('h3', { text: 'Dentro do Excalibur' }),
+        note('Avisos rápidos (salvo, copiado, download concluído) aparecem no canto da tela e somem sozinhos. Nenhum aviso sai do seu computador.')),
+    ],
+    privacidade: () => [
+      group(el('h3', { text: 'Sem telemetria' }),
+        note('O Excalibur não envia estatísticas, relatórios de erro nem identificadores. A rede só é usada quando você pede: abrir uma página, buscar a previsão, sincronizar e-mail ou mensagens.')),
+      group(el('h3', { text: 'Histórico' }),
+        el('div', { class: 'st-row' }, el('span', { style: 'flex:1', text: 'Histórico de navegação da Avalon' }),
+          el('button', { class: 'btn', text: 'Apagar…', onclick: async () => { if (await confirmBox('Apagar todo o histórico de navegação? Isso não pode ser desfeito.', { ok: 'Apagar' })) invoke('history_clear').then(() => toast('Histórico apagado.')).catch((e) => toast(errMsg(e), true)); } })),
+        el('div', { class: 'st-row' }, el('span', { style: 'flex:1', text: 'Lista de downloads (os arquivos ficam)' }),
+          el('button', { class: 'btn', text: 'Limpar', onclick: () => invoke('downloads_clear').then(() => toast('Lista de downloads limpa.')).catch((e) => toast(errMsg(e), true)) }))),
+      group(el('h3', { text: 'Proteções' }),
+        el('div', { class: 'row', style: 'flex-wrap:wrap' },
+          el('button', { class: 'btn', text: 'Abrir o Escudo (bloqueios e Tor)', onclick: () => openApp('privacy') }),
+          el('button', { class: 'btn', text: 'Abrir o Cofre', onclick: () => openApp('vault') }))),
+    ],
+    conta: () => [group(...accountSection())],
+    rede: () => [
+      group(el('h3', { text: 'Nova (IA)' }),
+        field('Endpoint compatível com OpenAI', 'ai_endpoint', 'text', 'Padrão: Ollama local. Endereços fora do seu computador são marcados como externos no chat.'),
+        field('Modelo', 'ai_model')),
+      group(el('h3', { text: 'Tavola' }),
+        field('Servidor STUN das chamadas', 'call_stun', 'text', 'Opcional. Sem ele, as chamadas conectam só na mesma rede (ou com IPv6). O STUN vê apenas os endereços IP.')),
+      group(el('h3', { text: 'Previsão do tempo (Avalon)' }),
+        field('Cidade', 'weather_city', 'text', 'Vazio = previsão desligada. Só o nome da cidade é enviado ao Open-Meteo.')),
+      group(el('h3', { text: 'Tor' }),
+        note('O Tor é ligado e conferido no Escudo. Com ele ativo, a Avalon, a previsão e a verificação de atualização passam pela rede Tor.'),
+        el('button', { class: 'btn', text: 'Abrir o Escudo', onclick: () => openApp('privacy') })),
+    ],
+    sobre: () => {
+      const out = el('div', { class: 'col st-update', 'aria-live': 'polite' });
+      const about = el('div', { class: 'col', style: 'gap:2px' });
+      invoke('system_about').then((a) => about.append(
+        el('span', { text: `Versão ${a.version} · ${a.os === 'macos' ? 'macOS' : a.os} (${a.arch === 'aarch64' ? 'Apple Silicon' : a.arch})` }),
+        note('Módulos: ' + (a.features.join(', ') || 'básico')))).catch(() => {});
+      if (wantCheck) { wantCheck = false; setTimeout(() => checkUpdate(out), 0); }
+      return [
+        group(el('div', { class: 'st-hero' }, el('img', { src: 'assets/app-icon.svg', alt: '', width: '72', height: '72' }),
+          el('div', { class: 'col', style: 'gap:4px' }, el('strong', { style: 'font-size:18px', text: 'Excalibur OS' }), about))),
+        group(el('h3', { text: 'Atualização de software' }),
+          note('A verificação só acontece quando você pede: consulta a última versão publicada no GitHub.'),
+          el('div', {}, el('button', { class: 'btn', text: 'Verificar agora', onclick: () => checkUpdate(out) })), out),
+        group(el('h3', { text: 'Princípios' }),
+          note('Gratuito, sem anúncios e sem telemetria. Seus dados ficam neste computador; segredos só no Cofre (Argon2id + AES-256-GCM).')),
+      ];
+    },
+  };
 
   function paint() {
-    clear(box);
-    box.append(el('h2', { text: 'Ajustes' }),
-      el('h3', { text: 'Aparência' }),
-      el('label', { class: 'col' }, el('span', { text: 'Tema' }),
-        el('select', { 'aria-label': 'Tema', onchange: (e) => save({ theme: e.target.value }) },
-          ...[['auto', 'Automático (segue o sistema)'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => el('option', { value: v, text: n, selected: s.theme === v })))),
-      el('div', { class: 'col' }, el('span', { text: 'Cor de destaque' }),
-        el('div', { class: 'row' },
-          el('input', { type: 'color', value: /^#[0-9a-fA-F]{6}$/.test(s.accent) ? s.accent : '#536F96', 'aria-label': 'Cor de destaque', onchange: (e) => save({ accent: e.target.value }) }),
-          el('button', { class: 'btn', text: 'Usar a cor do tema', disabled: !s.accent, onclick: () => save({ accent: '' }) }))),
-      el('label', { class: 'col' }, el('span', { text: 'Papel de parede' }),
-        el('select', { 'aria-label': 'Papel de parede', onchange: (e) => save({ wallpaper: e.target.value }) },
-          ...[['waves', 'Ondas'], ['plain', 'Liso'], ['aurora', 'Aurora'], ['grid', 'Pontos']].map(([v, n]) => el('option', { value: v, text: n, selected: s.wallpaper === v })))),
-      toggle('Ocultar o Dock automaticamente', 'dock_autohide'),
-      el('h3', { text: 'Navegador' }),
-      field('Hibernar abas inativas após (segundos)', 'hibernate_secs', 'number', 'Abas ativas e com mídia tocando nunca hibernam.'),
-      toggle('Iniciar com o Modo Limpo ligado', 'clean_mode_default'),
-      el('h3', { text: 'Nova' }),
-      field('Endpoint compatível com OpenAI', 'ai_endpoint', 'text', 'Padrão: Ollama local. Endereços fora do seu computador são marcados como externos no chat.'),
-      field('Modelo', 'ai_model'),
-      el('h3', { text: 'Uso de recursos (medido)' }),
-      sys ? el('div', { class: 'card col' },
-        el('div', { text: `Memória do processo principal: ${sys.rss_kb ? fmtBytes(sys.rss_kb * 1024) : 'indisponível'}` }),
-        el('div', { text: `Abas: ${sys.tabs_live} ativas, ${sys.tabs_hibernated} hibernadas` }),
-        el('div', { class: 'muted', style: 'font-size:11px', text: sys.note })) : el('div', { class: 'muted', text: 'Indisponível.' }));
+    clear(nav).append(el('div', { class: 'st-nav-title', text: 'Sistema' }),
+      ...SECTIONS.map(([k, n, d]) => el('button', { class: 'st-nav-btn' + (sec === k ? ' on' : ''), 'aria-current': sec === k ? 'page' : null, onclick: () => { sec = k; paint(); box.parentElement.scrollTop = 0; } }, icon(d), el('span', { text: n }))));
+    clear(box).append(el('h2', { text: SECTIONS.find(([k]) => k === sec)[1] }), ...PAGES[sec]());
   }
   paint();
 }
-export function unmount() {}
+export function onOpen(opts) { if (opts?.payload?.section) current?.go(opts.payload.section, opts.payload.check); }
+export function unmount() { current = null; }

@@ -332,6 +332,15 @@ pub fn attachment_bytes(raw: &[u8], index: usize) -> Result<(String, Vec<u8>), S
     Ok((name, a.contents().to_vec()))
 }
 
+/// Remetente com o nome da Conta: "Felipe Teste <felipe@ex.com>" (o lettre cuida das aspas e da codificação).
+#[cfg(feature = "mail")]
+pub fn from_header(name: Option<&str>, email: &str) -> Result<String, String> {
+    use lettre::message::Mailbox;
+    let addr = email.parse().map_err(es)?;
+    let name = name.map(|n| n.trim().chars().filter(|c| !c.is_control()).collect::<String>()).filter(|n| !n.is_empty());
+    Ok(Mailbox::new(name, addr).to_string())
+}
+
 /// Monta a mensagem de envio (texto simples + anexos). Testável sem rede.
 #[cfg(feature = "mail")]
 pub fn build_message(from: &str, to: &str, subject: &str, body: &str, attachments: Vec<(String, Vec<u8>)>) -> Result<lettre::Message, String> {
@@ -484,10 +493,11 @@ mod imp {
         login(state, email, preset_id).await
     }
 
-    pub async fn send(state: &AppState, email: &str, preset_id: &str, to: &str, subject: &str, body: &str, attachments: Vec<(String, Vec<u8>)>) -> Result<(), String> {
+    #[allow(clippy::too_many_arguments)]
+    pub async fn send(state: &AppState, email: &str, from_name: Option<&str>, preset_id: &str, to: &str, subject: &str, body: &str, attachments: Vec<(String, Vec<u8>)>) -> Result<(), String> {
         let p = preset(preset_id)?;
         let pass = vault::get_secret(state, &format!("mail_{email}"))?.ok_or("Credenciais não encontradas no Cofre")?;
-        let msg = build_message(email, to, subject, body, attachments)?;
+        let msg = build_message(&from_header(from_name, email)?, to, subject, body, attachments)?;
         let relay = if p.smtp_port == 465 {
             AsyncSmtpTransport::<Tokio1Executor>::relay(p.smtp_host)
         } else {
@@ -607,11 +617,11 @@ fn read_attachments(paths: &[String]) -> Result<Vec<(String, Vec<u8>)>, String> 
 /// Envia; se a mensagem veio de um rascunho (`draftUid`), o rascunho é removido depois do envio.
 #[allow(clippy::too_many_arguments)] // cada campo do JS chega como argumento do comando
 #[tauri::command]
-pub async fn mail_send(state: State<'_, AppState>, email: String, preset: String, to: String, subject: String, body: String, draft_uid: Option<u32>, attachments: Option<Vec<String>>) -> Result<(), String> {
+pub async fn mail_send(state: State<'_, AppState>, email: String, preset: String, to: String, subject: String, body: String, draft_uid: Option<u32>, attachments: Option<Vec<String>>, from_name: Option<String>) -> Result<(), String> {
     #[cfg(feature = "mail")]
     {
         let files = read_attachments(attachments.as_deref().unwrap_or_default())?;
-        imp::send(&state, &email, &preset, &to, &subject, &body, files).await?;
+        imp::send(&state, &email, from_name.as_deref(), &preset, &to, &subject, &body, files).await?;
         if let Some(uid) = draft_uid {
             // o envio já aconteceu: falha ao limpar o rascunho não vira erro de envio
             let _: Result<(), String> = async { imap!(&state, &email, &preset, |s| imp::discard_draft(&mut s, uid).await) }.await;
@@ -619,11 +629,21 @@ pub async fn mail_send(state: State<'_, AppState>, email: String, preset: String
         Ok(())
     }
     #[cfg(not(feature = "mail"))]
-    { let _ = (state, email, preset, to, subject, body, draft_uid, attachments); Err(OFF.into()) }
+    { let _ = (state, email, preset, to, subject, body, draft_uid, attachments, from_name); Err(OFF.into()) }
 }
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "mail")]
+    #[test]
+    fn remetente_com_nome_da_conta() {
+        assert_eq!(super::from_header(Some("Felipe Teste"), "f@ex.com").unwrap(), "Felipe Teste <f@ex.com>");
+        assert_eq!(super::from_header(None, "f@ex.com").unwrap(), "f@ex.com");
+        assert_eq!(super::from_header(Some("  "), "f@ex.com").unwrap(), "f@ex.com");
+        assert!(super::from_header(Some("Ana, Silva"), "f@ex.com").unwrap().starts_with('"'));
+        assert!(super::from_header(None, "não é email").is_err());
+    }
+
     use super::*;
 
     #[test]

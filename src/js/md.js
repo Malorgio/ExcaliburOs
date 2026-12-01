@@ -33,7 +33,7 @@ export function renderMarkdown(src, names, opts = {}) {
   const lines = src.split('\n');
   const out = [];
   let inCode = false, code = [], list = false;
-  const closeList = () => { if (list) { out.push('</ul>'); list = false; } };
+  const closeList = () => { if (list) { out.push(`</${list}>`); list = false; } }; // list = false | 'ul' | 'ol'
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (line.startsWith('```')) {
@@ -53,7 +53,11 @@ export function renderMarkdown(src, names, opts = {}) {
       out.push('<table><thead><tr>' + head.map((h) => `<th>${inline(h, names)}</th>`).join('') + '</tr></thead><tbody>'
         + rows.map((r) => '<tr>' + r.map((c) => `<td>${inline(c, names)}</td>`).join('') + '</tr>').join('') + '</tbody></table>');
     } else if ((m = /^(#{1,3})\s+(.*)$/.exec(line))) { closeList(); out.push(`<h${m[1].length}>${inline(m[2], names)}</h${m[1].length}>`); }
-    else if ((m = /^\s*(?:[-*]|\d+\.)\s+(.*)$/.exec(line))) { if (!list) { out.push('<ul>'); list = true; } out.push(`<li>${inline(m[1], names)}</li>`); }
+    else if ((m = /^\s*([-*]|\d+\.)\s+(.*)$/.exec(line))) {
+      const tag = /\d/.test(m[1]) ? 'ol' : 'ul';
+      if (list !== tag) { closeList(); out.push(`<${tag}>`); list = tag; }
+      out.push(`<li>${inline(m[2], names)}</li>`);
+    }
     else if ((m = /^>\s?(.*)$/.exec(line))) { closeList(); out.push(`<blockquote>${inline(m[1], names)}</blockquote>`); }
     else if (/^---+$/.test(line.trim())) { closeList(); out.push('<hr>'); }
     else if (!line.trim()) { closeList(); }

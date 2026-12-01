@@ -4,10 +4,13 @@ import { el, clear, debounce, toast, errMsg, ask, confirmBox, fmtBytes, fmtDate 
 import { popMenu } from '../desktop/menu.js';
 
 let inst = null;
-const ICON = { pasta: '▣', markdown: 'MD', texto: 'TXT', html: 'HTML', pdf: 'PDF', imagem: 'IMG', torrent: 'TOR', arquivo: '···' };
+import { fileIconSvg, fileTypeLabel } from './icons.js';
+
+// ícone SVG estático do registro de formatos (src/js/files/icons.js)
+const icon = (e, cls) => { const s = el('span', { class: cls }); s.innerHTML = fileIconSvg(e); return s; };
 
 export async function mount(root, ctx) {
-  const S = { loc: null, path: null, entries: [], sel: null, view: 'list', sort: ['name', 1], hidden: false, hist: [], fwd: [], clip: null, places: [], dbx: false, query: '', results: null };
+  const S = { loc: null, path: null, entries: [], sel: null, view: 'list', sort: ['name', 1], hidden: false, hist: [], fwd: [], clip: null, places: [], dbx: false, clouds: [], query: '', results: null };
   const isDbx = () => S.loc === 'dropbox';
 
   const side = el('div', { style: 'width:170px;flex:none;background:var(--panel);border-right:1px solid var(--border);padding:8px;overflow:auto' });
@@ -18,13 +21,30 @@ export async function mount(root, ctx) {
   const status = el('div', { class: 'muted', style: 'padding:4px 10px;border-top:1px solid var(--border);font-size:11px' });
   const btn = (t, title, fn) => el('button', { class: 'btn', title, text: t, onclick: fn, style: 'padding:3px 9px' });
   const bBack = btn('‹', 'Voltar', () => step(-1)), bFwd = btn('›', 'Avançar', () => step(1)), bUp = btn('↑', 'Pasta acima', up);
-  const bView = btn('Grade', 'Alternar lista/grade', () => { S.view = S.view === 'list' ? 'grid' : 'list'; bView.textContent = S.view === 'list' ? 'Grade' : 'Lista'; paint(); });
+  // visualização (grade/lista) em botões segmentados e ordenação em menu com marca, como no protótipo
+  const ico = (d) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.innerHTML = d; return v; }; // SVG estático
+  const segBtn = (mode, label, d) => el('button', { class: 'seg-btn', type: 'button', title: label, 'aria-label': label, 'aria-pressed': String(S.view === mode), onclick: () => { S.view = mode; paintSeg(); paint(); } }, ico(d));
+  const bGrid = segBtn('grid', 'Ver em grade', '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>');
+  const bList = segBtn('list', 'Ver em lista', '<path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11"/><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>');
+  const paintSeg = () => { bGrid.setAttribute('aria-pressed', String(S.view === 'grid')); bList.setAttribute('aria-pressed', String(S.view === 'list')); };
+  const bView = el('div', { class: 'seg', role: 'group', 'aria-label': 'Visualização' }, bGrid, bList);
+  const SORTS = [['name', 'Nome'], ['kind', 'Tipo'], ['modified', 'Data'], ['size', 'Tamanho']];
+  const sortLabel = () => 'Ordenar: ' + (SORTS.find(([k]) => k === S.sort[0])?.[1] || 'Nome');
+  const bSort = el('button', { class: 'btn sort-btn', type: 'button', 'aria-haspopup': 'menu', title: 'Ordenar', onclick: (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    popMenu(r.left, r.bottom + 4, [
+      ...SORTS.map(([k, n]) => ({ label: n, checked: S.sort[0] === k, action: () => { S.sort = [k, S.sort[1]]; bSort.firstChild.textContent = sortLabel(); paint(); } })),
+      'sep',
+      { label: 'Crescente', checked: S.sort[1] > 0, action: () => { S.sort = [S.sort[0], 1]; paint(); } },
+      { label: 'Decrescente', checked: S.sort[1] < 0, action: () => { S.sort = [S.sort[0], -1]; paint(); } },
+    ]);
+  } }, el('span', { text: sortLabel() }), el('span', { class: 'caret', 'aria-hidden': 'true', text: '▾' }));
   const bHid = btn('Ocultos', 'Mostrar arquivos ocultos', () => { S.hidden = !S.hidden; bHid.style.borderColor = S.hidden ? 'var(--accent)' : ''; load(); });
 
   root.append(el('div', { style: 'display:flex;height:100%' }, side,
     el('div', { style: 'flex:1;display:flex;flex-direction:column;min-width:0' },
-      el('div', { class: 'ed-bar' }, bBack, bFwd, bUp, crumbs, search, bView, bHid,
-        btn('Nova pasta', '', newFolder)),
+      el('div', { class: 'ed-bar' }, bBack, bFwd, bUp, crumbs, search,
+        el('button', { class: 'btn', title: 'Nova pasta', text: '+ Pasta', onclick: newFolder, style: 'padding:3px 10px' }), bView, bSort, bHid),
       listBox, status), preview));
 
   // ---------- navegação
@@ -68,8 +88,14 @@ export async function mount(root, ctx) {
     clear(side);
     side.append(el('div', { class: 'muted', style: 'font-size:11px;margin:4px 0', text: 'FAVORITOS' }));
     S.places.forEach((p) => side.append(el('div', { class: 'list-item' + (!isDbx() && S.path === p.path ? ' active' : ''), text: p.name, onclick: () => go('local', p.path) })));
+    // Nuvem: uma pasta por serviço encontrado (apps oficiais) + Dropbox por API; o app Nuvem gerencia
+    const clouds = S.clouds.filter((c) => c.mode !== 'ausente');
     side.append(el('div', { class: 'muted', style: 'font-size:11px;margin:12px 0 4px', text: 'NUVEM' }),
-      el('div', { class: 'list-item' + (isDbx() ? ' active' : ''), onclick: openDropbox }, el('div', { text: 'Dropbox' }), el('div', { class: 'muted', style: 'font-size:11px', text: S.dbx ? 'Conectado' : 'Não conectado' })),
+      ...clouds.map((c) => el('div', { class: 'list-item' + ((c.mode === 'api' ? isDbx() : !isDbx() && S.path?.startsWith(c.path)) ? ' active' : ''), title: c.path,
+        onclick: () => (c.mode === 'api' ? openDropbox() : go('local', c.path)) },
+      el('div', { text: c.name }), el('div', { class: 'muted', style: 'font-size:11px', text: c.account || (c.mode === 'api' ? 'conectado por API' : 'sincronizado pelo app oficial') }))),
+      ...(clouds.length ? [] : [el('div', { class: 'muted', style: 'font-size:11px;padding:2px 10px', text: 'Nenhum serviço encontrado.' })]),
+      el('div', { class: 'list-item', onclick: () => ctx.openApp('cloud') }, el('div', { text: 'Gerenciar nuvens…', class: 'muted' })),
       el('div', { class: 'muted', style: 'font-size:11px;margin:12px 0 4px', text: 'SISTEMA' }),
       el('div', { class: 'list-item', text: 'Lixeira', onclick: () => ctx.openApp('trash') }),
       el('div', { class: 'list-item', text: 'Torrents', onclick: () => ctx.openApp('torrents') }));
@@ -77,7 +103,7 @@ export async function mount(root, ctx) {
 
   async function openDropbox() {
     S.dbx = await invoke('dropbox_connected').catch(() => false);
-    if (!S.dbx) { toast('Dropbox não conectado: Ajustes → Contas (Cofre desbloqueado).', true); return renderSide(); }
+    if (!S.dbx) { toast('Dropbox não conectado: conecte no app Nuvem (Cofre desbloqueado).', true); ctx.openApp('cloud'); return renderSide(); }
     go('dropbox', '/');
   }
 
@@ -100,14 +126,14 @@ export async function mount(root, ctx) {
       return n;
     };
     if (S.view === 'grid') {
-      listBox.append(el('div', { class: 'grid-view' }, ...rows.map((e) => bind(el('div', { class: 'gi' + (S.sel?.path === e.path ? ' row-sel' : '') }, el('div', { class: 'ico', text: ICON[e.kind] || '···' }), el('div', { class: 'nm', text: e.name })), e))));
+      listBox.append(el('div', { class: 'grid-view' }, ...rows.map((e) => bind(el('div', { class: 'gi' + (S.sel?.path === e.path ? ' row-sel' : '') }, icon(e, 'ico'), el('div', { class: 'nm', text: e.name })), e))));
       return;
     }
-    const th = (label, key) => el('th', { text: label + (S.sort[0] === key ? (S.sort[1] > 0 ? ' ▲' : ' ▼') : ''), onclick: () => { S.sort = [key, S.sort[0] === key ? -S.sort[1] : 1]; paint(); } });
+    const th = (label, key) => el('th', { text: label + (S.sort[0] === key ? (S.sort[1] > 0 ? ' ▲' : ' ▼') : ''), onclick: () => { S.sort = [key, S.sort[0] === key ? -S.sort[1] : 1]; bSort.firstChild.textContent = sortLabel(); paint(); } });
     listBox.append(el('table', { class: 'tbl' },
       el('thead', {}, el('tr', {}, th('Nome', 'name'), th('Tipo', 'kind'), th('Tamanho', 'size'), th('Modificado', 'modified'), el('th', { text: 'Local' }))),
       el('tbody', {}, ...rows.map((e) => bind(el('tr', { class: S.sel?.path === e.path ? 'row-sel' : '' },
-        el('td', { text: `${ICON[e.kind] || '···'}  ${e.name}` }), el('td', { class: 'muted', text: e.kind }), el('td', { class: 'muted', text: e.is_dir ? '' : fmtBytes(e.size) }), el('td', { class: 'muted', text: fmtDate(e.modified) }), el('td', { class: 'muted', text: e.cloud ? 'Nuvem' : 'Este Mac' })), e)))));
+        el('td', { class: 'name-cell' }, icon(e, 'fi'), el('span', { text: e.name })), el('td', { class: 'muted', text: fileTypeLabel(e) }), el('td', { class: 'muted', text: e.is_dir ? '' : fmtBytes(e.size) }), el('td', { class: 'muted', text: fmtDate(e.modified) }), el('td', { class: 'muted', text: e.cloud ? 'Nuvem' : 'Este Mac' })), e)))));
   }
 
   async function open(e) {
@@ -190,6 +216,7 @@ export async function mount(root, ctx) {
   inst = { go };
   S.places = await invoke('fs_places').catch(() => []);
   S.dbx = await invoke('dropbox_connected').catch(() => false);
+  S.clouds = await invoke('cloud_providers').catch(() => []);
   await go('local', ctx.payload?.path || S.places[0]?.path || '/', false);
 }
 

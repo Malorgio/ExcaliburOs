@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="230" y1="800" x2="800" y2="230">
+      <stop offset="0" stop-color="#0a8dff"/>
+      <stop offset="1" stop-color="#2ee8a0"/>
+    </linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="#17191d"/>
+  <g transform="translate(512 512) scale(1.1) translate(-512 -512)" fill="none" stroke="url(#g)" stroke-width="36" stroke-linecap="square" stroke-linejoin="miter">
+    <!-- lâmina: contorno com ponta, na diagonal -->
+    <g transform="translate(512 512) rotate(45)">
+      <path d="M-42 70 V-372 L0 -414 L42 -372 V70"/>
+    </g>
+    <!-- guarda curva -->
+    <path d="M330 380 C 360 400, 395 440, 400 500 C 405 560, 470 600, 520 610 C 560 618, 600 650, 610 700"/>
+    <!-- empunhadura -->
+    <path d="M455 568 L320 703"/>
+    <!-- pomo -->
+    <rect x="232" y="704" width="104" height="104"/>
+    <rect x="272" y="744" width="24" height="24" fill="url(#g)" stroke="none"/>
+  </g>
+</svg>
