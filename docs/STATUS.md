@@ -150,3 +150,6 @@ Migração: ao abrir a Bainha, se existir `.vault.enc`, ela pede a senha do Cofr
 Limites: segredos internos ficam ilegíveis com a Bainha bloqueada (como antes com o Cofre); num computador novo é preciso o Kit de Emergência (Secret Key); a Bainha ainda não tem preenchimento automático, passkeys nem anexos (ver `docs/bainha/README.md`).
 
 **Nome de volta para Cofre** (decisão #43): só interface e ícone; código continua `bainha`.
+
+**Barra superior nova** (decisão #44): `bandeja.rs` com 4 testes de leitura (bateria, volume, Wi‑Fi, Bluetooth) e 5 testes JS do calendário (`calendario-core.js`). Verificado: leitura real neste Mac (bateria 35% descarregando 4:18, Wi‑Fi en0 conectado com nome escondido pelo macOS, Bluetooth, volume 63% mudo) pelos mesmos comandos; visual conferido numa prévia no navegador com backend falso (calendário, painel de volume). **Não verificado clicando no app real**: mudar volume/Wi‑Fi pela barra.
+**Ícone** (decisão #45): marca vetorial e ícone do app em vetor; ícones do pacote regenerados.

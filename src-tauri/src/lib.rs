@@ -2,6 +2,7 @@
 //! Nada pesado inicia no boot: Tor, torrent, Nostr, e-mail e o painel IA só nascem no primeiro uso.
 
 mod adblock;
+mod bandeja;
 mod ai;
 mod browser;
 mod chat;
@@ -248,6 +249,11 @@ pub fn run() {
             comandos::bainha_prefs_salvar,
             comandos::bainha_migrar_cofre,
             utils::copy_sensitive,
+            bandeja::tray_status,
+            bandeja::tray_set_volume,
+            bandeja::tray_set_muted,
+            bandeja::tray_wifi_power,
+            bandeja::tray_open,
             // chat / reunião
             chat::chat_live,
             meet::meet_open,

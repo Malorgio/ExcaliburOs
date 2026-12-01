@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Excalibur OS">
+<!-- Ícone do app Excalibur OS, redesenhado em vetor a partir de "ExcaliburOS Icone.eps": placa escura e marca prateada. -->
+<defs>
+<linearGradient id="placa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b2c2e"/><stop offset="1" stop-color="#101214"/></linearGradient>
+<linearGradient id="prata" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="242.35" y2="274.64"><stop offset="0" stop-color="#f4f5f6"/><stop offset=".46" stop-color="#e6e8ea"/><stop offset=".5" stop-color="#c3c6ca"/><stop offset=".56" stop-color="#e1e3e5"/><stop offset="1" stop-color="#b4b8bc"/></linearGradient>
+<filter id="sombra" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".55"/></filter>
+</defs>
+<rect x="0" y="0" width="1024" height="1024" rx="228" fill="url(#placa)"/>
+<rect x="1.5" y="1.5" width="1021" height="1021" rx="226.5" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="3"/>
+<g transform="translate(249.95 215.04) scale(2.16254)" fill="url(#prata)" filter="url(#sombra)">
+<path d="M0 112.59L0 125.27L0 134.9L0 162.05C0 170.79 4.14 179.02 11.16 184.24L66.44 225.32C66.44 224.96 66.44 210.1 66.44 190.15C66.44 190.15 66.44 126.2 66.44 84.48C66.44 64.54 66.44 49.67 66.44 49.32L11.16 90.4C4.14 95.62 0 103.85 0 112.59Z"/><path d="M242.35 112.59L242.35 125.27L242.35 134.9L242.35 162.05C242.35 170.79 238.21 179.02 231.19 184.24L175.91 225.32C175.91 224.96 175.91 210.1 175.91 190.15C175.91 190.15 175.91 126.2 175.91 84.48C175.91 64.54 175.91 49.67 175.91 49.32L231.19 90.4C238.21 95.62 242.35 103.85 242.35 112.59Z"/><path d="M118.35 1.4L89.62 26.09C84.96 30.08 82.29 35.91 82.29 42.05L82.29 134.83L82.29 139.8L82.29 232.59C82.29 238.72 84.96 244.55 89.62 248.55L118.35 273.24C119.97 274.64 122.38 274.64 124 273.24L152.74 248.55C157.39 244.55 160.06 238.72 160.06 232.59L160.06 139.8L160.06 134.83L160.06 42.05C160.06 35.91 157.39 30.08 152.74 26.09L124 1.4C122.38 0 119.97 0 118.35 1.4Z"/>
+</g>
+</svg>
