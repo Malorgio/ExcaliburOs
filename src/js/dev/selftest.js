@@ -362,12 +362,14 @@ export async function runUi() {
     return 'removido e fixado de novo; botões alinhados por linha';
   });
 
-  await step('Dock: arrastar reordena, solto fora remove, do Merlim fixa no ponto e o menu remove/mantém', async () => {
+  await step('Dock: arrastar reordena, solto fora remove, do Merlim fixa no ponto e o menu remove', async () => {
     const order = () => [...document.querySelectorAll('#dock .dk')].map((b) => b.dataset.app);
     const btn = (id) => document.querySelector(`#dock .dk[data-app="${id}"]`);
     const fire = (node, type, dt, x = 0, y = 0) => node.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }));
     const saved = await invoke('settings_get');
     const before = order();
+    const dockMod = await import('../dock/dock.js');
+    try {
     // 1) Lixeira para antes do Merlim (metade esquerda do alvo)
     let dt = new DataTransfer(), src = btn('trash'), t = btn('apps'), r = t.getBoundingClientRect();
     fire(src, 'dragstart', dt); fire(t, 'dragover', dt, r.left + 2, r.top + 4); fire(t, 'drop', dt, r.left + 2, r.top + 4); fire(src, 'dragend', dt);
@@ -378,7 +380,6 @@ export async function runUi() {
     fire(src, 'dragstart', dt); fire(t, 'drop', dt, r.right - 2, r.top + 4); fire(src, 'dragend', dt);
     assert(order().at(-1) === 'trash', `não foi para o fim: ${order()}`);
     // 3) solto longe da Dock: sai da Dock
-    const dockMod = await import('../dock/dock.js');
     const victim = ['privacy', 'vault', 'settings', 'mail'].find((a) => dockMod.isPinned(a) && btn(a));
     assert(victim, `nenhum app fixado para o teste: ${order()}`);
     dt = new DataTransfer(); src = btn(victim);
@@ -398,7 +399,8 @@ export async function runUi() {
     const menuPick = async (id, label) => {
       btn(id).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
       await sleep(150);
-      const it = [...document.querySelectorAll('button, [role=menuitem]')].find((x) => x.textContent.trim() === label);
+      // só dentro do menu aberto: o Merlim tem botões com o mesmo texto
+      const it = [...document.querySelectorAll('.menu[role=menu] button, .menu[role=menu] [role=menuitem]')].find((x) => x.textContent.trim() === label);
       assert(it, `item “${label}” não apareceu`); it.click(); await sleep(200);
     };
     await menuPick('vault', 'Remover da Dock');
@@ -406,8 +408,10 @@ export async function runUi() {
     await sleep(400);
     const disk = (await invoke('settings_get')).dock_order;
     assert(!disk.includes('vault') && disk.at(-1) === 'trash', `ordem não foi salva: ${disk}`);
-    await invoke('settings_set', { patch: { dock_order: saved.dock_order.length ? saved.dock_order : before } });
-    dockMod.setPinned(saved.dock_order.length ? saved.dock_order : before);
+    } finally {
+      await invoke('settings_set', { patch: { dock_order: saved.dock_order.length ? saved.dock_order : before } });
+      dockMod.setPinned(saved.dock_order.length ? saved.dock_order : before);
+    }
     return 'reordenar, fim, remover arrastando, fixar do Merlim, menu e gravação ok';
   });
 
