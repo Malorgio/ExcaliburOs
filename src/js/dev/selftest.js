@@ -179,6 +179,31 @@ export async function run() {
     return `${chunks} pedaços, modelo ${model}: ${reply.slice(0, 60)}`;
   });
 
+  await step('Nova agente com modelo real: pedidos em português viram ações nos apps', async () => {
+    const st = await invoke('ai_status');
+    if (!st.reachable) throw new Error(`Ollama inacessível: ${st.error}`);
+    const model = st.models.find((m) => /qwen2\.5:(7|14|32)b|llama3\.[1-3]/.test(m));
+    if (!model) return 'pulado: sem modelo com ferramentas (7B+) instalado';
+    const { runAgent } = await import('../ai/nova-agent.js');
+    await invoke('person_save', { person: { id: 0, name: 'Carlos Real', phone: '+5531966665555', email: 'carlos@exemplo.com', npub: '', notes: '' } });
+    const asked = [];
+    const confirm = async (c) => { asked.push(c.name); return false; };
+    const t0 = Date.now();
+    const d = new Date(); d.setDate(d.getDate() + 1);
+    const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const a = await runAgent({ text: 'Marque na agenda "Reunião com Carlos" amanhã às 15h no escritório.', model, confirm });
+    const occ = await invoke('agenda_range', { from: ymd + 'T00:00', to: ymd + 'T23:59' });
+    const ev = occ.find((o) => /carlos/i.test(o.title));
+    assert(ev && ev.occ_start.slice(11, 16) === '15:00', `evento: ${JSON.stringify(occ)} | passos ${JSON.stringify(a.steps.map((x) => [x.name, x.status, x.error, x.args]))} | ${a.reply}`);
+    const b = await runAgent({ text: 'Crie uma nota chamada "Ideias do projeto" com três ideias curtas para um app de tarefas.', model, confirm });
+    const notes = await invoke('notes_search', { query: 'Ideias do projeto' });
+    assert(notes.length || b.steps.some((x) => x.name === 'create_note' && x.status === 'done'), `nota: ${JSON.stringify(b.steps.map((x) => [x.name, x.status, x.error]))} | ${b.reply}`);
+    const c = await runAgent({ text: 'Ligue para o Carlos Real.', model, confirm });
+    assert(asked.includes('call_contact'), `ligação sem pedir confirmação: ${JSON.stringify(c.steps.map((x) => [x.name, x.status]))} | ${c.reply}`);
+    const trail = [a, b, c].map((r) => r.steps.map((x) => `${x.name}:${x.status}`).join('+')).join(' | ');
+    return `${model} em ${Math.round((Date.now() - t0) / 1000)}s: compromisso às 15h, nota criada, ligação só com confirmação (negada) [${trail}] — “${c.reply.slice(0, 60)}”`;
+  });
+
   await step('Browser: abrir aba, carregar página, fechar', async () => {
     // abas só têm WebView com a janela do Browser aberta
     document.querySelector('#dock button[aria-label="Avalon"]').click();
@@ -261,7 +286,14 @@ export async function run() {
 // ---------------------------------------------------------------- interface (cliques no DOM real)
 const jsErrors = [];
 addEventListener('error', (e) => jsErrors.push(`${e.message} @ ${e.filename}:${e.lineno}`));
-addEventListener('unhandledrejection', (e) => jsErrors.push(`rejeição: ${e.reason?.message ?? e.reason}`));
+// diagnóstico: guarda o último comando que falhou com cada mensagem, para dizer de onde veio a rejeição
+const failedCmds = new Map();
+try {
+  const core = window.__TAURI__.core, orig = core.invoke.bind(core);
+  const wrapped = (cmd, args, o) => orig(cmd, args, o).catch((err) => { failedCmds.set(String(err?.message ?? err), `${cmd} ${JSON.stringify(args || {}).slice(0, 160)}`); throw err; });
+  Object.defineProperty(core, 'invoke', { value: wrapped, configurable: true, writable: true });
+} catch { /* objeto congelado: segue sem o diagnóstico */ }
+addEventListener('unhandledrejection', (e) => { const m = String(e.reason?.message ?? e.reason); jsErrors.push(`rejeição: ${m}${failedCmds.has(m) ? ` [de ${failedCmds.get(m)}]` : ''}`); });
 const errToasts = [];
 new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.classList?.contains('err') && errToasts.push(n.textContent))))
   .observe(document.getElementById('toasts'), { childList: true });
@@ -772,12 +804,17 @@ export async function runUi() {
     const inp = await waitFor(() => w.querySelector('.ai-in textarea'), 4000, 'chat da Nova');
     inp.value = 'me lembra de regar as plantas amanhã às 8h';
     inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    const card = await waitFor(() => w.querySelector('.nv-intent'), 3000, 'cartão de confirmação');
-    [...card.querySelectorAll('button')].find((b) => b.textContent === 'Criar').click();
+    // sem modelo com ferramentas: cartão do leitor offline; com modelo: o agente cria direto (com Desfazer)
+    const st = await invoke('ai_status').catch(() => ({ reachable: false, models: [] }));
+    const agentOn = st.reachable && st.models.some((m) => /qwen2\.5:(7|14|32)b|llama3\.[1-3]/.test(m)) && /qwen2\.5:(7|14|32)b|llama3/.test(w.querySelector('select[aria-label="Modelo"]')?.value || '');
+    if (!agentOn) {
+      const card = await waitFor(() => w.querySelector('.nv-intent'), 3000, 'cartão de confirmação');
+      [...card.querySelectorAll('button')].find((b) => b.textContent === 'Criar').click();
+    }
     let made = false;
-    for (let i = 0; i < 30 && !made; i++) { made = (await invoke('reminders_list')).some((r) => r.title === 'Regar as plantas' && r.at.endsWith('T08:00')); if (!made) await sleep(100); }
-    assert(made, 'lembrete criado pelo chat');
-    return '2 arquivos organizados e desfeitos; 1 duplicata na Lixeira; lembrete criado pelo chat';
+    for (let i = 0; i < (agentOn ? 600 : 30) && !made; i++) { made = (await invoke('reminders_list')).some((r) => /regar as plantas/i.test(r.title) && r.at.endsWith('T08:00')); if (!made) await sleep(100); }
+    assert(made, `lembrete criado pelo chat (${agentOn ? 'agente' : 'leitor offline'}): ${JSON.stringify(await invoke('reminders_list'))}`);
+    return `2 arquivos organizados e desfeitos; 1 duplicata na Lixeira; lembrete criado pelo chat (${agentOn ? 'agente com modelo' : 'leitor offline'})`;
   });
 
   await step('Nuvem: serviços viram pastas no Acervo', async () => {

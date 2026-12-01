@@ -44,11 +44,23 @@ const WD = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-
 const p2 = (n) => String(n).padStart(2, '0');
 export const isoLocal = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
 
+/** Próximos 8 dias com nome: "hoje = segunda-feira 2026-11-30; amanhã = terça-feira 2026-12-01; …". */
+export function calendar(now = new Date()) {
+  const out = [];
+  for (let i = 0; i < 8; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    const tag = ['hoje', 'amanhã', 'depois de amanhã'][i];
+    out.push(`${tag ? tag + ' = ' : ''}${WD[d.getDay()]} ${isoLocal(d).slice(0, 10)}`);
+  }
+  return out.join('; ');
+}
+
 /** Instruções do agente com o momento atual e o estado do sistema. */
 export function agentPrompt({ now = new Date(), user = '', focused = '', windows = [] } = {}) {
   return [
     'Você é a Nova, a assistente do sistema Excalibur — como a Siri, mas com mais poder: você AGE nos apps usando as ferramentas.',
     `Agora: ${WD[now.getDay()]}, ${isoLocal(now).replace('T', ' ')} (horário local).${user ? ` O usuário se chama ${user}.` : ''}`,
+    `Calendário de referência (use estas datas; não calcule de cabeça): ${calendar(now)}.`,
     focused ? `App em foco: ${focused}. Janelas abertas: ${windows.join(', ') || 'nenhuma'}.` : 'Nenhuma janela em foco.',
     'Regras:',
     '- Quando o pedido for uma ação (marcar, lembrar, ligar, mandar mensagem, anotar, lançar, abrir, corrigir), use a ferramenta certa em vez de explicar como fazer.',

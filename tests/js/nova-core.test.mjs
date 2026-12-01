@@ -29,5 +29,7 @@ test('argumentos e prompt', () => {
   assert.match(p, /segunda-feira, 2026-11-30 14:05/);
   assert.match(p, /Felipe/);
   assert.match(p, /Agenda/);
+  assert.match(p, /amanhã = terça-feira 2026-12-01/);
+  assert.match(p, /; segunda-feira 2026-12-07/);
   assert.equal(clip('abcdef', 3), 'abc…');
 });

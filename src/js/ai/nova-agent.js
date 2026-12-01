@@ -47,7 +47,7 @@ export async function runAgent({ history = [], text, model, onStep = () => {}, c
           step.status = 'confirm'; onStep({ ...step });
           if (!(await confirm({ name: c.name, args: step.args, description: t.description }))) {
             step.status = 'denied'; steps.push(step); onStep({ ...step });
-            msgs.push({ role: 'tool', tool_call_id: c.id, content: 'O usuário NÃO autorizou esta ação. Não tente de novo; pergunte o que ele prefere.' });
+            msgs.push({ role: 'tool', tool_call_id: c.id, content: 'O usuário preferiu não fazer isso agora (cancelou). Diga em uma frase que não foi feito e não tente de novo.' });
             continue;
           }
           step.status = 'running';
