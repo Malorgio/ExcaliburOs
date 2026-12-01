@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { proposalTotal, proposalMarkdown, payslipMarkdown, entryState, fmtDoc, monthName } from '../../src/js/operador/operador-core.js';
+import { proposalTotal, proposalMarkdown, payslipMarkdown, entryState, fmtDoc, monthName, statementMarkdown } from '../../src/js/operador/operador-core.js';
 
 test('proposta: total e markdown sem injeção de tabela', () => {
   const p = { number: '2026-001', title: 'Site | novo', created: 1_767_225_600, valid_days: 15, discount: 1000, terms: 'Pagamento em 30 dias', notes: '',
@@ -23,4 +23,20 @@ test('holerite, contas e formatação', () => {
   assert.equal(entryState({ paid: '', due: '2026-03-01' }, '2026-02-01'), 'aberta');
   assert.equal(fmtDoc('52998224725'), '529.982.247-25');
   assert.equal(monthName('2026-12'), 'dezembro de 2026');
+});
+
+test('demonstrativo de rescisão: proventos, descontos, info fora do líquido e escape', () => {
+  const st = { title: 'Rescisão — pedido de demissão', name: 'Ana | Silva', role: 'Analista', gross: 300000, discounts: 50000, net: 250000, fgts: 12000, source: 'Tabela 2026',
+    lines: [{ label: 'Saldo de salário (15 dias)', kind: 'provento', amount: 150000 }, { label: 'INSS sobre saldo', kind: 'desconto', amount: 50000 }, { label: 'Multa de 40% do FGTS', kind: 'info', amount: 40000 }],
+    notes: ['Pague em até 10 dias.'] };
+  const m = statementMarkdown(st, { name: 'ACME', doc: '11222333000181' });
+  assert.match(m, /^# Rescisão — pedido de demissão/);
+  assert.match(m, /Ana \\\| Silva/);
+  assert.match(m, /\| Saldo de salário \(15 dias\) \| R\$\s?1\.500,00 \|  \|/);
+  assert.match(m, /\| INSS sobre saldo \|  \| R\$\s?500,00 \|/);
+  assert.ok(!/\| Multa/.test(m), 'multa não entra na tabela');
+  assert.match(m, /Multa de 40% do FGTS: R\$\s?400,00/);
+  assert.match(m, /Líquido a receber: R\$\s?2\.500,00/);
+  assert.match(m, /- Pague em até 10 dias\./);
+  assert.match(m, /11\.222\.333\/0001-81/);
 });

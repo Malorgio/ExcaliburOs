@@ -198,7 +198,7 @@ pub fn payslip(t: &PayTables, id: i64, name: &str, role: &str, salary: i64, depe
     Payslip { employee: id, name: name.into(), role: role.into(), salary, extras, gross, inss: i, irrf: ir, irrf_base: base, discounts, net, fgts: pct(taxable, t.fgts_rate) }
 }
 
-fn tables_for(c: &Connection, year: i32) -> rusqlite::Result<PayTables> {
+pub(crate) fn tables_for(c: &Connection, year: i32) -> rusqlite::Result<PayTables> {
     let row: Option<String> = c.query_row("SELECT json FROM op_tables WHERE year<=?1 ORDER BY year DESC LIMIT 1", [year], |r| r.get(0)).optional()?;
     Ok(row.and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_else(tables_2026))
 }
@@ -295,7 +295,7 @@ pub fn proposal_total(lines: &[Line], discount: i64) -> i64 {
 
 const STATUS: &[&str] = &["rascunho", "enviada", "aceita", "recusada"];
 
-fn valid_date(s: &str) -> bool {
+pub(crate) fn valid_date(s: &str) -> bool {
     chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok()
 }
 

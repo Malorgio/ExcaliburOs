@@ -25,6 +25,7 @@ mod repos;
 mod code;
 mod messengers;
 mod operador;
+mod operador_verbas;
 mod utils;
 mod files;
 mod fluxo;
@@ -428,6 +429,9 @@ pub fn run() {
             operador::op_tables_set,
             code::code_read,
             code::code_create,
+            operador_verbas::op_vacation,
+            operador_verbas::op_thirteenth,
+            operador_verbas::op_termination,
             code::code_files,
             code::code_search,
             repos::git_version,

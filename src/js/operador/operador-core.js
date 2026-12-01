@@ -60,3 +60,19 @@ export function entryState(e, today) {
   if (e.paid) return 'paga';
   return e.due < today ? 'atrasada' : 'aberta';
 }
+
+/** Demonstrativo de férias, 13º ou rescisão (op_vacation/op_thirteenth/op_termination) em Markdown. */
+export function statementMarkdown(st, company = {}) {
+  const out = [`# ${md(st.title)}`, ''];
+  if (company.name) out.push(`**${md(company.name)}**${company.doc ? ` · ${fmtDoc(company.doc)}` : ''}`, '');
+  out.push(`**Funcionário:** ${md(st.name)}${st.role ? ` · ${md(st.role)}` : ''}`, '');
+  out.push('| Descrição | Proventos | Descontos |', '|---|---:|---:|');
+  for (const l of st.lines.filter((x) => x.kind !== 'info')) out.push(`| ${md(l.label)} | ${l.kind === 'provento' ? fmtMoney(l.amount) : ''} | ${l.kind === 'desconto' ? fmtMoney(l.amount) : ''} |`);
+  out.push(`| **Totais** | **${fmtMoney(st.gross)}** | **${fmtMoney(st.discounts)}** |`, '');
+  out.push(`**Líquido a receber: ${fmtMoney(st.net)}**`, '');
+  const info = st.lines.filter((x) => x.kind === 'info');
+  out.push(`FGTS sobre as verbas (depositado pela empresa): ${fmtMoney(st.fgts)}${info.map((l) => ` · ${md(l.label)}: ${fmtMoney(l.amount)}`).join('')}`, '');
+  if (st.notes?.length) out.push('## Observações', '', ...st.notes.map((n) => `- ${md(n)}`), '');
+  out.push(`_${md(st.source)}_`, '', '___', '', 'Recebi a importância líquida acima: ______________________________   Data: ____/____/______');
+  return out.join('\n');
+}

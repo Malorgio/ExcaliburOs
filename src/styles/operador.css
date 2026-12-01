@@ -34,3 +34,11 @@ button.op-kpi:hover { border-color: var(--ac); }
 .op-page .ib { width: 26px; height: 26px; border-radius: 6px; border: 0; background: transparent; color: var(--muted); cursor: pointer; } .op-page .ib:hover { background: var(--s2); }
 .op-legal { font-size: 11.5px; }
 @media (max-width: 720px) { .op-grid2 { grid-template-columns: 1fr; } .op-line { grid-template-columns: 1fr 60px 90px 28px; } .op-line > :nth-child(3), .op-line > :nth-child(5) { display: none; } }
+
+/* demonstrativo de férias, 13º e rescisão */
+.op-stmt { gap: 10px; }
+.op-stmt-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+.op-stmt-t th, .op-stmt-t td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+.op-stmt-t th { font-weight: 600; color: var(--muted, inherit); font-size: 12px; }
+.op-stmt-t .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.op-stmt-t tr.desconto td:first-child { color: var(--muted, inherit); }

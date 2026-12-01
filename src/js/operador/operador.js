@@ -5,7 +5,7 @@ import { el, clear, toast, errMsg, confirmBox, overlayHooks } from '../util.js';
 import { exportMarkdown } from '../export.js';
 import { popMenu } from '../desktop/menu.js';
 import { parseMoney, fmtMoney, thisMonth, today } from '../workspace/controle-core.js';
-import { STATUS, lineTotal, proposalTotal, proposalMarkdown, payslipMarkdown, monthName, entryState, fmtDoc } from './operador-core.js';
+import { STATUS, lineTotal, proposalTotal, proposalMarkdown, payslipMarkdown, monthName, entryState, fmtDoc, statementMarkdown } from './operador-core.js';
 
 const SECTIONS = [
   ['inicio', 'Início', '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>'],
@@ -299,6 +299,82 @@ export async function mount(root, ctx) {
     if (!v) return;
     try { await call('op_adjust_save', { adjust: { id: 0, employee: slip.employee, month: S.month, description: v.description, amount: v.kind === 'desconto' ? -v.amount : v.amount, taxable: v.kind === 'provento' && v.taxable } }); await loadPayroll(); paint(); } catch { /* toast */ }
   }
+  // Férias, 13º e rescisão: calcula no Rust (operador_verbas.rs) e mostra o demonstrativo.
+  function showStatement(st, { termination = false } = {}) {
+    const close = () => { overlay.remove(); overlayHooks.pop(); };
+    const title = `${st.title} — ${st.name}`;
+    const row = (l) => el('tr', { class: l.kind }, el('td', { text: l.label }), el('td', { class: 'num', text: l.kind === 'provento' ? money(l.amount) : '' }), el('td', { class: 'num', text: l.kind === 'desconto' ? money(l.amount) : '' }));
+    const info = st.lines.filter((l) => l.kind === 'info');
+    const launch = async (btn) => {
+      const v = await formDialog('Lançar a pagar', [{ key: 'due', label: 'Vencimento', type: 'date', value: addDays(termination ? 10 : 0) }], { ok: 'Lançar' });
+      if (!v) return;
+      try { await call('op_entry_save', { entry: { id: 0, kind: 'pagar', party: null, description: title, amount: st.net, due: v.due, paid: '', proposal: null } }); btn.disabled = true; btn.textContent = 'Lançado'; toast('Lançado em Financeiro › A pagar.'); await load(); } catch { /* toast */ }
+    };
+    const deactivate = async (btn) => {
+      const emp = S.employees.find((x) => x.id === st.employee);
+      if (!emp || !(await confirmBox(`Marcar ${emp.name} como inativo? Sai da folha mensal; o cadastro continua em Funcionários inativos.`, { ok: 'Marcar inativo' }))) return;
+      try { await call('op_employee_save', { employee: { ...emp, active: false } }); btn.disabled = true; btn.textContent = 'Inativo'; await load(); await loadPayroll(); paint(); } catch { /* toast */ }
+    };
+    const overlay = el('div', { class: 'share-overlay', onclick: (e) => { if (e.target === overlay) close(); } },
+      el('div', { class: 'card col op-stmt', style: 'width:min(620px, calc(100vw - 32px));max-height:86vh;overflow:auto', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+        el('h3', { style: 'margin:0', text: st.title }), el('div', { class: 'muted', text: `${st.name}${st.role ? ' · ' + st.role : ''}` }),
+        el('table', { class: 'op-stmt-t' }, el('thead', {}, el('tr', {}, el('th', { text: 'Descrição' }), el('th', { class: 'num', text: 'Proventos' }), el('th', { class: 'num', text: 'Descontos' }))),
+          el('tbody', {}, ...st.lines.filter((l) => l.kind !== 'info').map(row),
+            el('tr', {}, el('td', {}, el('strong', { text: 'Totais' })), el('td', { class: 'num' }, el('strong', { text: money(st.gross) })), el('td', { class: 'num' }, el('strong', { text: money(st.discounts) }))))),
+        el('div', { class: 'op-kpis small' },
+          el('div', { class: 'op-kpi' }, el('span', { class: 'muted', text: 'Líquido a receber' }), el('strong', { class: st.net < 0 ? 'bad' : '', text: money(st.net) })),
+          el('div', { class: 'op-kpi' }, el('span', { class: 'muted', text: 'FGTS (empresa)' }), el('strong', { text: money(st.fgts) })),
+          ...info.map((l) => el('div', { class: 'op-kpi' }, el('span', { class: 'muted', text: l.label }), el('strong', { text: money(l.amount) })))),
+        el('ul', { class: 'muted', style: 'font-size:12px;margin:0;padding-left:18px' }, ...st.notes.map((n) => el('li', { text: n }))),
+        el('p', { class: 'muted op-legal', text: `${st.source} Apoio de cálculo: confira com seu contador antes de pagar.` }),
+        el('div', { class: 'row', style: 'justify-content:flex-end;flex-wrap:wrap' },
+          el('button', { class: 'btn', text: 'PDF', onclick: () => exportMarkdown('pdf', { md: statementMarkdown(st, S.company), title }) }),
+          el('button', { class: 'btn', text: 'Word', onclick: () => exportMarkdown('docx', { md: statementMarkdown(st, S.company), title }) }),
+          st.net > 0 ? el('button', { class: 'btn', text: 'Lançar a pagar', onclick: (e) => launch(e.currentTarget) }) : null,
+          termination ? el('button', { class: 'btn', text: 'Marcar como inativo', onclick: (e) => deactivate(e.currentTarget) }) : null,
+          el('button', { class: 'btn primary', text: 'Fechar', onclick: close }))));
+    overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    overlayHooks.push();
+    document.body.append(overlay);
+    overlay.querySelector('.btn.primary').focus();
+  }
+  const avgField = { key: 'average', label: 'Média mensal de variáveis (R$, opcional)', money: true, hint: 'Horas extras, comissões e adicionais habituais dos últimos meses.' };
+  async function calcVacation(slip) {
+    const v = await formDialog(`Férias — ${slip.name}`, [
+      { key: 'start', label: 'Início das férias', type: 'date', value: addDays(30) },
+      { key: 'absences', label: 'Faltas injustificadas no período aquisitivo', type: 'number', value: 0, hint: 'Até 5: 30 dias; 6–14: 24; 15–23: 18; 24–32: 12 (art. 130 CLT).' },
+      { key: 'sell', label: 'Vender 1/3 (abono pecuniário)', type: 'checkbox', value: false },
+      { key: 'days', label: 'Dias de gozo (vazio ou 0 = todos)', type: 'number', value: '' },
+      avgField,
+    ], { ok: 'Calcular' });
+    if (!v) return;
+    try { showStatement(await invoke('op_vacation', { employee: slip.employee, start: v.start, absences: v.absences || 0, days: v.days || 0, sell: v.sell, average: v.average || 0 })); } catch (e) { toast(errMsg(e), true); }
+  }
+  async function calcThirteenth(slip) {
+    const v = await formDialog(`13º salário — ${slip.name}`, [
+      { key: 'year', label: 'Ano', type: 'number', value: Number(S.month.slice(0, 4)) },
+      { key: 'firstPaid', label: '1ª parcela já paga (R$; vazio = metade)', money: true },
+      avgField,
+    ], { ok: 'Calcular' });
+    if (!v) return;
+    try { showStatement(await invoke('op_thirteenth', { employee: slip.employee, year: v.year, average: v.average || 0, firstPaid: v.firstPaid || null })); } catch (e) { toast(errMsg(e), true); }
+  }
+  async function calcTermination(slip) {
+    const v = await formDialog(`Rescisão — ${slip.name}`, [
+      { key: 'reason', label: 'Motivo', type: 'select', value: 'sem_justa_causa', options: [['sem_justa_causa', 'Dispensa sem justa causa'], ['pedido', 'Pedido de demissão'], ['acordo', 'Acordo (art. 484-A)'], ['justa_causa', 'Dispensa por justa causa']] },
+      { key: 'end', label: 'Último dia trabalhado', type: 'date', value: today() },
+      { key: 'notice', label: 'Aviso prévio', type: 'select', value: 'indenizado', options: [['indenizado', 'Indenizado (sem justa causa ou acordo)'], ['trabalhado', 'Trabalhado (ou dispensado)'], ['nao_cumprido', 'Não cumprido pelo empregado (pedido de demissão)']] },
+      { key: 'vested', label: 'Períodos de férias vencidas não gozadas (0 a 2)', type: 'number', value: 0 },
+      { key: 'fgtsBalance', label: 'Saldo do FGTS para a multa (R$)', money: true, hint: 'Do extrato do FGTS; deixe vazio se não houver multa.' },
+      { key: 'thirteenthPaid', label: '13º já adiantado no ano (R$)', money: true },
+      avgField,
+    ], { ok: 'Calcular', width: 500 });
+    if (!v) return;
+    try {
+      const st = await invoke('op_termination', { employee: slip.employee, input: { reason: v.reason, end: v.end, notice: v.notice, vested: v.vested || 0, fgts_balance: v.fgtsBalance || 0, thirteenth_paid: v.thirteenthPaid || 0, average: v.average || 0 } });
+      showStatement(st, { termination: true });
+    } catch (e) { toast(errMsg(e), true); }
+  }
   function pageFolha() {
     const pr = S.payroll;
     const month = el('input', { type: 'month', value: S.month, 'aria-label': 'Mês', onchange: async (e) => { if (e.target.value) { S.month = e.target.value; await loadPayroll(); paint(); } } });
@@ -317,6 +393,11 @@ export async function mount(root, ctx) {
               { label: 'Lançar provento ou desconto…', action: () => addAdjust(s) },
               { label: 'Holerite em PDF', action: () => exportMarkdown('pdf', { md: payslipMarkdown(s, S.month, S.company), title: `Holerite ${s.name} ${S.month}` }) },
               { label: 'Holerite em Word', action: () => exportMarkdown('docx', { md: payslipMarkdown(s, S.month, S.company), title: `Holerite ${s.name} ${S.month}` }) },
+              'sep',
+              { label: 'Férias…', action: () => calcVacation(s) },
+              { label: '13º salário…', action: () => calcThirteenth(s) },
+              { label: 'Rescisão…', action: () => calcTermination(s) },
+              'sep',
               ...pr.adjust.filter((a) => a.employee === s.employee).map((a) => ({ label: `Remover “${a.description}” (${money(Math.abs(a.amount))})`, action: async () => { await call('op_adjust_delete', { id: a.id }); await loadPayroll(); paint(); } })),
               'sep',
               { label: 'Editar funcionário', action: () => emp && editEmployee(emp) },
@@ -326,7 +407,7 @@ export async function mount(root, ctx) {
         ...[['Bruto', pr.total_gross], ['INSS', pr.total_inss], ['IRRF', pr.total_irrf], ['Líquido', pr.total_net], ['FGTS (empresa)', pr.total_fgts]].map(([n, v]) => el('div', { class: 'op-kpi' }, el('span', { class: 'muted', text: n }), el('strong', { text: money(v) })))) : null,
       S.employees.some((e) => !e.active) ? el('details', {}, el('summary', { text: 'Funcionários inativos' }),
         ...S.employees.filter((e) => !e.active).map((e) => el('div', { class: 'row', style: 'padding:4px 0' }, el('span', { style: 'flex:1', text: e.name }), el('button', { class: 'btn', text: 'Editar', onclick: () => editEmployee(e) })))) : null,
-      el('p', { class: 'muted op-legal', text: `Tabela ${pr?.year || ''}: ${pr?.source || ''} Clique num funcionário para lançar provento ou desconto; botão direito para holerite. A folha é apoio de cálculo: eSocial e DCTFWeb não são enviados pelo Excalibur. Férias, 13º e rescisão ainda não são calculados.` })];
+      el('p', { class: 'muted op-legal', text: `Tabela ${pr?.year || ''}: ${pr?.source || ''} Clique num funcionário para lançar provento ou desconto; botão direito para holerite. A folha é apoio de cálculo: eSocial e DCTFWeb não são enviados pelo Excalibur. Botão direito também calcula férias, 13º e rescisão.` })];
   }
 
   // ---------- Empresa e tabelas

@@ -1056,6 +1056,47 @@ export async function runLeakScenarios() {
     dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', altKey: true, bubbles: true }));
     const q = await waitFor(() => document.querySelector('.nq input'), 4000, 'Nova rápida');
     q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await step('Operador: férias, 13º e rescisão calculados; rescisão pela tela, lançada a pagar e funcionário inativado', async () => {
+    const ana = (await invoke('op_employees')).find((e) => e.name === 'Ana Teste');
+    assert(ana, 'funcionária da etapa anterior');
+    const amt = (st, re) => st.lines.find((l) => re.test(l.label))?.amount ?? 0;
+    const d13 = await invoke('op_thirteenth', { employee: ana.id, year: 2026, average: 0, firstPaid: null });
+    assert(amt(d13, /^13º salário \(12\/12/) === 590000 && amt(d13, /^1ª parcela/) === 295000 && d13.net === d13.gross - d13.discounts && amt(d13, /^INSS/) > 0, JSON.stringify(d13));
+    const fer = await invoke('op_vacation', { employee: ana.id, start: '2026-12-01', absences: 0, days: 0, sell: true, average: 0 });
+    assert(amt(fer, /^Férias \(20 dias\)/) === 393333 && amt(fer, /^Abono pecuniário/) === 196667 && fer.fgts > 0, JSON.stringify(fer.lines));
+    await rejects(invoke('op_vacation', { employee: ana.id, start: '2026-12-01', absences: 40, days: 0, sell: false, average: 0 }), /faltas/);
+    // rescisão pela tela: botão direito › Rescisão… › Calcular
+    const wm = await import('../windows/wm.js');
+    document.querySelectorAll('#windows .win[aria-label="Operador"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    wm.open('ops', { payload: { section: 'folha' } });
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Operador' && x.querySelector('.op-table')), 6000, 'folha na tela');
+    const row = [...w.querySelectorAll('.op-tr')].find((r) => r.textContent.includes('Ana Teste'));
+    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 300, clientY: 300 }));
+    const item = await waitFor(() => [...document.querySelectorAll('.menu .it')].find((x) => x.textContent.includes('Rescisão…')), 2000, 'menu Rescisão');
+    item.click();
+    const dlg = await waitFor(() => document.querySelector('[role="dialog"][aria-label^="Rescisão — Ana"]'), 3000, 'formulário da rescisão');
+    const endI = dlg.querySelector('input[type="date"]');
+    endI.value = '2026-06-15';
+    [...dlg.querySelectorAll('.btn.primary')].find((b) => b.textContent === 'Calcular').click();
+    const stD = await waitFor(() => document.querySelector('.op-stmt'), 5000, 'demonstrativo');
+    const txt = stD.textContent;
+    for (const want of ['Saldo de salário (15 dias)', 'Aviso prévio indenizado (30 dias)', '13º proporcional (7/12)', 'Férias proporcionais (6/12)', 'Saque de 100% do FGTS'])
+      assert(txt.includes(want), `faltou “${want}” em: ${txt.slice(0, 400)}`);
+    [...stD.querySelectorAll('.btn')].find((b) => b.textContent === 'Lançar a pagar').click();
+    const due = await waitFor(() => document.querySelector('[role="dialog"][aria-label="Lançar a pagar"]'), 3000, 'vencimento');
+    [...due.querySelectorAll('.btn.primary')].find((b) => b.textContent === 'Lançar').click();
+    const until = async (fn, what) => { for (let i = 0; i < 50; i++) { const v = await fn(); if (v) return v; await sleep(80); } throw new Error(`timeout: ${what}`); };
+    const entry = await until(async () => (await invoke('op_entries')).find((e) => e.kind === 'pagar' && /Rescisão/.test(e.description)), 'conta a pagar');
+    assert(entry.amount > 0, JSON.stringify(entry));
+    [...stD.querySelectorAll('.btn')].find((b) => b.textContent === 'Marcar como inativo').click();
+    const ok = await waitFor(() => [...document.querySelectorAll('.btn')].find((b) => b.textContent === 'Marcar inativo'), 3000, 'confirmação');
+    ok.click();
+    await until(async () => (await invoke('op_employees')).find((e) => e.id === ana.id && !e.active), 'inativa');
+    [...stD.querySelectorAll('.btn')].find((b) => b.textContent === 'Fechar').click();
+    w.querySelector('.win-ctl .c').click();
+    return `13º R$ ${(d13.net / 100).toFixed(2)} líquido na 2ª parcela; férias com abono; rescisão R$ ${(entry.amount / 100).toFixed(2)} lançada a pagar; Ana inativa`;
+  });
     await waitFor(() => !document.querySelector('.nq'), 2000, 'fechar Nova rápida');
     return '4 rodadas: busca, compromisso, nota, ligação negada; Desfazer ok; erros devolvidos ao modelo; ⌥Espaço ok';
   });
