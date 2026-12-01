@@ -30,6 +30,7 @@ mod utils;
 mod files;
 mod fluxo;
 mod fonte;
+mod fonte_local;
 mod mail;
 mod meet;
 mod notes;
@@ -440,14 +441,20 @@ pub fn run() {
             fonte::font_file,
             fonte::font_license,
             fonte::font_remove,
-            fonte::font_install,
-            fonte::font_uninstall,
             fonte::font_export_css,
             fonte::font_favs,
             fonte::font_fav,
             fonte::font_collections,
             fonte::font_collection_save,
             fonte::font_collection_delete,
+            fonte_local::font_faces,
+            fonte_local::font_face_bytes,
+            fonte_local::font_face_detail,
+            fonte_local::font_folders,
+            fonte_local::font_folder_add,
+            fonte_local::font_folder_remove,
+            fonte_local::font_activate,
+            fonte_local::font_deactivate,
             code::code_read,
             code::code_create,
             code::code_files,

@@ -56,3 +56,28 @@ export async function embeddedCss(names) {
   }
   return out.join('\n');
 }
+
+// ---------------------------------------------------------------- faces do índice (sistema, pastas, biblioteca)
+
+const faceLoaded = new Map(); // id → Promise<string> (nome CSS para usar em font-family)
+
+/**
+ * Nome CSS para desenhar uma face. Fontes do sistema usam o nome PostScript (o WebKit encontra pelo nome);
+ * as demais são registradas por bytes (FontFace) com um nome próprio "exc-<id>", sem colidir com o sistema.
+ */
+export function faceFamily(face) {
+  if (face.source === 'sistema') return Promise.resolve(`"${face.postscript || face.family}", "${face.family}"`.replace(/[\\<>]/g, ''));
+  if (faceLoaded.has(face.id)) return faceLoaded.get(face.id);
+  const alias = 'exc-' + face.id;
+  const p = invoke('font_face_bytes', { id: face.id })
+    .then(async (buf) => {
+      const w = face.axes?.find((a) => a.tag === 'wght');
+      const ff = new FontFace(alias, buf, { weight: w ? `${Math.round(w.min)} ${Math.round(w.max)}` : String(face.weight), style: face.italic ? 'italic' : 'normal' });
+      await ff.load();
+      document.fonts.add(ff);
+      return `"${alias}"`;
+    })
+    .catch((e) => { faceLoaded.delete(face.id); throw e; });
+  faceLoaded.set(face.id, p);
+  return p;
+}

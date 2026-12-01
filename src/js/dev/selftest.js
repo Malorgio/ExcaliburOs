@@ -1109,82 +1109,102 @@ export async function runLeakScenarios() {
     w.querySelector('.win-ctl .c').click();
     return `13º R$ ${(d13.net / 100).toFixed(2)} líquido na 2ª parcela; férias com abono; rescisão R$ ${(entry.amount / 100).toFixed(2)} lançada a pagar; Ana inativa`;
   });
-  await step('Fonte: catálogo sob clique, baixar do google/fonts, amostra na própria fonte, favorito, coleção, comparar, instalar sem sobrescrever e exportar CSS', async () => {
+  await step('Fonte (estilo Google Fonts): catálogo sob clique, sistema e pastas no índice, baixar pela tela, Amostra/Testar/Glifos/Sobre, favorito, coleção por arrastar, ativar sem sobrescrever, CSS e outros apps', async () => {
     const home = (await invoke('vault_path')).replace(/\/Documents\/ExcaliburVault$/, '');
-    const wm = await import('../windows/wm.js');
-    // a janela do autoteste é um app real: se alguém já mexeu no Fonte, começa de um estado conhecido
-    for (const f of await invoke('font_library')) { if (f.installed.length) await invoke('font_uninstall', { family: f.family }); await invoke('font_remove', { family: f.family }); }
+    // a janela do autoteste é um app real: começa de um estado conhecido
+    for (const f of await invoke('font_library')) await invoke('font_remove', { family: f.family });
     const ts0 = (await invoke('font_catalog')).ts;
+    const wm = await import('../windows/wm.js');
+    const fonte = await import('../fonts/fonte.js');
     wm.open('typeface');
-    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Fonte' && focusedWin(), 6000, 'janela do Fonte');
-    (await import('../fonts/fonte.js')).onOpen({ payload: { section: 'catalogo' } });
-    await sleep(1500);
-    // abrir não baixa nada: o catálogo só muda depois do clique
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Fonte' && focusedWin()?.querySelector('.gf') && focusedWin(), 8000, 'janela do Fonte');
+    await waitFor(() => !/Lendo as fontes/.test(w.querySelector('.gf-count')?.textContent || 'Lendo as fontes'), 60000, 'índice das fontes do computador');
+    await sleep(1200);
     assert((await invoke('font_catalog')).ts === ts0, 'o catálogo foi baixado sem clique');
-    const refresh = await waitFor(() => byText(w, 'button', 'Atualizar catálogo'), 4000, 'botão Atualizar catálogo');
-    await sleep(1100); // o carimbo é em segundos
-    refresh.click();
+    const fams = () => fonte._debug().families();
+    const sys = fams().filter((f) => f.sources.includes('sistema'));
+    assert(sys.length > 10 && sys.some((f) => f.faces.length > 1), `fontes do sistema no índice: ${sys.length}`);
+    // filtro por origem pela gaveta
+    w.querySelector('.gf-chip[data-src="sistema"]').click();
+    await waitFor(() => w.querySelectorAll('.gf-card').length > 0 && [...w.querySelectorAll('.gf-card')].every((c) => fams().find((f) => f.key === c.dataset.family)?.sources.includes('sistema')), 6000, 'filtro Sistema');
+    byText(w, 'button', 'Limpar filtros').click();
+    // catálogo pelo clique (faixa "Baixar catálogo" ou ícone de atualizar)
+    await sleep(1100);
+    (byText(w, 'button', 'Baixar catálogo') || w.querySelector('button[aria-label="Atualizar catálogo do Google Fonts"]')).click();
     const cat = await (async () => { for (let i = 0; i < 300; i++) { const c = await invoke('font_catalog'); if (c.ts > ts0) return c; await sleep(200); } throw new Error('catálogo não atualizou em 60 s'); })();
-    await waitFor(() => w.querySelectorAll('.ft-row').length > 50, 8000, 'catálogo na tela');
-    assert(cat.families.length > 1000 && cat.families.some((f) => f.family === 'Lora' && f.category === 'Serifada'), `catálogo: ${cat.families.length}`);
-    // busca e Baixar pela tela
-    setInput(w.querySelector('input[type=search]'), 'Lora');
-    const baixar = await waitFor(() => w.querySelector('button[aria-label="Baixar Lora"]'), 4000, 'Baixar Lora');
+    assert(cat.families.length > 1000, `catálogo: ${cat.families.length}`);
+    // buscar e baixar pela tela
+    setInput(w.querySelector('.gf-search input'), 'Lora');
+    const baixar = await waitFor(() => w.querySelector('.gf-card[data-family="lora"] button[aria-label="Baixar Lora"]'), 6000, 'Baixar Lora no cartão');
     baixar.click();
-    await waitFor(() => byText(w, 'button', 'Ver amostra'), 60000, 'Lora baixada');
-    const lora = (await invoke('font_library')).find((f) => f.family === 'Lora');
-    assert(lora && lora.files.length >= 2 && lora.files.some((f) => f.wmax >= 700) && lora.license === 'OFL', JSON.stringify(lora));
-    // amostra desenhada com a fonte baixada (sem rede: bytes pelo comando)
-    byText(w, 'button', 'Ver amostra').click();
-    await waitFor(() => w.querySelector('.ft-sample') && !w.querySelector('.ft-sample.loading'), 8000, 'amostra carregada');
-    assert(document.fonts.check('24px "Lora"') && [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'Lora' && f.status === 'loaded'), 'Lora não foi registrada');
-    assert(!w.querySelector('.ft-sample.err'), 'amostra com erro');
-    const lic = await invoke('font_license', { family: 'Lora' });
-    assert(/SIL Open Font License/i.test(lic), 'licença não veio');
-    // favorito, coleção e comparar
-    await invoke('font_fav', { family: 'Lora', on: true });
-    const colId = await invoke('font_collection_save', { collection: { id: 0, name: 'Projeto X', families: ['Lora'] } });
-    await rejects(invoke('font_collection_save', { collection: { id: 0, name: 'Projeto X', families: [] } }), /Já existe/);
-    assert((await invoke('font_favs')).includes('Lora') && (await invoke('font_collections')).find((c) => c.id === colId).families[0] === 'Lora', 'favorito/coleção');
-    byText(w, 'button', '← Voltar').click();
-    w.querySelector('.st-nav-btn[aria-label="Biblioteca"]').click();
-    const cmp = await waitFor(() => byText(w, 'button', 'Comparar'), 4000, 'botão Comparar');
-    cmp.click();
-    w.querySelector('.st-nav-btn[aria-label="Comparar"]').click();
-    await waitFor(() => w.querySelectorAll('.ft-cmp').length === 1, 4000, 'comparação');
-    // instalar no "sistema" (HOME temporário): não sobrescreve um arquivo que já existe
-    const sys = `${home}/Library/Fonts`;
+    await waitFor(() => w.querySelector('.gf-card[data-family="lora"] .gf-prev:not(.loading)'), 90000, 'Lora baixada e desenhada');
+    const lora = fams().find((f) => f.key === 'lora');
+    assert(lora.faces.length >= 2 && lora.variable && lora.sources.includes('biblioteca') && lora.sources.includes('google'), JSON.stringify(lora.sources));
+    assert(!w.querySelector('.gf-card[data-family="lora"] .gf-prev.err'), 'amostra com erro');
+    // página da família
+    w.querySelector('.gf-card[data-family="lora"]').click();
+    await waitFor(() => w.querySelector('.gf-tab[data-tab="amostra"].on') && w.querySelectorAll('.gf-style .gf-prev:not(.loading)').length >= 2, 8000, 'Amostra');
+    w.querySelector('.gf-tab[data-tab="testar"]').click();
+    const wght = await waitFor(() => w.querySelector('input[data-axis="wght"]'), 6000, 'eixo wght');
+    wght.value = '700'; wght.dispatchEvent(new Event('input', { bubbles: true }));
+    assert(/"wght" 700/.test(w.querySelector('.gf-area').style.fontVariationSettings), 'eixo não aplicado');
+    const feat = await waitFor(() => w.querySelector('.gf-feats [data-feat]'), 8000, 'recursos OpenType');
+    const tag = feat.dataset.feat; feat.click();
+    await waitFor(() => new RegExp(`"${tag}" 1`).test(w.querySelector('.gf-area')?.style.fontFeatureSettings || ''), 4000, 'recurso aplicado');
+    w.querySelector('.gf-tab[data-tab="glifos"]').click();
+    await waitFor(() => w.querySelectorAll('.gf-glyph').length > 100, 8000, 'grade de glifos');
+    w.querySelector('.gf-glyph').click();
+    assert(!w.querySelector('.gf-glyph-big').hidden, 'glifo ampliado');
+    w.querySelector('.gf-tab[data-tab="sobre"]').click();
+    await waitFor(() => /SIL Open Font License/i.test(w.querySelector('.gf-license')?.textContent || ''), 6000, 'licença');
+    // favorito pela página e coleção arrastando o cartão
+    w.querySelector('.gf-fam-head button[aria-label="Favoritar"]').click();
+    await sleep(400);
+    assert((await invoke('font_favs')).includes('Lora'), 'favorito');
+    const colId = await invoke('font_collection_save', { collection: { id: 0, name: 'Projeto X', families: [] } });
+    await fonte._debug().reload();
+    w.querySelector('button[aria-label="Voltar para a lista"]').click();
+    const cardEl = await waitFor(() => w.querySelector('.gf-card[data-family="lora"]'), 4000, 'cartão Lora');
+    const colEl = await waitFor(() => w.querySelector(`.gf-col[data-col="${colId}"]`), 4000, 'coleção na gaveta');
+    const dt = new DataTransfer();
+    cardEl.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+    colEl.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+    colEl.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+    for (let i = 0; i < 20 && !(await invoke('font_collections')).find((c) => c.id === colId)?.families.includes('Lora'); i++) await sleep(150);
+    assert((await invoke('font_collections')).find((c) => c.id === colId).families.includes('Lora'), 'arrastar para a coleção');
+    // ativar no "Mac" (HOME temporário): não sobrescreve um arquivo que já existe
+    const sysDir = `${home}/Library/Fonts`;
     await invoke('fs_mkdir', { parent: home, name: 'Library' }).catch(() => {});
     await invoke('fs_mkdir', { parent: `${home}/Library`, name: 'Fonts' }).catch(() => {});
-    await invoke('fs_write_text', { path: `${sys}/${lora.files[0].file}`, content: 'arquivo do usuario' });
-    const rep = await invoke('font_install', { family: 'Lora' });
-    assert(rep.skipped.includes(lora.files[0].file) && rep.installed.length === lora.files.length - 1, JSON.stringify(rep));
-    assert((await invoke('fs_read_text', { path: `${sys}/${lora.files[0].file}` })) === 'arquivo do usuario', 'sobrescreveu');
-    await rejects(invoke('font_remove', { family: 'Lora' }), /sistema antes/);
-    assert((await invoke('font_uninstall', { family: 'Lora' })) === rep.installed.length, 'desinstalar');
-    assert((await invoke('fs_read_text', { path: `${sys}/${lora.files[0].file}` })) === 'arquivo do usuario', 'apagou arquivo do usuário');
-    // exportar @font-face
+    await invoke('fs_write_text', { path: `${sysDir}/${lora.faces[0].file}`, content: 'arquivo do usuario' });
+    const act = await invoke('font_activate', { ids: lora.faces.map((f) => f.id) });
+    assert(act.skipped.includes(lora.faces[0].file) && act.activated === lora.faces.length - 1, JSON.stringify(act));
+    assert((await invoke('font_deactivate', { ids: lora.faces.map((f) => f.id) })) === act.activated, 'desativar');
+    assert((await invoke('fs_read_text', { path: `${sysDir}/${lora.faces[0].file}` })) === 'arquivo do usuario', 'mexeu no arquivo do usuário');
+    // exportar @font-face e usar a pasta exportada como "pasta de fontes"
     const out = await invoke('font_export_css', { families: ['Lora'], dest: home });
     const css = await invoke('fs_read_text', { path: `${out}/fontes.css` });
-    assert(css.includes('font-family: "Lora";') && css.includes('fonts/lora/'), css.slice(0, 200));
-    // arquivo fora da família é recusado
+    assert(css.includes('font-family: "Lora";'), css.slice(0, 160));
+    const withFolder = await invoke('font_folder_add', { path: out });
+    assert(withFolder.some((f) => f.source === 'pasta' && f.family === 'Lora'), 'pasta não entrou no índice');
+    await invoke('font_folder_remove', { path: out });
+    // glifos de uma fonte do sistema e ids inválidos recusados
+    const helv = sys.find((f) => /helvetica|arial|geneva/i.test(f.family)) || sys[0];
+    const det = await invoke('font_face_detail', { id: helv.faces[0].id });
+    assert(det.chars.includes(65), `glifos de ${helv.family}`);
+    await rejects(invoke('font_face_bytes', { id: '../../etc/passwd' }), /não encontrada/);
     await rejects(invoke('font_file', { family: 'Lora', file: '../../settings.json' }), /fora da família/);
-    // Estúdio › Vetor: Lora no seletor e embutida no PNG (o PNG muda em relação à Helvetica)
+    // Estúdio › Vetor e Escritório › Documento enxergam a família baixada
     const { renderPng } = await import('../studio/vetor.js');
     const { fontList, newDoc } = await import('../studio/vetor-core.js');
     const { libraryFonts } = await import('../fonts/fonts-load.js');
-    assert(fontList((await libraryFonts()).map((f) => f.family)).includes('Lora'), 'Lora fora do seletor do Vetor');
+    assert(fontList((await libraryFonts(true)).map((f) => f.family)).includes('Lora'), 'Lora fora do seletor do Vetor');
     const txt = (font) => ({ ...newDoc(), w: 400, h: 120, bg: '#ffffff', items: [{ id: 't', type: 'text', x: 10, y: 10, w: 380, h: 80, text: 'Agora Lora', size: 64, font, weight: 'normal', fill: '#000000', stroke: 'none', sw: 0, opacity: 1 }] });
-    const [pngLora, pngHelv] = [await renderPng(txt('Lora')), await renderPng(txt('Helvetica'))];
-    assert(pngLora !== pngHelv, 'o PNG com a Lora saiu igual ao da Helvetica (fonte não embutida)');
-    // Escritório › Documento: Lora no seletor de fonte
+    assert((await renderPng(txt('Lora'))) !== (await renderPng(txt('Helvetica'))), 'PNG com a Lora igual ao da Helvetica');
     const { createDocumento } = await import('../office/documento.js');
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;height:600px'; document.body.append(host);
-    try {
-      createDocumento(host);
-      await waitFor(() => [...host.querySelectorAll('select[aria-label="Fonte"] option')].some((o) => o.value === 'Lora'), 4000, 'Lora no seletor do Documento');
-    } finally { host.remove(); }
-    return `${cat.families.length} famílias (${cat.source}); Lora com ${lora.files.length} arquivos desenhada na tela; ${rep.installed.length} instalado(s), 1 preservado; CSS exportado; Lora no Vetor (PNG embutido) e no Documento`;
+    try { createDocumento(host); await waitFor(() => [...host.querySelectorAll('select[aria-label="Fonte"] option')].some((o) => o.value === 'Lora'), 4000, 'Lora no Documento'); } finally { host.remove(); }
+    return `${cat.families.length} no Google Fonts; ${sys.length} famílias do sistema; Lora baixada pela tela (${lora.faces.length} faces) com eixo, recurso “${tag}”, glifos e licença; coleção por arrastar; ativar preservou o arquivo do usuário; pasta local indexada; Vetor e Documento ok`;
   });
 
   await step('Nova agente: ferramentas reais nos apps (modelo simulado), Desfazer e confirmação obrigatória', async () => {

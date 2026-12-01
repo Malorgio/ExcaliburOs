@@ -6,14 +6,13 @@
 //! - Arquivos: "Baixar" copia os TTF/OTF e a licença do repositório público `google/fonts` (GitHub) para a pasta
 //!   de dados do app. A interface recebe os bytes por comando e registra com a API FontFace — nenhuma fonte
 //!   remota é carregada na tela e a CSP continua sem rede.
-//! - Instalar no sistema (macOS: ~/Library/Fonts) só com confirmação na interface, nunca sobrescreve, e remover
-//!   apaga apenas os arquivos que o Excalibur instalou (para a Lixeira).
+//! - Ativar no sistema (copiar para ~/Library/Fonts) fica em fonte_local.rs, junto das fontes de pastas.
 use crate::db::with;
 use crate::state::{now_secs, AppState};
 use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, State};
@@ -247,13 +246,6 @@ fn fonts_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(d)
 }
 
-fn system_fonts_dir() -> Result<PathBuf, String> {
-    let home = std::env::var_os("HOME").map(PathBuf::from).ok_or("Pasta pessoal desconhecida.")?;
-    let d = home.join("Library").join("Fonts");
-    std::fs::create_dir_all(&d).map_err(es)?;
-    Ok(d)
-}
-
 // ---------------------------------------------------------------- tipos da interface
 
 #[derive(Serialize)]
@@ -270,7 +262,7 @@ pub struct LibFamily {
     pub category: String,
     pub license: String,
     pub files: Vec<FontFile>,
-    /// arquivos copiados para ~/Library/Fonts pelo Excalibur
+    /// (legado; a ativação agora fica em fonte_local)
     pub installed: Vec<String>,
     pub ts: i64,
 }
@@ -446,69 +438,13 @@ pub fn font_license(app: AppHandle, family: String) -> Result<String, String> {
 #[tauri::command]
 pub fn font_remove(app: AppHandle, family: String) -> Result<(), String> {
     let f = lib_one(&app, &family)?;
-    if !f.installed.is_empty() {
-        return Err("Remova a família do sistema antes de tirá-la da biblioteca.".into());
-    }
     let d = fonts_dir(&app)?.join(&f.slug);
+    // ativa no sistema? desativa antes (só o que o Excalibur copiou vai para a Lixeira)
+    crate::fonte_local::deactivate_under(&app, &d)?;
     if d.exists() {
         crate::files::trash_scoped(&d)?;
     }
     with(&app, |c| c.execute("DELETE FROM font_lib WHERE family=?1", [&family]).map(|_| ()))
-}
-
-#[derive(Serialize, Debug, PartialEq)]
-pub struct InstallReport {
-    pub installed: Vec<String>,
-    pub skipped: Vec<String>,
-}
-
-/// Copia para `sys` os arquivos que ainda não existem lá (nunca sobrescreve).
-pub fn install_into(src: &Path, sys: &Path, files: &[FontFile]) -> Result<InstallReport, String> {
-    let mut rep = InstallReport { installed: vec![], skipped: vec![] };
-    for f in files {
-        let to = sys.join(&f.file);
-        if to.exists() {
-            rep.skipped.push(f.file.clone());
-            continue;
-        }
-        std::fs::copy(src.join(&f.file), &to).map_err(es)?;
-        rep.installed.push(f.file.clone());
-    }
-    Ok(rep)
-}
-
-/// Instala no sistema (a interface pede confirmação antes).
-#[tauri::command]
-pub fn font_install(app: AppHandle, family: String) -> Result<InstallReport, String> {
-    let f = lib_one(&app, &family)?;
-    let rep = install_into(&fonts_dir(&app)?.join(&f.slug), &system_fonts_dir()?, &f.files)?;
-    let mut all = f.installed.clone();
-    all.extend(rep.installed.iter().cloned());
-    all.sort();
-    all.dedup();
-    let j = serde_json::to_string(&all).map_err(es)?;
-    with(&app, |c| c.execute("UPDATE font_lib SET installed=?2 WHERE family=?1", params![family, j]).map(|_| ()))?;
-    Ok(rep)
-}
-
-/// Remove do sistema só o que o Excalibur instalou (para a Lixeira).
-#[tauri::command]
-pub fn font_uninstall(app: AppHandle, family: String) -> Result<usize, String> {
-    let f = lib_one(&app, &family)?;
-    let sys = system_fonts_dir()?;
-    let mut n = 0;
-    for file in &f.installed {
-        if !safe_file(file) {
-            continue;
-        }
-        let p = sys.join(file);
-        if p.exists() {
-            crate::files::trash_scoped(&p)?;
-            n += 1;
-        }
-    }
-    with(&app, |c| c.execute("UPDATE font_lib SET installed='[]' WHERE family=?1", [&family]).map(|_| ()))?;
-    Ok(n)
 }
 
 /// CSS @font-face para as famílias (arquivos ao lado do CSS, em `fonts/`).
@@ -686,19 +622,7 @@ axes {
     }
 
     #[test]
-    fn instalar_nunca_sobrescreve_e_css() {
-        let base = std::env::temp_dir().join(format!("exc-fonte-{}", std::process::id()));
-        let (src, sys) = (base.join("src"), base.join("sys"));
-        std::fs::create_dir_all(&src).unwrap();
-        std::fs::create_dir_all(&sys).unwrap();
-        let f = |n: &str| FontFile { file: n.into(), style: "normal".into(), weight: 400, wmin: 400, wmax: 400 };
-        std::fs::write(src.join("A.ttf"), b"nova").unwrap();
-        std::fs::write(src.join("B.ttf"), b"nova").unwrap();
-        std::fs::write(sys.join("B.ttf"), b"do usuario").unwrap();
-        let rep = install_into(&src, &sys, &[f("A.ttf"), f("B.ttf")]).unwrap();
-        assert_eq!(rep, InstallReport { installed: vec!["A.ttf".into()], skipped: vec!["B.ttf".into()] });
-        assert_eq!(std::fs::read(sys.join("B.ttf")).unwrap(), b"do usuario");
-        let _ = std::fs::remove_dir_all(&base);
+    fn css_e_nomes_de_arquivo() {
         let lib = LibFamily { family: "Lora".into(), slug: "lora".into(), category: String::new(), license: "OFL".into(), files: vec![FontFile { file: "Lora[wght].ttf".into(), style: "italic".into(), weight: 400, wmin: 400, wmax: 700 }], installed: vec![], ts: 0 };
         let css = css_for(&[lib]);
         assert!(css.contains("font-family: \"Lora\";") && css.contains("url(\"fonts/lora/Lora[wght].ttf\")") && css.contains("font-weight: 400 700;") && css.contains("font-style: italic;"));

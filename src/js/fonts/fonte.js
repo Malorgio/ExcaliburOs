@@ -1,231 +1,382 @@
-// Fonte: gerenciador de tipografia com o acervo do Google Fonts. Catálogo (atualizado só sob clique), biblioteca
-// local com amostras na própria fonte, favoritos, coleções, comparar até 3 famílias, licença visível, instalar no
-// sistema (com confirmação, sem sobrescrever) e exportar @font-face. Nenhuma fonte remota é carregada na tela:
-// só as baixadas, pelos bytes que o Rust entrega (fonts-load.js). Backend: src-tauri/src/fonte.rs.
+// Fonte: gerenciador de tipografia com a cara do Google Fonts. Uma grade de famílias de todas as origens — Google
+// Fonts (catálogo baixado só sob clique), fontes do sistema, pastas que você adiciona e as baixadas — com busca,
+// filtros numa gaveta, amostra editável e tamanho. A página de cada família tem Amostra, Testar (eixos variáveis e
+// recursos OpenType), Glifos e Sobre e licença. "Seleção" (sacola) junta famílias para baixar, ativar, comparar,
+// exportar @font-face ou pôr numa coleção. Nada remoto é desenhado: só fontes locais, por bytes (fonts-load.js).
+// Backend: src-tauri/src/fonte.rs (Google Fonts, biblioteca, coleções) e fonte_local.rs (índice, glifos, ativar).
 import { invoke } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
-import { CATEGORIES, SAMPLES, filterCatalog, sortCatalog, styleLabel, weightsOf, licenseName, cssFamily } from './fonte-core.js';
-import { ensureFamily, forgetFamily, libraryFonts } from './fonts-load.js';
+import { icon, iconBtn } from '../icons.js';
+import { CATEGORIES, SAMPLES, licenseName, styleLabel, SOURCES, buildFamilies, filterFamilies, sortFamilies, regularFace, BLOCKS, hexCode, featureCss, variationCss, FEATURE_NAMES } from './fonte-core.js';
+import { faceFamily, libraryFonts } from './fonts-load.js';
 
 const T = window.__TAURI__;
-const SECTIONS = [['catalogo', 'Catálogo'], ['biblioteca', 'Biblioteca'], ['favoritos', 'Favoritos'], ['colecoes', 'Coleções'], ['comparar', 'Comparar']];
 const SUBSETS = [['', 'Todos os alfabetos'], ['latin', 'Latino'], ['latin-ext', 'Latino estendido'], ['cyrillic', 'Cirílico'], ['greek', 'Grego'], ['arabic', 'Árabe'], ['hebrew', 'Hebraico'], ['devanagari', 'Devanágari'], ['japanese', 'Japonês'], ['korean', 'Coreano'], ['chinese-simplified', 'Chinês simplificado'], ['vietnamese', 'Vietnamita']];
-const PAGE = 120;
+const PAGE = 60;
+const TABS = [['amostra', 'Amostra', 'type'], ['testar', 'Testar', 'sliders'], ['glifos', 'Glifos', 'glyphs'], ['sobre', 'Sobre e licença', 'license']];
+const NO_FILTERS = () => ({ sources: [], cats: [], variable: false, onlyFav: false, onlyActive: false, subset: '', collection: null });
 
 let current = null;
 
 export async function mount(root, ctx) {
   if (!document.getElementById('fonte-css')) document.head.append(el('link', { id: 'fonte-css', rel: 'stylesheet', href: 'styles/fonte.css' }));
-  const S = { sec: ctx?.payload?.section || 'biblioteca', catalog: { families: [], source: '', ts: 0 }, lib: [], favs: [], cols: [], compare: [], q: '', cat: '', subset: '', sort: 'popular', sample: SAMPLES[0], size: 36, shown: PAGE, detail: null, busy: new Set(), refreshing: false };
-  const call = async (cmd, args) => { try { return await invoke(cmd, args); } catch (e) { toast(errMsg(e), true); throw e; } };
-  const libOf = (name) => S.lib.find((f) => f.family === name);
-  const isFav = (name) => S.favs.includes(name);
-
-  const nav = el('nav', { class: 'st-nav', 'aria-label': 'Seções do Fonte' });
-  const page = el('div', { class: 'page col st-page ft-page' });
-  root.append(el('div', { class: 'st ft' }, nav, el('div', { class: 'st-scroll' }, page)));
-
-  async function load() {
-    try { [S.catalog, S.lib, S.favs, S.cols] = await Promise.all(['font_catalog', 'font_library', 'font_favs', 'font_collections'].map((c) => invoke(c))); } catch (e) { toast(errMsg(e), true); }
-    S.compare = S.compare.filter(libOf);
-  }
-
-  // ---------- peças
-  const toolbar = (withSample = true) => {
-    const q = el('input', { type: 'search', placeholder: 'Buscar família…', value: S.q, 'aria-label': 'Buscar família', oninput: (e) => { S.q = e.target.value; S.shown = PAGE; paintSoon(); } });
-    const cat = el('select', { 'aria-label': 'Categoria', onchange: (e) => { S.cat = e.target.value; S.shown = PAGE; paint(); } }, el('option', { value: '', text: 'Todas as categorias' }), ...CATEGORIES.map((c) => el('option', { value: c, text: c, selected: S.cat === c })));
-    const sub = el('select', { 'aria-label': 'Alfabeto', onchange: (e) => { S.subset = e.target.value; S.shown = PAGE; paint(); } }, ...SUBSETS.map(([v, n]) => el('option', { value: v, text: n, selected: S.subset === v })));
-    const sort = el('select', { 'aria-label': 'Ordenar', onchange: (e) => { S.sort = e.target.value; paint(); } }, el('option', { value: 'popular', text: 'Mais usadas', selected: S.sort === 'popular' }), el('option', { value: 'nome', text: 'Nome', selected: S.sort === 'nome' }));
-    const row = el('div', { class: 'ft-tools' }, q, cat, sub, sort);
-    if (withSample) {
-      const sample = el('input', { type: 'text', value: S.sample, 'aria-label': 'Texto de amostra', placeholder: 'Digite o texto de amostra', oninput: (e) => { S.sample = e.target.value || SAMPLES[0]; page.querySelectorAll('.ft-sample').forEach((n) => { n.textContent = S.sample; }); } });
-      const size = el('input', { type: 'range', min: '12', max: '120', value: String(S.size), 'aria-label': 'Tamanho da amostra', oninput: (e) => { S.size = +e.target.value; sizeLbl.textContent = S.size + ' px'; page.style.setProperty('--ft-size', S.size + 'px'); } });
-      const sizeLbl = el('span', { class: 'muted ft-size', text: S.size + ' px' });
-      const presets = el('button', { class: 'btn', text: 'Textos', title: 'Textos de amostra', onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); popMenu(r.left, r.bottom + 4, SAMPLES.map((t) => ({ label: t.length > 48 ? t.slice(0, 48) + '…' : t, action: () => { S.sample = t; paint(); } }))); } });
-      row.append(el('div', { class: 'ft-sample-row' }, sample, presets, size, sizeLbl));
-    }
-    return row;
+  const S = {
+    faces: [], catalog: { families: [], source: '', ts: 0 }, lib: [], favs: [], cols: [], folders: [],
+    q: '', sample: '', size: 40, view: 'grade', sort: 'popular', drawer: true, bag: false, selection: [],
+    f: NO_FILTERS(), shown: PAGE, fam: null, tab: 'amostra', busy: new Set(), loading: true, refreshing: false, comparing: false, compareKeys: [],
+    tester: { faceId: null, axes: {}, feats: {}, lh: 1.3, align: 'left', dark: false, text: '' }, glyphBlock: 0,
   };
-  const head = (title, ...actions) => el('div', { class: 'ft-head' }, el('h2', { text: title }), el('div', { class: 'grow' }), ...actions);
-  const star = (name) => el('button', { class: 'ib ft-star' + (isFav(name) ? ' on' : ''), 'aria-pressed': String(isFav(name)), title: isFav(name) ? 'Tirar dos favoritos' : 'Favoritar', 'aria-label': (isFav(name) ? 'Tirar dos favoritos: ' : 'Favoritar: ') + name, text: isFav(name) ? '★' : '☆',
-    onclick: async (e) => { e.stopPropagation(); await call('font_fav', { family: name, on: !isFav(name) }); S.favs = await invoke('font_favs'); paint(); } });
+  const call = async (cmd, args) => { try { return await invoke(cmd, args); } catch (e) { toast(errMsg(e), true); throw e; } };
+  let families = [];
+  const rebuild = () => { families = buildFamilies(S.faces, S.catalog.families); };
+  const famBy = (key) => families.find((f) => f.key === key);
+  const isFav = (name) => S.favs.includes(name);
+  const libOf = (name) => S.lib.find((l) => l.family.toLowerCase() === name.toLowerCase());
 
-  async function download(fam) {
-    if (S.busy.has(fam.family)) return;
-    S.busy.add(fam.family); paint();
+  const top = el('header', { class: 'gf-top' });
+  const drawer = el('aside', { class: 'gf-drawer', 'aria-label': 'Filtros' });
+  const main = el('main', { class: 'gf-main' });
+  const bag = el('aside', { class: 'gf-bag', 'aria-label': 'Seleção' });
+  root.append(el('div', { class: 'gf' }, top, el('div', { class: 'gf-body' }, drawer, main, bag)));
+
+  async function load(refreshFaces = false) {
     try {
-      const lib = await call('font_add', { family: fam.family, category: fam.category });
-      S.lib = await invoke('font_library'); libraryFonts(true); // os outros apps passam a ver a família
-      toast(`${lib.family} baixada: ${lib.files.length} arquivo(s), licença ${licenseName(lib.license)}.`);
-    } catch { /* toast */ } finally { S.busy.delete(fam.family); paint(); }
+      const [faces, catalog, lib, favs, cols, folders] = await Promise.all([invoke('font_faces', { refresh: refreshFaces }), invoke('font_catalog'), invoke('font_library'), invoke('font_favs'), invoke('font_collections'), invoke('font_folders')]);
+      Object.assign(S, { faces, catalog, lib, favs, cols, folders });
+    } catch (e) { toast(errMsg(e), true); }
+    S.loading = false; rebuild();
+    S.selection = S.selection.filter(famBy);
   }
 
-  /** Amostra na própria fonte (registra a família na primeira vez). */
-  function sampleEl(lib, { weight = 400, italic = false, text = S.sample } = {}) {
-    const n = el('div', { class: 'ft-sample loading', text, style: `font-family:${cssFamily(lib.family)};font-weight:${weight};font-style:${italic ? 'italic' : 'normal'}` });
-    ensureFamily(lib).then(() => n.classList.remove('loading')).catch((e) => { n.classList.remove('loading'); n.classList.add('err'); n.title = errMsg(e); });
+  // ---------- amostras (só fontes locais)
+  const sampleText = (fam) => S.sample || fam?.faces.find((f) => f.sample)?.sample || SAMPLES[0];
+  function previewEl(face, { text, size = S.size, weight, italic, cls = 'gf-prev' } = {}) {
+    const n = el('div', { class: cls + ' loading', text: text ?? sampleText(), style: `font-size:${size}px` });
+    faceFamily(face).then((fam) => {
+      n.style.fontFamily = fam + ', system-ui';
+      if (face.source === 'sistema') { n.style.fontWeight = String(face.weight); n.style.fontStyle = face.italic ? 'italic' : 'normal'; }
+      if (weight) n.style.fontWeight = String(weight);
+      if (italic) n.style.fontStyle = 'italic';
+      n.classList.remove('loading');
+    }).catch((e) => { n.classList.remove('loading'); n.classList.add('err'); n.title = 'Não foi possível desenhar: ' + errMsg(e); });
     return n;
   }
 
-  function libMenu(lib, x, y) {
-    const installed = lib.installed.length > 0;
-    popMenu(x, y, [
-      { label: 'Ver detalhes e licença', action: () => openDetail(lib.family) },
-      { label: S.compare.includes(lib.family) ? 'Tirar da comparação' : 'Comparar', disabled: !S.compare.includes(lib.family) && S.compare.length >= 3, action: () => toggleCompare(lib.family) },
-      { label: 'Adicionar à coleção', items: () => [...S.cols.map((c) => ({ label: c.name, checked: c.families.includes(lib.family), action: () => toggleInCollection(c, lib.family) })), ...(S.cols.length ? ['sep'] : []), { label: 'Nova coleção…', action: () => newCollection([lib.family]) }] },
-      'sep',
-      installed ? { label: 'Remover do sistema', action: () => uninstall(lib) } : { label: 'Instalar no sistema…', action: () => install(lib) },
-      { label: 'Exportar @font-face…', action: () => exportCss([lib.family]) },
-      'sep',
-      { label: 'Remover da biblioteca', action: () => removeLib(lib) },
-    ]);
-  }
-
-  async function install(lib) {
-    const ok = await confirmBox(`Instalar ${lib.family} no sistema? ${lib.files.length} arquivo(s) vão para ~/Library/Fonts e ficam disponíveis em todos os apps do Mac. Arquivos com o mesmo nome que já existam lá não são substituídos.`, { ok: 'Instalar', danger: false });
-    if (!ok) return;
+  // ---------- ações
+  async function download(fam) {
+    if (S.busy.has(fam.key)) return;
+    S.busy.add(fam.key); paint();
     try {
-      const r = await call('font_install', { family: lib.family });
-      toast(`${r.installed.length} arquivo(s) instalado(s)${r.skipped.length ? `; ${r.skipped.length} já existia(m) e foi(ram) mantido(s)` : ''}.`);
-      S.lib = await invoke('font_library'); paint();
+      await call('font_add', { family: fam.family, category: fam.category });
+      await load(true); libraryFonts(true);
+      toast(`${fam.family} baixada: funciona sem internet.`);
+    } catch { /* toast */ } finally { S.busy.delete(fam.key); paint(); }
+  }
+  async function setActive(fams, on) {
+    const ids = fams.flatMap((f) => f.faces.filter((x) => x.source !== 'sistema').map((x) => x.id));
+    if (!ids.length) return toast('Fontes do sistema já estão sempre ativas.');
+    if (on && !(await confirmBox(`Ativar ${fams.length === 1 ? fams[0].family : fams.length + ' famílias'} no Mac? Os arquivos vão para ~/Library/Fonts e passam a aparecer em todos os apps. Nada que já exista lá é substituído.`, { ok: 'Ativar', danger: false }))) return;
+    try {
+      if (on) { const r = await call('font_activate', { ids }); toast(`${r.activated} arquivo(s) ativado(s)${r.skipped.length ? `; ${r.skipped.length} já existia(m) no sistema e foi(ram) mantido(s)` : ''}.`); }
+      else { const n = await call('font_deactivate', { ids }); toast(`${n} arquivo(s) desativado(s) (na Lixeira).`); }
+      await load(); paint();
     } catch { /* toast */ }
   }
-  async function uninstall(lib) {
-    if (!(await confirmBox(`Remover ${lib.family} do sistema? Só os ${lib.installed.length} arquivo(s) que o Excalibur instalou vão para a Lixeira.`, { ok: 'Remover' }))) return;
-    try { const n = await call('font_uninstall', { family: lib.family }); toast(`${n} arquivo(s) removido(s) do sistema (estão na Lixeira).`); S.lib = await invoke('font_library'); paint(); } catch { /* toast */ }
-  }
-  async function removeLib(lib) {
-    if (!(await confirmBox(`Tirar ${lib.family} da biblioteca? Os arquivos vão para a Lixeira.`, { ok: 'Remover' }))) return;
-    try { await call('font_remove', { family: lib.family }); forgetFamily(lib.family); S.compare = S.compare.filter((f) => f !== lib.family); if (S.detail === lib.family) S.detail = null; S.lib = await invoke('font_library'); libraryFonts(true); paint(); } catch { /* toast */ }
-  }
-  async function exportCss(families) {
+  async function toggleFav(name) { await call('font_fav', { family: name, on: !isFav(name) }).catch(() => {}); S.favs = await invoke('font_favs'); paint(); }
+  function toggleSel(key) { S.selection = S.selection.includes(key) ? S.selection.filter((k) => k !== key) : [...S.selection, key]; if (S.selection.length && !S.bag) S.bag = true; paint(); }
+  async function exportCss(fams) {
+    const names = fams.map((f) => libOf(f.family)?.family).filter(Boolean);
+    if (!names.length) return toast('Exportar @font-face vale para famílias baixadas do Google Fonts.', true);
     let dest = null;
     try { dest = await T.dialog.open({ directory: true, multiple: false, title: 'Pasta onde criar “fontes-web”' }); } catch (e) { toast(errMsg(e), true); }
     if (!dest) return;
-    try { const out = await call('font_export_css', { families, dest }); toast(`Exportado: ${out} (fontes.css + arquivos e licenças).`); } catch { /* toast */ }
+    try { toast(`Exportado: ${await call('font_export_css', { families: names, dest })}`); } catch { /* toast */ }
   }
-  function toggleCompare(name) {
-    if (S.compare.includes(name)) S.compare = S.compare.filter((f) => f !== name);
-    else if (S.compare.length < 3) S.compare = [...S.compare, name];
-    else return toast('Compare até 3 famílias.', true);
-    paint();
+  async function removeFromLibrary(fam) {
+    const lib = libOf(fam.family);
+    if (!lib || !(await confirmBox(`Tirar ${fam.family} das baixadas? Os arquivos vão para a Lixeira (e saem do sistema, se estiverem ativos).`, { ok: 'Remover' }))) return;
+    try { await call('font_remove', { family: lib.family }); await load(true); libraryFonts(true); if (S.fam === fam.key && !famBy(fam.key)?.faces.length) S.fam = null; paint(); } catch { /* toast */ }
   }
-  async function newCollection(families = []) {
-    const name = await ask('Nome da coleção', { ok: 'Criar' });
-    if (!name) return;
-    try { await call('font_collection_save', { collection: { id: 0, name, families } }); S.cols = await invoke('font_collections'); paint(); } catch { /* toast */ }
+  function collectionMenu(fams, x, y) {
+    const names = fams.map((f) => f.family);
+    popMenu(x, y, [
+      ...S.cols.map((c) => ({ label: c.name, checked: names.every((n) => c.families.includes(n)), action: async () => {
+        const all = names.every((n) => c.families.includes(n));
+        const families = all ? c.families.filter((n) => !names.includes(n)) : [...new Set([...c.families, ...names])];
+        await call('font_collection_save', { collection: { ...c, families } }).catch(() => {}); S.cols = await invoke('font_collections'); paint();
+      } })),
+      ...(S.cols.length ? ['sep'] : []),
+      { label: 'Nova coleção…', action: async () => { const name = await ask('Nome da coleção', { ok: 'Criar' }); if (name) { await call('font_collection_save', { collection: { id: 0, name, families: names } }).catch(() => {}); S.cols = await invoke('font_collections'); paint(); } } },
+    ]);
   }
-  async function toggleInCollection(c, name) {
-    const families = c.families.includes(name) ? c.families.filter((f) => f !== name) : [...c.families, name];
-    try { await call('font_collection_save', { collection: { ...c, families } }); S.cols = await invoke('font_collections'); paint(); } catch { /* toast */ }
+  function familyMenu(fam, x, y) {
+    popMenu(x, y, [
+      { label: 'Abrir', action: () => openFamily(fam.key) },
+      { label: 'Coleções…', action: () => collectionMenu([fam], x, y) },
+      { label: 'Exportar @font-face…', disabled: !libOf(fam.family), action: () => exportCss([fam]) },
+      ...(libOf(fam.family) ? ['sep', { label: 'Tirar das baixadas', action: () => removeFromLibrary(fam) }] : []),
+    ]);
   }
 
-  // ---------- páginas
-  function catalogRows(list, empty) {
-    const rows = list.slice(0, S.shown).map((f) => {
-      const lib = libOf(f.family), busy = S.busy.has(f.family);
-      return el('div', { class: 'ft-row', role: 'listitem' },
-        star(f.family),
-        el('div', { class: 'ft-row-main' }, el('strong', { text: f.family }), el('span', { class: 'muted', text: `${f.category} · ${f.styles.length} estilo(s)${f.styles.length ? ' · ' + f.styles.slice(0, 4).map(styleLabel).join(', ') + (f.styles.length > 4 ? '…' : '') : ''}` })),
-        lib ? el('button', { class: 'btn', text: 'Ver amostra', onclick: () => openDetail(f.family) })
-          : el('button', { class: 'btn primary', disabled: busy, text: busy ? 'Baixando…' : 'Baixar', 'aria-label': `Baixar ${f.family}`, onclick: () => download(f) }));
+  // ---------- barra superior
+  function paintTop() {
+    clear(top);
+    const search = el('label', { class: 'gf-search' }, icon('search', { size: 18 }),
+      el('input', { type: 'search', placeholder: 'Buscar fontes', value: S.q, 'aria-label': 'Buscar fontes', oninput: (e) => { S.q = e.target.value; S.shown = PAGE; S.fam = null; S.comparing = false; paintMainSoon(); } }));
+    const sample = el('input', { class: 'gf-sample', type: 'text', placeholder: 'Digite algo para ver na amostra', value: S.sample, 'aria-label': 'Texto de amostra',
+      oninput: (e) => { S.sample = e.target.value; main.querySelectorAll('.gf-prev:not(.fixed)').forEach((n) => { n.textContent = S.sample || SAMPLES[0]; }); } });
+    const sizeVal = el('span', { class: 'gf-size-v', text: S.size + ' px' });
+    const size = el('input', { type: 'range', min: '8', max: '160', value: String(S.size), 'aria-label': 'Tamanho da amostra',
+      oninput: (e) => { S.size = +e.target.value; sizeVal.textContent = S.size + ' px'; main.querySelectorAll('.gf-prev:not(.fixed)').forEach((n) => { n.style.fontSize = S.size + 'px'; }); } });
+    top.append(
+      iconBtn('tune', S.drawer ? 'Esconder filtros' : 'Mostrar filtros', () => { S.drawer = !S.drawer; paint(); }, { on: S.drawer }),
+      search, sample, el('div', { class: 'gf-size' }, icon('textSize', { size: 18 }), size, sizeVal),
+      el('div', { class: 'gf-seg', role: 'group', 'aria-label': 'Visualização' },
+        iconBtn('grid', 'Grade', () => { S.view = 'grade'; paint(); }, { on: S.view === 'grade', cls: 'sm' }),
+        iconBtn('list', 'Lista', () => { S.view = 'lista'; paint(); }, { on: S.view === 'lista', cls: 'sm' })),
+      iconBtn('refresh', S.refreshing ? 'Atualizando o catálogo…' : 'Atualizar catálogo do Google Fonts', refreshCatalog, { disabled: S.refreshing, cls: S.refreshing ? 'spin' : '' }),
+      iconBtn('bag', S.bag ? 'Esconder seleção' : 'Seleção de famílias', () => { S.bag = !S.bag; paint(); }, { on: S.bag, badge: S.selection.length }));
+  }
+  async function refreshCatalog() {
+    S.refreshing = true; paintTop();
+    try { S.catalog = await call('font_catalog_refresh'); rebuild(); toast(`${S.catalog.families.length} famílias no catálogo do Google Fonts.`); } catch { /* toast */ } finally { S.refreshing = false; paint(); }
+  }
+
+  // ---------- gaveta de filtros
+  function chip(label, on, onclick, extra = {}) { return el('button', { class: 'gf-chip' + (on ? ' on' : ''), 'aria-pressed': String(!!on), onclick, ...extra }, on ? icon('check', { size: 14 }) : null, el('span', { text: label })); }
+  const toggleIn = (arr, v) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+  const refreshCols = async () => { S.cols = await invoke('font_collections'); paint(); };
+  function paintDrawer() {
+    clear(drawer); drawer.hidden = !S.drawer;
+    if (!S.drawer) return;
+    const sec = (title, ...kids) => el('section', { class: 'gf-sec' }, el('h4', { text: title }), ...kids);
+    const counts = (src) => families.filter((f) => f.sources.includes(src)).length;
+    drawer.append(
+      sec('Origem', el('div', { class: 'gf-chips' }, ...Object.entries(SOURCES).map(([k, n]) => chip(`${n} · ${counts(k)}`, S.f.sources.includes(k), () => { S.f.sources = toggleIn(S.f.sources, k); S.shown = PAGE; paint(); }, { 'data-src': k })))),
+      sec('Pastas de fontes',
+        ...S.folders.map((p) => el('div', { class: 'gf-folder' }, icon('folder', { size: 16 }), el('span', { class: 'gf-folder-n', title: p, text: p.split('/').pop() }),
+          iconBtn('close', `Tirar a pasta ${p.split('/').pop()} da lista`, async () => { if (await confirmBox(`Tirar “${p}” da Fonte? Os arquivos continuam na pasta.`, { ok: 'Tirar' })) { await call('font_folder_remove', { path: p }).catch(() => {}); await load(); paint(); } }, { cls: 'sm' }))),
+        el('div', { class: 'row', style: 'gap:4px' },
+          el('button', { class: 'gf-link', onclick: addFolder }, icon('folderPlus', { size: 16 }), el('span', { text: 'Adicionar pasta' })),
+          iconBtn('refresh', 'Reler as fontes do computador', async () => { S.loading = true; paint(); await load(true); paint(); }, { cls: 'sm' }))),
+      sec('Categoria', el('div', { class: 'gf-chips' }, ...CATEGORIES.map((c) => chip(c, S.f.cats.includes(c), () => { S.f.cats = toggleIn(S.f.cats, c); S.shown = PAGE; paint(); })))),
+      sec('Tecnologia', el('div', { class: 'gf-chips' }, chip('Variável', S.f.variable, () => { S.f.variable = !S.f.variable; paint(); }))),
+      sec('Alfabeto', el('select', { 'aria-label': 'Alfabeto', onchange: (e) => { S.f.subset = e.target.value; paint(); } }, ...SUBSETS.map(([v, n]) => el('option', { value: v, text: n, selected: S.f.subset === v })))),
+      sec('Mostrar', el('div', { class: 'gf-chips' },
+        chip('Favoritas', S.f.onlyFav, () => { S.f.onlyFav = !S.f.onlyFav; paint(); }),
+        chip('Ativas no Mac', S.f.onlyActive, () => { S.f.onlyActive = !S.f.onlyActive; paint(); }))),
+      sec('Coleções',
+        ...S.cols.map((c) => el('div', { class: 'gf-col' + (S.f.collection === c.id ? ' on' : ''), role: 'button', tabindex: '0', 'aria-pressed': String(S.f.collection === c.id), 'data-col': String(c.id),
+          onclick: () => { S.f.collection = S.f.collection === c.id ? null : c.id; S.fam = null; S.comparing = false; paint(); },
+          onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } },
+          ondragover: (e) => { if ([...e.dataTransfer.types].includes('application/x-excalibur-font')) { e.preventDefault(); e.currentTarget.classList.add('drop'); } },
+          ondragleave: (e) => e.currentTarget.classList.remove('drop'),
+          ondrop: async (e) => { e.preventDefault(); e.currentTarget.classList.remove('drop'); const fam = famBy(e.dataTransfer.getData('application/x-excalibur-font')); if (fam && !c.families.includes(fam.family)) { await call('font_collection_save', { collection: { ...c, families: [...c.families, fam.family] } }).catch(() => {}); toast(`${fam.family} em “${c.name}”.`); refreshCols(); } } },
+          icon('bookmark', { size: 16, filled: S.f.collection === c.id }), el('span', { class: 'gf-col-n', text: c.name }), el('span', { class: 'muted', text: String(c.families.length) }),
+          iconBtn('more', `Opções da coleção ${c.name}`, (e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); popMenu(r.left, r.bottom + 4, [
+            { label: 'Renomear…', action: async () => { const name = await ask('Novo nome', { value: c.name, ok: 'Salvar' }); if (name) { await call('font_collection_save', { collection: { ...c, name } }).catch(() => {}); refreshCols(); } } },
+            { label: 'Exportar @font-face…', action: () => exportCss(c.families.map((n) => famBy(n.toLowerCase())).filter(Boolean)) },
+            { label: 'Excluir coleção', action: async () => { if (await confirmBox(`Excluir a coleção “${c.name}”? As fontes continuam onde estão.`, { ok: 'Excluir' })) { await call('font_collection_delete', { id: c.id }).catch(() => {}); if (S.f.collection === c.id) S.f.collection = null; refreshCols(); } } },
+          ]); }, { cls: 'sm' }))),
+        el('button', { class: 'gf-link', onclick: async () => { const name = await ask('Nome da coleção', { ok: 'Criar' }); if (name) { await call('font_collection_save', { collection: { id: 0, name, families: [] } }).catch(() => {}); refreshCols(); } } }, icon('plus', { size: 16 }), el('span', { text: 'Nova coleção' })),
+        el('p', { class: 'muted gf-hint', text: 'Arraste um cartão para uma coleção.' })),
+      el('button', { class: 'btn gf-reset', text: 'Limpar filtros', onclick: () => { S.f = NO_FILTERS(); S.q = ''; paint(); } }));
+  }
+  async function addFolder() {
+    let dir = null;
+    try { dir = await T.dialog.open({ directory: true, multiple: false, title: 'Pasta com fontes (.ttf, .otf, .ttc)' }); } catch (e) { toast(errMsg(e), true); }
+    if (!dir) return;
+    S.loading = true; paint();
+    try { await call('font_folder_add', { path: dir }); await load(); S.f.sources = ['pasta']; toast('Pasta adicionada.'); } catch { /* toast */ } finally { S.loading = false; paint(); }
+  }
+
+  // ---------- resultados
+  function visible() {
+    const col = S.f.collection ? S.cols.find((c) => c.id === S.f.collection) : null;
+    return sortFamilies(filterFamilies(families, { ...S.f, q: S.q, favs: S.favs, collection: col ? col.families : null }), S.sort);
+  }
+  function familyActions(fam) {
+    const busy = S.busy.has(fam.key);
+    return el('div', { class: 'gf-acts' },
+      iconBtn('star', isFav(fam.family) ? 'Tirar das favoritas' : 'Favoritar', (e) => { e.stopPropagation(); toggleFav(fam.family); }, { on: isFav(fam.family), cls: 'sm' }),
+      fam.remote ? iconBtn('download', busy ? 'Baixando…' : `Baixar ${fam.family}`, (e) => { e.stopPropagation(); download(fam); }, { disabled: busy, cls: 'sm' + (busy ? ' spin' : '') })
+        : fam.activatable ? iconBtn('power', fam.active ? 'Desativar no Mac' : 'Ativar no Mac', (e) => { e.stopPropagation(); setActive([fam], !fam.active); }, { on: fam.active, cls: 'sm' }) : null,
+      iconBtn('bag', S.selection.includes(fam.key) ? 'Tirar da seleção' : 'Pôr na seleção', (e) => { e.stopPropagation(); toggleSel(fam.key); }, { on: S.selection.includes(fam.key), cls: 'sm' }));
+  }
+  function card(fam) {
+    const face = regularFace(fam.faces);
+    const meta = [fam.designer, fam.variable ? 'Variável' : `${fam.styles} estilo(s)`, fam.sources.map((s) => SOURCES[s]).join(' · ')].filter(Boolean).join(' · ');
+    const n = el('article', { class: 'gf-card', tabindex: '0', draggable: 'true', 'aria-label': fam.family, 'data-family': fam.key,
+      onclick: () => openFamily(fam.key), onkeydown: (e) => { if (e.key === 'Enter' && e.target === n) openFamily(fam.key); },
+      ondragstart: (e) => { e.dataTransfer.setData('application/x-excalibur-font', fam.key); e.dataTransfer.setData('text/plain', fam.family); e.dataTransfer.effectAllowed = 'copy'; },
+      oncontextmenu: (e) => { e.preventDefault(); familyMenu(fam, e.clientX, e.clientY); } },
+      el('div', { class: 'gf-card-head' }, el('div', { class: 'gf-card-t' }, el('strong', { text: fam.family }), el('span', { class: 'muted', text: meta })), familyActions(fam)),
+      face ? previewEl(face) : el('div', { class: 'gf-remote' }, icon('cloud', { size: 18 }), el('span', { text: 'No Google Fonts. Baixe para ver a amostra (nada é carregado da internet só para olhar).' })));
+    if (fam.active && fam.activatable) n.append(el('span', { class: 'gf-badge', title: 'Ativa no Mac', text: 'ativa' }));
+    return n;
+  }
+  function paintResults() {
+    const list = visible();
+    const col = S.f.collection ? S.cols.find((c) => c.id === S.f.collection) : null;
+    const sort = el('label', { class: 'gf-sort' }, icon('sort', { size: 16 }),
+      el('select', { 'aria-label': 'Ordenar', onchange: (e) => { S.sort = e.target.value; paint(); } }, ...[['popular', 'Mais usadas'], ['nome', 'Nome'], ['estilos', 'Mais estilos']].map(([v, n]) => el('option', { value: v, text: n, selected: S.sort === v }))));
+    main.append(el('div', { class: 'gf-res-head' },
+      el('span', { class: 'muted gf-count', text: S.loading ? 'Lendo as fontes do computador…' : `${list.length} de ${families.length} famílias${col ? ` · coleção “${col.name}”` : ''}` }),
+      el('div', { class: 'grow' }), sort));
+    if (!S.catalog.ts && !S.loading) main.append(el('div', { class: 'gf-banner' }, icon('cloud', { size: 18 }),
+      el('span', { text: 'O catálogo do Google Fonts ainda não foi baixado. Ele só é buscado quando você pede.' }),
+      el('button', { class: 'btn primary', text: 'Baixar catálogo', onclick: refreshCatalog })));
+    main.append(el('div', { class: 'gf-results ' + S.view, role: 'list' }, ...list.slice(0, S.shown).map(card)));
+    if (!list.length && !S.loading) main.append(el('div', { class: 'empty', text: 'Nenhuma família com esses filtros.' }));
+    if (list.length > S.shown) main.append(el('button', { class: 'btn gf-more', text: `Mostrar mais (${list.length - S.shown})`, onclick: () => { S.shown += PAGE; paint(); } }));
+  }
+
+  // ---------- página da família
+  function openFamily(key) { S.fam = key; S.comparing = false; S.tab = 'amostra'; S.tester = { faceId: null, axes: {}, feats: {}, lh: 1.3, align: 'left', dark: false, text: '' }; paint(); main.scrollTop = 0; }
+  function paintFamily() {
+    const fam = famBy(S.fam);
+    if (!fam) { S.fam = null; return paintResults(); }
+    const busy = S.busy.has(fam.key);
+    if (fam.remote) S.tab = 'sobre';
+    main.append(el('div', { class: 'gf-fam-head' },
+      iconBtn('back', 'Voltar para a lista', () => { S.fam = null; paint(); }),
+      el('div', { class: 'gf-fam-t' }, el('h1', { text: fam.family }),
+        el('span', { class: 'muted', text: [fam.designer && `Criada por ${fam.designer}`, fam.category, fam.sources.map((s) => SOURCES[s]).join(' · ')].filter(Boolean).join(' · ') })),
+      el('div', { class: 'grow' }),
+      iconBtn('star', isFav(fam.family) ? 'Tirar das favoritas' : 'Favoritar', () => toggleFav(fam.family), { on: isFav(fam.family) }),
+      iconBtn('bookmark', 'Coleções', (e) => { const r = e.currentTarget.getBoundingClientRect(); collectionMenu([fam], r.left, r.bottom + 4); }),
+      fam.activatable ? iconBtn('power', fam.active ? 'Desativar no Mac' : 'Ativar no Mac', () => setActive([fam], !fam.active), { on: fam.active }) : null,
+      libOf(fam.family) ? iconBtn('code', 'Exportar @font-face', () => exportCss([fam])) : null,
+      libOf(fam.family) ? iconBtn('trash', 'Tirar das baixadas', () => removeFromLibrary(fam)) : null,
+      fam.remote ? el('button', { class: 'btn primary gf-get', disabled: busy, onclick: () => download(fam) }, icon('download', { size: 18 }), el('span', { text: busy ? 'Baixando…' : 'Baixar família' }))
+        : el('button', { class: 'btn primary gf-get', onclick: () => toggleSel(fam.key) }, icon('bag', { size: 18 }), el('span', { text: S.selection.includes(fam.key) ? 'Na seleção' : 'Selecionar' }))));
+    main.append(el('div', { class: 'gf-tabs', role: 'tablist' }, ...TABS.map(([k, n, ic]) => el('button', { role: 'tab', class: 'gf-tab' + (S.tab === k ? ' on' : ''), 'aria-selected': String(S.tab === k), 'data-tab': k,
+      disabled: fam.remote && k !== 'sobre' ? true : null, onclick: () => { S.tab = k; paint(); } }, icon(ic, { size: 18 }), el('span', { text: n })))));
+    ({ amostra: tabAmostra, testar: tabTestar, glifos: tabGlifos, sobre: tabSobre })[S.tab](fam);
+  }
+  function tabAmostra(fam) {
+    main.append(el('div', { class: 'gf-styles' }, ...fam.faces.map((f) => el('div', { class: 'gf-style' },
+      el('div', { class: 'gf-style-h' }, el('span', { text: `${f.style || styleLabel(String(f.weight) + (f.italic ? 'i' : ''))} · ${f.weight}${f.axes.length ? ' · variável' : ''}` }), el('span', { class: 'muted', text: f.source === 'sistema' ? 'Sistema' : f.file }),
+        iconBtn('sliders', 'Testar este estilo', () => { S.tab = 'testar'; S.tester.faceId = f.id; paint(); }, { cls: 'sm' })),
+      previewEl(f, { text: sampleText(fam) })))));
+  }
+  function tabTestar(fam) {
+    const t = S.tester;
+    const face = fam.faces.find((f) => f.id === t.faceId) || regularFace(fam.faces);
+    t.faceId = face.id;
+    const box = el('div', { class: 'gf-tester' + (t.dark ? ' dark' : '') });
+    const area = previewEl(face, { text: t.text || sampleText(fam), cls: 'gf-prev gf-area fixed', size: S.size });
+    area.contentEditable = 'true'; area.spellcheck = false; area.setAttribute('aria-label', 'Texto de teste (editável)');
+    area.addEventListener('input', () => { t.text = area.textContent; });
+    const apply = () => { area.style.lineHeight = String(t.lh); area.style.textAlign = t.align; area.style.fontVariationSettings = variationCss(t.axes); area.style.fontFeatureSettings = featureCss(t.feats); };
+    apply();
+    const faceSel = el('select', { 'aria-label': 'Estilo', onchange: (e) => { t.faceId = e.target.value; t.axes = {}; paint(); } }, ...fam.faces.map((f) => el('option', { value: f.id, text: `${f.style || f.weight}${f.italic ? ' (itálico)' : ''}`, selected: f.id === face.id })));
+    const lh = el('input', { type: 'range', min: '0.8', max: '2.4', step: '0.05', value: String(t.lh), 'aria-label': 'Entrelinha', oninput: (e) => { t.lh = +e.target.value; apply(); } });
+    const axes = face.axes.map((a) => {
+      const v = el('span', { class: 'gf-axis-v', text: String(t.axes[a.tag] ?? a.def) });
+      return el('label', { class: 'gf-axis' }, el('span', { text: `${a.name} (${a.tag})` }),
+        el('input', { type: 'range', min: String(a.min), max: String(a.max), step: a.max - a.min > 20 ? '1' : '0.1', value: String(t.axes[a.tag] ?? a.def), 'aria-label': a.name, 'data-axis': a.tag,
+          oninput: (e) => { t.axes[a.tag] = +e.target.value; v.textContent = e.target.value; apply(); } }), v);
     });
-    return [el('div', { class: 'ft-list', role: 'list' }, ...rows),
-      !list.length ? el('div', { class: 'empty', text: empty }) : null,
-      list.length > S.shown ? el('button', { class: 'btn ft-more', text: `Mostrar mais (${list.length - S.shown} restantes)`, onclick: () => { S.shown += PAGE; paint(); } }) : null];
+    const feats = el('div', { class: 'gf-chips gf-feats' }, el('span', { class: 'muted', text: 'Lendo recursos…' }));
+    invoke('font_face_detail', { id: face.id }).then((d) => {
+      clear(feats);
+      if (!d.features.length) return feats.append(el('span', { class: 'muted', text: 'Sem recursos OpenType.' }));
+      feats.append(...d.features.map((tag) => chip(`${FEATURE_NAMES[tag] || tag} · ${tag}`, !!t.feats[tag], () => { if (t.feats[tag]) delete t.feats[tag]; else t.feats[tag] = true; paint(); }, { title: tag, 'data-feat': tag })));
+    }).catch((e) => { clear(feats); feats.append(el('span', { class: 'muted', text: errMsg(e) })); });
+    box.append(el('div', { class: 'gf-tester-ctl' },
+      faceSel,
+      el('label', { class: 'gf-ctl', title: 'Entrelinha' }, icon('lineHeight', { size: 18 }), lh),
+      el('div', { class: 'gf-seg', role: 'group', 'aria-label': 'Alinhamento' }, ...[['left', 'alignLeft', 'À esquerda'], ['center', 'alignCenter', 'Centralizado'], ['right', 'alignRight', 'À direita']].map(([a, ic, n]) => iconBtn(ic, n, () => { t.align = a; paint(); }, { on: t.align === a, cls: 'sm' }))),
+      iconBtn('contrast', t.dark ? 'Fundo claro' : 'Fundo escuro', () => { t.dark = !t.dark; paint(); }, { on: t.dark, cls: 'sm' })), area);
+    if (axes.length) box.append(el('h4', { text: 'Eixos variáveis' }), el('div', { class: 'gf-axes' }, ...axes));
+    box.append(el('h4', { text: 'Recursos OpenType' }), feats);
+    main.append(box);
   }
-  function pageCatalogo() {
-    const c = S.catalog;
-    const refresh = el('button', { class: 'btn primary', disabled: S.refreshing, text: S.refreshing ? 'Atualizando…' : 'Atualizar catálogo', onclick: async () => {
-      S.refreshing = true; paint();
-      try { S.catalog = await call('font_catalog_refresh'); toast(`${S.catalog.families.length} famílias no catálogo.`); } catch { /* toast */ } finally { S.refreshing = false; paint(); }
-    } });
-    const list = sortCatalog(filterCatalog(c.families, { q: S.q, cat: S.cat, subset: S.subset }), S.sort);
-    return [head('Catálogo do Google Fonts', refresh), toolbar(false),
-      el('p', { class: 'muted ft-note', text: c.ts ? `${c.families.length} famílias · ${c.source} · atualizado em ${new Date(c.ts * 1000).toLocaleString('pt-BR')}. As famílias não baixadas aparecem só pelo nome: nada é carregado da internet até você clicar em Baixar.` : 'O catálogo ainda não foi baixado. “Atualizar catálogo” busca a lista do Google Fonts uma vez (com a chave “google_fonts_key” no Cofre, usa a API oficial). Nada é baixado sozinho.' }),
-      ...catalogRows(list, c.ts ? 'Nenhuma família com esses filtros.' : 'Clique em Atualizar catálogo para ver as famílias.')];
+  function tabGlifos(fam) {
+    const face = regularFace(fam.faces);
+    const grid = el('div', { class: 'gf-glyphs', role: 'list' }, el('span', { class: 'muted', text: 'Lendo glifos…' }));
+    const big = el('div', { class: 'gf-glyph-big', hidden: true });
+    const count = el('span', { class: 'muted gf-glyph-count' });
+    const blockSel = el('select', { 'aria-label': 'Bloco Unicode', onchange: (e) => { S.glyphBlock = +e.target.value; paint(); } }, ...BLOCKS.map(([n], i) => el('option', { value: String(i), text: n, selected: S.glyphBlock === i })));
+    main.append(el('div', { class: 'gf-glyph-bar' }, blockSel, count), el('div', { class: 'gf-glyph-wrap' }, grid, big));
+    faceFamily(face).then((css) => invoke('font_face_detail', { id: face.id }).then((d) => {
+      const [, lo, hi] = BLOCKS[S.glyphBlock];
+      const chars = d.chars.filter((c) => c >= lo && c <= hi);
+      count.textContent = `${chars.length} de ${d.chars.length} caracteres · ${face.glyphs} glifos na fonte`;
+      clear(grid); grid.style.fontFamily = css + ', system-ui';
+      if (face.source === 'sistema') grid.style.fontWeight = String(face.weight);
+      const show = (c) => {
+        big.hidden = false; clear(big); big.style.fontFamily = grid.style.fontFamily; big.style.fontWeight = grid.style.fontWeight;
+        big.append(el('div', { class: 'gf-glyph-char', text: String.fromCodePoint(c) }), el('strong', { text: hexCode(c) }),
+          iconBtn('copy', 'Copiar caractere', async () => { try { await navigator.clipboard.writeText(String.fromCodePoint(c)); toast('Copiado.'); } catch { toast('Não foi possível copiar.', true); } }, { cls: 'sm' }));
+      };
+      grid.append(...chars.slice(0, 3000).map((c) => el('button', { class: 'gf-glyph', role: 'listitem', title: hexCode(c), 'aria-label': `${String.fromCodePoint(c)} ${hexCode(c)}`, text: String.fromCodePoint(c), onclick: () => show(c) })));
+      if (chars.length > 3000) grid.append(el('p', { class: 'muted', text: `Mostrando 3000 de ${chars.length}. Escolha um bloco para ver o resto.` }));
+    })).catch((e) => { clear(grid); grid.append(el('span', { class: 'muted', text: errMsg(e) })); });
   }
-  function libCard(lib) {
-    const comparing = S.compare.includes(lib.family);
-    return el('div', { class: 'ft-card', role: 'listitem', oncontextmenu: (e) => { e.preventDefault(); libMenu(lib, e.clientX, e.clientY); } },
-      el('div', { class: 'ft-card-head' }, star(lib.family),
-        el('button', { class: 'ft-name', text: lib.family, title: 'Detalhes', onclick: () => openDetail(lib.family) }),
-        el('span', { class: 'muted', text: `${lib.category} · ${weightsOf(lib.files).length} peso(s) · ${licenseName(lib.license)}${lib.installed.length ? ' · instalada no sistema' : ''}` }),
-        el('div', { class: 'grow' }),
-        el('button', { class: 'btn' + (comparing ? ' on' : ''), text: comparing ? 'Comparando' : 'Comparar', 'aria-pressed': String(comparing), onclick: () => toggleCompare(lib.family) }),
-        el('button', { class: 'ib', text: '⋯', title: 'Mais', 'aria-label': `Mais ações para ${lib.family}`, onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); libMenu(lib, r.right - 200, r.bottom + 4); } })),
-      sampleEl(lib));
+  function tabSobre(fam) {
+    const f = regularFace(fam.faces) || {};
+    const row = (k, v, url) => (v ? el('div', { class: 'gf-about-r' }, el('span', { class: 'muted', text: k }), el('span', { text: url ? `${v} (${url})` : v })) : null);
+    const lib = libOf(fam.family);
+    const lic = el('pre', { class: 'gf-license', text: f.license || (fam.remote ? '' : 'Sem texto de licença dentro do arquivo.') });
+    if (lib) invoke('font_license', { family: lib.family }).then((txt) => { if (txt) lic.textContent = txt; }).catch(() => {});
+    main.append(el('div', { class: 'gf-about' },
+      f.description ? el('p', { text: f.description }) : null,
+      row('Designer', f.designer || fam.designer, f.designer_url), row('Fabricante', f.manufacturer, f.vendor_url), row('Categoria', fam.category),
+      row('Estilos', fam.remote ? (fam.catalogStyles || []).map(styleLabel).join(', ') : `${fam.faces.length}${fam.variable ? ' (variável)' : ''}`),
+      row('Alfabetos', (fam.subsets || []).join(', ')), row('Versão', f.version), row('Glifos', f.glyphs ? String(f.glyphs) : ''),
+      row('Arquivos', [...new Set(fam.faces.map((x) => x.file))].join(', ')),
+      row('Origem', fam.sources.map((s) => SOURCES[s]).join(', ')), row('Copyright', f.copyright),
+      el('h4', { text: `Licença${lib ? ': ' + licenseName(lib.license) : ''}` }), f.license_url ? el('p', { class: 'muted', text: f.license_url }) : null,
+      fam.remote ? el('p', { class: 'muted', text: 'Fontes do Google Fonts são livres para uso pessoal e comercial (SIL OFL ou Apache). Baixe para ler a licença que vem com a família.' }) : lic));
   }
-  function pageBiblioteca() {
-    const names = filterCatalog(S.lib, { q: S.q, cat: S.cat }).map((f) => f.family);
-    const list = S.lib.filter((f) => names.includes(f.family));
-    return [head('Biblioteca', el('button', { class: 'btn', text: 'Exportar todas (@font-face)…', disabled: !S.lib.length, onclick: () => exportCss(S.lib.map((f) => f.family)) }), el('button', { class: 'btn primary', text: 'Baixar do catálogo', onclick: () => go('catalogo') })),
-      toolbar(), el('div', { class: 'ft-cards', role: 'list' }, ...list.map(libCard)),
-      !S.lib.length ? el('div', { class: 'empty', text: 'Nenhuma família baixada. Abra o Catálogo e clique em Baixar: a fonte fica neste Mac e funciona sem internet.' }) : !list.length ? el('div', { class: 'empty', text: 'Nenhuma família com esses filtros.' }) : null,
-      el('p', { class: 'muted ft-note', text: 'Clique com o botão direito numa família para instalar no sistema, exportar @font-face ou pôr numa coleção. As famílias baixadas ficam disponíveis por nome para os outros apps do Excalibur.' })];
+
+  // ---------- seleção (sacola) e comparar
+  function paintBag() {
+    clear(bag); bag.hidden = !S.bag;
+    if (!S.bag) return;
+    const fams = S.selection.map(famBy).filter(Boolean);
+    const act = (ic, label, fn, disabled = false) => el('button', { class: 'gf-bag-act', disabled: disabled || !fams.length || null, onclick: fn }, icon(ic, { size: 18 }), el('span', { text: label }));
+    bag.append(el('div', { class: 'gf-bag-h' }, el('h3', { text: `Seleção (${fams.length})` }), iconBtn('close', 'Fechar seleção', () => { S.bag = false; paint(); }, { cls: 'sm' })),
+      fams.length ? el('ul', { class: 'gf-bag-list' }, ...fams.map((f) => el('li', {}, el('span', { text: f.family }), iconBtn('minus', `Tirar ${f.family} da seleção`, () => toggleSel(f.key), { cls: 'sm' }))))
+        : el('p', { class: 'muted', text: 'Use a sacola nos cartões para juntar famílias aqui.' }),
+      el('div', { class: 'gf-bag-acts' },
+        act('download', 'Baixar as do Google', async () => { for (const f of fams.filter((x) => x.remote)) await download(f); }, !fams.some((f) => f.remote)),
+        act('power', 'Ativar no Mac', () => setActive(fams.filter((f) => f.activatable), true), !fams.some((f) => f.activatable && !f.active)),
+        act('compare', 'Comparar', () => { S.compareKeys = fams.filter((f) => !f.remote).slice(0, 4).map((f) => f.key); S.fam = null; S.comparing = true; paint(); }, fams.filter((f) => !f.remote).length < 2),
+        act('code', 'Exportar @font-face', () => exportCss(fams), !fams.some((f) => libOf(f.family))),
+        act('bookmark', 'Pôr numa coleção', (e) => { const r = e.currentTarget.getBoundingClientRect(); collectionMenu(fams, r.left, r.bottom + 4); }),
+        act('trash', 'Limpar seleção', () => { S.selection = []; paint(); })));
   }
-  function pageFavoritos() {
-    const fromCat = new Map(S.catalog.families.map((f) => [f.family, f]));
-    const list = S.favs.map((n) => fromCat.get(n) || { family: n, category: libOf(n)?.category || '—', styles: [], subsets: [] });
-    return [head('Favoritos'), ...catalogRows(filterCatalog(list, { q: S.q }), 'Nenhum favorito. Use ☆ no catálogo ou na biblioteca.')];
-  }
-  function pageColecoes() {
-    return [head('Coleções', el('button', { class: 'btn primary', text: '+ Coleção', onclick: () => newCollection() })),
-      ...S.cols.map((c) => el('section', { class: 'ft-col' },
-        el('div', { class: 'ft-card-head' }, el('h3', { text: c.name }), el('span', { class: 'muted', text: `${c.families.length} família(s)` }), el('div', { class: 'grow' }),
-          el('button', { class: 'btn', text: 'Exportar @font-face…', disabled: !c.families.some(libOf), onclick: () => exportCss(c.families.filter(libOf)) }),
-          el('button', { class: 'btn', text: 'Renomear', onclick: async () => { const name = await ask('Novo nome', { value: c.name, ok: 'Salvar' }); if (name) { await call('font_collection_save', { collection: { ...c, name } }).catch(() => {}); S.cols = await invoke('font_collections'); paint(); } } }),
-          el('button', { class: 'btn', text: 'Excluir', onclick: async () => { if (await confirmBox(`Excluir a coleção “${c.name}”? As fontes continuam na biblioteca.`, { ok: 'Excluir' })) { await call('font_collection_delete', { id: c.id }).catch(() => {}); S.cols = await invoke('font_collections'); paint(); } } })),
-        c.families.length ? el('div', { class: 'ft-cards' }, ...c.families.map((n) => libOf(n) ? libCard(libOf(n)) : el('div', { class: 'ft-row' }, el('strong', { text: n }), el('span', { class: 'muted', text: ' — não baixada' }), el('div', { class: 'grow' }), el('button', { class: 'btn', text: 'Tirar', onclick: () => toggleInCollection(c, n) }))))
-          : el('div', { class: 'empty', text: 'Vazia. Use “Adicionar à coleção” no menu de uma família.' }))),
-      !S.cols.length ? el('div', { class: 'empty', text: 'Nenhuma coleção. Agrupe famílias por projeto ou cliente.' }) : null];
-  }
-  function pageComparar() {
-    const libs = S.compare.map(libOf).filter(Boolean);
-    return [head('Comparar', el('button', { class: 'btn', text: 'Limpar', disabled: !libs.length, onclick: () => { S.compare = []; paint(); } })), toolbar(),
-      libs.length ? el('div', { class: 'ft-compare', style: `grid-template-columns:repeat(${libs.length},1fr)` }, ...libs.map((lib) => el('div', { class: 'ft-cmp' },
-        el('div', { class: 'ft-card-head' }, el('strong', { text: lib.family }), el('div', { class: 'grow' }), el('button', { class: 'ib', text: '×', 'aria-label': `Tirar ${lib.family} da comparação`, onclick: () => toggleCompare(lib.family) })),
-        el('span', { class: 'muted', text: `${lib.category} · ${licenseName(lib.license)}` }),
-        sampleEl(lib), sampleEl(lib, { weight: 700, text: 'Negrito 0123456789' }), sampleEl(lib, { text: SAMPLES[2] }))))
-        : el('div', { class: 'empty', text: 'Escolha até 3 famílias com o botão Comparar na Biblioteca.' })];
-  }
-  async function openDetail(name) { S.detail = name; paint(); }
-  function pageDetail() {
-    const lib = libOf(S.detail);
-    if (!lib) { S.detail = null; return pageBiblioteca(); }
-    const lic = el('pre', { class: 'ft-license', text: 'Carregando licença…' });
-    invoke('font_license', { family: lib.family }).then((t) => { lic.textContent = t || 'Arquivo de licença não veio com a família.'; }).catch((e) => { lic.textContent = errMsg(e); });
-    const ws = weightsOf(lib.files), italic = lib.files.some((f) => f.style === 'italic');
-    return [head(lib.family, el('button', { class: 'btn', text: '← Voltar', onclick: () => { S.detail = null; paint(); } }), star(lib.family),
-      el('button', { class: 'btn', text: 'Mais…', onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); libMenu(lib, r.left, r.bottom + 4); } })),
-      el('p', { class: 'muted', text: `${lib.category} · ${lib.files.length} arquivo(s): ${lib.files.map((f) => f.file).join(', ')}` }),
-      toolbar(),
-      ...ws.map((w) => el('div', { class: 'ft-weight' }, el('span', { class: 'muted', text: `${styleLabel(String(w))} ${w}` }), sampleEl(lib, { weight: w }))),
-      ...(italic ? ws.map((w) => el('div', { class: 'ft-weight' }, el('span', { class: 'muted', text: `${styleLabel(w + 'i')} ${w}` }), sampleEl(lib, { weight: w, italic: true }))) : []),
-      el('h3', { text: `Licença: ${licenseName(lib.license)}` }),
-      el('p', { class: 'muted', text: 'Fontes do Google Fonts são livres para uso pessoal e comercial; leia os termos abaixo antes de redistribuir ou modificar.' }), lic];
+  function paintCompare() {
+    const fams = S.compareKeys.map(famBy).filter((f) => f && f.faces.length);
+    main.append(el('div', { class: 'gf-fam-head' }, iconBtn('back', 'Voltar para a lista', () => { S.comparing = false; paint(); }), el('div', { class: 'gf-fam-t' }, el('h1', { text: 'Comparar' }), el('span', { class: 'muted', text: 'Mesmo texto e tamanho, lado a lado.' }))),
+      el('div', { class: 'gf-compare', style: `grid-template-columns:repeat(${Math.max(1, fams.length)},minmax(0,1fr))` }, ...fams.map((f) => {
+        const r = regularFace(f.faces), bold = [...f.faces].reverse().find((x) => !x.italic && x.weight >= 600);
+        return el('div', { class: 'gf-cmp' }, el('strong', { text: f.family }), el('span', { class: 'muted', text: f.sources.map((s) => SOURCES[s]).join(' · ') }),
+          previewEl(r), bold ? previewEl(bold, { text: 'Negrito 0123456789', size: Math.round(S.size * 0.6) }) : null, previewEl(r, { text: SAMPLES[2], size: Math.round(S.size * 0.45) }));
+      })));
   }
 
   // ---------- pintura
   let soon = null;
-  const paintSoon = () => { clearTimeout(soon); soon = setTimeout(() => { const a = document.activeElement, pos = a?.selectionStart; paint(); const q = page.querySelector('input[type=search]'); if (q && a?.type === 'search') { q.focus(); q.setSelectionRange(pos, pos); } }, 120); };
-  function go(sec) { S.sec = sec; S.detail = null; S.shown = PAGE; paint(); page.parentElement.scrollTop = 0; }
-  function paint() {
-    clear(nav);
-    nav.append(el('div', { class: 'st-nav-title', text: 'Fonte' }), ...SECTIONS.map(([k, n]) => el('button', { class: 'st-nav-btn' + (S.sec === k && !S.detail ? ' on' : ''), 'aria-current': S.sec === k ? 'page' : null, 'aria-label': n, onclick: () => go(k) },
-      el('span', { class: 'ft-nav-ic', 'aria-hidden': 'true', text: n[0] }), el('span', { text: n + (k === 'comparar' && S.compare.length ? ` (${S.compare.length})` : k === 'biblioteca' && S.lib.length ? ` (${S.lib.length})` : '') }))));
-    clear(page);
-    page.style.setProperty('--ft-size', S.size + 'px');
-    const pages = { catalogo: pageCatalogo, biblioteca: pageBiblioteca, favoritos: pageFavoritos, colecoes: pageColecoes, comparar: pageComparar };
-    page.append(...(S.detail ? pageDetail() : pages[S.sec]()).filter(Boolean));
+  const paintMainSoon = () => { clearTimeout(soon); soon = setTimeout(() => { paintMain(); }, 140); };
+  function paintMain() {
+    clear(main);
+    if (S.comparing) paintCompare(); else if (S.fam) paintFamily(); else paintResults();
   }
+  function paint() { paintTop(); paintDrawer(); paintMain(); paintBag(); }
 
-  await load();
-  if (!ctx?.payload?.section && !S.lib.length) S.sec = 'catalogo';
   paint();
-  current = { go, reload: async () => { await load(); paint(); } };
+  await load();
+  if (ctx?.payload?.family) S.fam = ctx.payload.family.toLowerCase();
+  paint();
+  current = { open: (fam) => openFamily(fam.toLowerCase()), reload: async () => { await load(true); paint(); }, state: S, families: () => families };
 }
 
-export function onOpen(opts) { if (opts?.payload?.section) current?.go(opts.payload.section); }
+export function onOpen(opts) { if (opts?.payload?.family) current?.open(opts.payload.family); }
 export function unmount() { current = null; }
+/** Estado interno (usado pelo autoteste). */
+export const _debug = () => current;
