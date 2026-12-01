@@ -69,22 +69,36 @@ export async function run() {
     return 'ok';
   });
 
-  await step('Cofre: ciclo completo', async () => {
-    let st = await invoke('vault_status');
-    assert(!st.exists, 'cofre já existe no HOME temporário');
-    await rejects(invoke('vault_create', { master: 'curta' }), /10 caracteres/);
-    await invoke('vault_create', { master: 'senha-mestra-teste' });
-    const id = await invoke('vault_save_entry', { entry: { id: '', title: 'Banco', username: 'u', password: 'S3gredo!', url: '', notes: '', category: '', favorite: false } });
-    const list = await invoke('vault_list');
-    assert(list.length === 1 && list[0].id === id, JSON.stringify(list));
-    assert(!('password' in list[0]), 'vault_list não pode devolver a senha');
-    await invoke('vault_lock');
-    await rejects(invoke('vault_list'), /bloqueado/i);
-    await rejects(invoke('vault_unlock', { master: 'senha-errada-xyz' }), /incorreta/);
-    await invoke('vault_unlock', { master: 'senha-mestra-teste' });
-    st = await invoke('vault_status');
-    assert(st.exists && st.unlocked, JSON.stringify(st));
-    return `entrada ${id}`;
+  await step('Bainha: ciclo completo e segredos internos', async () => {
+    let st = await invoke('bainha_status');
+    assert(!st.existe, 'conta da Bainha já existe no HOME temporário');
+    await rejects(invoke('bainha_criar', { mestra: 'curta' }), /10 caracteres/);
+    const sk = await invoke('bainha_criar', { mestra: 'senha-mestra-teste' });
+    assert(/^B1-/.test(sk), `Secret Key inesperada: ${sk}`);
+    const [cofre] = await invoke('bainha_cofres');
+    const campos = [{ id: 'usuario', rotulo: 'nome de usuário', tipo: 'texto', valor: 'u', secao: '' }, { id: 'senha', rotulo: 'senha', tipo: 'oculto', valor: 'S3gredo!', secao: '' }];
+    const id = await invoke('bainha_item_salvar', { item: { id: '', cofre: cofre.id, categoria: 'login', titulo: 'Banco', campos, urls: [], notas: '', tags: [] } });
+    const itens = await invoke('bainha_itens');
+    assert(itens.length === 1 && itens[0].id === id, JSON.stringify(itens));
+    const det = await invoke('bainha_item', { id });
+    const senha = det.campos.find((c) => c.id === 'senha');
+    assert(senha.preenchido && senha.valor === '', 'o detalhe não pode devolver a senha');
+    assert(await invoke('bainha_revelar', { id, campo: 'senha' }) === 'S3gredo!', 'revelar não devolveu a senha');
+    // segredo interno (cofre oculto): o token do Dropbox vai para a Bainha e não aparece como item
+    await invoke('dropbox_connect', { token: 'token-de-teste' });
+    assert(await invoke('dropbox_connected'), 'segredo interno não foi gravado');
+    assert((await invoke('bainha_itens')).length === 1, 'segredo interno apareceu como item');
+    await invoke('bainha_bloquear');
+    await rejects(invoke('bainha_itens'), /bloqueada/i);
+    assert(!(await invoke('dropbox_connected')), 'segredo legível com a Bainha bloqueada');
+    await rejects(invoke('bainha_desbloquear', { mestra: 'senha-errada-xyz', secretKey: null }), /incorreta/);
+    await invoke('bainha_desbloquear', { mestra: 'senha-mestra-teste', secretKey: null });
+    st = await invoke('bainha_status');
+    assert(st.existe && st.aberta, JSON.stringify(st));
+    assert(await invoke('dropbox_connected'), 'segredo interno sumiu depois de reabrir');
+    await invoke('dropbox_disconnect');
+    assert(!(await invoke('dropbox_connected')), 'desconectar não apagou o segredo');
+    return `item ${id}; segredo interno gravado, protegido no bloqueio e apagado`;
   });
 
   await step('Acervo: criar, escrever, ler, listar', async () => {
@@ -222,7 +236,7 @@ export async function run() {
     const probe = waitEvent('selftest-probe', (p) => p.tab === id, 15000);
     await invoke('selftest_probe_tab', { id });
     const p = await probe;
-    assert(p.result !== 'allowed', `PÁGINA REMOTA CONSEGUIU CHAMAR vault_status: ${p.detail}`);
+    assert(p.result !== 'allowed', `PÁGINA REMOTA CONSEGUIU CHAMAR bainha_status: ${p.detail}`);
     return `${p.result}: ${decodeURIComponent(p.detail || '')}`.slice(0, 160);
   });
 
@@ -404,7 +418,7 @@ export async function runUi() {
       assert(it, `item “${label}” não apareceu`); it.click(); await sleep(200);
     };
     await menuPick('vault', 'Remover da Dock');
-    // com a janela do Cofre aberta o ícone fica na Dock como app aberto (igual ao macOS); conta a lista fixa
+    // com a janela da Bainha aberta o ícone fica na Dock como app aberto (igual ao macOS); conta a lista fixa
     assert(!dockMod.isPinned('vault'), 'menu não removeu');
     await sleep(400);
     const disk = (await invoke('settings_get')).dock_order;
@@ -930,21 +944,21 @@ export async function runUi() {
     return 'iCloud Drive e Google Drive (com a conta) na seção Nuvem; pasta abre no Acervo';
   });
 
-  await step('UI: Cofre — nova entrada pelo formulário', async () => {
-    document.querySelector('#dock button[aria-label="Cofre"]').click();
-    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');
-    const nova = await waitFor(() => byText(w, 'button', '+ Nova') || byText(w, 'button', 'Nova entrada') || [...w.querySelectorAll('button')].find((b) => /nova/i.test(b.textContent)), 4000, 'botão de nova entrada');
-    nova.click();
-    const title = await waitFor(() => w.querySelector('input[placeholder="Título"]'), 3000, 'campo Título');
-    setInput(title, 'Entrada pela UI');
-    setInput(w.querySelector('input[placeholder="Usuário / e-mail"]'), 'ui@exemplo');
-    byText(w, 'button', 'Gerar').click();
-    await waitFor(() => w.querySelector('input[type="text"][placeholder="Senha"]')?.value.length >= 20, 3000, 'senha gerada');
-    byText(w, 'button', 'Salvar').click();
-    await waitFor(() => w.textContent.includes('Entrada pela UI') && !w.querySelector('input[placeholder="Título"]'), 4000, 'entrada na lista');
-    const list = await invoke('vault_list');
-    assert(list.some((e) => e.title === 'Entrada pela UI' && e.username === 'ui@exemplo'), JSON.stringify(list));
-    return 'salva pela interface';
+  await step('UI: Bainha — novo login pelo formulário', async () => {
+    document.querySelector('#dock button[aria-label="Bainha"]').click();
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Bainha' && focusedWin(), 4000, 'Bainha');
+    await waitFor(() => w.querySelector('.bn-list'), 4000, 'lista de itens (Bainha aberta)');
+    const antes = (await invoke('bainha_itens')).length;
+    w.querySelector('button[aria-label="Novo item"]').click();
+    const login = await waitFor(() => document.querySelector('.bn-menu[aria-label="Novo item"] button'), 3000, 'menu Novo item');
+    login.click(); // primeira categoria: Login
+    const titulo = await waitFor(() => w.querySelector('input[aria-label="Título"]'), 4000, 'campo Título');
+    setInput(titulo, 'Login pela UI');
+    byText(w, 'button', 'Criar').click();
+    for (let i = 0; i < 50 && (await invoke('bainha_itens')).length === antes; i++) await sleep(100);
+    const itens = await invoke('bainha_itens');
+    assert(itens.some((i) => i.titulo === 'Login pela UI' && i.categoria === 'login'), JSON.stringify(itens));
+    return 'salvo pela interface';
   });
 
   await step('UI: Notas — criar nota pela interface', async () => {
@@ -1296,7 +1310,7 @@ export async function runLeakScenarios() {
   await step('Merlim › Utilidades: área de transferência (sem senhas), trechos, endereço limpo, monitor, estante, acordado, desinstalador e caches', async () => {
     const home = (await invoke('fs_places'))[0].path;
     assert(/\/(tmp|var\/folders|private)/.test(home), `HOME parece real: ${home}`);
-    // histórico: liga, copia um texto comum e uma senha do Cofre; só o comum entra
+    // histórico: liga, copia um texto comum e um texto sensível (copy_sensitive, como a Bainha); só o comum entra
     await invoke('util_clip_set_prefs', { prefs: { on: true, days: 7 } });
     await sleep(1200);
     const marca = 'Excalibur teste ' + Date.now();
@@ -1306,7 +1320,7 @@ export async function runLeakScenarios() {
     assert(clips.some((c) => c.text === marca), 'texto copiado não entrou no histórico');
     await invoke('copy_sensitive', { text: 'senha-do-cofre-' + Date.now() });
     await sleep(2200);
-    assert(!(await invoke('util_clips', { query: 'senha-do-cofre' })).length, 'senha do Cofre entrou no histórico');
+    assert(!(await invoke('util_clips', { query: 'senha-do-cofre' })).length, 'texto sensível entrou no histórico');
     // trechos com variáveis
     const sid = await invoke('util_snippet_save', { snippet: { id: 0, name: 'Assinatura', text: 'Abraço, Felipe — {data}' } });
     const out = await invoke('util_snippet_copy', { id: sid });
@@ -1350,7 +1364,7 @@ export async function runLeakScenarios() {
     await invoke('util_clip_set_prefs', { prefs: { on: false, days: 7 } });
     w.querySelector('.win-ctl .c').click();
     const brew = await invoke('util_brew_list').catch((e) => ({ installed: false, err: String(e) }));
-    return `histórico sem a senha do Cofre; trecho “${out}”; CPU ${(sys.cpu_user + sys.cpu_sys).toFixed(0)}%; ${apps.length} apps; Homebrew ${brew.installed ? brew.packages.length + ' pacotes' : 'ausente'}`;
+    return `histórico sem o texto sensível; trecho “${out}”; CPU ${(sys.cpu_user + sys.cpu_sys).toFixed(0)}%; ${apps.length} apps; Homebrew ${brew.installed ? brew.packages.length + ' pacotes' : 'ausente'}`;
   });
   await step('Tavola: WebRTC ponto a ponto entre duas chamadas (sinais trocados em memória)', async () => {
     assert(isSecureContext, 'a interface não é um contexto seguro');

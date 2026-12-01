@@ -25,9 +25,9 @@ Ele é um arquivo único, com ~24 blocos `<script>` e ~24 `<style>` acumulados e
 
 **Privacidade e segurança**
 - Zero telemetria, zero analytics, zero chamadas de rede não pedidas pelo usuário. Nenhuma fonte, imagem ou script de CDN em runtime (o protótipo carrega `fonts.googleapis.com`; o produto baixa uma vez, guarda local e serve local).
-- Segredos (chaves Nostr, senhas de e-mail, token Dropbox/GitHub, chave de API de IA) **somente no Cofre** (`vault.rs`, Argon2id + AES-256-GCM). Nunca em `localStorage`, JSON de config ou logs.
-- Frontend nunca recebe senha em texto, exceto no momento de editar/gerar. O AI Star nunca lê o Cofre, e só recebe contexto que o usuário adicionou explicitamente.
-- Todo caminho de arquivo vindo da UI passa por `files::scoped()` (home do usuário, sem symlink escapando, sem `.ssh`, `.gnupg`, nem o diretório do cofre). Novos comandos que tocam o disco **devem** usar isso.
+- Segredos (chaves Nostr, senhas de e-mail, token Dropbox/GitHub, chave de API de IA) **somente na Bainha** (`src-tauri/src/bainha/`, Argon2id + Secret Key + AES-256-GCM; segredos internos via `bainha::comandos::segredo`/`definir_segredo`). Nunca em `localStorage`, JSON de config ou logs.
+- Frontend nunca recebe senha em texto, exceto no momento de editar/gerar. A Nova nunca lê a Bainha, e só recebe contexto que o usuário adicionou explicitamente.
+- Todo caminho de arquivo vindo da UI passa por `files::scoped()` (home do usuário, sem symlink escapando, sem `.ssh`, `.gnupg`, nem os diretórios de dados do Excalibur e da Bainha). Novos comandos que tocam o disco **devem** usar isso.
 - Capabilities do Tauri com menor privilégio: só o WebView `ui` tem permissões. Abas web e qualquer conteúdo remoto **nunca** recebem capability.
 - Conteúdo HTML externo (e-mail, páginas salvas) renderiza em `<iframe sandbox>` sem scripts ou com sanitização; imagens remotas bloqueadas por padrão.
 - Operações destrutivas pedem confirmação (`confirmBox`) e passam pela Lixeira do Excalibur quando for arquivo.
@@ -41,7 +41,7 @@ Ele é um arquivo único, com ~24 blocos `<script>` e ~24 `<style>` acumulados e
 **Código**
 - Frontend: Vanilla JS modular, ES modules, sem build step. DOM por `el()` de `src/js/util.js`; **nunca** interpole texto externo em `innerHTML` (exceção: SVG estático do registro e saída do `renderMarkdown`, que escapa antes).
 - Rust: erros como `Result<_, String>` nos comandos; sem `unwrap()` fora de testes e constantes; comandos com argumentos **camelCase no JS** (`fromId`, `toDir`, `maxBytes`).
-- Cada módulo novo vem com testes (`cargo test` para Rust; para JS, funções puras testáveis com `node --test`). Adblock, notes, vault, files, mail (sanitize) já têm testes embrionários.
+- Cada módulo novo vem com testes (`cargo test` para Rust; para JS, funções puras testáveis com `node --test`). Adblock, notes, bainha, files, mail (sanitize) já têm testes embrionários.
 - Textos de interface em **português do Brasil**; acessibilidade: `aria-label`, foco visível, `prefers-reduced-motion`, contraste AA nos dois temas.
 - Commits pequenos, uma funcionalidade por commit. Não faça refactor amplo sem pedir.
 

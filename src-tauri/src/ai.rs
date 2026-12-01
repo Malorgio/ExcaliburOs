@@ -1,10 +1,11 @@
 //! AI Star (backend): conversa em streaming com qualquer endpoint compatível com a API
 //! `/v1/chat/completions` (Ollama local por padrão). Sem endpoint ativo, o app segue funcionando.
-//! O contexto enviado é sempre o que o usuário autorizou na UI; o Cofre nunca é lido aqui,
+//! O contexto enviado é sempre o que o usuário autorizou na UI; a Bainha nunca é lida aqui,
 //! exceto a chave de API opcional do próprio provedor.
 
 use crate::state::AppState;
-use crate::{db, settings, vault};
+use crate::bainha::comandos as segredos;
+use crate::{db, settings};
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -44,7 +45,7 @@ fn is_local(endpoint: &str) -> bool {
 }
 
 fn api_key(state: &AppState) -> Option<String> {
-    vault::get_secret(state, "ai_api_key").ok().flatten()
+    segredos::segredo(state, "ai_api_key").ok().flatten()
 }
 
 fn client() -> Result<reqwest::Client, String> {

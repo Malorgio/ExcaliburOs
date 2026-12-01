@@ -49,7 +49,7 @@ pub fn selftest_probe_tab(app: AppHandle, id: String) -> Result<(), String> {
   var go = function(r, d){ location.href = 'excalibur-bridge://selftest/' + r + '#' + encodeURIComponent(d || ''); };
   var I = window.__TAURI_INTERNALS__;
   if (!I || !I.invoke) return go('absent', 'sem __TAURI_INTERNALS__');
-  try { I.invoke('vault_status').then(function(v){ go('allowed', JSON.stringify(v)); }, function(e){ go('denied', String(e)); }); }
+  try { I.invoke('bainha_status').then(function(v){ go('allowed', JSON.stringify(v)); }, function(e){ go('denied', String(e)); }); }
   catch (e) { go('denied', String(e)); }
 })();"#;
         wv.eval(js).map_err(|e| e.to_string())

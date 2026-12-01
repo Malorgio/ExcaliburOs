@@ -1,6 +1,6 @@
 //! Conta do usuário (perfil local) e PIN da tela de bloqueio.
 //! O perfil (nome, e-mail, telefone) não é segredo e fica no SQLite; o PIN fica só como hash Argon2id (formato PHC).
-//! Limite honesto: a tela de bloqueio controla o acesso à interface; quem protege os dados em disco é o Cofre e o FileVault.
+//! Limite honesto: a tela de bloqueio controla o acesso à interface; quem protege os dados em disco é a Bainha e o FileVault.
 use argon2::password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
 use argon2::{Algorithm, Argon2, Params, Version};
 use rusqlite::{params, OptionalExtension};
@@ -99,7 +99,7 @@ pub(crate) fn backoff_secs(fails: u32) -> i64 {
 }
 
 fn argon() -> Result<Argon2<'static>, String> {
-    // custo menor que o do Cofre: o PIN é verificado a cada desbloqueio; a força vem do limite de tentativas
+    // custo menor que o da Bainha: o PIN é verificado a cada desbloqueio; a força vem do limite de tentativas
     let p = Params::new(19 * 1024, 2, 1, None).map_err(|e| e.to_string())?;
     Ok(Argon2::new(Algorithm::Argon2id, Version::V0x13, p))
 }

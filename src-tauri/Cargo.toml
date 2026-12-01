@@ -77,3 +77,7 @@ panic = "abort"
 opt-level = 3
 [profile.dev.package.blake2]
 opt-level = 3
+
+# A Bainha compila o núcleo puro sem crates com `--cfg puro` (tests/rust/puro.sh).
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(puro)"] }

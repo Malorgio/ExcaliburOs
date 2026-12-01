@@ -1,6 +1,6 @@
 // Tela de bloqueio com PIN (conta local). Aparece ao abrir o Excalibur, pelo menu e depois de X minutos parado.
 // Esconde as abas e a chamada (WebViews nativos) enquanto estiver na tela. O PIN só é conferido no Rust (hash Argon2id).
-// Limite: protege o acesso à interface; os dados em disco são protegidos pelo Cofre e pelo FileVault.
+// Limite: protege o acesso à interface; os dados em disco são protegidos pela Bainha e pelo FileVault.
 import { invoke, listen } from '../api.js';
 import { el, overlayHooks } from '../util.js';
 import { applyWallpaper } from './wallpapers.js';
@@ -73,7 +73,7 @@ export function lock() {
       el('label', { class: 'lk-label', text: 'Digite seu PIN' }),
       dots, input, msg,
       el('div', { class: 'lk-pad' }, ...['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((k) => key(k)), key('⌫'), key('0'), key('ok', '→'))),
-    el('div', { class: 'lk-foot', text: 'Bloqueio do Excalibur — seus arquivos em disco são protegidos pelo Cofre e pelo FileVault.' }));
+    el('div', { class: 'lk-foot', text: 'Bloqueio do Excalibur — seus arquivos em disco são protegidos pela Bainha e pelo FileVault.' }));
   node._stop = () => clearInterval(clockTimer);
   // nada por trás recebe teclado enquanto bloqueado
   node._trap = (e) => { if (node && !node.contains(e.target)) { e.stopPropagation(); e.preventDefault(); input.focus(); } };

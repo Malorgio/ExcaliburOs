@@ -4,7 +4,7 @@
 //   act  — cria ou muda algo reversível (roda direto e deixa "Desfazer");
 //   ask  — liga, apaga, grava arquivo ou mexe em algo sensível (só roda depois de você confirmar).
 // Nada aqui envia mensagem sozinho: WhatsApp, e-mail e SMS abrem o rascunho para você revisar e enviar.
-// O Cofre nunca é lido pela Nova.
+// A Bainha nunca é lida pela Nova.
 import { invoke } from '../api.js';
 import * as wm from '../windows/wm.js';
 import { APPS } from '../windows/registry.js';

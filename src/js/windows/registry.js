@@ -24,7 +24,8 @@ const I = {
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   chat: '<path d="M12 4.5c4.4 0 8 3 8 6.8s-3.6 6.8-8 6.8c-1 0-2-.15-2.9-.45L4.5 19.5l1.2-3.6C4.6 14.7 4 13.1 4 11.3 4 7.5 7.6 4.5 12 4.5z"/><path d="M8.3 11.3h.01M11 11.3h4.7"/>',
   meet: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
-  vault: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  // Bainha: lâmina na bainha (grade 24, traço 1.5). Id `vault` mantido para as Docks já salvas.
+  vault: '<path d="M9.5 3h5l-.6 12.5L12 21l-1.9-5.5z"/><path d="M7 6.5h10"/><path d="M12 9.5v4"/>',
   privacy: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
   // engrenagem de 8 dentes na grade 24, mesmo traço dos demais
   settings: '<path d="M18.69 9.93L21.02 10.17L21.02 13.83L18.69 14.07L18.19 15.27L19.67 17.08L17.08 19.67L15.27 18.19L14.07 18.69L13.83 21.02L10.17 21.02L9.93 18.69L8.73 18.19L6.92 19.67L4.33 17.08L5.81 15.27L5.31 14.07L2.98 13.83L2.98 10.17L5.31 9.93L5.81 8.73L4.33 6.92L6.92 4.33L8.73 5.81L9.93 5.31L10.17 2.98L13.83 2.98L14.07 5.31L15.27 5.81L17.08 4.33L19.67 6.92L18.19 8.73Z"/><circle cx="12" cy="12" r="3"/>',
@@ -67,7 +68,7 @@ export const APPS = {
   mail: app('Courier', 'mail', () => import('../communication/mail.js'), [980, 640], { group: 3 }),
   chat: app('Morse', 'chat', () => import('../communication/chat.js'), [860, 600], { group: 3 }),
   meet: app('Tavola', 'meet', () => import('../communication/meet.js'), [980, 660], { group: 3 }),
-  vault: app('Cofre', 'vault', () => import('../workspace/vault.js'), [760, 560], { group: 4 }),
+  vault: app('Bainha', 'vault', () => import('../workspace/bainha/bainha.js'), [1040, 660], { group: 4 }),
   privacy: app('Segurança', 'privacy', () => import('../settings/privacy.js'), [640, 640], { group: 4 }),
   settings: app('Ajustes', 'settings', () => import('../settings/settings.js'), [760, 600], { group: 5 }),
   trash: app('Lixeira', 'trash', () => import('../files/trash.js'), [640, 460], { group: 5 }),

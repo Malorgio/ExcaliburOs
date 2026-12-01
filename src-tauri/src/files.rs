@@ -1,7 +1,7 @@
 //! Explorer de arquivos (restrito à pasta do usuário), Lixeira própria e Dropbox (API oficial, token do usuário).
 
 use crate::state::{now_secs, AppState};
-use crate::vault;
+use crate::bainha::comandos as segredos;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -22,11 +22,12 @@ fn trash_dir() -> PathBuf {
     d
 }
 
-/// Pastas fora do alcance do Acervo: cofre cifrado, chaves e chaveiros do sistema.
+/// Pastas fora do alcance do Acervo: dados da Bainha e do Excalibur, chaves e chaveiros do sistema.
 fn denied() -> Vec<PathBuf> {
     let mut v = vec![home().join(".ssh"), home().join(".gnupg"), home().join("Library").join("Keychains")];
     if let Some(d) = dirs::data_dir() {
         v.push(d.join("Excalibur"));
+        v.push(crate::bainha::comandos::pasta());
     }
     v
 }
@@ -368,27 +369,27 @@ pub fn trash_empty() -> Result<(), String> {
     Ok(())
 }
 
-// ------------------------------------------------------------------ Dropbox (token pessoal guardado no Cofre)
+// ------------------------------------------------------------------ Dropbox (token pessoal guardado na Bainha)
 
 const DBX_SECRET: &str = "dropbox_token";
 
 fn dbx_token(state: &AppState) -> Result<String, String> {
-    vault::get_secret(state, DBX_SECRET)?.ok_or_else(|| "Dropbox não conectado (salve um token em Configurações → Contas, com o Cofre desbloqueado).".to_string())
+    segredos::segredo(state, DBX_SECRET)?.ok_or_else(|| "Dropbox não conectado (salve um token em Configurações → Contas, com a Bainha desbloqueada).".to_string())
 }
 
 #[tauri::command]
 pub fn dropbox_connect(state: State<'_, AppState>, token: String) -> Result<(), String> {
-    vault::set_secret(&state, DBX_SECRET, token.trim())
+    segredos::definir_segredo(&state, DBX_SECRET, token.trim())
 }
 
 #[tauri::command]
 pub fn dropbox_disconnect(state: State<'_, AppState>) -> Result<(), String> {
-    vault::set_secret(&state, DBX_SECRET, "")
+    segredos::definir_segredo(&state, DBX_SECRET, "")
 }
 
 #[tauri::command]
 pub fn dropbox_connected(state: State<'_, AppState>) -> bool {
-    vault::get_secret(&state, DBX_SECRET).ok().flatten().map(|t| !t.is_empty()).unwrap_or(false)
+    segredos::segredo(&state, DBX_SECRET).ok().flatten().map(|t| !t.is_empty()).unwrap_or(false)
 }
 
 #[derive(Serialize)]

@@ -38,7 +38,8 @@ pub struct AppState {
     pub blocked: AtomicU64,
     pub seq: AtomicU64,
     pub tor_child: Mutex<Option<std::process::Child>>,
-    pub vault: Mutex<Option<crate::vault::Session>>,
+    /// Bainha (senhas do usuário + segredos internos dos outros apps). Substituiu a Bainha.
+    pub bainha: crate::bainha::comandos::Bainha,
     pub db: Mutex<Option<rusqlite::Connection>>,
     /// Gerações de IA em andamento: conv_id -> flag de cancelamento.
     pub ai_jobs: Mutex<HashMap<String, Arc<AtomicBool>>>,
@@ -57,7 +58,7 @@ impl Default for AppState {
             blocked: AtomicU64::new(0),
             seq: AtomicU64::new(1),
             tor_child: Mutex::new(None),
-            vault: Mutex::new(None),
+            bainha: Default::default(),
             db: Mutex::new(None),
             ai_jobs: Mutex::new(HashMap::new()),
         }

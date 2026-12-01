@@ -24,7 +24,9 @@
             "$HOME/.gnupg/**",
             "$HOME/Library/Keychains/**",
             "$DATA/Excalibur/**",
-            "$HOME/Library/Application Support/Excalibur/**"
+            "$HOME/Library/Application Support/Excalibur/**",
+            "$DATA/Bainha/**",
+            "$HOME/Library/Application Support/Bainha/**"
           ]
         }
       }

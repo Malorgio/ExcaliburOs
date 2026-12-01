@@ -103,7 +103,7 @@ export async function mount(root, ctx) {
 
   async function openDropbox() {
     S.dbx = await invoke('dropbox_connected').catch(() => false);
-    if (!S.dbx) { toast('Dropbox não conectado: conecte no app Nuvem (Cofre desbloqueado).', true); ctx.openApp('cloud'); return renderSide(); }
+    if (!S.dbx) { toast('Dropbox não conectado: conecte no app Nuvem (Bainha desbloqueada).', true); ctx.openApp('cloud'); return renderSide(); }
     go('dropbox', '/');
   }
 

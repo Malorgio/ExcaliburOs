@@ -37,7 +37,7 @@ O HTML renomeia apps em camadas sucessivas e termina com colisões. Resolução 
 | `mail` | **Courier** | ✉ `#64748b` | Pastas (Caixa de entrada, Enviados, Rascunhos, Arquivados), compor, "envio real indisponível" | parcial (`mail.rs` + `mail.js`: pastas, rascunhos, leitura sanitizada, anexos; testado com servidor IMAP falso, não com conta real) | Anexos em rascunhos; teste com conta real |
 | `chat` | **Morse** | ✆ `#16a34a` | Conversas (Equipe de produto…) | parcial (`chat.rs` + `chat.js`: NIP-17, agenda de contatos, enviadas guardadas localmente; sem fluxo de telefone/SMS) | Grupos; arquivos; teste com relays reais |
 | `meet` | **Tavola** | 🎥 | — | real (`meet.js`, `tavola-rtc.js`, `meet.rs`, `teams.rs`) | Chat, equipes e canais sobre o Morse; chamadas próprias WebRTC ponto a ponto (sinalização cifrada pelo Morse, sem Jitsi); links de Teams/Meet/Zoom abrem o cliente web do serviço na janela. Falta: tocar a chamada com a Tavola fechada, TURN, gravação |
-| `vault` | **Cofre** | ⚿ `#0f766e` | Senha mestra, lista, gerar, copiar | código (`workspace/vault.js` + `vault.rs`) | Testar; exportação segura; categorias já no backend |
+| `vault` | **Bainha** (substituiu o Cofre, decisão #40) | lâmina na bainha `#0f766e` | Senha mestra + Secret Key, vários cofres, 9 tipos de item, TOTP, gerador, Sentinela, vazamentos (HIBP por botão), importar/exportar CSV, backup cifrado; cofre oculto com os segredos dos outros apps | parcial (`workspace/bainha/` + `bainha/`; núcleo e cifra testados, interface pelo autoteste) | Teste manual de ponta a ponta; preenchimento automático, passkeys e anexos ficam para depois |
 | `security` | **Segurança** | ⛨ `#16a34a` | Chaves: Tor, Modo Limpo, anúncios, sessões efêmeras; log | parcial (`browser.rs`, `tor.rs`; **sem `privacy.js`**) | UI; relatório por domínio; permissões por site |
 | `settings` | **Ajustes** | ⚙ `#64748b` | Geral, Aparência, Mesa e Dock, Notificações, Privacidade, Conta, Rede, Sobre | parcial (`settings.rs`; **sem `settings.js`**) | UI com as 8 seções do design + IA/modelos |
 | `git` | **Repositórios** | ⑂ `#303030` | Novo repo, publicar, alterações/histórico/arquivos (simulado) | parcial (`repos.rs`, `repos.js`) | Local completo e testado; publicar/clonar privado em GitHub/GitLab/Bitbucket/Codeberg aguardando teste com contas reais |
@@ -48,10 +48,10 @@ O HTML renomeia apps em camadas sucessivas e termina com colisões. Resolução 
 | `studio` | **Estúdio** | pena | Editor de peças: formatos, texto/formas/imagem, propriedades, camadas, exportar PNG | parcial: **Vetor** real (`studio/` + `estudio.rs`); Foto, Página, Som, Filme, Efeitos "em breve" (decisão #17) | Gradientes, grupos, booleanas, texto em várias linhas; os outros cinco módulos |
 | `kamelot` | **Kamelot** | — | Hub "Espaço criativo": Tipografia, Mosaico, Notas, Leitor, Acervo | — | Opcional: atalhos agrupados; pode ser só uma aba do Avalon |
 | `player` | **Player** | ♫ | Biblioteca local, adicionar áudio, tocar | — | `<audio>` com arquivos do Acervo; fila; nada é enviado |
-| `transfer` | **Transmitir** | ⇄ `#6686a8` | Cliente SFTP/FTP duas colunas (simulado) | — | Fase tardia: `russh`/`ssh2`; credenciais no Cofre |
+| `transfer` | **Transmitir** | ⇄ `#6686a8` | Cliente SFTP/FTP duas colunas (simulado) | — | Fase tardia: `russh`/`ssh2`; credenciais na Bainha |
 | `torrents` | **Torrents** | ⬇ | Painel "Descobrir torrents legais" (abre Internet Archive, Ubuntu, Debian, Fedora no navegador) | parcial (`torrent.rs` + `torrents.js`: adicionar, progresso, pausar, retomar, remover com arquivos para a Lixeira; teste offline) | Painel de fontes legais; escolher pasta de destino; teste com enxame real |
 | `help` | **Guia** | ? | FAQ pesquisável, atalhos, "limites" | — | Conteúdo estático; remover "Limites do protótipo" quando o produto for real |
-| `lock` | **Tela de bloqueio** | — | Relógio, 4 wallpapers (`blocks`, `orbit`, `sunset`, `waves`), "qualquer senha desbloqueia" | — | **Autenticação real** (senha mestra do Cofre ou Touch ID/LocalAuthentication) ou não implementar. Nunca "qualquer senha". |
+| `lock` | **Tela de bloqueio** | — | Relógio, 4 wallpapers (`blocks`, `orbit`, `sunset`, `waves`), "qualquer senha desbloqueia" | — | **Autenticação real** (senha mestra da Bainha ou Touch ID/LocalAuthentication) ou não implementar. Nunca "qualquer senha". |
 
 ## Itens do protótipo que NÃO devem virar funcionalidade falsa
 
@@ -59,5 +59,5 @@ O HTML renomeia apps em camadas sucessivas e termina com colisões. Resolução 
 - **CPU, RAM, temperatura, armazenamento** do popover "Sistema Online": simulados. Use `system_stats` real (RSS do processo + contagem de abas); não exiba temperatura se não houver leitura real.
 - **Atualização de software "1.0.0.1"**: simulada. Sem telemetria, a única opção honesta é "verificar manualmente" consultando a API pública de releases do GitHub, apenas sob clique.
 - **"Conectar WhatsApp/…" com SMS**: simulação de verificação por telefone. O prompt define *zero número de telefone*. Substituir por onboarding de chave Nostr.
-- **Dropbox "conectado · simulação local"**: trocar por OAuth PKCE (ou token do usuário no Cofre, como está hoje).
+- **Dropbox "conectado · simulação local"**: trocar por OAuth PKCE (ou token do usuário na Bainha, como está hoje).
 - **iCloud**: o protótipo já removeu a entrada ("Acervo: remove iCloud entry"). Mantenha removido.

@@ -43,8 +43,9 @@ mod state;
 mod system;
 mod torrent;
 mod tor;
-mod vault;
+mod bainha;
 
+use bainha::comandos;
 use state::AppState;
 use tauri::webview::WebviewBuilder;
 use tauri::window::WindowBuilder;
@@ -213,16 +214,39 @@ pub fn run() {
             pdf::pdf_prepare,
             pdf::pdf_text,
             // cofre
-            vault::vault_status,
-            vault::vault_create,
-            vault::vault_unlock,
-            vault::vault_lock,
-            vault::vault_list,
-            vault::vault_save_entry,
-            vault::vault_delete_entry,
-            vault::vault_copy_password,
-            vault::copy_sensitive,
-            vault::vault_generate,
+            comandos::bainha_status,
+            comandos::bainha_criar,
+            comandos::bainha_desbloquear,
+            comandos::bainha_bloquear,
+            comandos::bainha_trocar_senha,
+            comandos::bainha_kit,
+            comandos::bainha_cofres,
+            comandos::bainha_cofre_salvar,
+            comandos::bainha_cofre_excluir,
+            comandos::bainha_itens,
+            comandos::bainha_item,
+            comandos::bainha_modelo,
+            comandos::bainha_item_salvar,
+            comandos::bainha_item_estado,
+            comandos::bainha_item_favorito,
+            comandos::bainha_item_mover,
+            comandos::bainha_item_apagar,
+            comandos::bainha_esvaziar_lixeira,
+            comandos::bainha_revelar,
+            comandos::bainha_revelar_historico,
+            comandos::bainha_copiar,
+            comandos::bainha_copiar_texto,
+            comandos::bainha_totp,
+            comandos::bainha_gerar,
+            comandos::bainha_sentinela,
+            comandos::bainha_vazamentos,
+            comandos::bainha_importar,
+            comandos::bainha_exportar_csv,
+            comandos::bainha_backup,
+            comandos::bainha_prefs,
+            comandos::bainha_prefs_salvar,
+            comandos::bainha_migrar_cofre,
+            utils::copy_sensitive,
             // chat / reunião
             chat::chat_live,
             meet::meet_open,

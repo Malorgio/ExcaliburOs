@@ -1,6 +1,6 @@
 // Nuvem: os serviços de nuvem do usuário num lugar só. Cada serviço encontrado vira uma pasta no Acervo (seção Nuvem).
 // Sem senhas e sem servidor do Excalibur: usa as pastas que os apps oficiais sincronizam; o Dropbox também pode ser
-// conectado por token (guardado só no Cofre). Ver src-tauri/src/cloud.rs.
+// conectado por token (guardado só na Bainha). Ver src-tauri/src/cloud.rs.
 import { invoke } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
 
@@ -21,11 +21,11 @@ export async function mount(root, ctx) {
       el('span', { class: 'nz-ico', style: `background:${COLOR[p.id] || 'var(--accent)'}`, text: p.name[0] }),
       el('div', { class: 'col', style: 'gap:2px;min-width:0;flex:1' },
         el('strong', { text: p.name }),
-        el('span', { class: 'muted', text: p.mode === 'pasta' ? (p.account ? `${p.account} · ` : '') + 'sincronizado pelo app oficial' : p.mode === 'api' ? 'conectado por API (token no Cofre)' : 'não instalado neste Mac' }),
+        el('span', { class: 'muted', text: p.mode === 'pasta' ? (p.account ? `${p.account} · ` : '') + 'sincronizado pelo app oficial' : p.mode === 'api' ? 'conectado por API (token na Bainha)' : 'não instalado neste Mac' }),
         p.path && p.mode === 'pasta' ? el('code', { class: 'muted nz-path', text: p.path.replace(/^\/Users\/[^/]+/, '~'), title: p.path }) : null),
       p.mode === 'pasta' ? el('button', { class: 'btn primary', text: 'Abrir no Acervo', onclick: () => ctx.openApp('files', { payload: { path: p.path } }) })
         : p.mode === 'api' ? el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Abrir', onclick: () => ctx.openApp('files') }),
-          el('button', { class: 'btn', text: 'Desconectar', onclick: async () => { if (await confirmBox('Desconectar o Dropbox? O token sai do Cofre; seus arquivos no Dropbox não mudam.', { ok: 'Desconectar', danger: false })) { await invoke('dropbox_disconnect').catch((e) => toast(errMsg(e), true)); load(); } } }))
+          el('button', { class: 'btn', text: 'Desconectar', onclick: async () => { if (await confirmBox('Desconectar o Dropbox? O token sai da Bainha; seus arquivos no Dropbox não mudam.', { ok: 'Desconectar', danger: false })) { await invoke('dropbox_disconnect').catch((e) => toast(errMsg(e), true)); load(); } } }))
           : el('button', { class: 'btn', text: 'Baixar o app oficial', title: p.site, onclick: () => ctx.navigate(p.site) }));
     clear(box).append(...[
       el('h2', { text: 'Nuvem' }),
@@ -35,12 +35,12 @@ export async function mount(root, ctx) {
       dbxApi ? null : el('div', { class: 'nz-card' },
         el('span', { class: 'nz-ico', style: `background:${COLOR.dropbox}`, text: 'D' }),
         el('div', { class: 'col', style: 'gap:2px;flex:1' }, el('strong', { text: 'Dropbox por API (sem instalar o app)' }),
-          el('span', { class: 'muted', text: 'Crie um token de acesso no App Console do Dropbox (permissões files.content.read/write) e cole aqui. Ele fica só no Cofre.' })),
+          el('span', { class: 'muted', text: 'Crie um token de acesso no App Console do Dropbox (permissões files.content.read/write) e cole aqui. Ele fica só na Bainha.' })),
         el('div', { class: 'row' },
           el('button', { class: 'btn', text: 'Como criar', onclick: () => ctx.navigate('https://www.dropbox.com/developers/apps') }),
           el('button', { class: 'btn primary', text: 'Conectar', onclick: async () => {
             const t = await ask('Token de acesso do Dropbox', { type: 'password', ok: 'Conectar' }); if (!t?.trim()) return;
-            try { await invoke('dropbox_connect', { token: t.trim() }); toast('Dropbox conectado.'); load(); } catch (e) { toast(errMsg(e) + ' (o Cofre precisa estar desbloqueado)', true); }
+            try { await invoke('dropbox_connect', { token: t.trim() }); toast('Dropbox conectado.'); load(); } catch (e) { toast(errMsg(e) + ' (a Bainha precisa estar desbloqueada)', true); }
           } }))),
       missing.length ? el('h3', { text: 'Outros serviços' }) : null,
       ...missing.map(card),

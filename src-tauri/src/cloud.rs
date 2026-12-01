@@ -1,7 +1,7 @@
 //! Nuvem: encontra os serviços de nuvem do usuário e mostra cada um como uma pasta (Acervo › Nuvem).
 //! Sem senhas e sem servidores do Excalibur: usa as pastas que os apps oficiais sincronizam no Mac
 //! (iCloud Drive, ~/Library/CloudStorage/* do macOS, pastas antigas como ~/Dropbox e ~/MEGA) e, para o Dropbox,
-//! também a API com token guardado no Cofre. Serviços não encontrados aparecem como "não instalado".
+//! também a API com token guardado na Bainha. Serviços não encontrados aparecem como "não instalado".
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use tauri::State;

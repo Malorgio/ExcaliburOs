@@ -1,6 +1,6 @@
 // Repositórios (estilo GitHub Desktop): repositório atual, branch e sincronizar no topo; Alterações (marcar arquivos,
 // ver a diferença, commit) e Histórico à esquerda; diferença à direita. Contas de GitHub, GitLab, Bitbucket e Codeberg
-// com token só no Cofre. O git roda no Rust (repos.rs) com hooks desligados.
+// com token só na Bainha. O git roda no Rust (repos.rs) com hooks desligados.
 import { invoke } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, overlayHooks } from '../util.js';
 import { getAccount } from '../desktop/lock.js';
@@ -152,7 +152,7 @@ export async function mount(root, ctx) {
   }
   async function cloneRepo() {
     let accounts = [];
-    try { accounts = (await invoke('git_accounts')).filter((a) => a.connected); } catch { /* Cofre bloqueado */ }
+    try { accounts = (await invoke('git_accounts')).filter((a) => a.connected); } catch { /* Bainha bloqueada */ }
     const url = el('input', { placeholder: 'https://github.com/usuario/projeto.git', 'aria-label': 'Endereço do repositório', style: 'width:100%' });
     let parent = `${home()}/Repositórios`;
     const where = el('div', { class: 'row' }, el('code', { class: 'rp-path', text: parent }), el('button', { class: 'btn', text: 'Escolher…', onclick: async () => { const d = await pickDir('Clonar em'); if (d) { parent = d; where.firstChild.textContent = d; } } }));
@@ -181,7 +181,7 @@ export async function mount(root, ctx) {
     const body = el('div', { class: 'col', style: 'gap:10px' });
     const paintAcc = async () => {
       try { S.accounts = await invoke('git_accounts'); } catch (e) { clear(body).append(el('div', { class: 'muted', text: errMsg(e) })); return; }
-      clear(body).append(el('p', { class: 'muted', style: 'margin:0;font-size:12px', text: 'O token fica só no Cofre (precisa estar desbloqueado) e vai para o git como cabeçalho, nunca no endereço do remoto. Bitbucket e Codeberg usam usuário:senha-de-app.' }),
+      clear(body).append(el('p', { class: 'muted', style: 'margin:0;font-size:12px', text: 'O token fica só na Bainha (precisa estar desbloqueada) e vai para o git como cabeçalho, nunca no endereço do remoto. Bitbucket e Codeberg usam usuário:senha-de-app.' }),
         ...S.accounts.map((a) => {
           const input = el('input', { type: 'password', placeholder: a.provider === 'bitbucket' || a.provider === 'codeberg' ? 'usuário:senha-de-app' : 'token pessoal', 'aria-label': `Token do ${a.name}`, autocomplete: 'off', style: 'flex:1;min-width:0' });
           return el('div', { class: 'rp-acc' },
@@ -198,7 +198,7 @@ export async function mount(root, ctx) {
   }
   async function publish() {
     let accounts = [];
-    try { accounts = (await invoke('git_accounts')).filter((a) => a.connected); } catch { /* Cofre */ }
+    try { accounts = (await invoke('git_accounts')).filter((a) => a.connected); } catch { /* Bainha bloqueada */ }
     if (!accounts.length) { toast('Conecte uma conta (GitHub, GitLab, Bitbucket ou Codeberg) para publicar.'); return accountsDialog(); }
     const prov = el('select', { 'aria-label': 'Serviço' }, ...accounts.map((a) => el('option', { value: a.provider, text: `${a.name} (${a.user})` })));
     const name = el('input', { value: S.cur.name.replace(/[^A-Za-z0-9._-]/g, '-'), 'aria-label': 'Nome' });

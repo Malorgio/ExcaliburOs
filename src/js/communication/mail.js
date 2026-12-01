@@ -1,4 +1,4 @@
-// Courier: IMAP/SMTP reais (provedores predefinidos). Senha de app guardada no Cofre; HTML sanitizado, imagens remotas bloqueadas.
+// Courier: IMAP/SMTP reais (provedores predefinidos). Senha de app guardada na Bainha; HTML sanitizado, imagens remotas bloqueadas.
 // Pastas vêm do servidor (papéis especiais identificados); rascunhos ficam na pasta de Rascunhos do provedor.
 import { invoke, pickFile } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, fmtBytes } from '../util.js';
@@ -53,7 +53,7 @@ export async function mount(root, ctx) {
           refresh();
         } catch (e) { toast(errMsg(e), true); }
       } }),
-      el('div', { class: 'muted', text: 'A senha é guardada somente no Cofre (precisa estar desbloqueado). Use uma senha de aplicativo do provedor. A conexão IMAP/SMTP vai direto ao provedor, sem servidor intermediário.' }));
+      el('div', { class: 'muted', text: 'A senha é guardada somente na Bainha (precisa estar desbloqueada). Use uma senha de aplicativo do provedor. A conexão IMAP/SMTP vai direto ao provedor, sem servidor intermediário.' }));
   }
 
   // ---------- compositor (nova mensagem ou rascunho reaberto)

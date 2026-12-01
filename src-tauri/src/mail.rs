@@ -1,9 +1,9 @@
 //! Cliente IMAP/SMTP leve: sincronização sob demanda e bloqueio de pixels rastreadores.
-//! A senha de aplicativo fica no Cofre (segredo `mail_<email>`), nunca em texto puro.
+//! A senha de aplicativo fica na Bainha (segredo `mail_<email>`), nunca em texto puro.
 #![cfg_attr(not(feature = "mail"), allow(dead_code))]
 
 use crate::state::AppState;
-use crate::vault;
+use crate::bainha::comandos as segredos;
 use once_cell::sync::Lazy;
 use regex::Regex;
 use serde::Serialize;
@@ -123,10 +123,10 @@ pub fn mail_presets() -> &'static [Preset] {
     PRESETS
 }
 
-/// Salva a senha de aplicativo no Cofre (precisa estar desbloqueado).
+/// Salva a senha de aplicativo na Bainha (precisa estar desbloqueada).
 #[tauri::command]
 pub fn mail_save_credentials(state: State<'_, AppState>, email: String, password: String) -> Result<(), String> {
-    vault::set_secret(&state, &format!("mail_{email}"), &password)
+    segredos::definir_segredo(&state, &format!("mail_{email}"), &password)
 }
 
 
@@ -381,8 +381,8 @@ mod imp {
 
     async fn login(state: &AppState, email: &str, preset_id: &str) -> Result<Session<Tls>, String> {
         let p = preset(preset_id)?;
-        let pass = vault::get_secret(state, &format!("mail_{email}"))?
-            .ok_or("Credenciais não encontradas no Cofre (desbloqueie e salve a senha de app)")?;
+        let pass = segredos::segredo(state, &format!("mail_{email}"))?
+            .ok_or("Credenciais não encontradas na Bainha (desbloqueie e salve a senha de app)")?;
         let tcp = tokio::net::TcpStream::connect((p.imap_host, p.imap_port)).await.map_err(es)?;
         let tls = async_native_tls::TlsConnector::new().connect(p.imap_host, tcp).await.map_err(es)?;
         Client::new(tls).login(email, pass).await.map_err(|(e, _)| es(e))
@@ -496,7 +496,7 @@ mod imp {
     #[allow(clippy::too_many_arguments)]
     pub async fn send(state: &AppState, email: &str, from_name: Option<&str>, preset_id: &str, to: &str, subject: &str, body: &str, attachments: Vec<(String, Vec<u8>)>) -> Result<(), String> {
         let p = preset(preset_id)?;
-        let pass = vault::get_secret(state, &format!("mail_{email}"))?.ok_or("Credenciais não encontradas no Cofre")?;
+        let pass = segredos::segredo(state, &format!("mail_{email}"))?.ok_or("Credenciais não encontradas na Bainha")?;
         let msg = build_message(&from_header(from_name, email)?, to, subject, body, attachments)?;
         let relay = if p.smtp_port == 465 {
             AsyncSmtpTransport::<Tokio1Executor>::relay(p.smtp_host)

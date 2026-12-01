@@ -1,8 +1,8 @@
 //! Chat criptografado sobre Nostr (`nostr-sdk`, NIP-17). Também leva a sinalização das chamadas da Tavola.
-//! Chaves nsec/npub ficam no Cofre; nada é inicializado antes do primeiro uso.
+//! Chaves nsec/npub ficam na Bainha; nada é inicializado antes do primeiro uso.
 
 use crate::state::AppState;
-use crate::vault;
+use crate::bainha::comandos as segredos;
 #[cfg(feature = "nostr")]
 use serde::Serialize;
 use tauri::State;
@@ -25,18 +25,18 @@ mod imp {
         e.to_string()
     }
 
-    /// Carrega (ou cria e guarda no Cofre) a identidade e conecta aos relays sob demanda.
+    /// Carrega (ou cria e guarda na Bainha) a identidade e conecta aos relays sob demanda.
     pub async fn client(state: &AppState) -> Result<(Client, Keys), String> {
         let mut g = CLIENT.lock().await;
         if let Some(c) = g.as_ref() {
             return Ok(c.clone());
         }
-        let keys = match vault::get_secret(state, SECRET_NAME)? {
+        let keys = match segredos::segredo(state, SECRET_NAME)? {
             Some(nsec) => Keys::parse(&nsec).map_err(es)?,
             None => {
                 let k = Keys::generate();
                 let nsec = k.secret_key().to_bech32().map_err(es)?;
-                vault::set_secret(state, SECRET_NAME, &nsec)?;
+                segredos::definir_segredo(state, SECRET_NAME, &nsec)?;
                 k
             }
         };
@@ -196,7 +196,7 @@ pub async fn chat_identity(state: State<'_, AppState>) -> Result<String, String>
     }
     #[cfg(not(feature = "nostr"))]
     {
-        let _ = (&state, SECRET_NAME, vault::generate_password);
+        let _ = (&state, SECRET_NAME, segredos::segredo);
         Err("Compilado sem a feature `nostr`.".into())
     }
 }

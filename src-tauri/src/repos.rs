@@ -4,13 +4,13 @@
 //! usuário já conhece, sem compilar uma biblioteca C a mais. Proteções em toda chamada:
 //! - hooks desligados (`core.hooksPath=/dev/null`): nada vindo de um repositório roda sozinho;
 //! - sem prompt de senha (`GIT_TERMINAL_PROMPT=0`), sem helper de credencial, sem `ext::`/`file::` em clones;
-//! - token **só no Cofre**; vai para o git como cabeçalho HTTP por variável de ambiente (`GIT_CONFIG_*`), nunca
+//! - token **só na Bainha**; vai para o git como cabeçalho HTTP por variável de ambiente (`GIT_CONFIG_*`), nunca
 //!   na URL do remoto, no `.git/config`, nos argumentos ou em logs;
 //! - caminhos passam por `files::scoped()`; push forçado não existe aqui.
 
 use crate::db::with;
 use crate::state::{now_secs, AppState};
-use crate::vault;
+use crate::bainha::comandos as segredos;
 use base64::Engine;
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
@@ -74,7 +74,7 @@ pub fn clean_remote(url: &str) -> Result<reqwest::Url, String> {
         return Err("Só são aceitos endereços https (ssh e file não).".into());
     }
     if !u.username().is_empty() || u.password().is_some() {
-        return Err("Tire usuário e senha do endereço: o token fica no Cofre.".into());
+        return Err("Tire usuário e senha do endereço: o token fica na Bainha.".into());
     }
     if u.host_str().map_or(true, str::is_empty) {
         return Err("Endereço sem servidor.".into());
@@ -144,7 +144,7 @@ async fn git_auth(dir: &Path, args: &[&str], auth: Option<&Auth>, timeout: u64) 
 fn friendly(err: &str) -> String {
     let e = err.trim_start_matches("fatal: ").trim_start_matches("error: ");
     if e.contains("Authentication failed") || e.contains("could not read Username") || e.contains("403") {
-        return "O servidor recusou o acesso. Conecte a conta do serviço em Repositórios › Contas (token no Cofre).".into();
+        return "O servidor recusou o acesso. Conecte a conta do serviço em Repositórios › Contas (token na Bainha).".into();
     }
     if e.contains("non-fast-forward") || e.contains("fetch first") {
         return "O remoto tem commits que você ainda não tem. Use Atualizar (pull) antes de enviar.".into();
@@ -171,7 +171,7 @@ async fn auth_for_repo(state: &AppState, dir: &Path) -> Option<Auth> {
     }
     let host = u.host_str()?.to_string();
     let p = provider_for_host(&host)?;
-    let secret = vault::get_secret(state, &secret_name(p)).ok().flatten().filter(|s| !s.is_empty())?;
+    let secret = segredos::segredo(state, &secret_name(p)).ok().flatten().filter(|s| !s.is_empty())?;
     Some(Auth { header: auth_header(p, &secret), host })
 }
 
@@ -320,7 +320,7 @@ pub async fn repo_create(app: AppHandle, mut repo: NewRepo) -> Result<String, St
     Ok(dir.to_string_lossy().into_owned())
 }
 
-/// Clona por https; usa o token do Cofre se o host for de um serviço conectado.
+/// Clona por https; usa o token da Bainha se o host for de um serviço conectado.
 #[tauri::command]
 pub async fn repo_clone(app: AppHandle, state: State<'_, AppState>, url: String, parent: String) -> Result<String, String> {
     let u = clean_remote(&url)?;
@@ -333,7 +333,7 @@ pub async fn repo_clone(app: AppHandle, state: State<'_, AppState>, url: String,
     }
     let host = u.host_str().unwrap_or_default().to_string();
     let auth = provider_for_host(&host)
-        .and_then(|p| vault::get_secret(&state, &secret_name(p)).ok().flatten().filter(|s| !s.is_empty()).map(|s| Auth { header: auth_header(p, &s), host: host.clone() }));
+        .and_then(|p| segredos::segredo(&state, &secret_name(p)).ok().flatten().filter(|s| !s.is_empty()).map(|s| Auth { header: auth_header(p, &s), host: host.clone() }));
     let dest_s = dest.to_string_lossy().into_owned();
     git_auth(&parent, &["clone", "--quiet", "--", u.as_str(), &dest_s], auth.as_ref(), 900).await?;
     remember(&app, &dest)?;
@@ -680,7 +680,7 @@ pub async fn repo_sync(state: State<'_, AppState>, path: String, op: String) -> 
     }
 }
 
-// ---------------------------------------------------------------- contas (token no Cofre)
+// ---------------------------------------------------------------- contas (token na Bainha)
 
 #[derive(Serialize)]
 pub struct Account {
@@ -743,13 +743,13 @@ pub fn git_accounts(app: AppHandle, state: State<'_, AppState>) -> Result<Vec<Ac
         .iter()
         .map(|p| {
             let user = users.iter().find(|(id, _)| id == p.id).map(|(_, u)| u.clone()).unwrap_or_default();
-            let connected = !user.is_empty() && vault::get_secret(&state, &secret_name(p)).ok().flatten().is_some_and(|s| !s.is_empty());
+            let connected = !user.is_empty() && segredos::segredo(&state, &secret_name(p)).ok().flatten().is_some_and(|s| !s.is_empty());
             Account { provider: p.id.into(), name: p.name.into(), user, token_url: p.token_url.into(), connected }
         })
         .collect())
 }
 
-/// Confere o token no serviço e guarda no Cofre. Bitbucket/Codeberg: `secret` = "usuário:senha-de-app".
+/// Confere o token no serviço e guarda na Bainha. Bitbucket/Codeberg: `secret` = "usuário:senha-de-app".
 #[tauri::command]
 pub async fn git_account_connect(app: AppHandle, state: State<'_, AppState>, provider: String, secret: String) -> Result<String, String> {
     let p = provider_by_id(&provider)?;
@@ -760,14 +760,14 @@ pub async fn git_account_connect(app: AppHandle, state: State<'_, AppState>, pro
     if p.basic_user.is_empty() && !secret.contains(':') {
         return Err(format!("No {}, use usuário:senha-de-app.", p.name));
     }
-    vault::get_secret(&state, "__probe__").map_err(|_| "Desbloqueie o Cofre: o token fica guardado só nele.".to_string())?;
+    segredos::segredo(&state, "__probe__").map_err(|_| "Desbloqueie a Bainha: o token fica guardado só nele.".to_string())?;
     let c = http(&state)?;
     let v = api_json(api_req(&c, p, &secret, reqwest::Method::GET, "/user")).await?;
     let user = user_of(p, &v);
     if user.is_empty() {
         return Err("O serviço não informou o usuário deste token.".into());
     }
-    vault::set_secret(&state, &secret_name(p), &secret)?;
+    segredos::definir_segredo(&state, &secret_name(p), &secret)?;
     with(&app, |c| c.execute("INSERT OR REPLACE INTO rp_accounts(provider,user,ts) VALUES(?1,?2,?3)", params![p.id, user, now_secs() as i64]).map(|_| ()))?;
     Ok(user)
 }
@@ -775,13 +775,13 @@ pub async fn git_account_connect(app: AppHandle, state: State<'_, AppState>, pro
 #[tauri::command]
 pub fn git_account_disconnect(app: AppHandle, state: State<'_, AppState>, provider: String) -> Result<(), String> {
     let p = provider_by_id(&provider)?;
-    let _ = vault::set_secret(&state, &secret_name(p), "");
+    let _ = segredos::definir_segredo(&state, &secret_name(p), "");
     with(&app, |c| c.execute("DELETE FROM rp_accounts WHERE provider=?1", params![p.id]).map(|_| ()))
 }
 
 fn account_secret(state: &AppState, p: &Provider) -> Result<String, String> {
-    vault::get_secret(state, &secret_name(p))
-        .map_err(|_| "Desbloqueie o Cofre para usar a conta.".to_string())?
+    segredos::segredo(state, &secret_name(p))
+        .map_err(|_| "Desbloqueie a Bainha para usar a conta.".to_string())?
         .filter(|s| !s.is_empty())
         .ok_or_else(|| format!("Conecte sua conta do {} primeiro.", p.name))
 }
