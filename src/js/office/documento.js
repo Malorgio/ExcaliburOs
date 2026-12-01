@@ -3,6 +3,7 @@
 import { invoke, pickFile, pickSave } from '../api.js';
 import { el, toast, errMsg, confirmBox, ask } from '../util.js';
 import { renderDoc, readDoc } from './doc-model.js';
+import { libraryFonts } from '../fonts/fonts-load.js';
 
 const FONTS = ['Calibri', 'Arial', 'Helvetica', 'Georgia', 'Times New Roman', 'Garamond', 'Verdana', 'Courier New'];
 const SIZES = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72];
@@ -126,6 +127,12 @@ export function createDocumento(root, opts = {}) {
   // ---------- barra
   const sel = (label, options, onChange) => el('select', { 'aria-label': label, onchange: (e) => { onChange(e.target.value); e.target.selectedIndex = 0; } },
     el('option', { value: '', text: label }), ...options.map(([v, n]) => el('option', { value: v, text: n })));
+  const fontSel = sel('Fonte', FONTS.map((f) => [f, f]), (v) => v && applySpanStyle('fontFamily', `"${v.replace(/["\\]/g, '')}"`));
+  // famílias baixadas no Fonte entram no fim da lista (e ficam registradas para aparecer na folha)
+  libraryFonts().then((lib) => {
+    const extra = lib.map((f) => f.family).filter((f) => !FONTS.includes(f));
+    if (extra.length) fontSel.append(el('optgroup', { label: 'Baixadas no Fonte' }, ...extra.map((f) => el('option', { value: f, text: f }))));
+  });
   const b = (text, label, fn, cls = '') => el('button', { class: 'ib ' + cls, text, title: label, 'aria-label': label, onmousedown: (e) => e.preventDefault(), onclick: fn });
   const color = el('input', { type: 'color', value: '#c00000', title: 'Cor do texto', 'aria-label': 'Cor do texto', oninput: (e) => exec('foreColor', e.target.value) });
 
@@ -136,7 +143,7 @@ export function createDocumento(root, opts = {}) {
     el('div', { class: 'grp' }, b('↶', 'Desfazer (⌘Z)', () => exec('undo')), b('↷', 'Refazer (⇧⌘Z)', () => exec('redo'))),
     el('div', { class: 'grp' },
       sel('Estilo', STYLES, (v) => v && exec('formatBlock', v)),
-      sel('Fonte', FONTS.map((f) => [f, f]), (v) => v && applySpanStyle('fontFamily', `"${v}"`)),
+      fontSel,
       sel('Tamanho', SIZES.map((s) => [String(s), `${String(s).replace('.', ',')} pt`]), (v) => v && applySpanStyle('fontSize', `${v}pt`))),
     el('div', { class: 'grp' },
       b('N', 'Negrito (⌘B)', () => exec('bold'), 'fb'), b('I', 'Itálico (⌘I)', () => exec('italic'), 'fi'), b('S', 'Sublinhado (⌘U)', () => exec('underline'), 'fu'),

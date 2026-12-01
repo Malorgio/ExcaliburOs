@@ -2,9 +2,10 @@
 // propriedades, camadas, desfazer, salvar .svg (com o modelo embutido) e exportar PNG.
 import { invoke, pickFile, pickSave } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
+import { libraryFonts, embeddedCss } from '../fonts/fonts-load.js';
 import {
   PRESETS, TYPE_NAME, newId, newDoc, safeColor, safeD, bbox, moveItem, fitItem, boxFrom, simplify,
-  svgAttrs, toSvg, modelFromSvgText, sanitizeDoc, fontList,
+  svgAttrs, toSvg, modelFromSvgText, sanitizeDoc, fontList, usedFonts,
 } from './vetor-core.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -26,7 +27,9 @@ const TOOLS = [['select', 'Seleção (V)', 'v'], ['rect', 'Retângulo (R)', 'r']
 const icon = (d) => { const s = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }); s.innerHTML = d; return s; }; // SVG estático deste arquivo
 
 export function createVetor(root, opts = {}) {
-  const S = { doc: newDoc(), path: null, dirty: false, tool: 'select', sel: new Set(), zoom: 0.5, undo: [], redo: [], clip: null,
+  // famílias baixadas no Fonte: registradas no documento e oferecidas no seletor
+  libraryFonts().then((l) => { S.libFonts = l.map((f) => f.family); if (S.libFonts.length) render(); });
+  const S = { libFonts: [], doc: newDoc(), path: null, dirty: false, tool: 'select', sel: new Set(), zoom: 0.5, undo: [], redo: [], clip: null,
     fill: '#536f96', stroke: '#1f2937', sw: 0, draft: null };
 
   // ---------- estrutura
@@ -322,7 +325,7 @@ export function createVetor(root, opts = {}) {
       props.append(field('Texto', el('input', { value: it.text, onchange: (e) => setProp('text', e.target.value.slice(0, 5000)) })),
         el('div', { class: 'vt-grid2' }, field('Tamanho', numIn(it.size, (v) => setProp('size', Math.max(1, v || 1)), { min: 1 })),
           field('Peso', el('select', { onchange: (e) => setProp('weight', e.target.value) }, el('option', { value: 'normal', text: 'Normal', selected: it.weight !== 'bold' }), el('option', { value: 'bold', text: 'Negrito', selected: it.weight === 'bold' })))),
-        field('Fonte', el('select', { onchange: (e) => setProp('font', e.target.value) }, ...fontList().map((f) => el('option', { value: f, text: f, selected: it.font === f })))));
+        field('Fonte', el('select', { 'aria-label': 'Fonte', onchange: (e) => setProp('font', e.target.value) }, ...fontList(S.libFonts).map((f) => el('option', { value: f, text: f, selected: it.font === f, style: `font-family:"${f}"` })))));
     }
     const ab = (t, l, fn) => el('button', { class: 'ib', text: t, title: l, 'aria-label': l, onclick: fn });
     props.append(el('h4', { text: sel.length > 1 ? 'Alinhar entre si' : 'Alinhar na prancheta' }),
@@ -497,7 +500,9 @@ export function createVetor(root, opts = {}) {
 
 /** Desenha o documento num canvas e devolve o PNG em base64 (sem o prefixo data:). */
 export async function renderPng(doc, scale = 1) {
-  const svg = toSvg(doc, { meta: false });
+  // SVG como imagem não enxerga as fontes do documento: as do Fonte vão embutidas
+  const fontCss = await embeddedCss(usedFonts(doc)).catch(() => '');
+  const svg = toSvg(doc, { meta: false, fontCss });
   const img = new Image();
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   await img.decode();

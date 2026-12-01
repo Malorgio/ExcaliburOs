@@ -94,7 +94,8 @@ export function pathD(pts, closed = false, smooth = false) {
 }
 
 const FONTS = ['Helvetica', 'Arial', 'Georgia', 'Times New Roman', 'Courier New', 'Verdana', 'Garamond'];
-export const fontList = () => FONTS.slice();
+/** Fontes do seletor: as do sistema + as famílias baixadas no Fonte (nomes válidos, sem repetir). */
+export const fontList = (extra = []) => [...new Set([...FONTS, ...extra.filter((f) => /^[\w \-]{1,40}$/.test(f))])];
 const safeFont = (f) => (typeof f === 'string' && /^[\w \-]{1,40}$/.test(f) ? f : 'Helvetica');
 
 /** Atributos SVG (nome → valor) de um item, já validados. */
@@ -131,9 +132,11 @@ export function svgAttrs(it) {
 }
 
 /** Documento → texto SVG. O modelo vai junto em <metadata> para reabrir com tudo editável. */
-export function toSvg(doc, { meta = true } = {}) {
+export function toSvg(doc, { meta = true, fontCss = '' } = {}) {
   const w = r2(doc.w), h = r2(doc.h);
   const out = [`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`];
+  // CSS de @font-face gerado por nós (fonts-load.js: nomes da biblioteca + base64); `<` nunca aparece nele
+  if (fontCss && !fontCss.includes('<')) out.push(`<defs><style>${fontCss}</style></defs>`);
   if (meta) out.push(`<metadata id="excalibur-vetor">${esc(JSON.stringify({ v: 1, ...doc }))}</metadata>`);
   if (safeColor(doc.bg) !== 'none') out.push(`<rect width="100%" height="100%" fill="${safeColor(doc.bg)}"/>`);
   for (const it of doc.items) {
@@ -146,6 +149,9 @@ export function toSvg(doc, { meta = true } = {}) {
   out.push('</svg>');
   return out.join('\n');
 }
+
+/** Famílias de fonte usadas nos textos visíveis. */
+export const usedFonts = (doc) => [...new Set(doc.items.filter((it) => it.type === 'text' && !it.hidden).map((it) => safeFont(it.font)))];
 
 /** Lê o modelo gravado por `toSvg` (metadata); null se o SVG não veio do Vetor. */
 export function modelFromSvgText(text) {

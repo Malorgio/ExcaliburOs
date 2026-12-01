@@ -6,7 +6,7 @@ import { invoke } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import { CATEGORIES, SAMPLES, filterCatalog, sortCatalog, styleLabel, weightsOf, licenseName, cssFamily } from './fonte-core.js';
-import { ensureFamily, forgetFamily } from './fonts-load.js';
+import { ensureFamily, forgetFamily, libraryFonts } from './fonts-load.js';
 
 const T = window.__TAURI__;
 const SECTIONS = [['catalogo', 'Catálogo'], ['biblioteca', 'Biblioteca'], ['favoritos', 'Favoritos'], ['colecoes', 'Coleções'], ['comparar', 'Comparar']];
@@ -56,7 +56,7 @@ export async function mount(root, ctx) {
     S.busy.add(fam.family); paint();
     try {
       const lib = await call('font_add', { family: fam.family, category: fam.category });
-      S.lib = await invoke('font_library');
+      S.lib = await invoke('font_library'); libraryFonts(true); // os outros apps passam a ver a família
       toast(`${lib.family} baixada: ${lib.files.length} arquivo(s), licença ${licenseName(lib.license)}.`);
     } catch { /* toast */ } finally { S.busy.delete(fam.family); paint(); }
   }
@@ -97,7 +97,7 @@ export async function mount(root, ctx) {
   }
   async function removeLib(lib) {
     if (!(await confirmBox(`Tirar ${lib.family} da biblioteca? Os arquivos vão para a Lixeira.`, { ok: 'Remover' }))) return;
-    try { await call('font_remove', { family: lib.family }); forgetFamily(lib.family); S.compare = S.compare.filter((f) => f !== lib.family); if (S.detail === lib.family) S.detail = null; S.lib = await invoke('font_library'); paint(); } catch { /* toast */ }
+    try { await call('font_remove', { family: lib.family }); forgetFamily(lib.family); S.compare = S.compare.filter((f) => f !== lib.family); if (S.detail === lib.family) S.detail = null; S.lib = await invoke('font_library'); libraryFonts(true); paint(); } catch { /* toast */ }
   }
   async function exportCss(families) {
     let dest = null;

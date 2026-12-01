@@ -1169,7 +1169,22 @@ export async function runLeakScenarios() {
     assert(css.includes('font-family: "Lora";') && css.includes('fonts/lora/'), css.slice(0, 200));
     // arquivo fora da família é recusado
     await rejects(invoke('font_file', { family: 'Lora', file: '../../settings.json' }), /fora da família/);
-    return `${cat.families.length} famílias (${cat.source}); Lora com ${lora.files.length} arquivos desenhada na tela; ${rep.installed.length} instalado(s), 1 preservado; CSS exportado`;
+    // Estúdio › Vetor: Lora no seletor e embutida no PNG (o PNG muda em relação à Helvetica)
+    const { renderPng } = await import('../studio/vetor.js');
+    const { fontList, newDoc } = await import('../studio/vetor-core.js');
+    const { libraryFonts } = await import('../fonts/fonts-load.js');
+    assert(fontList((await libraryFonts()).map((f) => f.family)).includes('Lora'), 'Lora fora do seletor do Vetor');
+    const txt = (font) => ({ ...newDoc(), w: 400, h: 120, bg: '#ffffff', items: [{ id: 't', type: 'text', x: 10, y: 10, w: 380, h: 80, text: 'Agora Lora', size: 64, font, weight: 'normal', fill: '#000000', stroke: 'none', sw: 0, opacity: 1 }] });
+    const [pngLora, pngHelv] = [await renderPng(txt('Lora')), await renderPng(txt('Helvetica'))];
+    assert(pngLora !== pngHelv, 'o PNG com a Lora saiu igual ao da Helvetica (fonte não embutida)');
+    // Escritório › Documento: Lora no seletor de fonte
+    const { createDocumento } = await import('../office/documento.js');
+    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;height:600px'; document.body.append(host);
+    try {
+      createDocumento(host);
+      await waitFor(() => [...host.querySelectorAll('select[aria-label="Fonte"] option')].some((o) => o.value === 'Lora'), 4000, 'Lora no seletor do Documento');
+    } finally { host.remove(); }
+    return `${cat.families.length} famílias (${cat.source}); Lora com ${lora.files.length} arquivos desenhada na tela; ${rep.installed.length} instalado(s), 1 preservado; CSS exportado; Lora no Vetor (PNG embutido) e no Documento`;
   });
 
   await step('Nova agente: ferramentas reais nos apps (modelo simulado), Desfazer e confirmação obrigatória', async () => {

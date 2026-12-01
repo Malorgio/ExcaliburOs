@@ -56,3 +56,14 @@ test('modelo de arquivo: tipos desconhecidos e campos estranhos somem', () => {
   assert.equal(d.items[0].x, 7);
   assert.equal(d.items[0].onclick, undefined);
 });
+
+test('fontes do Fonte no seletor e embutidas no SVG da exportação', async () => {
+  const { fontList, usedFonts } = await import('../../src/js/studio/vetor-core.js');
+  const l = fontList(['Lora', 'Helvetica', 'x"<script>']);
+  assert.ok(l.includes('Lora') && l.filter((f) => f === 'Helvetica').length === 1 && !l.some((f) => f.includes('<')));
+  const doc = { ...newDoc(), items: [{ id: 'a', type: 'text', x: 1, y: 1, w: 10, h: 10, text: 'oi', size: 20, font: 'Lora', weight: 'normal', fill: '#000000', stroke: 'none', sw: 0, opacity: 1 }] };
+  assert.deepEqual(usedFonts(doc), ['Lora']);
+  const css = '@font-face{font-family:"Lora";src:url(data:font/ttf;base64,AAAA) format("truetype")}';
+  assert.ok(toSvg(doc, { meta: false, fontCss: css }).includes(`<defs><style>${css}</style></defs>`));
+  assert.ok(!toSvg(doc, { meta: false, fontCss: '</style><script>x</script>' }).includes('<script>'), 'CSS com < é recusado');
+});

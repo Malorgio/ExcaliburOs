@@ -30,3 +30,29 @@ export async function loadLibrary() {
   await Promise.allSettled(lib.map(ensureFamily));
   return lib;
 }
+
+let libCache = null;
+/** Biblioteca do Fonte registrada no documento (uma vez por sessão; `fresh` relê). Nunca lança. */
+export async function libraryFonts(fresh = false) {
+  if (!libCache || fresh) libCache = loadLibrary().catch(() => []);
+  return libCache;
+}
+
+const b64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+
+/** @font-face com os arquivos embutidos (data:) para as famílias pedidas que estão na biblioteca — para
+ *  desenhar SVG como imagem (PNG), onde as fontes do documento não valem. */
+export async function embeddedCss(names) {
+  const lib = await libraryFonts();
+  const want = new Set(names);
+  const out = [];
+  for (const fam of lib.filter((f) => want.has(f.family))) {
+    for (const f of fam.files) {
+      const buf = await invoke('font_file', { family: fam.family, file: f.file });
+      const d = faceDescriptors(f);
+      const fmt = /\.otf$/i.test(f.file) ? 'opentype' : 'truetype';
+      out.push(`@font-face{font-family:"${fam.family.replace(/["\\<>]/g, '')}";src:url(data:font/${fmt === 'opentype' ? 'otf' : 'ttf'};base64,${b64(buf)}) format("${fmt}");font-weight:${d.weight};font-style:${d.style}}`);
+    }
+  }
+  return out.join('\n');
+}
