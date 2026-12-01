@@ -433,7 +433,9 @@ export async function runUi() {
       await pick('dock_icons', 'tiles');
       const tile = getComputedStyle(first(), '::before');
       assert(tile.content !== 'none' && /gradient/.test(tile.backgroundImage), `caixa colorida não apareceu: ${tile.content} ${tile.backgroundImage}`);
-      assert(getComputedStyle(first()).color === 'rgb(255, 255, 255)', 'glifo não ficou branco');
+      // a cor tem transição de .12s: espera em vez de conferir no mesmo instante
+      await waitFor(() => getComputedStyle(first()).color === 'rgb(255, 255, 255)', 2000, 'glifo branco')
+        .catch(() => { throw new Error(`glifo não ficou branco: ${getComputedStyle(first()).color}`); });
       await pick('dock_bar', 'translucent');
       const bf = getComputedStyle(dk).webkitBackdropFilter || getComputedStyle(dk).backdropFilter;
       assert(/blur\(12px\)/.test(bf), `barra translúcida sem o desfoque sóbrio: ${bf}`);
