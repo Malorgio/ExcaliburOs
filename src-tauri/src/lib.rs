@@ -82,7 +82,9 @@ pub fn run() {
             let f = window.scale_factor()?;
             window.add_child(
                 {
-                    let ui = WebviewBuilder::new("ui", WebviewUrl::App("index.html".into())).auto_resize();
+                    // sem o tratador nativo de soltar arquivos: no macOS ele engole o `drop` do HTML (Dock, Merlim, Fluxo);
+                    // nenhum código usa os eventos nativos de drag-drop do Tauri.
+                    let ui = WebviewBuilder::new("ui", WebviewUrl::App("index.html".into())).auto_resize().disable_drag_drop_handler();
                     #[cfg(feature = "selftest")]
                     let ui = ui.initialization_script(selftest::FLAG_SCRIPT);
                     ui
@@ -427,11 +429,11 @@ pub fn run() {
             operador::op_payroll,
             operador::op_tables_get,
             operador::op_tables_set,
-            code::code_read,
-            code::code_create,
             operador_verbas::op_vacation,
             operador_verbas::op_thirteenth,
             operador_verbas::op_termination,
+            code::code_read,
+            code::code_create,
             code::code_files,
             code::code_search,
             repos::git_version,

@@ -362,6 +362,55 @@ export async function runUi() {
     return 'removido e fixado de novo; botões alinhados por linha';
   });
 
+  await step('Dock: arrastar reordena, solto fora remove, do Merlim fixa no ponto e o menu remove/mantém', async () => {
+    const order = () => [...document.querySelectorAll('#dock .dk')].map((b) => b.dataset.app);
+    const btn = (id) => document.querySelector(`#dock .dk[data-app="${id}"]`);
+    const fire = (node, type, dt, x = 0, y = 0) => node.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }));
+    const saved = await invoke('settings_get');
+    const before = order();
+    // 1) Lixeira para antes do Merlim (metade esquerda do alvo)
+    let dt = new DataTransfer(), src = btn('trash'), t = btn('apps'), r = t.getBoundingClientRect();
+    fire(src, 'dragstart', dt); fire(t, 'dragover', dt, r.left + 2, r.top + 4); fire(t, 'drop', dt, r.left + 2, r.top + 4); fire(src, 'dragend', dt);
+    assert(order().indexOf('trash') === order().indexOf('apps') - 1, `não reordenou: ${order()}`);
+    // 2) metade direita do último ícone: vira o último
+    const last = order().filter((a) => a !== 'trash').pop();
+    dt = new DataTransfer(); src = btn('trash'); t = btn(last); r = t.getBoundingClientRect();
+    fire(src, 'dragstart', dt); fire(t, 'drop', dt, r.right - 2, r.top + 4); fire(src, 'dragend', dt);
+    assert(order().at(-1) === 'trash', `não foi para o fim: ${order()}`);
+    // 3) solto longe da Dock: sai da Dock
+    const dockMod = await import('../dock/dock.js');
+    const victim = ['privacy', 'vault', 'settings', 'mail'].find((a) => dockMod.isPinned(a) && btn(a));
+    assert(victim, `nenhum app fixado para o teste: ${order()}`);
+    dt = new DataTransfer(); src = btn(victim);
+    const dr = document.getElementById('dock').getBoundingClientRect(), far = { x: Math.round(innerWidth / 2), y: Math.max(5, Math.round(dr.top - 200)) };
+    let seen = null; const spy = (e) => { seen = [e.clientX, e.clientY, e.dataTransfer ? 'dt' : 'sem dt']; };
+    document.addEventListener('dragover', spy, true);
+    const okStart = fire(src, 'dragstart', dt); fire(document.body, 'dragover', dt, far.x, far.y);
+    const marked = src.classList.contains('dragging');
+    fire(src, 'dragend', dt, far.x, far.y);
+    document.removeEventListener('dragover', spy, true);
+    assert(!dockMod.isPinned(victim), `arrastar ${victim} para fora não removeu (marcado ${marked}; dock ${Math.round(dr.left)},${Math.round(dr.top)} ${Math.round(dr.width)}x${Math.round(dr.height)}; ponto ${far.x},${far.y}; dragover visto ${JSON.stringify(seen)}; dragstart ${okStart}; janela ${innerWidth}x${innerHeight})`);
+    // 4) app vindo do Merlim solto sobre um ícone: fixa antes dele
+    dt = new DataTransfer(); dt.setData('application/x-excalibur-app', victim); t = btn('chat'); r = t.getBoundingClientRect();
+    fire(t, 'dragover', dt, r.left + 2, r.top + 4); fire(t, 'drop', dt, r.left + 2, r.top + 4);
+    assert(dockMod.isPinned(victim) && order()[order().indexOf('chat') - 1] === victim, `do Merlim não fixou no ponto: ${order()}`);
+    // 5) menu do botão direito: Remover da Dock e Manter na Dock
+    const menuPick = async (id, label) => {
+      btn(id).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      await sleep(150);
+      const it = [...document.querySelectorAll('button, [role=menuitem]')].find((x) => x.textContent.trim() === label);
+      assert(it, `item “${label}” não apareceu`); it.click(); await sleep(200);
+    };
+    await menuPick('vault', 'Remover da Dock');
+    assert(!order().includes('vault'), 'menu não removeu');
+    await sleep(400);
+    const disk = (await invoke('settings_get')).dock_order;
+    assert(!disk.includes('vault') && disk.at(-1) === 'trash', `ordem não foi salva: ${disk}`);
+    await invoke('settings_set', { patch: { dock_order: saved.dock_order.length ? saved.dock_order : before } });
+    dockMod.setPinned(saved.dock_order.length ? saved.dock_order : before);
+    return 'reordenar, fim, remover arrastando, fixar do Merlim, menu e gravação ok';
+  });
+
   await step('Fluxo: quadro, cartões e mover entre listas', async () => {
     const id = await invoke('fluxo_board_create', { title: 'Lançamento' });
     let b = await invoke('fluxo_board_get', { id });
@@ -1014,6 +1063,47 @@ export async function runLeakScenarios() {
     w.querySelector('.win-ctl .c').click();
     return `proposta ${p.number} em 3 parcelas; líquido R$ ${(s.net / 100).toFixed(2)} (INSS ${(s.inss / 100).toFixed(2)}, IRRF ${(s.irrf / 100).toFixed(2)})`;
   });
+  await step('Operador: férias, 13º e rescisão calculados; rescisão pela tela, lançada a pagar e funcionário inativado', async () => {
+    const ana = (await invoke('op_employees')).find((e) => e.name === 'Ana Teste');
+    assert(ana, 'funcionária da etapa anterior');
+    const amt = (st, re) => st.lines.find((l) => re.test(l.label))?.amount ?? 0;
+    const d13 = await invoke('op_thirteenth', { employee: ana.id, year: 2026, average: 0, firstPaid: null });
+    assert(amt(d13, /^13º salário \(12\/12/) === 590000 && amt(d13, /^1ª parcela/) === 295000 && d13.net === d13.gross - d13.discounts && amt(d13, /^INSS/) > 0, JSON.stringify(d13));
+    const fer = await invoke('op_vacation', { employee: ana.id, start: '2026-12-01', absences: 0, days: 0, sell: true, average: 0 });
+    assert(amt(fer, /^Férias \(20 dias\)/) === 393333 && amt(fer, /^Abono pecuniário/) === 196667 && fer.fgts > 0, JSON.stringify(fer.lines));
+    await rejects(invoke('op_vacation', { employee: ana.id, start: '2026-12-01', absences: 40, days: 0, sell: false, average: 0 }), /faltas/);
+    // rescisão pela tela: botão direito › Rescisão… › Calcular
+    const wm = await import('../windows/wm.js');
+    document.querySelectorAll('#windows .win[aria-label="Operador"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    wm.open('ops', { payload: { section: 'folha' } });
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Operador' && x.querySelector('.op-table')), 6000, 'folha na tela');
+    const row = [...w.querySelectorAll('.op-tr')].find((r) => r.textContent.includes('Ana Teste'));
+    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 300, clientY: 300 }));
+    const item = await waitFor(() => [...document.querySelectorAll('.menu .it')].find((x) => x.textContent.includes('Rescisão…')), 2000, 'menu Rescisão');
+    item.click();
+    const dlg = await waitFor(() => document.querySelector('[role="dialog"][aria-label^="Rescisão — Ana"]'), 3000, 'formulário da rescisão');
+    const endI = dlg.querySelector('input[type="date"]');
+    endI.value = '2026-06-15';
+    [...dlg.querySelectorAll('.btn.primary')].find((b) => b.textContent === 'Calcular').click();
+    const stD = await waitFor(() => document.querySelector('.op-stmt'), 5000, 'demonstrativo');
+    const txt = stD.textContent;
+    for (const want of ['Saldo de salário (15 dias)', 'Aviso prévio indenizado (30 dias)', '13º proporcional (7/12)', 'Férias proporcionais (6/12)', 'Saque de 100% do FGTS'])
+      assert(txt.includes(want), `faltou “${want}” em: ${txt.slice(0, 400)}`);
+    [...stD.querySelectorAll('.btn')].find((b) => b.textContent === 'Lançar a pagar').click();
+    const due = await waitFor(() => document.querySelector('[role="dialog"][aria-label="Lançar a pagar"]'), 3000, 'vencimento');
+    [...due.querySelectorAll('.btn.primary')].find((b) => b.textContent === 'Lançar').click();
+    const until = async (fn, what) => { for (let i = 0; i < 50; i++) { const v = await fn(); if (v) return v; await sleep(80); } throw new Error(`timeout: ${what}`); };
+    const entry = await until(async () => (await invoke('op_entries')).find((e) => e.kind === 'pagar' && /Rescisão/.test(e.description)), 'conta a pagar');
+    assert(entry.amount > 0, JSON.stringify(entry));
+    [...stD.querySelectorAll('.btn')].find((b) => b.textContent === 'Marcar como inativo').click();
+    const ok = await waitFor(() => [...document.querySelectorAll('.btn')].find((b) => b.textContent === 'Marcar inativo'), 3000, 'confirmação');
+    ok.click();
+    await until(async () => (await invoke('op_employees')).find((e) => e.id === ana.id && !e.active), 'inativa');
+    [...stD.querySelectorAll('.btn')].find((b) => b.textContent === 'Fechar').click();
+    w.querySelector('.win-ctl .c').click();
+    return `13º R$ ${(d13.net / 100).toFixed(2)} líquido na 2ª parcela; férias com abono; rescisão R$ ${(entry.amount / 100).toFixed(2)} lançada a pagar; Ana inativa`;
+  });
   await step('Nova agente: ferramentas reais nos apps (modelo simulado), Desfazer e confirmação obrigatória', async () => {
     const { runAgent } = await import('../ai/nova-agent.js');
     await invoke('person_save', { person: { id: 0, name: 'Bruna Agente', phone: '+5531977776666', email: 'bruna@exemplo.com', npub: '', notes: '' } });
@@ -1056,47 +1146,6 @@ export async function runLeakScenarios() {
     dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', altKey: true, bubbles: true }));
     const q = await waitFor(() => document.querySelector('.nq input'), 4000, 'Nova rápida');
     q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-  await step('Operador: férias, 13º e rescisão calculados; rescisão pela tela, lançada a pagar e funcionário inativado', async () => {
-    const ana = (await invoke('op_employees')).find((e) => e.name === 'Ana Teste');
-    assert(ana, 'funcionária da etapa anterior');
-    const amt = (st, re) => st.lines.find((l) => re.test(l.label))?.amount ?? 0;
-    const d13 = await invoke('op_thirteenth', { employee: ana.id, year: 2026, average: 0, firstPaid: null });
-    assert(amt(d13, /^13º salário \(12\/12/) === 590000 && amt(d13, /^1ª parcela/) === 295000 && d13.net === d13.gross - d13.discounts && amt(d13, /^INSS/) > 0, JSON.stringify(d13));
-    const fer = await invoke('op_vacation', { employee: ana.id, start: '2026-12-01', absences: 0, days: 0, sell: true, average: 0 });
-    assert(amt(fer, /^Férias \(20 dias\)/) === 393333 && amt(fer, /^Abono pecuniário/) === 196667 && fer.fgts > 0, JSON.stringify(fer.lines));
-    await rejects(invoke('op_vacation', { employee: ana.id, start: '2026-12-01', absences: 40, days: 0, sell: false, average: 0 }), /faltas/);
-    // rescisão pela tela: botão direito › Rescisão… › Calcular
-    const wm = await import('../windows/wm.js');
-    document.querySelectorAll('#windows .win[aria-label="Operador"] .win-ctl .c').forEach((b) => b.click());
-    await sleep(300);
-    wm.open('ops', { payload: { section: 'folha' } });
-    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Operador' && x.querySelector('.op-table')), 6000, 'folha na tela');
-    const row = [...w.querySelectorAll('.op-tr')].find((r) => r.textContent.includes('Ana Teste'));
-    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 300, clientY: 300 }));
-    const item = await waitFor(() => [...document.querySelectorAll('.menu .it')].find((x) => x.textContent.includes('Rescisão…')), 2000, 'menu Rescisão');
-    item.click();
-    const dlg = await waitFor(() => document.querySelector('[role="dialog"][aria-label^="Rescisão — Ana"]'), 3000, 'formulário da rescisão');
-    const endI = dlg.querySelector('input[type="date"]');
-    endI.value = '2026-06-15';
-    [...dlg.querySelectorAll('.btn.primary')].find((b) => b.textContent === 'Calcular').click();
-    const stD = await waitFor(() => document.querySelector('.op-stmt'), 5000, 'demonstrativo');
-    const txt = stD.textContent;
-    for (const want of ['Saldo de salário (15 dias)', 'Aviso prévio indenizado (30 dias)', '13º proporcional (7/12)', 'Férias proporcionais (6/12)', 'Saque de 100% do FGTS'])
-      assert(txt.includes(want), `faltou “${want}” em: ${txt.slice(0, 400)}`);
-    [...stD.querySelectorAll('.btn')].find((b) => b.textContent === 'Lançar a pagar').click();
-    const due = await waitFor(() => document.querySelector('[role="dialog"][aria-label="Lançar a pagar"]'), 3000, 'vencimento');
-    [...due.querySelectorAll('.btn.primary')].find((b) => b.textContent === 'Lançar').click();
-    const until = async (fn, what) => { for (let i = 0; i < 50; i++) { const v = await fn(); if (v) return v; await sleep(80); } throw new Error(`timeout: ${what}`); };
-    const entry = await until(async () => (await invoke('op_entries')).find((e) => e.kind === 'pagar' && /Rescisão/.test(e.description)), 'conta a pagar');
-    assert(entry.amount > 0, JSON.stringify(entry));
-    [...stD.querySelectorAll('.btn')].find((b) => b.textContent === 'Marcar como inativo').click();
-    const ok = await waitFor(() => [...document.querySelectorAll('.btn')].find((b) => b.textContent === 'Marcar inativo'), 3000, 'confirmação');
-    ok.click();
-    await until(async () => (await invoke('op_employees')).find((e) => e.id === ana.id && !e.active), 'inativa');
-    [...stD.querySelectorAll('.btn')].find((b) => b.textContent === 'Fechar').click();
-    w.querySelector('.win-ctl .c').click();
-    return `13º R$ ${(d13.net / 100).toFixed(2)} líquido na 2ª parcela; férias com abono; rescisão R$ ${(entry.amount / 100).toFixed(2)} lançada a pagar; Ana inativa`;
-  });
     await waitFor(() => !document.querySelector('.nq'), 2000, 'fechar Nova rápida');
     return '4 rodadas: busca, compromisso, nota, ligação negada; Desfazer ok; erros devolvidos ao modelo; ⌥Espaço ok';
   });

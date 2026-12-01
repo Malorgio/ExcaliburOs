@@ -4,6 +4,7 @@ import { el, clear, toast } from '../util.js';
 import { APPS, DEFAULT_DOCK, iconSvg } from '../windows/registry.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from '../desktop/menu.js';
+import { placed } from './dock-core.js';
 
 const dock = document.getElementById('dock');
 let pinned = [...DEFAULT_DOCK];
@@ -65,10 +66,14 @@ function menuFor(appId, e) {
   ], { anchor: 'bottom' });
 }
 
+let renderLater = false;
 export function render() {
+  // redesenhar durante um arraste tira o ícone de origem da página e o WebKit cancela o arraste
+  if (dragging) { renderLater = true; return; }
+  renderLater = false;
   clear(dock);
   const focusedApp = wm.focusedWin()?.appId;
-  let lastGroup = null, dragId = null;
+  let lastGroup = null;
   ids().forEach((appId) => {
     const app = APPS[appId];
     const extra = !pinned.includes(appId); // aberto mas não fixado: depois de um divisor próprio
@@ -83,15 +88,29 @@ export function render() {
       onmouseenter: () => showTip(b, app.title), onmouseleave: hideTip, onfocus: () => showTip(b, app.title), onblur: hideTip,
       onclick: () => { hideTip(); click(appId); },
       oncontextmenu: (e) => { e.preventDefault(); hideTip(); menuFor(appId, e); },
-      ondragstart: (e) => { hideTip(); dragId = appId; e.dataTransfer.effectAllowed = 'move'; },
-      ondragover: (e) => { if (dragId && dragId !== appId) { e.preventDefault(); b.classList.add('drag-over'); } },
+      ondragstart: (e) => {
+        hideTip(); dragging = appId; lastPt = null;
+        // o WebKit só inicia o arraste com algum dado no dataTransfer
+        e.dataTransfer.setData(DRAG_TYPE, appId); e.dataTransfer.setData('text/plain', app.title);
+        e.dataTransfer.effectAllowed = 'copyMove';
+        b.classList.add('dragging');
+      },
+      ondragend: (e) => {
+        b.classList.remove('dragging');
+        const id = dragging; dragging = null;
+        if (renderLater) render();
+        // solto longe da Dock: remove, como no macOS (um soltar na própria Dock já zerou `dragging` em placeAt)
+        if (id && pinned.includes(id) && outsideDock(lastPt || e)) unpinQuiet(id);
+      },
+      ondragover: (e) => { if (isAppDrag(e)) { e.preventDefault(); e.dataTransfer.dropEffect = dragging ? 'move' : 'copy'; b.classList.add('drag-over'); } },
       ondragleave: () => b.classList.remove('drag-over'),
       ondrop: (e) => {
-        e.preventDefault();
-        if (!dragId || dragId === appId || !pinned.includes(dragId) || !pinned.includes(appId)) return;
-        pinned.splice(pinned.indexOf(dragId), 1);
-        pinned.splice(pinned.indexOf(appId), 0, dragId);
-        persist(); render();
+        b.classList.remove('drag-over');
+        const id = e.dataTransfer.getData(DRAG_TYPE) || dragging;
+        if (!id || !APPS[id]) return;
+        e.preventDefault(); e.stopPropagation();
+        const r = b.getBoundingClientRect();
+        placeAt(id, appId, side === 'bottom' ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2);
       },
     });
     b.innerHTML = iconSvg(appId); // SVG estático do registro (não contém dados externos)
@@ -155,13 +174,38 @@ export function togglePin(appId) {
   const open = wm.byApp(appId).length > 0;
   toast(was ? `${APPS[appId].title} saiu da Dock${open ? ' — o ícone some quando você fechar o app' : ''}.` : `${APPS[appId].title} fixado na Dock.`);
 }
-// Arrastar um app do Merlim até a Dock fixa o app no fim.
-dock.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes(DRAG_TYPE)) { e.preventDefault(); dock.classList.add('drop'); } });
-dock.addEventListener('dragleave', () => dock.classList.remove('drop'));
+// ---------- arrastar e soltar
+// Ícone da Dock sobre outro ícone: reordena. App do Merlim (ou aberto e não fixado) sobre um ícone: fixa ali;
+// sobre o resto da Dock: fixa no fim. Ícone fixado solto fora da Dock: sai da Dock.
+let dragging = null, lastPt = null;
+const isAppDrag = (e) => [...(e.dataTransfer?.types || [])].includes(DRAG_TYPE) || !!dragging;
+
+function placeAt(id, target, after = false) {
+  dragging = null; // o soltar chega antes do dragend: libera o redesenho
+  if (id === target) return;
+  const was = pinned.includes(id);
+  pinned = placed(pinned, id, pinned.includes(target) ? target : null, after);
+  persist(); render();
+  if (!was) toast(`${APPS[id].title} fixado na Dock.`);
+}
+function outsideDock(pt) {
+  if (!pt || (!pt.clientX && !pt.clientY)) return false; // sem coordenadas confiáveis: não remove
+  const r = dock.getBoundingClientRect(), m = 40;
+  return pt.clientX < r.left - m || pt.clientX > r.right + m || pt.clientY < r.top - m || pt.clientY > r.bottom + m;
+}
+function unpinQuiet(id) {
+  pinned = pinned.filter((a) => a !== id);
+  persist(); render();
+  const open = wm.byApp(id).length > 0;
+  toast(`${APPS[id].title} saiu da Dock${open ? ' — o ícone some quando você fechar o app' : ''}.`);
+}
+document.addEventListener('dragover', (e) => { if (dragging) { lastPt = { clientX: e.clientX, clientY: e.clientY }; } });
+dock.addEventListener('dragover', (e) => { if (isAppDrag(e)) { e.preventDefault(); dock.classList.add('drop'); } });
+dock.addEventListener('dragleave', (e) => { if (!dock.contains(e.relatedTarget)) dock.classList.remove('drop'); });
 dock.addEventListener('drop', (e) => {
   dock.classList.remove('drop');
-  const id = e.dataTransfer.getData(DRAG_TYPE);
-  if (!id || !APPS[id] || pinned.includes(id)) return;
+  const id = e.dataTransfer.getData(DRAG_TYPE) || dragging;
+  if (!id || !APPS[id]) return;
   e.preventDefault();
-  pinned = [...pinned, id]; persist(); render();
+  placeAt(id, null);
 });
