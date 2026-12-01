@@ -404,7 +404,8 @@ export async function runUi() {
       assert(it, `item “${label}” não apareceu`); it.click(); await sleep(200);
     };
     await menuPick('vault', 'Remover da Dock');
-    assert(!order().includes('vault'), 'menu não removeu');
+    // com a janela do Cofre aberta o ícone fica na Dock como app aberto (igual ao macOS); conta a lista fixa
+    assert(!dockMod.isPinned('vault'), 'menu não removeu');
     await sleep(400);
     const disk = (await invoke('settings_get')).dock_order;
     assert(!disk.includes('vault') && disk.at(-1) === 'trash', `ordem não foi salva: ${disk}`);
