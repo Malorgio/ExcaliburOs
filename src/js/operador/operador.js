@@ -154,7 +154,9 @@ export async function mount(root, ctx) {
       const q = S.edit;
       exportMarkdown(kind, { md: proposalMarkdown(q, S.company, S.parties.find((c) => c.id === q.client)), title: `Proposta ${q.number} — ${q.title}` });
     };
-    const setStatus = async (status) => { p.status = status; await save(); };
+    // o Hub acompanha: recusada → oportunidade perdida (aceita é tratada no aceite, com o total)
+    const hubChanged = () => document.dispatchEvent(new CustomEvent('exc-hub-changed'));
+    const setStatus = async (status) => { p.status = status; if (await save()) hubChanged(); };
     const accept = async () => {
       if (!(await save())) return;
       const v = await formDialog('Proposta aceita', [
@@ -162,7 +164,7 @@ export async function mount(root, ctx) {
         { key: 'n', label: 'Parcelas', type: 'number', value: 1, hint: `Total de ${money(S.edit.total)}, lançado em A receber.` },
       ], { ok: 'Lançar e marcar como aceita' });
       if (!v) return;
-      try { await call('op_proposal_accept', { id: S.edit.id, firstDue: v.due, installments: v.n }); await load(); S.edit = S.proposals.find((x) => x.id === p.id); toast('Proposta aceita e lançada em A receber.'); paint(); } catch { /* toast */ }
+      try { await call('op_proposal_accept', { id: S.edit.id, firstDue: v.due, installments: v.n }); await load(); S.edit = S.proposals.find((x) => x.id === p.id); toast('Proposta aceita e lançada em A receber.'); hubChanged(); paint(); } catch { /* toast */ }
     };
     return [
       head(p.id ? `Proposta ${p.number}` : 'Nova proposta',
@@ -456,7 +458,9 @@ export async function mount(root, ctx) {
 
   // ---------- navegação
   function go(sec) { S.sec = sec; S.edit = null; if (sec === 'folha') loadPayroll().then(paint); if (sec === 'empresa') pageEmpresaAsync(); paint(); page.parentElement.scrollTop = 0; }
-  current = { go };
+  // abrir uma proposta específica (o Hub pede pelo id)
+  const openProposal = (id) => { const p = S.proposals.find((x) => x.id === id); if (!p) return; S.sec = 'propostas'; S.edit = JSON.parse(JSON.stringify(p)); paint(); };
+  current = { go, openProposal, load };
   function paint() {
     clear(nav).append(el('div', { class: 'st-nav-title', text: 'Operador' }),
       ...SECTIONS.map(([k, n, d]) => el('button', { class: 'st-nav-btn' + (S.sec === k ? ' on' : ''), 'aria-current': S.sec === k ? 'page' : null, onclick: () => go(k) }, svg(d), el('span', { text: n }))));
@@ -464,9 +468,13 @@ export async function mount(root, ctx) {
     clear(page).append(...pages[S.sec]().filter(Boolean));
   }
   await load();
+  if (ctx?.payload?.proposal) { const p = S.proposals.find((x) => x.id === ctx.payload.proposal); if (p) { S.sec = 'propostas'; S.edit = JSON.parse(JSON.stringify(p)); } }
   if (S.sec === 'folha') await loadPayroll();
   if (S.sec === 'empresa') await pageEmpresaAsync();
   paint();
 }
-export function onOpen(opts) { if (opts?.payload?.section) current?.go(opts.payload.section); }
+export async function onOpen(opts) {
+  if (opts?.payload?.proposal && current) { await current.load(); current.openProposal(opts.payload.proposal); return; }
+  if (opts?.payload?.section) current?.go(opts.payload.section);
+}
 export function unmount() { current = null; }

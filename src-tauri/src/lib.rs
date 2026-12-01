@@ -29,6 +29,7 @@ mod operador_verbas;
 mod utils;
 mod files;
 mod fluxo;
+mod hub;
 mod fonte;
 mod fonte_local;
 mod mail;
@@ -432,6 +433,20 @@ pub fn run() {
             utils::util_clean,
             utils::util_brew_list,
             utils::util_brew,
+            hub::hub_all,
+            hub::hub_account_save,
+            hub::hub_contact_save,
+            hub::hub_lead_save,
+            hub::hub_lead_convert,
+            hub::hub_opp_save,
+            hub::hub_opp_stage,
+            hub::hub_activity_save,
+            hub::hub_activity_done,
+            hub::hub_log_email,
+            hub::hub_import,
+            hub::hub_delete,
+            hub::hub_account_to_operador,
+            hub::hub_opp_to_proposal,
             operador::op_company_get,
             operador::op_company_set,
             operador::op_parties,

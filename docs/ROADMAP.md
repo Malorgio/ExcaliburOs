@@ -22,7 +22,7 @@
 ## Fase 3 — Novas funcionalidades
 - [ ] Mosaico · [x] Fonte (autoteste 81 ok: catálogo real, Lora baixada e desenhada, instalar sem sobrescrever, CSS) · [ ] Repositórios (ver specs/NEW-FEATURES.md)
 ## Fase 4 — Produtividade e criativos
-- [ ] Controle · [ ] Agenda · [ ] Estúdio · [ ] Player · [ ] Guia · [ ] Tela de bloqueio (se decidido)
+- [ ] Hub (CRM, decisões #40/#41: compilar, `cargo test`, roteiro manual com Agenda, Courier e Operador) · [ ] Controle · [ ] Agenda · [ ] Estúdio · [ ] Player · [ ] Guia · [ ] Tela de bloqueio (se decidido)
 - [ ] Tardios: Transmitir (SFTP), Caderno, Kamelot, Pulso/Imprensa (se decidido)
 ## Fase 5 — Qualidade
 - [ ] Medir RSS/boot/CPU em repouso → `docs/PERF.md` (sem números inventados)

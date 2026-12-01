@@ -1,6 +1,6 @@
 //! Comandos Tauri da Bainha. Todos com prefixo `bainha_`. Argumentos chegam em camelCase do JS.
 //! A Bainha substituiu o Cofre (`vault.rs`): além das senhas do usuário, guarda num cofre oculto
-//! os segredos internos dos outros apps (`segredo` / `definir_segredo`, decisão #40 em docs/DECISIONS.md).
+//! os segredos internos dos outros apps (`segredo` / `definir_segredo`, decisão #42 em docs/DECISIONS.md).
 
 use crate::state::AppState;
 use super::conta::{self, Arquivos, Sessao};

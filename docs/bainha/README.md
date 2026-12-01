@@ -6,7 +6,7 @@ Mesma pilha do Excalibur (**Tauri v2 + Rust + HTML/CSS/JS vanilla**, sem build s
 
 > Na lenda, a bainha de Excalibur valia mais que a espada: quem a carregava não sangrava.
 
-**Integrada ao Excalibur** no lugar do Cofre (decisão #40 em `docs/DECISIONS.md`): código em `src-tauri/src/bainha/`
+**Integrada ao Excalibur** no lugar do Cofre (decisão #42 em `docs/DECISIONS.md`): código em `src-tauri/src/bainha/`
 e `src/js/workspace/bainha/`, estilos em `src/styles/bainha.css`, testes em `tests/rust/puro.sh` e `tests/js/bainha-core.test.mjs`.
 Este README veio do app avulso: as seções "Rodar" e "Estrutura" abaixo descrevem aquele projeto.
 

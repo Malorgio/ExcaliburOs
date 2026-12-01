@@ -1,0 +1,60 @@
+/* Hub (CRM) — reaproveita as classes .op-* do Operador (tabelas, chips, indicadores) e a barra lateral .st */
+.hub-page { max-width: 1240px; }
+.hub-search { width: 220px; }
+
+/* fichas */
+.hub-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 18px; align-items: start; }
+.hub-field { display: flex; flex-direction: column; gap: 2px; font-size: 13px; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.hub-field > .muted { font-size: 11.5px; }
+.hub-field .btn { align-self: flex-start; margin-top: 4px; }
+.hub-avatar { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; background: color-mix(in srgb, var(--ac) 18%, transparent); color: var(--text); }
+
+/* atividades */
+.hub-acts { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--s1); }
+.hub-act { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--border); font-size: 13px; cursor: default; }
+.hub-act:first-child { border-top: 0; }
+.hub-act:hover { background: var(--s2); }
+.hub-act:focus-visible { outline: 2px solid var(--ac); outline-offset: -2px; }
+.hub-act.done .hub-act-sub > :first-child { text-decoration: line-through; color: var(--muted); }
+.hub-act-kind { font-size: 11.5px; color: var(--muted); width: 58px; flex: none; }
+.hub-act-sub { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hub-act-sub > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hub-act-sub .muted { font-size: 11.5px; }
+
+/* situações (atividade, lead, etapa) */
+.op-chip.atrasada { background: color-mix(in srgb, #e5484d 16%, transparent); color: #e5484d; }
+.op-chip.hoje { background: color-mix(in srgb, #d29922 18%, transparent); color: #b7811b; }
+.op-chip.proxima, .op-chip.ld-contato, .op-chip.st-qualificacao, .op-chip.st-proposta { background: color-mix(in srgb, #4f8fd6 18%, transparent); color: #4f8fd6; }
+.op-chip.ld-qualificado, .op-chip.st-negociacao { background: color-mix(in srgb, #8a63d2 18%, transparent); color: #8a63d2; }
+.op-chip.ld-convertido, .op-chip.st-ganha { background: color-mix(in srgb, #2fa36b 18%, transparent); color: #2fa36b; }
+.op-chip.ld-descartado, .op-chip.st-perdida { background: color-mix(in srgb, #e5484d 16%, transparent); color: #e5484d; }
+
+/* quadro do funil */
+.hub-board { display: grid; grid-template-columns: repeat(6, minmax(140px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.hub-col { display: flex; flex-direction: column; gap: 8px; min-height: 240px; padding: 10px; border-radius: 12px; background: var(--s1); border: 1px solid var(--border); border-top: 3px solid var(--border); }
+.hub-col.st-qualificacao, .hub-col.st-proposta { border-top-color: #4f8fd6; }
+.hub-col.st-negociacao { border-top-color: #8a63d2; }
+.hub-col.st-ganha { border-top-color: #2fa36b; }
+.hub-col.st-perdida { border-top-color: #e5484d; }
+.hub-col.over { outline: 2px dashed var(--ac); outline-offset: -2px; }
+.hub-col header { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.hub-col-t { font-weight: 600; font-size: 13px; }
+.hub-col-list { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.hub-card { display: flex; flex-direction: column; gap: 3px; padding: 9px 10px; border-radius: 9px; background: var(--s2); border: 1px solid var(--border); font-size: 12.5px; cursor: grab; }
+.hub-card:hover { border-color: var(--ac); }
+.hub-card:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+.hub-card strong { font-weight: 600; overflow-wrap: anywhere; }
+.hub-card .muted { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hub-card-foot { gap: 2px 6px; font-size: 11.5px; flex-wrap: wrap; }
+.hub-card-foot .muted { white-space: nowrap; }
+.hub-card-foot .num { font-variant-numeric: tabular-nums; font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) { .hub-card { transition: border-color .12s; } }
+@media (max-width: 720px) { .hub-search { width: 100%; } }
+
+/* selo "na Agenda" e prévia do CSV */
+.hub-ag { font-size: 10.5px; padding: 1px 7px; border-radius: 9px; border: 1px solid var(--border); color: var(--muted); flex: none; }
+.hub-preview { border: 1px solid var(--border); border-radius: 8px; overflow: auto; max-height: 150px; font-size: 11.5px; }
+.hub-prow { display: grid; grid-template-columns: repeat(6, minmax(80px, 1fr)); gap: 8px; padding: 4px 8px; border-top: 1px solid var(--border); }
+.hub-prow:first-child { border-top: 0; }
+.hub-prow.th { font-weight: 600; background: var(--s2); }
+.hub-prow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

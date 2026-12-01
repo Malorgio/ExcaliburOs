@@ -74,7 +74,7 @@ pub fn valid_cnpj(s: &str) -> bool {
 }
 
 /// Vazio, CPF ou CNPJ válido (dígitos verificadores conferidos).
-fn check_doc(s: &str) -> Result<String, String> {
+pub(crate) fn check_doc(s: &str) -> Result<String, String> {
     let d: String = s.chars().filter(char::is_ascii_digit).collect();
     if d.is_empty() || (d.len() == 11 && valid_cpf(&d)) || (d.len() == 14 && valid_cnpj(&d)) {
         Ok(d)
@@ -481,6 +481,10 @@ pub fn op_proposal_save(app: AppHandle, proposal: Proposal) -> Result<i64, Strin
         for (i, l) in proposal.lines.iter().enumerate() {
             tx.execute("INSERT INTO op_lines(proposal,pos,description,qty,unit,price) VALUES(?1,?2,?3,?4,?5,?6)", params![id, i as i64, clean(&l.description, 400), l.qty, clean(&l.unit, 12), l.price])?;
         }
+        // recusada → oportunidade do Hub perdida (aceita é tratada em op_proposal_accept, com o total)
+        if proposal.status == "recusada" {
+            crate::hub::on_proposal_status(&tx, id, "recusada", None)?;
+        }
         tx.commit()?;
         Ok(id)
     })
@@ -515,6 +519,8 @@ pub fn op_proposal_accept(app: AppHandle, id: i64, first_due: String, installmen
                 params![client, desc, amount, due, id, now_secs() as i64],
             )?;
         }
+        // oportunidade do Hub ligada a esta proposta vira "ganha" com o valor fechado
+        crate::hub::on_proposal_status(&tx, id, "aceita", Some(total))?;
         tx.commit()
     })
 }

@@ -93,7 +93,14 @@ export async function mount(root, ctx) {
       if (!to.value.trim()) return toast('Informe o destinatário.', true);
       try {
         await invoke('mail_send', { ...who(), ...data(), draftUid: c.draftUid ?? null, attachments: c.files, fromName: getAccount()?.name || null });
-        toast('Mensagem enviada.'); close(true);
+        toast('Mensagem enviada.');
+        // aberto pelo Hub: o envio vira atividade "E-mail" no registro de origem
+        if (c.hub?.kind && c.hub?.id) {
+          invoke('hub_log_email', { parentKind: c.hub.kind, parentId: c.hub.id, to: data().to, subject: data().subject })
+            .then(() => document.dispatchEvent(new CustomEvent('exc-hub-changed')))
+            .catch((e) => toast('Enviado, mas não foi registrado no Hub: ' + errMsg(e), true));
+        }
+        close(true);
       } catch (e) { toast(errMsg(e), true); }
     };
     const cancel = async () => {
