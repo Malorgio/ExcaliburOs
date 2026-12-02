@@ -153,3 +153,7 @@ Limites: segredos internos ficam ilegíveis com a Bainha bloqueada (como antes c
 
 **Barra superior nova** (decisão #44): `bandeja.rs` com 4 testes de leitura (bateria, volume, Wi‑Fi, Bluetooth) e 5 testes JS do calendário (`calendario-core.js`). Verificado: leitura real neste Mac (bateria 35% descarregando 4:18, Wi‑Fi en0 conectado com nome escondido pelo macOS, Bluetooth, volume 63% mudo) pelos mesmos comandos; visual conferido numa prévia no navegador com backend falso (calendário, painel de volume). **Não verificado clicando no app real**: mudar volume/Wi‑Fi pela barra.
 **Ícone** (decisão #45): marca vetorial e ícone do app em vetor; ícones do pacote regenerados.
+
+**Fluxo no modelo do trello-clone** (decisão #47): `fluxo_board_from_template` e `fluxo_galeria` + teste Rust `modelos_e_fundos` (modelo inválido não deixa quadro pela metade; `img:../../etc/passwd`, `url(...)` e `img:x.svg` recusados); teste JS de `fundo()`; autoteste novo pela interface (tela Quadros → Criar quadro com modelo Sprint e fundo Floresta → 5 listas → gaveta troca o fundo → volta para Quadros).
+
+**Livreiro no layout do Kindle** (decisão #46): 4 testes JS (`livreiro-core.js`: seções, busca sem acento, ordens, contagens com coleções vazias) + teste Rust do nome de coleção; abre pelo Dock sem erro no autoteste.

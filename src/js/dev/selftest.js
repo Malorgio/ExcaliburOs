@@ -481,6 +481,9 @@ export async function runUi() {
     b = await invoke('fluxo_board_get', { id });
     assert(b.lists[0].cards.map((c) => c.title).join() === 'Gerar .app' && b.lists[1].cards[0].labels[0] === b.labels.find((l) => l.color === 'vermelho').id, JSON.stringify(b));
     const w = await focusApp('Fluxo');
+    // o Fluxo abre na tela Quadros (modelo do trello-clone): entra no quadro pelo bloco dele
+    const entrada = await waitFor(() => w.querySelector('.fxq-tile[aria-label="Abrir o quadro Lançamento"]') || w.querySelector('.fluxo-list'), 4000, 'tela Quadros');
+    if (entrada.classList.contains('fxq-tile')) entrada.click();
     let cols = null;
     for (let i = 0; i < 25 && !cols; i++) { const c = [...w.querySelectorAll('.fluxo-list')]; if (c.length === 3) cols = c; else await sleep(200); }
     assert(cols, `colunas não apareceram; janela: ${w.querySelector('.win-body').innerText.slice(0, 200).replace(/\n/g, ' | ')} | quadros: ${JSON.stringify(await invoke('fluxo_boards'))}`);
@@ -538,6 +541,33 @@ export async function runUi() {
     shell.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true }));
     await waitFor(() => [...w.querySelectorAll('.fluxo-card')].some((c) => c.textContent.includes('Revisar ícones')), 3000, 'z desfaz');
     return 'etiqueta, checklist e comentário pelo cartão aberto; c arquiva e z desfaz';
+  });
+
+  await step('Fluxo (modelo do trello-clone): tela Quadros, criar quadro com modelo e fundo, alterar fundo e voltar', async () => {
+    const w = await focusApp('Fluxo');
+    const voltar = await waitFor(() => w.querySelector('.fx-voltar') || w.querySelector('.fxq'), 4000, 'quadro ou tela Quadros');
+    if (voltar.classList.contains('fx-voltar')) voltar.click();
+    const novo = await waitFor(() => w.querySelector('.fxq-novo'), 4000, 'botão Criar novo quadro');
+    assert(w.querySelector('.fxq-tile[aria-label="Abrir o quadro Lançamento"]'), 'o quadro Lançamento não aparece na tela Quadros');
+    novo.click();
+    const jan = await waitFor(() => w.querySelector('.fxq-janela'), 3000, 'janela Criar quadro');
+    setInput(jan.querySelector('input[aria-label="Título do quadro"]'), 'Sprint pela UI');
+    const sel = jan.querySelector('select[aria-label="Modelo"]'); sel.value = 'sprint'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+    jan.querySelector('.fxq-opcao[aria-label="Floresta"]').click();
+    byText(jan, 'button', 'Criar').click();
+    await waitFor(() => [...w.querySelectorAll('.fluxo-list')].length === 5, 4000, '5 listas do modelo Sprint');
+    const quadro = (await invoke('fluxo_boards')).find((b) => b.title === 'Sprint pela UI');
+    assert(quadro && quadro.bg === 'img:floresta', `fundo não gravado: ${JSON.stringify(quadro)}`);
+    assert(/wallpapers\/floresta\.svg/.test(w.querySelector('.fluxo-board').style.backgroundImage), 'fundo da galeria não aplicado');
+    [...w.querySelectorAll('.fx-tbtn')].find((b) => b.textContent.trim() === 'Fundo').click();
+    const gav = await waitFor(() => w.querySelector('.fxq-gaveta'), 3000, 'gaveta Alterar fundo');
+    gav.querySelector('.fxq-opcao[aria-label="Azul"]').click();
+    for (let i = 0; i < 20 && (await invoke('fluxo_board_get', { id: quadro.id })).bg !== 'azul'; i++) await sleep(100);
+    assert((await invoke('fluxo_board_get', { id: quadro.id })).bg === 'azul', 'a gaveta não trocou o fundo');
+    await rejects(invoke('fluxo_board_set', { id: quadro.id, patch: { bg: 'img:../../etc/passwd' } }), /inválido/);
+    w.querySelector('.fx-voltar').click();
+    await waitFor(() => w.querySelector('.fxq-tile[aria-label="Abrir o quadro Sprint pela UI"]'), 3000, 'voltar para Quadros');
+    return 'quadro criado pela janela (modelo Sprint, fundo Floresta), fundo trocado pela gaveta, caminho estranho recusado';
   });
 
   await step('Controle: lançar pelo formulário, totais, 50/30/20 e CSV', async () => {

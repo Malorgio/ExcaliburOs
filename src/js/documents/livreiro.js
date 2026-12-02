@@ -1,10 +1,12 @@
-// Livreiro: biblioteca de EPUB e PDF estilo Kindle. Estante com capas, progresso e coleções; leitor de EPUB paginado
+// Livreiro: biblioteca de EPUB e PDF estilo Kindle (estante redesenhada no layout do app Kindle, decisão #46:
+// barra lateral com busca, Biblioteca e Coleções, cartão "continuar lendo"; grade ou lista de capas). Leitor de EPUB paginado
 // (tema, fonte, tamanho, margens), sumário, destaques e notas (exportáveis para as Notas). Os livros ficam onde estão.
 // O capítulo chega do Rust já limpo (src-tauri/src/livreiro.rs) e roda num iframe SEM scripts, com CSP sem rede.
 import { invoke, fileSrc } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask, overlayHooks } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import { share } from '../share.js';
+import { SECOES, STATUS, ORDENS, filtrar, ordenar, contagens, continuar, tituloSecao, concluido } from './livreiro-core.js';
 
 const T = window.__TAURI__;
 const PREFS = 'excalibur.livreiro.prefs'; // só preferências de leitura (conveniência)
@@ -13,16 +15,43 @@ const FONTS = { serif: 'Iowan Old Style, Georgia, "Times New Roman", serif', san
 const HL = { amarelo: '#fde68a', azul: '#bfdbfe', rosa: '#fbcfe8', laranja: '#fed7aa' };
 const loadPrefs = () => { try { return { theme: 'branco', font: 'serif', size: 19, margin: 48, line: 1.55, ...JSON.parse(localStorage.getItem(PREFS) || '{}') }; } catch { return { theme: 'branco', font: 'serif', size: 19, margin: 48, line: 1.55 }; } };
 const hue = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+const ESTANTE = 'excalibur.livreiro.estante'; // só preferências de exibição (conveniência)
+const loadEstante = () => { try { return { view: 'grade', sort: 'recent', status: 'todos', bibAberta: true, colAberta: true, ...JSON.parse(localStorage.getItem(ESTANTE) || '{}') }; } catch { return { view: 'grade', sort: 'recent', status: 'todos', bibAberta: true, colAberta: true }; } };
+// ícones da estante (SVG estático, grade 24, traço 1.6)
+const SV = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const LI = {
+  busca: SV('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'),
+  todos: SV('<path d="M5 4v16M9 4v16"/><path d="M13 5l4-1 3 15.5-4 1z"/>'),
+  livro: SV('<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z"/><path d="M12 6.5v13"/>'),
+  documento: SV('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M9.5 12h6M9.5 15.5h6"/>'),
+  lendo: SV('<path d="M4 6h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 6h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/>'),
+  concluido: SV('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>'),
+  colecao: SV('<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>'),
+  mais: SV('<path d="M12 5v14M5 12h14"/>'),
+  seta: SV('<path d="M7 14l5-5 5 5"/>'),
+  recarregar: SV('<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.5V8h-3.5"/>'),
+  filtro: SV('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
+  ordem: SV('<path d="M8 5v14M5 8l3-3 3 3M16 19V5M13 16l3 3 3-3"/>'),
+  grade: SV('<path d="M5 5h3v3H5zM10.5 5h3v3h-3zM16 5h3v3h-3zM5 10.5h3v3H5zM10.5 10.5h3v3h-3zM16 10.5h3v3h-3zM5 16h3v3H5zM10.5 16h3v3h-3zM16 16h3v3h-3z"/>'),
+  lista: SV('<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>'),
+  ok: SV('<path d="M6 12.5l4 4 8-9"/>'),
+};
+const svgEl = (html, cls = 'lv-ic') => { const s = el('span', { class: cls, 'aria-hidden': 'true' }); s.innerHTML = html; return s; }; // SVG estático acima
 
 let inst = null;
 
 export async function mount(root, ctx) {
-  const S = { books: [], filter: 'todos', q: '', sort: 'recent', book: null };
+  const S = { books: [], colecoes: [], secao: 'todos', q: '', book: null, ...loadEstante() };
   const box = el('div', { class: 'lv' });
   root.append(box);
   const call = (c, a) => invoke(c, a).catch((e) => { toast(errMsg(e), true); throw e; });
+  const salvarEstante = () => { try { localStorage.setItem(ESTANTE, JSON.stringify({ view: S.view, sort: S.sort, status: S.status, bibAberta: S.bibAberta, colAberta: S.colAberta })); } catch { /* ignora */ } };
 
-  async function loadBooks() { S.books = await call('lv_list'); if (!S.book) paintShelf(); }
+  async function loadBooks() {
+    [S.books, S.colecoes] = await Promise.all([call('lv_list'), call('lv_collections').catch(() => [])]);
+    if (S.secao.startsWith('c:') && !S.colecoes.includes(S.secao.slice(2))) S.secao = 'todos';
+    if (!S.book) paintShelf();
+  }
   async function addPaths(paths) {
     if (!paths?.length) return;
     toast(`Adicionando ${paths.length} arquivo(s)…`);
@@ -30,68 +59,124 @@ export async function mount(root, ctx) {
     toast(`${n} livro(s) na biblioteca${errs.length ? ` · ${errs.length} não entraram: ${errs.slice(0, 2).join('; ')}` : ''}.`, errs.length > 0 && n === 0);
     loadBooks();
   }
+  const importar = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    popMenu(r.left, r.bottom + 4, [
+      { label: 'Livros e documentos (EPUB, PDF)…', action: async () => { const p = await T.dialog.open({ multiple: true, filters: [{ name: 'Livros', extensions: ['epub', 'pdf'] }] }).catch(() => null); addPaths(Array.isArray(p) ? p : p ? [p] : []); } },
+      { label: 'Todos de uma pasta…', action: async () => { const d = await T.dialog.open({ directory: true }).catch(() => null); if (d) addPaths(await call('lv_scan', { dir: d })); } },
+    ]);
+  };
+  const setColecao = async (b, nome) => { await call('lv_update', { id: b.id, patch: { collection: nome } }); loadBooks(); };
+  const novaColecao = async (paraLivro = null) => {
+    const n = await ask('Nome da nova coleção'); if (!n?.trim()) return;
+    const nome = await call('lv_collection_create', { name: n }).catch(() => null); if (!nome) return;
+    if (paraLivro) await setColecao(paraLivro, nome); else { S.secao = 'c:' + nome; loadBooks(); }
+  };
 
   // ---------- estante
+  const capa = (b) => (b.cover ? el('img', { src: b.cover, alt: '', loading: 'lazy' })
+    : el('div', { class: 'lv-gen', style: `--h:${hue(b.title)}` }, el('strong', { text: b.title }), el('span', { text: b.author || '' })));
+  const abrir = (b) => (b.missing ? toast('O arquivo deste livro não está mais no lugar. Remova da biblioteca ou devolva o arquivo.', true) : openBook(b));
+  const estado = (b) => (concluido(b) ? el('span', { class: 'lv-st ok', title: 'Concluído' }, svgEl(LI.ok), el('span', { text: 'Concluído' }))
+    : b.progress > 0 ? el('span', { class: 'lv-st', title: `${Math.round(b.progress * 100)}% lido` }, el('span', { class: 'lv-prog' }, el('i', { style: `width:${Math.round(b.progress * 100)}%` })), el('span', { text: `${Math.round(b.progress * 100)}%` }))
+      : el('span', { class: 'lv-st novo', text: b.opened ? 'Não iniciado' : 'Novo' }));
   function bookCard(b) {
-    const cover = b.cover ? el('img', { src: b.cover, alt: '' })
-      : el('div', { class: 'lv-gen', style: `--h:${hue(b.title)}` }, el('strong', { text: b.title }), el('span', { text: b.author || (b.format === 'pdf' ? 'PDF' : '') }));
-    return el('button', { class: 'lv-book' + (b.missing ? ' missing' : ''), title: b.missing ? `Arquivo não encontrado: ${b.path}` : `${b.title}${b.author ? ' — ' + b.author : ''}`,
-      onclick: () => (b.missing ? toast('O arquivo deste livro não está mais no lugar. Remova da biblioteca ou devolva o arquivo.', true) : openBook(b)),
-      oncontextmenu: (e) => { e.preventDefault(); bookMenu(e, b); } },
-    el('div', { class: 'lv-cover' }, cover, b.format === 'pdf' ? el('i', { class: 'lv-fmt', text: 'PDF' }) : null, !b.opened ? el('i', { class: 'lv-new', text: 'NOVO' }) : null),
-    el('div', { class: 'lv-meta' }, el('strong', { text: b.title }), el('span', { class: 'muted', text: b.author || ' ' })),
-    el('div', { class: 'lv-prog', 'aria-label': `${Math.round(b.progress * 100)}% lido` }, el('i', { style: `width:${Math.round(b.progress * 100)}%` })),
-    el('span', { class: 'muted lv-pct', text: b.progress >= 0.99 ? 'Concluído' : b.progress > 0 ? `${Math.round(b.progress * 100)}%` : '' }));
+    return el('button', { class: 'lv-book' + (b.missing ? ' missing' : ''), draggable: 'true', title: b.missing ? `Arquivo não encontrado: ${b.path}` : `${b.title}${b.author ? ' — ' + b.author : ''}`,
+      onclick: () => abrir(b), oncontextmenu: (e) => { e.preventDefault(); bookMenu(e, b); },
+      ondragstart: (e) => { e.dataTransfer.setData('text/x-lv-book', String(b.id)); e.dataTransfer.effectAllowed = 'move'; } },
+    el('div', { class: 'lv-cover' }, capa(b), b.format === 'pdf' ? el('i', { class: 'lv-fmt', text: 'PDF' }) : null),
+    estado(b));
+  }
+  function bookRow(b) {
+    return el('button', { class: 'lv-row' + (b.missing ? ' missing' : ''), role: 'row', draggable: 'true', onclick: () => abrir(b), oncontextmenu: (e) => { e.preventDefault(); bookMenu(e, b); },
+      ondragstart: (e) => { e.dataTransfer.setData('text/x-lv-book', String(b.id)); e.dataTransfer.effectAllowed = 'move'; } },
+    el('span', { class: 'lv-row-capa' }, capa(b)),
+    el('span', { class: 'lv-row-tit' }, el('strong', { text: b.title }), el('span', { class: 'muted', text: b.author || '—' })),
+    el('span', { class: 'muted lv-row-col', text: b.collection || '' }),
+    el('span', { class: 'muted lv-row-fmt', text: b.format.toUpperCase() }),
+    estado(b));
   }
   function bookMenu(e, b) {
     popMenu(e.clientX, e.clientY, [
       { label: 'Abrir', disabled: b.missing, action: () => openBook(b) },
-      { label: 'Coleção…', action: async () => { const c = await ask('Coleção (vazio para nenhuma)', { value: b.collection }); if (c != null) { await call('lv_update', { id: b.id, patch: { collection: c } }); loadBooks(); } } },
+      { label: 'Adicionar à coleção', items: [
+        ...S.colecoes.map((c) => ({ label: c, checked: b.collection === c, action: () => setColecao(b, c) })),
+        ...(S.colecoes.length ? ['sep'] : []),
+        { label: 'Nova coleção…', action: () => novaColecao(b) },
+        { label: 'Nenhuma', disabled: !b.collection, action: () => setColecao(b, '') },
+      ] },
       { label: 'Editar título e autor…', action: async () => {
         const t = await ask('Título', { value: b.title }); if (t == null) return;
         const a = await ask('Autor', { value: b.author }); if (a == null) return;
         await call('lv_update', { id: b.id, patch: { title: t, author: a } }); loadBooks();
       } },
-      { label: b.progress >= 0.99 ? 'Marcar como não lido' : 'Marcar como concluído', action: async () => { await call('lv_update', { id: b.id, patch: { progress: b.progress >= 0.99 ? 0 : 1 } }); loadBooks(); } },
+      { label: concluido(b) ? 'Marcar como não lido' : 'Marcar como concluído', action: async () => { await call('lv_update', { id: b.id, patch: { progress: concluido(b) ? 0 : 1 } }); loadBooks(); } },
       { label: 'Mostrar no Acervo', action: () => ctx.openApp('files', { payload: { path: b.path.replace(/\/[^/]+$/, '') } }) },
       'sep',
       { label: 'Remover da biblioteca…', action: async () => { if (await confirmBox(`Remover “${b.title}” da biblioteca? O arquivo continua no computador; os destaques deste livro são apagados.`, { ok: 'Remover' })) { await call('lv_remove', { id: b.id }); loadBooks(); } } },
     ]);
   }
+  function colecaoMenu(e, nome) {
+    popMenu(e.clientX, e.clientY, [
+      { label: 'Renomear…', action: async () => { const n = await ask('Novo nome da coleção', { value: nome }); if (!n?.trim() || n === nome) return; const r = await call('lv_collection_rename', { from: nome, to: n }).catch(() => null); if (r) { if (S.secao === 'c:' + nome) S.secao = 'c:' + r; loadBooks(); } } },
+      { label: 'Excluir coleção…', action: async () => { if (await confirmBox(`Excluir a coleção “${nome}”? Os livros continuam na biblioteca, só saem da coleção.`, { ok: 'Excluir' })) { await call('lv_collection_delete', { name: nome }); loadBooks(); } } },
+    ]);
+  }
+
   function paintShelf() {
     ctx.win.setTitle('');
-    const cols = [...new Set(S.books.map((b) => b.collection).filter(Boolean))].sort();
-    const q = S.q.trim().toLowerCase();
-    let list = S.books.filter((b) => !q || `${b.title} ${b.author}`.toLowerCase().includes(q));
-    if (S.filter === 'lendo') list = list.filter((b) => b.progress > 0 && b.progress < 0.99);
-    else if (S.filter === 'novos') list = list.filter((b) => b.progress === 0);
-    else if (S.filter === 'concluidos') list = list.filter((b) => b.progress >= 0.99);
-    else if (S.filter.startsWith('c:')) list = list.filter((b) => b.collection === S.filter.slice(2));
-    if (S.sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
-    else if (S.sort === 'author') list.sort((a, b) => (a.author || '~').localeCompare(b.author || '~', 'pt-BR'));
-    const chip = (id, t) => el('button', { class: 'lv-chip' + (S.filter === id ? ' on' : ''), text: t, onclick: () => { S.filter = id; paintShelf(); } });
-    const search = el('input', { type: 'search', placeholder: 'Buscar título ou autor', value: S.q, 'aria-label': 'Buscar livros' });
-    search.addEventListener('input', () => { S.q = search.value; const p = search.selectionStart; paintShelf(); const s = box.querySelector('.lv-head input'); s.focus(); s.setSelectionRange(p, p); });
-    const lendo = S.books.filter((b) => b.progress > 0 && b.progress < 0.99).sort((a, b) => b.opened - a.opened)[0];
-    clear(box).append(
-      el('header', { class: 'lv-head' }, el('h2', { text: 'Livreiro' }), search,
-        el('select', { 'aria-label': 'Ordenar', onchange: (e) => { S.sort = e.target.value; paintShelf(); } },
-          ...[['recent', 'Recentes'], ['title', 'Título'], ['author', 'Autor']].map(([v, t]) => el('option', { value: v, text: t, selected: S.sort === v }))),
-        el('button', { class: 'btn primary', text: '+ Adicionar', onclick: (e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          popMenu(r.left, r.bottom + 4, [
-            { label: 'Livros (EPUB, PDF)…', action: async () => { const p = await T.dialog.open({ multiple: true, filters: [{ name: 'Livros', extensions: ['epub', 'pdf'] }] }).catch(() => null); addPaths(Array.isArray(p) ? p : p ? [p] : []); } },
-            { label: 'Todos de uma pasta…', action: async () => { const d = await T.dialog.open({ directory: true }).catch(() => null); if (d) addPaths(await call('lv_scan', { dir: d })); } },
-          ]);
-        } })),
-      el('div', { class: 'lv-chips' }, chip('todos', 'Todos'), chip('lendo', 'Lendo'), chip('novos', 'Não iniciados'), chip('concluidos', 'Concluídos'), ...cols.map((c) => chip('c:' + c, c))),
-      lendo && S.filter === 'todos' && !q ? el('button', { class: 'lv-continue', onclick: () => openBook(lendo) },
-        lendo.cover ? el('img', { src: lendo.cover, alt: '' }) : el('span', { class: 'lv-gen sm', style: `--h:${hue(lendo.title)}` }),
-        el('div', { class: 'col', style: 'gap:2px;min-width:0' }, el('span', { class: 'muted', text: 'Continuar lendo' }), el('strong', { text: lendo.title }),
-          el('div', { class: 'lv-prog' }, el('i', { style: `width:${Math.round(lendo.progress * 100)}%` })), el('span', { class: 'muted', text: `${Math.round(lendo.progress * 100)}% lido` }))) : null,
-      list.length ? el('div', { class: 'lv-grid' }, ...list.map(bookCard))
-        : el('div', { class: 'lv-empty' }, el('h3', { text: S.books.length ? 'Nenhum livro aqui.' : 'Sua estante está vazia.' }),
-          el('p', { class: 'muted', text: 'Adicione arquivos EPUB e PDF (ou uma pasta inteira). Eles continuam onde estão; o Livreiro guarda só a capa, o progresso e os seus destaques.' })));
+    const cont = contagens(S.books, S.colecoes);
+    const lista = ordenar(filtrar(S.books, { secao: S.secao, status: S.status, q: S.q }), S.sort);
+    const ir = (secao) => { S.secao = secao; paintShelf(); };
+    const nav = (secao, icone, nome, n, extra = {}) => el('button', { class: 'lv-nav' + (S.secao === secao ? ' on' : ''), 'aria-current': S.secao === secao ? 'page' : null, onclick: () => ir(secao), ...extra },
+      svgEl(icone), el('span', { class: 't', text: nome }), el('span', { class: 'n', text: String(n) }));
+    const grupo = (rotulo, aberto, alternar, ...itens) => el('div', { class: 'lv-grupo' },
+      el('button', { class: 'lv-grupo-cab', 'aria-expanded': String(aberto), onclick: alternar }, el('span', { text: rotulo }), svgEl(LI.seta, 'lv-ic seta' + (aberto ? '' : ' fechada'))),
+      aberto ? el('div', { class: 'lv-grupo-itens' }, ...itens) : null);
+
+    const busca = el('input', { type: 'search', placeholder: 'Pesquisar', value: S.q, 'aria-label': 'Pesquisar título ou autor' });
+    busca.addEventListener('input', () => { S.q = busca.value; const p = busca.selectionStart; paintShelf(); const i = box.querySelector('.lv-busca input'); i.focus(); i.setSelectionRange(p, p); });
+    const dropColecao = (nome) => ({
+      ondragover: (e) => { if (e.dataTransfer.types.includes('text/x-lv-book')) { e.preventDefault(); e.currentTarget.classList.add('alvo'); } },
+      ondragleave: (e) => e.currentTarget.classList.remove('alvo'),
+      ondrop: (e) => { e.preventDefault(); e.currentTarget.classList.remove('alvo'); const b = S.books.find((x) => String(x.id) === e.dataTransfer.getData('text/x-lv-book')); if (b && b.collection !== nome) setColecao(b, nome); },
+      oncontextmenu: (e) => { e.preventDefault(); colecaoMenu(e, nome); },
+    });
+    const ultimo = continuar(S.books);
+    const lateral = el('aside', { class: 'lv-lado', 'aria-label': 'Biblioteca e coleções' },
+      el('label', { class: 'lv-busca' }, svgEl(LI.busca), busca),
+      el('nav', { class: 'lv-lado-nav' },
+        grupo('Biblioteca', S.bibAberta, () => { S.bibAberta = !S.bibAberta; salvarEstante(); paintShelf(); },
+          ...SECOES.map((s) => nav(s.id, LI[s.icone], s.nome, cont.secoes[s.id]))),
+        el('div', { class: 'lv-sep' }),
+        grupo('Coleções', S.colAberta, () => { S.colAberta = !S.colAberta; salvarEstante(); paintShelf(); },
+          el('button', { class: 'lv-nav nova', onclick: () => novaColecao() }, svgEl(LI.mais), el('span', { class: 't', text: 'Nova coleção' })),
+          ...Object.keys(cont.colecoes).sort((a, b) => a.localeCompare(b, 'pt-BR')).map((c) => nav('c:' + c, LI.colecao, c, cont.colecoes[c], dropColecao(c))))),
+      ultimo ? el('button', { class: 'lv-ultimo', title: 'Continuar lendo', onclick: () => abrir(ultimo) },
+        el('span', { class: 'lv-ultimo-capa' }, capa(ultimo)),
+        el('span', { class: 'lv-ultimo-txt' }, el('strong', { text: ultimo.title }), el('span', { class: 'muted', text: ultimo.author || `${Math.round(ultimo.progress * 100)}% lido` }))) : null);
+
+    const iconeBtn = (icone, rotulo, onclick, ativo = false) => el('button', { class: 'lv-tb' + (ativo ? ' on' : ''), 'aria-label': rotulo, title: rotulo, onclick }, svgEl(icone));
+    const menuDe = (opcoes, atual, aplicar) => (e) => { const r = e.currentTarget.getBoundingClientRect(); popMenu(r.right - 220, r.bottom + 4, opcoes.map(([v, t]) => ({ label: t, checked: atual === v, action: () => { aplicar(v); salvarEstante(); paintShelf(); } }))); };
+    const vazio = el('div', { class: 'lv-empty' },
+      el('h3', { text: S.books.length ? 'Nada por aqui.' : 'Sua biblioteca está vazia.' }),
+      el('p', { class: 'muted', text: S.books.length ? (S.secao.startsWith('c:') ? 'Arraste livros para esta coleção na barra lateral, ou use o botão direito num livro › Adicionar à coleção.' : 'Mude a busca ou o filtro.') : 'Importe arquivos EPUB e PDF (ou uma pasta inteira). Eles continuam onde estão; o Livreiro guarda só a capa, o progresso, as coleções e os seus destaques.' }),
+      S.books.length ? null : el('button', { class: 'lv-importar', text: 'Importar', onclick: importar }));
+    const conteudo = !lista.length ? vazio
+      : S.view === 'lista' ? el('div', { class: 'lv-lista', role: 'table', 'aria-label': 'Livros' }, ...lista.map(bookRow))
+        : el('div', { class: 'lv-grid' }, ...lista.map(bookCard));
+    const principal = el('section', { class: 'lv-main' },
+      el('header', { class: 'lv-topo' },
+        el('h2', { text: tituloSecao(S.secao) }),
+        iconeBtn(LI.recarregar, 'Atualizar a biblioteca', () => loadBooks().then(() => toast('Biblioteca atualizada.'))),
+        el('span', { style: 'flex:1' }),
+        S.status !== 'todos' ? el('button', { class: 'lv-chip on', title: 'Tirar o filtro', text: `${STATUS.find(([v]) => v === S.status)[1]} ×`, onclick: () => { S.status = 'todos'; salvarEstante(); paintShelf(); } }) : null,
+        el('button', { class: 'lv-importar', text: 'Importar', onclick: importar }),
+        iconeBtn(LI.filtro, 'Filtrar por situação', menuDe(STATUS, S.status, (v) => { S.status = v; }), S.status !== 'todos'),
+        iconeBtn(LI.ordem, 'Ordenar', menuDe(ORDENS, S.sort, (v) => { S.sort = v; })),
+        iconeBtn(S.view === 'grade' ? LI.lista : LI.grade, S.view === 'grade' ? 'Ver em lista' : 'Ver em grade', () => { S.view = S.view === 'grade' ? 'lista' : 'grade'; salvarEstante(); paintShelf(); })),
+      el('div', { class: 'lv-rolagem' }, conteudo));
+    clear(box).append(el('div', { class: 'lv-estante' }, lateral, principal));
   }
 
   // ---------- leitor

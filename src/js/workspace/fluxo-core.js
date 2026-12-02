@@ -79,3 +79,14 @@ export function since(ts, now = Date.now()) {
   if (d.toDateString() === y.toDateString()) return `ontem às ${hm}`;
   return `${d.getDate()} de ${MES[d.getMonth()]}${d.getFullYear() !== new Date(now).getFullYear() ? ` de ${d.getFullYear()}` : ''} às ${hm}`;
 }
+
+const FUNDO_IMG = /^img:([a-z]{1,24})$/;
+/**
+ * Fundo do quadro → { cls, url }: cor da paleta vira classe `fx-c-<cor>`; `img:<nome>` vira a imagem da galeria local
+ * (`assets/wallpapers/<nome>.svg`, só letras minúsculas — o Rust também valida a lista). Vazio = fundo padrão.
+ */
+export function fundo(bg) {
+  const m = FUNDO_IMG.exec(bg || '');
+  if (m) return { cls: 'fx-img', url: `assets/wallpapers/${m[1]}.svg` };
+  return /^[a-z]{1,16}$/.test(bg || '') ? { cls: 'fx-c-' + bg, url: '' } : { cls: '', url: '' };
+}

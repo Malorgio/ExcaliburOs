@@ -43,6 +43,24 @@ CREATE INDEX IF NOT EXISTS fluxo_activity_card ON fluxo_activity(card, ts);
 pub const COLORS: &[&str] = &["verde", "amarelo", "laranja", "vermelho", "roxo", "azul", "celeste", "lima", "rosa", "preto"];
 /// Cores de capa e de fundo do quadro.
 pub const COVERS: &[&str] = &["", "verde", "amarelo", "laranja", "vermelho", "roxo", "azul", "celeste", "lima", "rosa", "preto"];
+/// Galeria local de fundos do quadro (no lugar do Unsplash do trello-clone: nada sai da máquina). Valor salvo: `img:<nome>`,
+/// servido de `src/assets/wallpapers/<nome>.svg`. Lista fechada: nenhum caminho vindo da interface vira URL.
+pub const FUNDOS_IMG: &[&str] = &["brumas", "floresta", "mares", "ondas", "poente"];
+
+/// Fundo válido: cor da paleta, vazio ou imagem da galeria.
+pub fn fundo_valido(bg: &str) -> bool {
+    COVERS.contains(&bg) || bg.strip_prefix("img:").is_some_and(|n| FUNDOS_IMG.contains(&n))
+}
+
+/// Modelos de quadro (página "Modelos", como no trello-clone): id, nome e listas.
+pub const MODELOS: &[(&str, &str, &[&str])] = &[
+    ("kanban", "Kanban", &["A fazer", "Fazendo", "Feito"]),
+    ("projeto", "Gestão de projeto", &["Ideias", "Backlog", "Em andamento", "Em revisão", "Concluído"]),
+    ("sprint", "Sprint (Scrum)", &["Backlog do produto", "Backlog da sprint", "Em andamento", "Em teste", "Pronto"]),
+    ("conteudo", "Calendário de conteúdo", &["Pautas", "Rascunho", "Edição", "Agendado", "Publicado"]),
+    ("vendas", "Funil de vendas", &["Leads", "Contato feito", "Proposta enviada", "Negociação", "Fechado"]),
+    ("pessoal", "Organização pessoal", &["Hoje", "Esta semana", "Algum dia", "Feito"]),
+];
 
 /// Colunas novas em bancos de versões anteriores (ALTER TABLE não é idempotente no SQLite).
 pub fn migrate(c: &Connection) -> rusqlite::Result<()> {
@@ -299,15 +317,26 @@ pub fn boards(c: &Connection) -> Result<Vec<Board>, String> {
 
 /// Cria um quadro com as três listas de costume, as etiquetas-padrão e você como membro.
 pub fn board_create(c: &Connection, title: &str) -> Result<i64, String> {
+    board_from_template(c, title, "kanban", "")
+}
+
+/// Cria um quadro a partir de um modelo (listas prontas) com fundo escolhido. Tudo numa transação.
+pub fn board_from_template(c: &Connection, title: &str, modelo: &str, bg: &str) -> Result<i64, String> {
     let title = clean_title(title, "Quadro")?;
-    c.execute("INSERT INTO fluxo_boards(title, ts) VALUES(?1, ?2)", params![title, now_secs() as i64]).map_err(e)?;
+    let listas = MODELOS.iter().find(|m| m.0 == modelo).map(|m| m.2).ok_or("Modelo desconhecido.")?;
+    if !fundo_valido(bg) {
+        return Err("Fundo inválido.".into());
+    }
+    let tx = c.unchecked_transaction().map_err(e)?;
+    c.execute("INSERT INTO fluxo_boards(title, ts, bg) VALUES(?1, ?2, ?3)", params![title, now_secs() as i64, bg]).map_err(e)?;
     let id = c.last_insert_rowid();
-    for (i, l) in ["A fazer", "Fazendo", "Feito"].iter().enumerate() {
+    for (i, l) in listas.iter().enumerate() {
         c.execute("INSERT INTO fluxo_lists(board, title, pos) VALUES(?1, ?2, ?3)", params![id, l, i as i64]).map_err(e)?;
     }
     default_labels(c, id).map_err(e)?;
     c.execute("INSERT INTO fluxo_members(board, name, ts) VALUES(?1, ?2, ?3)", params![id, author(c), now_secs() as i64]).map_err(e)?;
     log(c, id, None, "criou este quadro")?;
+    tx.commit().map_err(e)?;
     Ok(id)
 }
 
@@ -383,8 +412,8 @@ pub fn board_set(c: &Connection, id: i64, p: &BoardPatch) -> Result<(), String> 
         c.execute("UPDATE fluxo_boards SET title=?2 WHERE id=?1", params![id, clean_title(t, "Quadro")?]).map_err(e)?;
     }
     if let Some(bg) = &p.bg {
-        if !COVERS.contains(&bg.as_str()) {
-            return Err("Cor de fundo inválida.".into());
+        if !fundo_valido(bg) {
+            return Err("Fundo inválido.".into());
         }
         c.execute("UPDATE fluxo_boards SET bg=?2 WHERE id=?1", params![id, bg]).map_err(e)?;
     }
@@ -808,6 +837,24 @@ macro_rules! cmd {
 
 cmd!(fluxo_boards() -> Vec<Board> => |c| boards(c));
 cmd!(fluxo_board_create(title: String) -> i64 => |c| board_create(c, &title));
+#[derive(Serialize)]
+pub struct Galeria {
+    pub modelos: Vec<(String, String, Vec<String>)>,
+    pub fundos: Vec<String>,
+    pub cores: Vec<String>,
+}
+
+/// Modelos e fundos que a interface pode oferecer (a mesma lista que o Rust valida).
+#[tauri::command]
+pub fn fluxo_galeria() -> Galeria {
+    Galeria {
+        modelos: MODELOS.iter().map(|(i, n, l)| (i.to_string(), n.to_string(), l.iter().map(|x| x.to_string()).collect())).collect(),
+        fundos: FUNDOS_IMG.iter().map(|x| x.to_string()).collect(),
+        cores: COVERS.iter().filter(|c| !c.is_empty()).map(|x| x.to_string()).collect(),
+    }
+}
+
+cmd!(fluxo_board_from_template(title: String, modelo: String, bg: String) -> i64 => |c| board_from_template(c, &title, &modelo, &bg));
 cmd!(fluxo_board_get(id: i64) -> BoardFull => |c| board_get(c, id));
 cmd!(fluxo_board_rename(id: i64, title: String) -> () => |c| board_rename(c, id, &title));
 cmd!(fluxo_board_set(id: i64, patch: BoardPatch) -> () => |c| board_set(c, id, &patch));
@@ -897,6 +944,27 @@ mod tests {
         migrate(&c).unwrap();
         c
     }
+    #[test]
+    fn modelos_e_fundos() {
+        let c = conn();
+        let id = board_from_template(&c, "Sprint 12", "sprint", "img:floresta").unwrap();
+        let b = board_get(&c, id).unwrap();
+        assert_eq!(b.bg, "img:floresta");
+        assert_eq!(b.lists.iter().map(|l| l.title.as_str()).collect::<Vec<_>>(), ["Backlog do produto", "Backlog da sprint", "Em andamento", "Em teste", "Pronto"]);
+        assert!(!b.labels.is_empty() && b.members.len() == 1);
+        assert!(board_from_template(&c, "x", "nao-existe", "").is_err());
+        assert!(board_from_template(&c, "x", "kanban", "img:../../etc/passwd").is_err());
+        assert!(board_from_template(&c, "x", "kanban", "url(http://x)").is_err());
+        assert!(board_set(&c, id, &BoardPatch { title: None, bg: Some("img:mares".into()) }).is_ok());
+        assert!(board_set(&c, id, &BoardPatch { title: None, bg: Some("img:mares.svg".into()) }).is_err());
+        assert!(board_set(&c, id, &BoardPatch { title: None, bg: Some("azul".into()) }).is_ok());
+        // um modelo inválido não deixa quadro pela metade
+        let antes = boards(&c).unwrap().len();
+        let _ = board_from_template(&c, "y", "kanban", "invalido");
+        assert_eq!(boards(&c).unwrap().len(), antes);
+        assert_eq!(board_get(&c, board_create(&c, "K").unwrap()).unwrap().lists.len(), 3);
+    }
+
     fn titles(b: &BoardFull, li: usize) -> Vec<String> {
         b.lists[li].cards.iter().map(|c| c.title.clone()).collect()
     }

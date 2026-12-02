@@ -47,3 +47,13 @@ test('avatares, progresso e tempo relativo', () => {
   assert.equal(since(now / 1000 - 300, now), 'há 5 minutos');
   assert.match(since(new Date(2026, 11, 9, 14, 2).getTime() / 1000, now), /^ontem às 14:02$/);
 });
+
+import { fundo } from '../../src/js/workspace/fluxo-core.js';
+test('fundo do quadro: cor, imagem da galeria e nada de caminho arbitrário', () => {
+  assert.deepEqual(fundo(''), { cls: '', url: '' });
+  assert.deepEqual(fundo('azul'), { cls: 'fx-c-azul', url: '' });
+  assert.deepEqual(fundo('img:floresta'), { cls: 'fx-img', url: 'assets/wallpapers/floresta.svg' });
+  assert.deepEqual(fundo('img:../x'), { cls: '', url: '' });
+  assert.equal(fundo('img:a.svg').url, '');
+  assert.equal(fundo('img:x)"').url, '');
+});

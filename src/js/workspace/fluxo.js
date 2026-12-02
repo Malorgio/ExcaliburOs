@@ -1,14 +1,16 @@
 // Fluxo: quadros como no Trello — listas, cartões com etiquetas, membros, datas, descrição, checklists, comentários,
 // anexos, capa e arquivamento; filtro; atalhos de teclado do Trello. 100% local (SQLite; ver src-tauri/src/fluxo.rs).
+// Navegação e telas no modelo do trello-clone (decisão #47): tela inicial "Quadros" → quadro com barra própria
+// (‹ Quadros, título editável, Alterar fundo); modelos e galeria de fundos em fluxo-quadros.js.
 // Colaboração em tempo real ainda não existe: membros são nomes locais (ECOSSISTEMA.md §4.4).
 import { invoke, pickFile } from '../api.js';
 import { el, clear, toast, errMsg, ask, confirmBox } from '../util.js';
 import { renderMarkdown } from '../md.js';
 import { share } from '../share.js';
 import * as wm from '../windows/wm.js';
-import { dropIndex, dueState, fmtDue, initials, matchCard, filterActive, progress, since } from './fluxo-core.js';
+import { dropIndex, dueState, fmtDue, initials, matchCard, filterActive, progress, since, fundo } from './fluxo-core.js';
+import { telaQuadros, gavetaFundo } from './fluxo-quadros.js';
 
-const LAST = 'excalibur.fluxo.board'; // só o id do último quadro aberto (conveniência, sem dados)
 const COLOR_NAME = { verde: 'Verde', amarelo: 'Amarelo', laranja: 'Laranja', vermelho: 'Vermelho', roxo: 'Roxo', azul: 'Azul', celeste: 'Celeste', lima: 'Lima', rosa: 'Rosa', preto: 'Preto' };
 const COLORS = Object.keys(COLOR_NAME);
 const ICON = {
@@ -22,10 +24,9 @@ const ICON = {
 const svg = (d, cls = 'fx-ico') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); s.innerHTML = d; return s; }; // SVG estático deste arquivo
 
 export async function mount(root, ctx) {
-  const S = { boards: [], board: null, drag: null, composer: null, filter: { text: '', labels: [], members: [], due: '' }, hover: null, open: null, undo: [], redo: [], last: null, labelsExpanded: false };
-  const side = el('nav', { class: 'mail-folders fluxo-side', 'aria-label': 'Quadros' });
+  const S = { boards: [], board: null, galeria: null, aba: 'quadros', drag: null, composer: null, filter: { text: '', labels: [], members: [], due: '' }, hover: null, open: null, undo: [], redo: [], last: null, labelsExpanded: false };
   const main = el('div', { class: 'fluxo-main' });
-  const shell = el('div', { class: 'fluxo', tabindex: '-1' }, side, main);
+  const shell = el('div', { class: 'fluxo', tabindex: '-1' }, main);
   root.append(shell);
   const call = (c, a) => invoke(c, a).catch((e) => { toast(errMsg(e), true); throw e; });
   const me = () => S.board?.members[0]; // quem criou o quadro (Conta)
@@ -34,21 +35,22 @@ export async function mount(root, ctx) {
   const memberById = (id) => S.board.members.find((m) => m.id === id);
 
   // ---------- dados
+  /** Recarrega a lista de quadros. `selectId`: abrir esse quadro; null: ir para a tela Quadros; omitido: fica onde está. */
   async function loadBoards(selectId) {
     S.boards = await call('fluxo_boards');
-    let id = selectId ?? S.board?.id;
-    if (id == null) { try { id = Number(localStorage.getItem(LAST)) || null; } catch { /* sem armazenamento */ } }
-    if (!S.boards.some((b) => b.id === id)) id = S.boards[0]?.id ?? null;
-    paintSide();
-    if (id != null) await openBoard(id); else { S.board = null; paintMain(); }
+    if (!S.galeria) S.galeria = await call('fluxo_galeria');
+    const id = selectId === undefined ? S.board?.id : selectId;
+    if (id != null && S.boards.some((b) => b.id === id)) await openBoard(id);
+    else { S.board = null; S.open = null; closePop(); ctx.win.setTitle(''); paintMain(); }
   }
+  const irParaQuadros = () => { shell.querySelector('.fx-back-wrap')?.remove(); shell.querySelector('.fxq-gaveta')?.remove(); loadBoards(null); };
+  const alterarFundo = () => gavetaFundo(shell, S.galeria, S.board.bg, async (bg) => { await call('fluxo_board_set', { id: S.board.id, patch: { bg } }); await reload(); });
   async function openBoard(id) {
     const changed = S.board?.id !== id;
     S.board = await call('fluxo_board_get', { id });
     if (changed) { S.filter = { text: '', labels: [], members: [], due: '' }; S.undo = []; S.redo = []; }
-    try { localStorage.setItem(LAST, String(id)); } catch { /* ok */ }
     ctx.win.setTitle(S.board.title);
-    paintSide(); paintMain();
+    paintMain();
     if (S.open) await paintCardBack();
   }
   const reload = () => openBoard(S.board.id);
@@ -480,8 +482,7 @@ export async function mount(root, ctx) {
     const b = S.board;
     const view = (title, body) => popover(anchor, title, el('div', { class: 'fx-col' }, el('button', { class: 'fx-menu-item', text: '← Menu', onclick: () => boardMenu(anchor) }), body));
     popover(anchor, 'Menu', el('div', { class: 'fx-col tight' },
-      el('button', { class: 'fx-menu-item', text: 'Alterar plano de fundo', onclick: () => view('Plano de fundo', el('div', { class: 'fx-colors' }, ...['', ...COLORS].map((c) => el('button', { class: 'fx-swatch ' + (c ? 'fx-c-' + c : 'none') + (b.bg === c ? ' on' : ''), 'aria-label': c ? COLOR_NAME[c] : 'Padrão', title: c ? COLOR_NAME[c] : 'Padrão',
-        onclick: async () => { await call('fluxo_board_set', { id: b.id, patch: { bg: c } }); reload(); } })))) }),
+      el('button', { class: 'fx-menu-item', text: 'Alterar fundo', onclick: () => { closePop(); alterarFundo(); } }),
       el('button', { class: 'fx-menu-item', text: 'Etiquetas', onclick: () => view('Etiquetas', el('div', { class: 'fx-col' }, ...b.labels.map((l) => el('button', { class: 'fx-label wide fx-c-' + l.color, text: l.name, title: 'Editar', onclick: () => labelEditPop(anchor, l, () => boardMenu(anchor)) })),
         el('button', { class: 'btn', text: 'Criar uma nova etiqueta', onclick: () => labelEditPop(anchor, null, () => boardMenu(anchor)) }))) }),
       el('button', { class: 'fx-menu-item', text: 'Itens arquivados', onclick: async () => {
@@ -508,29 +509,16 @@ export async function mount(root, ctx) {
     return invoke('fs_read_text', { path: p }).then((text) => ({ text, path: p }));
   }
 
-  function paintSide() {
-    clear(side).append(
-      el('button', { class: 'btn primary', style: 'margin-bottom:6px', text: '+ Criar quadro', onclick: async () => {
-        const t = await ask('Título do quadro'); if (!t?.trim()) return;
-        const id = await call('fluxo_board_create', { title: t }); loadBoards(id);
-      } }),
-      el('div', { class: 'fx-sub', style: 'padding:6px 8px 2px', text: 'Seus quadros' }),
-      ...(S.boards.length ? S.boards.map((b) => el('button', { class: 'list-item fx-bitem' + (S.board?.id === b.id ? ' sel' : ''), 'aria-current': S.board?.id === b.id ? 'true' : null,
-        onclick: () => openBoard(b.id) }, el('span', { class: 'fx-bdot ' + (b.bg ? 'fx-c-' + b.bg : 'none') }), el('span', { text: b.title })))
-        : [el('div', { class: 'muted', style: 'padding:8px;font-size:12px', text: 'Nenhum quadro ainda.' })]));
-  }
-
   function paintMain() {
     const keepScroll = main.querySelector('.fluxo-board')?.scrollLeft || 0;
     clear(main);
     if (!S.board) {
-      main.append(el('div', { class: 'page col', style: 'max-width:420px;margin-top:30px' },
-        el('h2', { text: 'Fluxo' }),
-        el('div', { class: 'muted', text: 'Organize tarefas em quadros com listas e cartões. Tudo fica neste computador.' }),
-        el('button', { class: 'btn primary', text: 'Criar o primeiro quadro', onclick: async () => {
-          const t = await ask('Título do quadro', { value: 'Meu quadro' }); if (!t?.trim()) return;
-          loadBoards(await call('fluxo_board_create', { title: t }));
-        } })));
+      telaQuadros(main, {
+        boards: S.boards, galeria: S.galeria, aba: S.aba,
+        abrir: (id) => openBoard(id),
+        criar: async ({ title, modelo, bg }) => loadBoards(await call('fluxo_board_from_template', { title, modelo, bg })),
+        trocarAba: (a) => { S.aba = a; paintMain(); },
+      });
       return;
     }
     const b = S.board;
@@ -538,7 +526,16 @@ export async function mount(root, ctx) {
     const fOn = filterActive(S.filter);
     main.append(
       el('div', { class: 'fx-bar' },
-        el('button', { class: 'fx-btitle-btn', text: b.title, title: 'Renomear', onclick: async () => { const t = await ask('Nome do quadro', { value: b.title }); if (t?.trim()) { await call('fluxo_board_set', { id: b.id, patch: { title: t } }); loadBoards(b.id); } } }),
+        el('button', { class: 'fx-tbtn fx-voltar', text: '‹ Quadros', title: 'Voltar para os quadros (b)', onclick: irParaQuadros }),
+        el('button', { class: 'fx-btitle-btn', text: b.title, title: 'Renomear', onclick: (e) => {
+          // como no trello-clone: o título vira um campo ali mesmo
+          const i = el('input', { class: 'fx-btitle-in', value: b.title, 'aria-label': 'Nome do quadro', maxlength: '120' });
+          const fim = async (salvar) => { if (salvar && i.value.trim() && i.value !== b.title) { await call('fluxo_board_set', { id: b.id, patch: { title: i.value } }); loadBoards(b.id); } else paintMain(); };
+          i.onkeydown = (ev) => { if (ev.key === 'Enter') i.blur(); if (ev.key === 'Escape') { ev.stopPropagation(); i.onblur = null; fim(false); } };
+          i.onblur = () => fim(true);
+          e.currentTarget.replaceWith(i); i.select();
+        } }),
+        el('button', { class: 'fx-tbtn', title: 'Alterar fundo', onclick: alterarFundo }, svg(ICON.cover), el('span', { text: 'Fundo' })),
         el('div', { class: 'grow' }),
         el('button', { class: 'fx-tbtn' + (fOn ? ' on' : ''), 'data-pop-anchor': '1', 'aria-label': 'Filtro (f)', title: 'Filtro (f)', onclick: (e) => filterPop(e.currentTarget) }, svg(ICON.filter), el('span', { text: fOn ? `${shown}/${total} cartões` : 'Filtro' })),
         fOn ? el('button', { class: 'fx-tbtn', text: 'Limpar tudo', title: 'Limpar filtros (x)', onclick: clearFilter }) : null,
@@ -546,7 +543,7 @@ export async function mount(root, ctx) {
         el('button', { class: 'fx-tbtn', 'data-pop-anchor': '1', onclick: (e) => membersBoardPop(e.currentTarget) }, svg(ICON.user), el('span', { text: 'Membros' })),
         el('button', { class: 'fx-tbtn', title: 'Enviar o quadro para Morse, Courier, Nova, Notas…', onclick: async () => { const { text } = await boardMarkdown(); share({ from: 'fluxo', title: b.title, text }); } }, svg(ICON.share), el('span', { text: 'Compartilhar' })),
         el('button', { class: 'ib fx-menu-btn', 'data-pop-anchor': '1', 'aria-label': 'Menu do quadro (w)', title: 'Menu (w)', onclick: (e) => boardMenu(e.currentTarget) }, svg(ICON.dots))),
-      el('div', { class: 'fluxo-board' + (b.bg ? ' fx-bg fx-c-' + b.bg : '') },
+      el('div', { class: 'fluxo-board' + (fundo(b.bg).cls.startsWith('fx-c-') ? ' fx-bg ' + fundo(b.bg).cls : fundo(b.bg).url ? ' fx-img' : ''), style: fundo(b.bg).url ? `background-image:url("${fundo(b.bg).url}")` : null },
         ...b.lists.map(listEl),
         S.addingList ? (() => {
           const i = el('input', { placeholder: 'Insira o nome da lista…', 'aria-label': 'Nome da lista' });
@@ -572,7 +569,7 @@ export async function mount(root, ctx) {
     all[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function anchorFor(id) { return shell.querySelector(`.fluxo-card[data-id="${id}"]`) || shell; }
-  const HELP = [['b', 'Abrir outro quadro'], ['f', 'Filtro'], ['x', 'Limpar filtros'], ['q', 'Somente meus cartões'], ['j / ↓', 'Próximo cartão'], ['k / ↑', 'Cartão anterior'], ['Enter', 'Abrir cartão'], ['Esc', 'Fechar'],
+  const HELP = [['b', 'Voltar para os quadros'], ['f', 'Filtro'], ['x', 'Limpar filtros'], ['q', 'Somente meus cartões'], ['j / ↓', 'Próximo cartão'], ['k / ↑', 'Cartão anterior'], ['Enter', 'Abrir cartão'], ['Esc', 'Fechar'],
     ['n', 'Novo cartão abaixo do cartão selecionado'], ['t', 'Editar título'], ['c', 'Arquivar cartão'], ['d', 'Datas'], ['l', 'Etiquetas'], ['1–9', 'Ligar/desligar etiqueta'], ['Espaço', 'Atribuir-me / remover-me'],
     ['< / >', 'Mover para a lista ao lado'], ['r', 'Repetir a última ação'], ['z', 'Desfazer'], ['⇧z', 'Refazer'], ['w', 'Menu do quadro'], ['⇧ + roda', 'Rolar na horizontal'], ['?', 'Atalhos']];
   shell.addEventListener('keydown', async (e) => {
@@ -588,7 +585,7 @@ export async function mount(root, ctx) {
     else if (k === 'x') { handled(); clearFilter(); }
     else if (k === 'q') { handled(); const m = me(); if (m) { S.filter.members = S.filter.members.includes(m.id) ? [] : [m.id]; paintMain(); } }
     else if (k === 'w') { handled(); boardMenu(shell.querySelector('.fx-menu-btn')); }
-    else if (k === 'b') { handled(); side.querySelector('.list-item')?.focus(); }
+    else if (k === 'b') { handled(); irParaQuadros(); }
     else if (k === 'z') { handled(); await (e.shiftKey ? redo() : undo()); }
     else if (k === 'Z') { handled(); await redo(); }
     else if (S.open) {

@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS lv_books(id INTEGER PRIMARY KEY, path TEXT NOT NULL U
   added INTEGER NOT NULL, opened INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS lv_highlights(id INTEGER PRIMARY KEY, book INTEGER NOT NULL REFERENCES lv_books(id) ON DELETE CASCADE, chapter INTEGER NOT NULL,
   text TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', color TEXT NOT NULL DEFAULT 'amarelo', ts INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS lv_collections(name TEXT PRIMARY KEY, created INTEGER NOT NULL);
 ";
 
 const MAX_BOOK: u64 = 400 * 1024 * 1024;
@@ -536,10 +537,74 @@ pub fn lv_highlight_delete(app: AppHandle, id: i64) -> Result<(), String> {
     with(&app, |c| c.execute("DELETE FROM lv_highlights WHERE id=?1", [id]).map(|_| ()))
 }
 
+// ---------------------------------------------------------------- coleções (estante estilo Kindle)
+
+/// Nome de coleção limpo: sem controles, 1–80 caracteres.
+pub fn nome_colecao(s: &str) -> Result<String, String> {
+    let n = clean(s, 80);
+    if n.is_empty() {
+        return Err("Dê um nome à coleção.".into());
+    }
+    Ok(n)
+}
+
+/// Coleções criadas pelo usuário + as que já estão em algum livro, em ordem alfabética.
+#[tauri::command]
+pub fn lv_collections(app: AppHandle) -> Result<Vec<String>, String> {
+    let mut v: Vec<String> = with(&app, |c| {
+        c.prepare("SELECT name FROM lv_collections UNION SELECT collection FROM lv_books WHERE collection <> ''")?
+            .query_map([], |r| r.get(0))?
+            .collect()
+    })?;
+    v.sort_by_key(|a| a.to_lowercase());
+    v.dedup();
+    Ok(v)
+}
+
+#[tauri::command]
+pub fn lv_collection_create(app: AppHandle, name: String) -> Result<String, String> {
+    let n = nome_colecao(&name)?;
+    with(&app, |c| c.execute("INSERT OR IGNORE INTO lv_collections(name, created) VALUES(?1, ?2)", params![n, now_secs() as i64]))?;
+    Ok(n)
+}
+
+/// Renomeia a coleção e leva os livros junto.
+#[tauri::command]
+pub fn lv_collection_rename(app: AppHandle, from: String, to: String) -> Result<String, String> {
+    let n = nome_colecao(&to)?;
+    with(&app, |c| {
+        let tx = c.unchecked_transaction()?;
+        tx.execute("DELETE FROM lv_collections WHERE name=?1", [&from])?;
+        tx.execute("INSERT OR IGNORE INTO lv_collections(name, created) VALUES(?1, ?2)", params![n, now_secs() as i64])?;
+        tx.execute("UPDATE lv_books SET collection=?2 WHERE collection=?1", params![from, n])?;
+        tx.commit()
+    })?;
+    Ok(n)
+}
+
+/// Apaga a coleção; os livros continuam na biblioteca, sem coleção.
+#[tauri::command]
+pub fn lv_collection_delete(app: AppHandle, name: String) -> Result<(), String> {
+    with(&app, |c| {
+        let tx = c.unchecked_transaction()?;
+        tx.execute("DELETE FROM lv_collections WHERE name=?1", [&name])?;
+        tx.execute("UPDATE lv_books SET collection='' WHERE collection=?1", [&name])?;
+        tx.commit()
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn nome_de_colecao() {
+        assert_eq!(nome_colecao("  Filosofia ").unwrap(), "Filosofia");
+        assert!(nome_colecao("   ").is_err());
+        assert!(nome_colecao("\u{7}").is_err());
+        assert_eq!(nome_colecao(&"x".repeat(200)).unwrap().chars().count(), 80);
+    }
 
     /// EPUB 3 mínimo com capa, nav, dois capítulos, imagem, script e link externo.
     pub(crate) fn sample_epub() -> Vec<u8> {
