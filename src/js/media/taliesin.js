@@ -408,8 +408,8 @@ export async function mount(root, ctx) {
         { label: 'Repetição A-B', kbd: 'L', disabled: !tem, action: loopAB },
         'sep',
         { label: 'Sem som', kbd: 'M', checked: video.muted, action: mudo },
-      ] },
-      { label: 'Vídeo', items: [
+        'sep',
+        { label: 'Vídeo', items: [
         { label: 'Tela inteira', kbd: 'F', disabled: !tem, action: telaInteira },
         { label: 'Imagem sobre imagem', disabled: !tem, action: pip },
         { label: 'Ajustes de imagem…', disabled: !tem, action: painelAjustes },
@@ -417,7 +417,7 @@ export async function mount(root, ctx) {
         'sep',
         { label: 'Mostrar fila', checked: S.filaAberta, action: () => { S.filaAberta = !S.filaAberta; pintarFila(); } },
       ] },
-      { label: 'Legendas', items: [
+        { label: 'Legendas', items: [
         { label: 'Desligada', checked: !S.leg, action: () => { S.leg = null; aplicarLegenda(); aviso('Legenda desligada'); } },
         ...S.legendas.map((p) => ({ label: nomeArquivo(p), checked: S.leg?.path === p, action: () => usarLegenda(p) })),
         'sep',
@@ -425,6 +425,7 @@ export async function mount(root, ctx) {
         { label: 'Adiantar 0,5 s', kbd: 'Z', disabled: !S.leg, action: () => atrasoLeg(-0.5) },
         { label: 'Zerar atraso', kbd: 'C', disabled: !S.leg, action: () => atrasoLeg(0) },
         { label: 'Aumentar', kbd: 'G', action: () => tamLeg(10) }, { label: 'Diminuir', kbd: 'F', action: () => tamLeg(-10) },
+      ] },
       ] },
     ];
   };

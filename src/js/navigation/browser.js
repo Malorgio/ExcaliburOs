@@ -163,25 +163,23 @@ export async function mount(root, ctx) {
         'sep',
         { label: 'Fechar aba', kbd: '⌘W', disabled: !t, action: () => call('tab_close', { id: t.id }) },
       ] },
-      { label: 'Histórico', items: [
+      { label: 'Navegação', items: [
         { label: 'Voltar', kbd: '⌘[', disabled: !pagina, action: () => hist('back') },
         { label: 'Avançar', kbd: '⌘]', disabled: !pagina, action: () => hist('forward') },
         { label: 'Recarregar', kbd: '⌘R', disabled: !pagina, action: () => hist('reload') },
         'sep',
-        { label: 'Limpar histórico e sessão…', action: async () => {
-          if (!(await confirmBox('Apagar o histórico e recarregar as abas sem cookies? Isso não pode ser desfeito.', { ok: 'Apagar' }))) return;
-          await call('privacy_wipe'); toast('Histórico apagado e abas recarregadas sem cookies.');
-        } },
-      ] },
-      { label: 'Favoritos', items: [
         { label: bStar.classList.contains('on') ? 'Remover dos favoritos' : 'Adicionar aos favoritos', disabled: !t, action: toggleBookmark },
+        { label: 'Privacidade', items: [
+          { label: 'Navegar pelo Tor', checked: S.snap.tor, action: () => toggleTor() },
+          { label: 'Modo Limpo', checked: S.snap.clean, action: () => call('toggle_clean_mode', { enable: !S.snap.clean }) },
+          { label: 'Leitura em tema escuro', disabled: !pagina, action: () => call('apply_dark_reader', { id: t.id }) },
+          'sep',
+          { label: 'Limpar histórico e sessão…', action: async () => {
+            if (!(await confirmBox('Apagar o histórico e recarregar as abas sem cookies? Isso não pode ser desfeito.', { ok: 'Apagar' }))) return;
+            await call('privacy_wipe'); toast('Histórico apagado e abas recarregadas sem cookies.');
+          } },
+        ] },
         { label: 'Fixar imagens no Mosaico…', disabled: !pagina, action: () => pinMenu(bMore.getBoundingClientRect()) },
-      ] },
-      { label: 'Privacidade', items: [
-        { label: 'Navegar pelo Tor', checked: S.snap.tor, action: () => toggleTor() },
-        { label: 'Modo Limpo', checked: S.snap.clean, action: () => call('toggle_clean_mode', { enable: !S.snap.clean }) },
-        { label: 'Leitura em tema escuro', disabled: !pagina, action: () => call('apply_dark_reader', { id: t.id }) },
-        'sep',
         { label: 'Enviar página à Nova', disabled: !pagina, action: sendToAi },
       ] },
     ];

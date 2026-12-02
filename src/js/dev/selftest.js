@@ -1061,6 +1061,26 @@ export async function runUi() {
     return `${v.videoWidth}×${v.videoHeight}, tocou ${tocou.toFixed(1)} s`;
   });
 
+  await step('Barra superior: relógio sempre no centro, um menu próprio por app, nada encosta no relógio', async () => {
+    const titulos = () => [...document.querySelectorAll('#menubar .mb-left .mb-btn')].map((b) => b.textContent);
+    const medir = () => {
+      const c = document.querySelector('.mb-clock').getBoundingClientRect(), bs = [...document.querySelectorAll('#menubar .mb-left .mb-btn')];
+      return { centro: c.left + c.width / 2, meio: innerWidth / 2, folga: c.left - bs.at(-1).getBoundingClientRect().right };
+    };
+    const out = [];
+    for (const [app, proprio] of [['Avalon', 'Navegação'], ['Taliesin', 'Reprodução'], ['Fluxo', 'Quadro']]) {
+      await focusApp(app); await sleep(250);
+      const t = titulos(), m = medir();
+      assert(Math.abs(m.centro - m.meio) < 2, `${app}: relógio fora do centro (${m.centro} × ${m.meio})`);
+      assert(m.folga >= 8, `${app}: menus encostam no relógio (folga ${m.folga})`);
+      assert(t.includes(proprio) || t.includes('»'), `${app}: menu próprio "${proprio}" sumiu: ${t}`);
+      const extras = t.filter((x) => !['Excalibur OS', app, 'Arquivo', 'Editar', 'Visualizar', 'Janela', 'Ajuda', '»'].includes(x));
+      assert(extras.length <= 1, `${app}: mais de um menu próprio: ${extras}`);
+      out.push(`${app}: ${t.join(' · ')}`);
+    }
+    return out.join(' | ');
+  });
+
   await step('UI: Cofre — novo login pelo formulário', async () => {
     document.querySelector('#dock button[aria-label="Cofre"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');

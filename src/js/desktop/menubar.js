@@ -65,6 +65,7 @@ export function init({ openSettings, openSearch, lock }) {
 
   const menuBtn = (label, items, cls = '') => {
     const b = el('button', { class: 'mb-btn ' + cls, text: label });
+    b.menu = { label, items }; // para o recolhimento em » quando faltar espaço
     b.onclick = () => {
       b.classList.add('open');
       const r = b.getBoundingClientRect();
@@ -111,6 +112,11 @@ export function init({ openSettings, openSearch, lock }) {
         return [
           { label: 'Nova janela', disabled: !w || APPS[w.appId].single, action: () => wm.open(w.appId) },
           { label: 'Abrir arquivo…', kbd: '⌘O', action: abrirArquivo },
+          { label: 'Ir para', items: [
+            { label: 'Pasta pessoal', action: pasta('') }, { label: 'Mesa', action: pasta('Desktop') },
+            { label: 'Documentos', action: pasta('Documents') }, { label: 'Downloads', action: pasta('Downloads') },
+            'sep', { label: 'Lixeira', action: () => wm.open('trash') },
+          ] },
           { label: 'Abrir recente', items: rec.length ? [...rec.map((p) => ({ label: nomeDe(p), action: () => wm.ctxBase.openFile(p) })), 'sep',
             { label: 'Limpar lista', action: () => { try { localStorage.removeItem('exc.recentFiles'); } catch { /* ok */ } } }] : [{ label: 'Nenhum arquivo recente', disabled: true }] },
           'sep',
@@ -145,7 +151,8 @@ export function init({ openSettings, openSearch, lock }) {
       },
     };
     const menuSistema = (label) => (doApp(label) ? menuBtn(label, doApp(label).items) : menuBtn(label, sistema[label]));
-    const extras = (appMenus || []).filter((m) => !['Arquivo', 'Editar', 'Visualizar', 'Ir', 'Janela', 'Ajuda'].includes(m.label));
+    // no máximo UM menu próprio por app (o resto vai em submenus dele): a barra não cresce nem empurra nada
+    const extras = (appMenus || []).filter((m) => !['Arquivo', 'Editar', 'Visualizar', 'Janela', 'Ajuda'].includes(m.label)).slice(0, 1);
     left.replaceChildren(...[
       // menu do sistema: tudo aqui faz algo de verdade
       menuBtn('Excalibur OS', [
@@ -173,15 +180,6 @@ export function init({ openSettings, openSearch, lock }) {
       menuSistema('Editar'),
       menuSistema('Visualizar'),
       ...extras.map((m) => menuBtn(m.label, m.items)),
-      doApp('Ir') ? menuBtn('Ir', doApp('Ir').items) : menuBtn('Ir', [
-        { label: 'Pasta pessoal', action: pasta('') },
-        { label: 'Mesa', action: pasta('Desktop') },
-        { label: 'Documentos', action: pasta('Documents') },
-        { label: 'Downloads', action: pasta('Downloads') },
-        'sep',
-        { label: 'Lixeira', action: () => wm.open('trash') },
-        { label: 'Merlim', action: () => wm.open('apps') },
-      ]),
       doApp('Janela') ? menuBtn('Janela', doApp('Janela').items) : menuBtn('Janela', () => {
         const w = wm.focusedWin();
         const ws = wm.list();
@@ -213,16 +211,26 @@ export function init({ openSettings, openSearch, lock }) {
     else if (e.metaKey && e.ctrlKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && w) { e.preventDefault(); wm.snap(w.id, e.key === 'ArrowLeft' ? 'w' : 'e'); }
   });
 
-  // data e hora no centro exato; se os menus do app chegarem perto (janela estreita, app com muitos menus),
-  // o relógio sai do centro e fica junto da bandeja em vez de cobrir os menus
-  const ajustarCentro = () => {
-    bar.classList.remove('mb-apertado');
-    if (clock.getBoundingClientRect().left < left.getBoundingClientRect().right + 16) bar.classList.add('mb-apertado');
+  // Data e hora ficam SEMPRE no centro. Se os menus chegarem perto do relógio (janela estreita, nome de app longo),
+  // os últimos se recolhem num botão », em vez de empurrar ou passar por baixo do relógio.
+  const caber = () => {
+    renderLeft(); // sempre do zero: recolher de novo sem redesenhar perderia os menus já recolhidos
+    const limite = () => clock.getBoundingClientRect().left - 12;
+    const recolhidos = [];
+    let botoes = [...left.querySelectorAll('.mb-btn')];
+    const fim = () => { const b = [...left.querySelectorAll('.mb-btn')].at(-1); return b ? b.getBoundingClientRect().right : 0; };
+    while (fim() > limite() && botoes.length > 2) {
+      const b = botoes.pop(); recolhidos.unshift(b.menu); b.remove();
+      if (!left.querySelector('.mb-mais')) left.append(menuBtn('»', () => recolhidos.map((m) => ({ label: m.label, items: typeof m.items === 'function' ? m.items() : m.items })), 'mb-mais'));
+      botoes = [...left.querySelectorAll('.mb-btn:not(.mb-mais)')];
+    }
+    const mais = left.querySelector('.mb-mais');
+    if (mais) mais.setAttribute('aria-label', 'Mais menus: ' + recolhidos.map((m) => m.label).join(', '));
   };
-  wm.bus.addEventListener('change', () => { renderLeft(); ajustarCentro(); });
-  addEventListener('resize', ajustarCentro);
+  wm.bus.addEventListener('change', caber);
+  addEventListener('resize', caber);
   renderLeft();
-  requestAnimationFrame(ajustarCentro);
+  requestAnimationFrame(caber);
 
   // ====================== painéis (calendário e bandeja) ======================
   let painelAberto = null;
@@ -258,7 +266,7 @@ export function init({ openSettings, openSearch, lock }) {
   const ajustes = (painel, texto) => el('button', { class: 'btn mb-p-ajustes', text: texto, onclick: () => { fecharPainel(); invoke('tray_open', { painel }).catch((e) => toast(errMsg(e), true)); } });
 
   // ====================== calendário (centro) ======================
-  const tick = () => { clock.textContent = rotuloBarra(new Date()); ajustarCentro(); };
+  const tick = () => { clock.textContent = rotuloBarra(new Date()); };
   tick();
   setTimeout(() => { tick(); setInterval(tick, 60000); }, (60 - new Date().getSeconds()) * 1000);
 
