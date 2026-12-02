@@ -45,6 +45,7 @@ mod state;
 mod system;
 mod torrent;
 mod tor;
+mod taliesin;
 mod bainha;
 
 use bainha::comandos;
@@ -249,6 +250,14 @@ pub fn run() {
             comandos::bainha_prefs_salvar,
             comandos::bainha_migrar_cofre,
             utils::copy_sensitive,
+            taliesin::tl_info,
+            taliesin::tl_scan,
+            taliesin::tl_sub,
+            taliesin::tl_history,
+            taliesin::tl_history_save,
+            taliesin::tl_history_remove,
+            taliesin::tl_history_clear,
+            taliesin::tl_snapshot,
             bandeja::tray_status,
             bandeja::tray_set_volume,
             bandeja::tray_set_muted,
@@ -539,6 +548,7 @@ pub fn run() {
             selftest::selftest_pin_click,
             selftest::selftest_download_in_tab,
             selftest::selftest_tab_state,
+            selftest::selftest_make_wav,
         ])
         .build(tauri::generate_context!())
         .expect("erro ao construir o Excalibur");

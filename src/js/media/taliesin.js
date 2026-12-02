@@ -1,0 +1,394 @@
+// Taliesin — player de áudio e vídeo do Excalibur (decisão #48). Nome: o bardo da corte arturiana.
+// Recursos inspirados no IINA (GPL-3.0; nenhum código copiado): tela inicial com "continuar assistindo", controle
+// flutuante (OSC) que some sozinho, miniatura do quadro ao passar na barra, legendas (.srt/.vtt/.ass da mesma pasta,
+// atraso e tamanho), velocidade, ajustes de imagem, repetição A-B, avanço quadro a quadro, captura de quadro,
+// fila com repetir/aleatório, modo música, imagem sobre imagem e os atalhos do IINA.
+// Motor: <video>/<audio> do WebKit (sem mpv): o que ele não decodifica (MKV, AVI…) aparece com aviso, nunca "tocando".
+// Arquivos chegam pelo protocolo asset (escopo do tauri.conf.json); o disco só é lido no Rust via files::scoped.
+import { invoke, fileSrc, pickFile } from '../api.js';
+import { el, clear, toast, errMsg } from '../util.js';
+import { popMenu } from '../desktop/menu.js';
+import * as wm from '../windows/wm.js';
+import { tipoMidia, fmtTempo, paraVtt, legendasPara, proximo, embaralhar, limitarVelocidade, filtroVideo, extensao, nomeArquivo, VELOCIDADES } from './taliesin-core.js';
+
+const T = window.__TAURI__;
+const PREFS = 'excalibur.taliesin'; // volume, velocidade padrão e tamanho da legenda (conveniência)
+const SV = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const IC = {
+  play: SV('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>'),
+  pause: SV('<path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor" stroke="none"/>'),
+  ant: SV('<path d="M6 6v12M19 6l-9 6 9 6z"/>'), prox: SV('<path d="M18 6v12M5 6l9 6-9 6z"/>'),
+  som: SV('<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
+  mudo: SV('<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'),
+  leg: SV('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M13 15h4M7 11.5h7"/>'),
+  ajuste: SV('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
+  pip: SV('<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="currentColor"/>'),
+  fila: SV('<path d="M4 6h12M4 11h12M4 16h7M17 14v6l4-3z"/>'),
+  tela: SV('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+  repetir: SV('<path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/>'),
+  aleatorio: SV('<path d="M3 7h3.5c4 0 6.5 10 11 10H21M3 17h3.5c1.6 0 2.8-1.6 3.9-3.6M14.6 9.6C15.7 8 16.6 7 18 7h3M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/>'),
+  nota: SV('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
+  abrir: SV('<path d="M4 7h6l2 2h8v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>'),
+};
+const ico = (k) => { const s = el('span', { class: 'tl-ic', 'aria-hidden': 'true' }); s.innerHTML = IC[k]; return s; }; // SVG estático acima
+const prefs = () => { try { return { volume: 1, mudo: false, legTam: 100, ...JSON.parse(localStorage.getItem(PREFS) || '{}') }; } catch { return { volume: 1, mudo: false, legTam: 100 }; } };
+const salvarPrefs = (p) => { try { localStorage.setItem(PREFS, JSON.stringify(p)); } catch { /* ok */ } };
+
+let inst = null;
+
+export async function mount(root, ctx) {
+  const P = prefs();
+  const S = { fila: [], i: -1, repetir: 'nao', aleatorio: false, ordem: null, info: null, legendas: [], leg: null, atraso: 0, ab: null, ajustes: { brilho: 100, contraste: 100, saturacao: 100, matiz: 0 }, filaAberta: false, historico: [] };
+  const box = el('div', { class: 'tl', tabindex: '-1' });
+  root.append(box);
+
+  // ---------------- mídia
+  const video = el('video', { class: 'tl-video', playsinline: '', preload: 'metadata' });
+  video.volume = P.volume; video.muted = P.mudo;
+  const espiao = el('video', { muted: '', preload: 'auto', 'aria-hidden': 'true' }); // só para as miniaturas da barra
+  const capa = el('div', { class: 'tl-musica', hidden: true });
+  const palco = el('div', { class: 'tl-palco' }, video, capa);
+  const osd = el('div', { class: 'tl-osd', role: 'status', 'aria-live': 'polite' });
+  let osdT = 0;
+  const aviso = (t) => { osd.textContent = t; osd.classList.add('on'); clearTimeout(osdT); osdT = setTimeout(() => osd.classList.remove('on'), 1400); };
+
+  // ---------------- controle flutuante (OSC)
+  const tituloTxt = el('span');
+  const titulo = el('div', { class: 'tl-titulo' }, el('button', { class: 'tl-b peq', 'aria-label': 'Voltar ao início (q)', title: 'Início (q)', text: '‹', onclick: () => voltarInicio() }), tituloTxt);
+  const tAtual = el('span', { class: 'tl-tempo', text: '0:00' }), tTotal = el('span', { class: 'tl-tempo', text: '0:00' });
+  const barra = el('div', { class: 'tl-barra', role: 'slider', tabindex: '0', 'aria-label': 'Posição', 'aria-valuemin': '0' },
+    el('div', { class: 'tl-barra-buf' }), el('div', { class: 'tl-barra-ab' }), el('div', { class: 'tl-barra-pos' }));
+  const dica = el('div', { class: 'tl-dica', hidden: true }, el('canvas', { width: '160', height: '90' }), el('span'));
+  const bPlay = el('button', { class: 'tl-b grande', 'aria-label': 'Reproduzir (Espaço)', onclick: () => alternar() }, ico('play'));
+  const bAnt = el('button', { class: 'tl-b', 'aria-label': 'Anterior (⌘←)', onclick: () => irPara(-1) }, ico('ant'));
+  const bProx = el('button', { class: 'tl-b', 'aria-label': 'Próximo (⌘→)', onclick: () => irPara(1) }, ico('prox'));
+  const bSom = el('button', { class: 'tl-b', 'aria-label': 'Sem som (m)', onclick: () => mudo() }, ico('som'));
+  const vol = el('input', { type: 'range', min: '0', max: '100', value: String(Math.round(P.volume * 100)), class: 'tl-vol', 'aria-label': 'Volume', oninput: (e) => volume(Number(e.target.value) / 100, false) });
+  const bVel = el('button', { class: 'tl-b texto', 'aria-label': 'Velocidade', text: '1×', onclick: (e) => menuVelocidade(e.currentTarget) });
+  const bLeg = el('button', { class: 'tl-b', 'aria-label': 'Legendas', onclick: (e) => menuLegendas(e.currentTarget) }, ico('leg'));
+  const bAjuste = el('button', { class: 'tl-b', 'aria-label': 'Ajustes de imagem', onclick: () => painelAjustes() }, ico('ajuste'));
+  const bPip = el('button', { class: 'tl-b', 'aria-label': 'Imagem sobre imagem', onclick: () => pip() }, ico('pip'));
+  const bFila = el('button', { class: 'tl-b', 'aria-label': 'Fila', 'aria-pressed': 'false', onclick: () => { S.filaAberta = !S.filaAberta; pintarFila(); } }, ico('fila'));
+  const bTela = el('button', { class: 'tl-b', 'aria-label': 'Tela inteira (f)', onclick: () => telaInteira() }, ico('tela'));
+  const osc = el('div', { class: 'tl-osc' },
+    el('div', { class: 'tl-linha' }, tAtual, el('div', { class: 'tl-barra-caixa' }, barra, dica), tTotal),
+    el('div', { class: 'tl-linha' },
+      el('div', { class: 'tl-grupo' }, bSom, vol),
+      el('div', { class: 'tl-grupo centro' }, bAnt, bPlay, bProx),
+      el('div', { class: 'tl-grupo fim' }, bVel, bLeg, bAjuste, bPip, bFila, bTela)));
+  const fila = el('aside', { class: 'tl-fila', 'aria-label': 'Fila', hidden: true });
+  const tela = el('div', { class: 'tl-tela' }, palco, titulo, osd, osc);
+  const inicio = el('div', { class: 'tl-inicio' });
+  clear(box).append(inicio, tela, fila);
+
+  // ---------------- abrir
+  async function abrirArquivos(paths, tocar = 0) {
+    paths = paths.filter((p) => tipoMidia(p).kind);
+    if (!paths.length) return toast('Nenhum arquivo de áudio ou vídeo.', true);
+    S.fila = paths; S.ordem = S.aleatorio ? embaralhar(paths.length, tocar) : null;
+    await carregar(tocar);
+  }
+  async function abrirPasta() {
+    const d = await T.dialog.open({ directory: true }).catch(() => null);
+    if (!d) return;
+    try { abrirArquivos(await invoke('tl_scan', { dir: d })); } catch (e) { toast(errMsg(e), true); }
+  }
+  async function escolher() {
+    const p = await T.dialog.open({ multiple: true, filters: [{ name: 'Áudio e vídeo', extensions: ['mp4', 'm4v', 'mov', 'webm', 'mp3', 'm4a', 'aac', 'wav', 'flac', 'aif', 'aiff', 'caf', 'mkv', 'avi'] }] }).catch(() => null);
+    if (p) abrirArquivos(Array.isArray(p) ? p : [p]);
+  }
+
+  async function carregar(i) {
+    await guardar();
+    S.i = i; S.ab = null; S.atraso = 0; S.leg = null;
+    const path = S.fila[i];
+    const t = tipoMidia(path);
+    box.classList.add('tocando'); box.classList.toggle('musica', t.kind === 'audio');
+    tituloTxt.textContent = nomeArquivo(path);
+    ctx.win.setTitle(nomeArquivo(path));
+    pintarFila();
+    [...video.querySelectorAll('track')].forEach((x) => x.remove());
+    if (!t.toca) {
+      video.removeAttribute('src'); video.load();
+      capa.hidden = false;
+      clear(capa).append(ico('nota'), el('strong', { text: nomeArquivo(path) }),
+        el('p', { text: `O formato .${extensao(path)} não é reproduzido pelo motor de vídeo do macOS (WebKit). Converta para MP4/M4A (por exemplo no HandBrake) ou abra em outro player.` }),
+        S.fila.length > 1 ? el('button', { class: 'btn', text: 'Pular para o próximo', onclick: () => irPara(1) }) : null);
+      return;
+    }
+    try { S.info = await invoke('tl_info', { path }); } catch (e) { toast(errMsg(e), true); return; }
+    capa.hidden = t.kind !== 'audio';
+    if (t.kind === 'audio') clear(capa).append(el('div', { class: 'tl-disco' }, ico('nota')), el('strong', { text: nomeArquivo(path).replace(/\.[^.]+$/, '') }), el('span', { class: 'muted', text: `${i + 1} de ${S.fila.length}` }));
+    const src = fileSrc(path);
+    video.src = src; espiao.src = t.kind === 'video' ? src : '';
+    video.playbackRate = 1; bVel.textContent = '1×';
+    S.legendas = t.kind === 'video' ? legendasPara(path, S.info.subs) : [];
+    if (S.legendas.length) await usarLegenda(S.legendas[0], true);
+    const h = S.historico.find((x) => x.path === S.info.path);
+    video.addEventListener('loadedmetadata', () => {
+      if (h?.pos > 5 && h.pos < video.duration - 20) { video.currentTime = h.pos; aviso(`Retomando de ${fmtTempo(h.pos)} · tecla 0 volta ao início`); }
+      video.play().catch(() => aviso('Clique em ▶ para tocar'));
+    }, { once: true });
+  }
+
+  video.addEventListener('error', () => {
+    if (!video.getAttribute('src')) return;
+    capa.hidden = false;
+    clear(capa).append(ico('nota'), el('strong', { text: nomeArquivo(S.fila[S.i]) }),
+      el('p', { text: 'O macOS não conseguiu decodificar este arquivo (codec sem suporte no WebKit ou arquivo danificado).' }));
+  });
+
+  // ---------------- legendas
+  async function usarLegenda(path, silencioso = false) {
+    try {
+      const txt = await invoke('tl_sub', { path });
+      S.leg = { path, txt, ext: extensao(path) };
+      aplicarLegenda();
+      if (!silencioso) aviso(`Legenda: ${nomeArquivo(path)}`);
+    } catch (e) { toast(errMsg(e), true); }
+  }
+  function aplicarLegenda() {
+    [...video.querySelectorAll('track')].forEach((x) => { URL.revokeObjectURL(x.src); x.remove(); });
+    if (!S.leg) return;
+    const url = URL.createObjectURL(new Blob([paraVtt(S.leg.txt, S.leg.ext, S.atraso)], { type: 'text/vtt' }));
+    const tr = el('track', { kind: 'subtitles', srclang: 'pt', label: nomeArquivo(S.leg.path), src: url, default: '' });
+    video.append(tr);
+    tr.track.mode = 'showing';
+    box.style.setProperty('--tl-leg', String(P.legTam / 100));
+  }
+  const atrasoLeg = (d) => { if (!S.leg) return aviso('Sem legenda'); S.atraso = d === 0 ? 0 : Math.round((S.atraso + d) * 10) / 10; aplicarLegenda(); aviso(`Atraso da legenda: ${S.atraso > 0 ? '+' : ''}${S.atraso.toFixed(1)} s`); };
+  const tamLeg = (d) => { P.legTam = Math.min(250, Math.max(50, P.legTam + d)); salvarPrefs(P); box.style.setProperty('--tl-leg', String(P.legTam / 100)); aviso(`Tamanho da legenda: ${P.legTam}%`); };
+  const verLeg = () => { const tr = video.textTracks[0]; if (!tr) return aviso('Sem legenda'); tr.mode = tr.mode === 'showing' ? 'hidden' : 'showing'; aviso(tr.mode === 'showing' ? 'Legenda visível' : 'Legenda oculta'); };
+  function menuLegendas(a) {
+    const r = a.getBoundingClientRect();
+    popMenu(r.right - 260, r.top - 8, [
+      { label: 'Desligada', checked: !S.leg, action: () => { S.leg = null; aplicarLegenda(); aviso('Legenda desligada'); } },
+      ...S.legendas.map((p) => ({ label: nomeArquivo(p), checked: S.leg?.path === p, action: () => usarLegenda(p) })),
+      'sep',
+      { label: 'Carregar arquivo de legenda…', action: async () => { const p = await pickFile([{ name: 'Legendas', extensions: ['srt', 'vtt', 'ass', 'ssa'] }]).catch(() => null); if (p) usarLegenda(p); } },
+      { label: 'Atrasar 0,5 s', kbd: 'X', disabled: !S.leg, action: () => atrasoLeg(0.5) },
+      { label: 'Adiantar 0,5 s', kbd: 'Z', disabled: !S.leg, action: () => atrasoLeg(-0.5) },
+      { label: 'Zerar atraso', kbd: 'C', disabled: !S.leg, action: () => atrasoLeg(0) },
+      { label: 'Aumentar', kbd: 'G', action: () => tamLeg(10) }, { label: 'Diminuir', kbd: 'F', action: () => tamLeg(-10) },
+    ], { anchor: 'bottom' });
+  }
+
+  // ---------------- controles
+  const alternar = () => { if (!video.getAttribute('src')) return; if (video.paused) video.play().catch(() => {}); else video.pause(); };
+  const pular = (s) => { if (!video.duration) return; video.currentTime = Math.min(video.duration, Math.max(0, video.currentTime + s)); aviso(`${fmtTempo(video.currentTime)} / ${fmtTempo(video.duration)}`); };
+  function volume(v, mostrar = true) {
+    v = Math.min(1, Math.max(0, Math.round(v * 100) / 100));
+    video.volume = v; video.muted = false; P.volume = v; P.mudo = false; salvarPrefs(P);
+    vol.value = String(Math.round(v * 100)); pintarSom();
+    if (mostrar) aviso(`Volume ${Math.round(v * 100)}%`);
+  }
+  const mudo = () => { video.muted = !video.muted; P.mudo = video.muted; salvarPrefs(P); pintarSom(); aviso(video.muted ? 'Sem som' : `Volume ${Math.round(video.volume * 100)}%`); };
+  const pintarSom = () => { bSom.replaceChildren(ico(video.muted || video.volume === 0 ? 'mudo' : 'som')); };
+  const velocidade = (v) => { video.playbackRate = limitarVelocidade(v); bVel.textContent = `${video.playbackRate}×`; aviso(`Velocidade ${video.playbackRate}×`); };
+  function menuVelocidade(a) {
+    const r = a.getBoundingClientRect();
+    popMenu(r.left, r.top - 8, VELOCIDADES.map((v) => ({ label: `${String(v).replace('.', ',')}×`, checked: video.playbackRate === v, action: () => velocidade(v) })), { anchor: 'bottom' });
+  }
+  const quadro = (d) => { if (!video.duration) return; video.pause(); video.currentTime = Math.max(0, video.currentTime + d / 30); aviso(d > 0 ? 'Próximo quadro' : 'Quadro anterior'); };
+  function loopAB() {
+    if (!S.ab) { S.ab = { a: video.currentTime, b: null }; aviso(`Repetição A-B: início em ${fmtTempo(S.ab.a)}`); }
+    else if (S.ab.b == null && video.currentTime > S.ab.a) { S.ab.b = video.currentTime; aviso(`Repetindo ${fmtTempo(S.ab.a)} – ${fmtTempo(S.ab.b)}`); }
+    else { S.ab = null; aviso('Repetição A-B desligada'); }
+    pintarBarra();
+  }
+  async function pip() {
+    try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); else await video.requestPictureInPicture(); }
+    catch { toast('Imagem sobre imagem não está disponível nesta janela.', true); }
+  }
+  const telaInteira = () => { const id = ctx.win?.id; if (id) wm.toggleMax(id); box.classList.toggle('cheia'); };
+  async function capturar() {
+    if (!video.videoWidth) return aviso('Nada para capturar');
+    const c = el('canvas', { width: String(video.videoWidth), height: String(video.videoHeight) });
+    c.getContext('2d').drawImage(video, 0, 0);
+    let blob;
+    try { blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('vazio'))), 'image/png')); }
+    catch { return toast('O macOS não liberou a imagem deste vídeo para captura.', true); }
+    const nome = `${nomeArquivo(S.fila[S.i]).replace(/\.[^.]+$/, '')} ${fmtTempo(video.currentTime).replace(/:/g, '.')}`;
+    try { const p = await invoke('tl_snapshot', { png: [...new Uint8Array(await blob.arrayBuffer())], name: nome }); toast(`Quadro salvo em ${p.replace(/^.*\/(Pictures|Imagens)\//, '$1/')}.`); }
+    catch (e) { toast(errMsg(e), true); }
+  }
+  function painelAjustes() {
+    box.querySelector('.tl-ajustes')?.remove();
+    const A = S.ajustes;
+    const faixa = (k, rot, min, max) => el('label', { class: 'tl-faixa' }, el('span', { text: rot }),
+      el('input', { type: 'range', min: String(min), max: String(max), value: String(A[k]), oninput: (e) => { A[k] = Number(e.target.value); video.style.filter = filtroVideo(A); } }));
+    const p = el('div', { class: 'tl-ajustes', role: 'dialog', 'aria-label': 'Ajustes de imagem' },
+      el('div', { class: 'tl-ajustes-cab' }, el('strong', { text: 'Ajustes de imagem' }), el('button', { class: 'tl-b', 'aria-label': 'Fechar', text: '×', onclick: () => p.remove() })),
+      faixa('brilho', 'Brilho', 0, 200), faixa('contraste', 'Contraste', 0, 200), faixa('saturacao', 'Saturação', 0, 300), faixa('matiz', 'Matiz', -180, 180),
+      el('button', { class: 'btn', text: 'Restaurar', onclick: () => { S.ajustes = { brilho: 100, contraste: 100, saturacao: 100, matiz: 0 }; video.style.filter = ''; p.remove(); } }));
+    tela.append(p);
+  }
+
+  async function voltarInicio() {
+    await guardar();
+    video.pause(); video.removeAttribute('src'); video.load(); espiao.removeAttribute('src');
+    S.fila = []; S.i = -1; S.filaAberta = false; pintarFila();
+    box.classList.remove('tocando', 'musica', 'rodando', 'oculto');
+    if (box.classList.contains('cheia')) telaInteira();
+    ctx.win.setTitle('');
+    pintarInicio(); box.focus();
+  }
+
+  // ---------------- fila
+  function irPara(passo) {
+    if (!S.fila.length) return;
+    const j = proximo(S.i, S.fila.length, { repetir: S.repetir, ordem: S.ordem, passo });
+    if (j == null) { if (passo > 0) aviso('Fim da fila'); return; }
+    carregar(j);
+  }
+  video.addEventListener('ended', () => {
+    const j = proximo(S.i, S.fila.length, { repetir: S.repetir, ordem: S.ordem });
+    if (j == null) { guardar(); return; }
+    if (j === S.i) { video.currentTime = 0; video.play().catch(() => {}); } else carregar(j);
+  });
+  function pintarFila() {
+    fila.hidden = !S.filaAberta; bFila.setAttribute('aria-pressed', String(S.filaAberta)); box.classList.toggle('com-fila', S.filaAberta);
+    if (!S.filaAberta) return;
+    const rep = el('button', { class: 'tl-b' + (S.repetir !== 'nao' ? ' on' : ''), 'aria-label': `Repetir: ${{ nao: 'desligado', todos: 'fila', um: 'este' }[S.repetir]}`, title: { nao: 'Repetir: desligado', todos: 'Repetir a fila', um: 'Repetir este' }[S.repetir],
+      onclick: () => { S.repetir = { nao: 'todos', todos: 'um', um: 'nao' }[S.repetir]; pintarFila(); } }, ico('repetir'), S.repetir === 'um' ? el('sup', { text: '1' }) : null);
+    const ale = el('button', { class: 'tl-b' + (S.aleatorio ? ' on' : ''), 'aria-label': 'Aleatório', 'aria-pressed': String(S.aleatorio),
+      onclick: () => { S.aleatorio = !S.aleatorio; S.ordem = S.aleatorio ? embaralhar(S.fila.length, Math.max(0, S.i)) : null; pintarFila(); } }, ico('aleatorio'));
+    clear(fila).append(
+      el('div', { class: 'tl-fila-cab' }, el('strong', { text: `Fila · ${S.fila.length}` }), rep, ale,
+        el('button', { class: 'tl-b', 'aria-label': 'Adicionar arquivos', title: 'Adicionar', onclick: async () => {
+          const p = await T.dialog.open({ multiple: true }).catch(() => null); const v = (Array.isArray(p) ? p : p ? [p] : []).filter((x) => tipoMidia(x).kind);
+          if (v.length) { S.fila.push(...v); if (S.aleatorio) S.ordem = embaralhar(S.fila.length, S.i); if (S.i < 0) carregar(0); else pintarFila(); }
+        } }, ico('abrir'))),
+      el('ol', { class: 'tl-fila-lista' }, ...S.fila.map((p, k) => el('li', { class: k === S.i ? 'atual' : '' },
+        el('button', { class: 'tl-fila-item', onclick: () => carregar(k), 'aria-current': k === S.i ? 'true' : null },
+          el('span', { class: 'n', text: String(k + 1) }), el('span', { class: 't', text: nomeArquivo(p) }), tipoMidia(p).toca ? null : el('span', { class: 'x', title: 'Formato sem suporte', text: '!' })),
+        el('button', { class: 'tl-b peq', 'aria-label': `Tirar ${nomeArquivo(p)} da fila`, text: '×', onclick: () => {
+          S.fila.splice(k, 1); if (k < S.i) S.i--; S.ordem = S.aleatorio ? embaralhar(S.fila.length, Math.max(0, S.i)) : null;
+          if (k === S.i + 0 && !S.fila[S.i]) { video.pause(); } pintarFila();
+        } })))));
+  }
+
+  // ---------------- barra de tempo e miniatura
+  function pintarBarra() {
+    const d = video.duration || 0, t = video.currentTime || 0;
+    barra.querySelector('.tl-barra-pos').style.width = d ? `${(t / d) * 100}%` : '0';
+    const b = video.buffered; barra.querySelector('.tl-barra-buf').style.width = d && b.length ? `${(b.end(b.length - 1) / d) * 100}%` : '0';
+    const ab = barra.querySelector('.tl-barra-ab');
+    if (S.ab && d) { ab.hidden = false; ab.style.left = `${(S.ab.a / d) * 100}%`; ab.style.width = `${(((S.ab.b ?? t) - S.ab.a) / d) * 100}%`; } else ab.hidden = true;
+    tAtual.textContent = fmtTempo(t); tTotal.textContent = fmtTempo(d);
+    barra.setAttribute('aria-valuemax', String(Math.round(d))); barra.setAttribute('aria-valuenow', String(Math.round(t))); barra.setAttribute('aria-valuetext', `${fmtTempo(t)} de ${fmtTempo(d)}`);
+  }
+  video.addEventListener('timeupdate', () => { if (S.ab?.b != null && video.currentTime >= S.ab.b) video.currentTime = S.ab.a; pintarBarra(); });
+  video.addEventListener('durationchange', pintarBarra);
+  video.addEventListener('play', () => { bPlay.replaceChildren(ico('pause')); bPlay.setAttribute('aria-label', 'Pausar (Espaço)'); box.classList.add('rodando'); });
+  video.addEventListener('pause', () => { bPlay.replaceChildren(ico('play')); bPlay.setAttribute('aria-label', 'Reproduzir (Espaço)'); box.classList.remove('rodando'); guardar(); mostrarOsc(); });
+  const tempoDe = (e) => { const r = barra.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (video.duration || 0); };
+  let arrastando = false, espiaT = 0;
+  barra.addEventListener('pointerdown', (e) => { if (!video.duration) return; arrastando = true; barra.setPointerCapture(e.pointerId); video.currentTime = tempoDe(e); });
+  barra.addEventListener('pointerup', () => { arrastando = false; });
+  barra.addEventListener('pointermove', (e) => {
+    if (!video.duration) return;
+    const t = tempoDe(e);
+    if (arrastando) video.currentTime = t;
+    const r = barra.getBoundingClientRect();
+    dica.hidden = false; dica.style.left = `${Math.min(r.width - 80, Math.max(80, e.clientX - r.left))}px`;
+    dica.querySelector('span').textContent = fmtTempo(t);
+    dica.classList.toggle('so-tempo', !espiao.getAttribute('src'));
+    clearTimeout(espiaT); espiaT = setTimeout(() => { if (espiao.getAttribute('src')) espiao.currentTime = t; }, 60);
+  });
+  barra.addEventListener('pointerleave', () => { dica.hidden = true; });
+  espiao.addEventListener('seeked', () => { try { dica.querySelector('canvas').getContext('2d').drawImage(espiao, 0, 0, 160, 90); } catch { /* ok */ } });
+  barra.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); pular(5); } if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); pular(-5); } });
+
+  // o controle some depois de 2,5 s parado com o vídeo rodando (como no IINA)
+  let oscT = 0;
+  function mostrarOsc() { box.classList.remove('oculto'); clearTimeout(oscT); oscT = setTimeout(() => { if (!video.paused && !osc.matches(':hover') && !box.querySelector('.tl-ajustes')) box.classList.add('oculto'); }, 2500); }
+  tela.addEventListener('pointermove', mostrarOsc);
+  palco.addEventListener('click', () => alternar());
+  palco.addEventListener('dblclick', () => telaInteira());
+  tela.addEventListener('wheel', (e) => { if (!video.getAttribute('src') || e.target.closest('.tl-ajustes')) return; e.preventDefault(); volume(video.volume - Math.sign(e.deltaY) * 0.05); }, { passive: false });
+
+  // arrastar arquivos do Acervo/Finder para tocar
+  box.addEventListener('dragover', (e) => { e.preventDefault(); box.classList.add('soltar'); });
+  box.addEventListener('dragleave', (e) => { if (!box.contains(e.relatedTarget)) box.classList.remove('soltar'); });
+  box.addEventListener('drop', (e) => {
+    e.preventDefault(); box.classList.remove('soltar');
+    const txt = e.dataTransfer.getData('text/plain');
+    const paths = txt.split('\n').map((s) => s.trim()).filter((s) => s.startsWith('/'));
+    if (paths.length) abrirArquivos(paths); else toast('Arraste arquivos do Acervo ou use Abrir arquivo.');
+  });
+
+  // ---------------- atalhos (os do IINA)
+  box.addEventListener('keydown', (e) => {
+    if (e.target.closest('input[type=text], textarea, select')) return;
+    const k = e.key, cmd = e.metaKey || e.ctrlKey;
+    const feito = () => { e.preventDefault(); mostrarOsc(); };
+    if (k === ' ' || k === 'p') { feito(); alternar(); }
+    else if (cmd && k === 'ArrowRight') { feito(); irPara(1); }
+    else if (cmd && k === 'ArrowLeft') { feito(); irPara(-1); }
+    else if (e.altKey && k === 'ArrowRight') { feito(); quadro(1); }
+    else if (e.altKey && k === 'ArrowLeft') { feito(); quadro(-1); }
+    else if (k === 'ArrowRight') { feito(); pular(e.shiftKey ? 60 : 5); }
+    else if (k === 'ArrowLeft') { feito(); pular(e.shiftKey ? -60 : -5); }
+    else if (k === 'ArrowUp') { feito(); volume(video.volume + (e.altKey ? 0.01 : 0.05)); }
+    else if (k === 'ArrowDown') { feito(); volume(video.volume - (e.altKey ? 0.01 : 0.05)); }
+    else if (k === 'm' || (cmd && k === '/')) { feito(); mudo(); }
+    else if (k === '.') { feito(); quadro(1); }
+    else if (k === ',') { feito(); quadro(-1); }
+    else if (k === ']') { feito(); velocidade(video.playbackRate * (cmd ? 2 : 1.1)); }
+    else if (k === '[') { feito(); velocidade(video.playbackRate / (cmd ? 2 : 1.1)); }
+    else if (k === '\\' || k === 'Backspace') { feito(); velocidade(1); }
+    else if (k === 'x' || k === 'X') { feito(); atrasoLeg(0.5); }
+    else if (k === 'z' || k === 'Z') { feito(); atrasoLeg(-0.5); }
+    else if (k === 'c' || k === 'C') { feito(); atrasoLeg(0); }
+    else if (k === 'v') { feito(); verLeg(); }
+    else if (k === 'G') { feito(); tamLeg(10); }
+    else if (k === 'F') { feito(); tamLeg(-10); }
+    else if (k === 'l' || (cmd && k === 'l')) { feito(); loopAB(); }
+    else if (k === 's' || (cmd && k === 's')) { feito(); capturar(); }
+    else if (k === 'f' || k === 'Enter') { feito(); telaInteira(); }
+    else if (k === 'Escape' && box.classList.contains('cheia')) { feito(); telaInteira(); }
+    else if (k === '0') { feito(); if (video.duration) { video.currentTime = 0; aviso('Do início'); } }
+    else if (k === 'q') { feito(); voltarInicio(); }
+    else if (k === 'o' || k === 'P') { feito(); aviso(`${fmtTempo(video.currentTime)} / ${fmtTempo(video.duration)}`); }
+  });
+
+  // ---------------- histórico e tela inicial
+  let guardarT = 0;
+  async function guardar() {
+    const p = S.fila[S.i];
+    if (!p || !video.duration || !tipoMidia(p).toca) return;
+    try { await invoke('tl_history_save', { path: p, pos: video.currentTime, dur: video.duration }); } catch { /* ok */ }
+  }
+  video.addEventListener('timeupdate', () => { if (!guardarT) guardarT = setTimeout(() => { guardarT = 0; guardar(); }, 5000); });
+
+  async function pintarInicio() {
+    try { S.historico = await invoke('tl_history'); } catch { S.historico = []; }
+    const item = (h) => el('li', {},
+      el('button', { class: 'tl-hist', onclick: () => abrirArquivos([h.path]) },
+        el('span', { class: 'tl-hist-ic' }, ico(h.kind === 'audio' ? 'nota' : 'play')),
+        el('span', { class: 'tl-hist-t' }, el('strong', { text: h.name }),
+          el('span', { class: 'muted', text: h.pos > 0 ? `Parou em ${fmtTempo(h.pos)} de ${fmtTempo(h.dur)}` : h.dur ? `${fmtTempo(h.dur)} · visto` : '' }),
+          h.pos > 0 && h.dur ? el('span', { class: 'tl-hist-prog' }, el('i', { style: `width:${Math.round((h.pos / h.dur) * 100)}%` })) : null)),
+      el('button', { class: 'tl-b peq', 'aria-label': `Tirar ${h.name} do histórico`, text: '×', onclick: async () => { await invoke('tl_history_remove', { path: h.path }).catch(() => {}); pintarInicio(); } }));
+    clear(inicio).append(el('div', { class: 'tl-inicio-cartao' },
+      el('div', { class: 'tl-marca' }, ico('nota'), el('h1', { text: 'Taliesin' })),
+      el('p', { class: 'muted', text: 'Áudio e vídeo deste computador. Nada é enviado para a internet.' }),
+      el('div', { class: 'tl-acoes' },
+        el('button', { class: 'btn primary', text: 'Abrir arquivo…', onclick: escolher }),
+        el('button', { class: 'btn', text: 'Abrir pasta…', onclick: abrirPasta })),
+      S.historico.length ? el('div', { class: 'tl-hist-cab' }, el('strong', { text: 'Continuar' }),
+        el('button', { class: 'tl-link', text: 'Limpar histórico', onclick: async () => { await invoke('tl_history_clear').catch(() => {}); pintarInicio(); } })) : null,
+      S.historico.length ? el('ol', { class: 'tl-hist-lista' }, ...S.historico.slice(0, 12).map(item)) : el('p', { class: 'muted tl-dica-inicio', text: 'Dica: arraste um vídeo do Acervo para cá. Espaço pausa, ← → avança 5 s, ↑ ↓ ajusta o volume, [ ] muda a velocidade.' })));
+  }
+
+  inst = { abrir: (paths) => abrirArquivos(paths), parar: async () => { await guardar(); video.pause(); video.removeAttribute('src'); video.load(); } };
+  await pintarInicio();
+  pintarSom();
+  const p = ctx.payload?.path;
+  if (p) await abrirArquivos([p]);
+  box.focus();
+}
+
+export function onOpen(opts) { if (opts?.payload?.path) inst?.abrir([opts.payload.path]); }
+export function unmount() { inst?.parar(); inst = null; }

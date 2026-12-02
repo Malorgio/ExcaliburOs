@@ -74,13 +74,9 @@ export function render() {
   renderLater = false;
   clear(dock);
   const focusedApp = wm.focusedWin()?.appId;
-  let lastGroup = null;
+  // sem separadores entre grupos (pedido de Felipe, decisão #50): apps abertos e não fixados vêm no fim
   ids().forEach((appId) => {
     const app = APPS[appId];
-    const extra = !pinned.includes(appId); // aberto mas não fixado: depois de um divisor próprio
-    const grp = extra ? 'open' : app.group;
-    if (lastGroup !== null && grp !== lastGroup) dock.append(el('div', { class: 'dk-sep' + (extra ? ' open' : '') }));
-    lastGroup = grp;
     const ws = wm.byApp(appId);
     const allMin = ws.length > 0 && ws.every((w) => w.state === 'min');
     const b = el('button', {
@@ -150,7 +146,7 @@ export function init(settings) {
     const map = (a) => (a === 'home' ? 'browser' : a === 'editor' && !hasOffice ? 'office' : a);
     pinned = [...new Set(settings.dock_order.map(map))].filter((a) => APPS[a]);
     // apps novos entram uma vez no Dock de quem já tinha um Dock salvo (depois, removê-los é respeitado)
-    for (const [id, after] of [['studio', 'office'], ['agenda', 'fluxo'], ['mosaic', 'studio'], ['library', 'reader'], ['git', 'studio'], ['code', 'studio'], ['ops', 'agenda'], ['hub', 'ops']]) {
+    for (const [id, after] of [['studio', 'office'], ['agenda', 'fluxo'], ['mosaic', 'studio'], ['library', 'reader'], ['git', 'studio'], ['code', 'studio'], ['ops', 'agenda'], ['hub', 'ops'], ['player', 'library']]) {
       let seen = false;
       try { seen = localStorage.getItem('exc.dock.seen.' + id) === '1'; localStorage.setItem('exc.dock.seen.' + id, '1'); } catch { seen = true; }
       if (!seen && !pinned.includes(id)) { const i = pinned.indexOf(after); pinned.splice(i < 0 ? pinned.length : i + 1, 0, id); persist(); }

@@ -359,6 +359,31 @@ export async function runUi() {
     return `${info.length} linhas com ícone SVG e tipo em pt-BR`;
   });
 
+  await step('Merlim: exibição por categoria (como o Iniciar do Windows), abrir categoria, lista A–Z', async () => {
+    const w = await focusApp('Merlim');
+    const exib = async (nome) => {
+      w.querySelector('.merlim-exib').click();
+      const it = await waitFor(() => [...document.querySelectorAll('.menu .it')].find((x) => x.textContent.includes(nome)), 2000, `opção ${nome}`);
+      it.click(); await sleep(150);
+    };
+    await exib('Categoria');
+    const cats = [...w.querySelectorAll('.merlim-cat .merlim-cat-nome')].map((x) => x.textContent);
+    assert(cats.includes('Produtividade') && cats.includes('Entretenimento') && cats.includes('Utilitários e Ferramentas'), `categorias: ${cats}`);
+    const ent = [...w.querySelectorAll('.merlim-cat')].find((c) => c.textContent.includes('Entretenimento'));
+    assert(ent.querySelectorAll('.merlim-mini').length >= 2, 'bloco sem ícones');
+    ent.click();
+    await waitFor(() => w.querySelector('.merlim-cat-cab h3')?.textContent === 'Entretenimento', 2000, 'categoria aberta');
+    const nomes = [...w.querySelectorAll('.merlim-app .merlim-name')].map((x) => x.textContent);
+    assert(nomes.includes('Taliesin') && nomes.includes('Livreiro'), `apps da categoria: ${nomes}`);
+    byText(w, 'button', '‹ Todos').click(); await sleep(100);
+    await exib('Lista');
+    const letras = [...w.querySelectorAll('.merlim-letra')].map((x) => x.textContent);
+    assert(letras[0] === 'A' && letras.join('') === [...letras].sort().join(''), `letras: ${letras}`);
+    assert(w.querySelector('.merlim-quem') && w.querySelector('.merlim-energia'), 'rodapé com conta e energia');
+    await exib('Grade');
+    return `${cats.length} categorias; Entretenimento abre Taliesin e Livreiro; lista A–Z (${letras.join('')})`;
+  });
+
   await step('Merlim: remover e fixar um app fechado muda o Dock', async () => {
     const w = await focusApp('Merlim');
     const dockHas = (l) => [...document.querySelectorAll('#dock button')].some((b) => b.getAttribute('aria-label') === l);
@@ -972,6 +997,49 @@ export async function runUi() {
     item.click();
     await waitFor(() => w.textContent.includes('no iCloud.txt'), 4000, 'arquivo do iCloud listado');
     return 'iCloud Drive e Google Drive (com a conta) na seção Nuvem; pasta abre no Acervo';
+  });
+
+  await step('Taliesin: abrir pelo Acervo, tocar, fila da pasta, próxima faixa, histórico e formato sem suporte', async () => {
+    const home = (await invoke('fs_places'))[0].path;
+    const dir = `${home}/Musica-teste`;
+    await invoke('fs_mkdir', { parent: home, name: 'Musica-teste' }).catch(() => {});
+    await invoke('selftest_make_wav', { path: `${dir}/faixa 2.wav`, secs: 1.2 });
+    await invoke('selftest_make_wav', { path: `${dir}/faixa 10.wav`, secs: 1.2 });
+    await invoke('fs_write_text', { path: `${dir}/Filme.mkv`, content: 'não é vídeo' });
+    await invoke('fs_write_text', { path: `${dir}/Filme.srt`, content: '1\n00:00:01,000 --> 00:00:02,000\nOlá\n' });
+    const fila = await invoke('tl_scan', { dir });
+    assert(fila.map((p) => p.split('/').pop()).join('|') === 'faixa 2.wav|faixa 10.wav|Filme.mkv', `ordem da pasta: ${fila}`);
+    const info = await invoke('tl_info', { path: `${dir}/Filme.mkv` });
+    assert(info.kind === 'video' && info.subs.some((p) => p.endsWith('Filme.srt')), JSON.stringify(info));
+    await rejects(invoke('tl_info', { path: `${home}/.ssh/id_rsa` }), /./);
+    await rejects(invoke('tl_snapshot', { png: [1, 2, 3], name: 'x' }), /inválida/);
+    const wm = await import('../windows/wm.js');
+    wm.ctxBase.openFile(`${dir}/faixa 2.wav`);
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Taliesin' && focusedWin(), 4000, 'janela do Taliesin');
+    const v = await waitFor(() => w.querySelector('.tl.tocando video'), 4000, 'player carregado');
+    // fila: a pasta inteira, para testar "próxima faixa"
+    const mod = await import('../media/taliesin.js'); mod.onOpen({ payload: { path: `${dir}/faixa 2.wav` } });
+    await sleep(300);
+    if (v.paused) w.querySelector('.tl-b.grande').click(); // se o WebKit exigir um clique para tocar
+    let t0 = 0; for (let i = 0; i < 30 && !(v.currentTime > 0.3); i++) { await sleep(100); t0 = v.currentTime; }
+    const tocou = v.currentTime;
+    assert(tocou > 0.3, `não tocou: currentTime=${t0} paused=${v.paused} erro=${v.error?.code}`);
+    assert(w.querySelector('.tl.musica'), 'arquivo de áudio deveria abrir no modo música');
+    // espaço pausa
+    w.querySelector('.tl').dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    await waitFor(() => v.paused, 2000, 'espaço pausa');
+    // o próprio app grava a posição ao pausar (faixa de 1,2 s: perto do fim conta como vista, posição 0)
+    let h = [];
+    for (let i = 0; i < 20 && !h.some((x) => x.path.endsWith('faixa 2.wav')); i++) { await sleep(100); h = await invoke('tl_history'); }
+    assert(h.some((x) => x.path.endsWith('faixa 2.wav') && x.kind === 'audio' && x.dur > 1), `histórico automático: ${JSON.stringify(h)}`);
+    await sleep(300);
+    await invoke('tl_history_save', { path: `${dir}/faixa 2.wav`, pos: 30, dur: 100 });
+    h = await invoke('tl_history');
+    assert(h.some((x) => x.path.endsWith('faixa 2.wav') && x.pos === 30), `continuar de onde parou: ${JSON.stringify(h)}`);
+    // formato sem suporte: aviso honesto, nada "tocando"
+    mod.onOpen({ payload: { path: `${dir}/Filme.mkv` } });
+    await waitFor(() => /não é reproduzido/.test(w.querySelector('.tl-musica')?.textContent || ''), 3000, 'aviso de formato sem suporte');
+    return `tocou ${tocou.toFixed(1)} s; pasta em ordem natural; histórico; MKV com aviso; caminhos fora do escopo e PNG falso recusados`;
   });
 
   await step('UI: Cofre — novo login pelo formulário', async () => {

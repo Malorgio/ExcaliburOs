@@ -12,7 +12,7 @@ export function placed(list, id, target, after = false) {
 /** Cor da caixa de cada app no estilo "caixas coloridas" (tons sóbrios; glifo branco com contraste ≥ 3:1). */
 export const TILE_COLORS = {
   apps: '#4b5a70', browser: '#1d8a66', ai: '#0f8a80', files: '#2f7fc1', notes: '#7a55d6', code: '#3d6b3a',
-  git: '#3a3d44', ops: '#8a5a2b', hub: '#a83e6e', library: '#9a4a3a', reader: '#c0392b', office: '#2b6cb0', editor: '#56606e',
+  git: '#3a3d44', ops: '#8a5a2b', hub: '#a83e6e', library: '#9a4a3a', player: '#7a3f8f', reader: '#c0392b', office: '#2b6cb0', editor: '#56606e',
   studio: '#c2410c', typeface: '#4b5a70', mosaic: '#5d7360', cloud: '#3b82c4', fluxo: '#3f63b8', agenda: '#b8323a',
   expenses: '#3f7664', mail: '#3e6fa8', chat: '#178a45', meet: '#6a4fb0', vault: '#0f766e', privacy: '#2f7d4f',
   settings: '#5f6875', trash: '#6b7280', torrents: '#5b6bb0',

@@ -53,3 +53,32 @@
 .mu-pre { max-height: 200px; overflow: auto; font: 12px/1.45 ui-monospace, Menlo, monospace; background: var(--s2); padding: 10px; border-radius: 8px; margin: 0; white-space: pre-wrap; }
 .mu-busy:empty { display: none; }
 .mu-ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+
+/* Merlim › Exibição: Categoria / Grade / Lista (decisão #49, como o menu Iniciar do Windows 11) */
+.merlim-todos { display: flex; align-items: center; justify-content: space-between; padding: 6px 24px 4px; }
+.merlim-todos strong { font-size: 14px; }
+.merlim-exib { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 6px; color: var(--text); font-size: 13px; }
+.merlim-exib:hover { background: var(--s2); } .merlim-seta { color: var(--muted); font-size: 14px; line-height: 1; margin-top: -4px; }
+.merlim-grid.merlim-categoria:not(.merlim-aberta) { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 18px; padding: 10px 24px 18px; }
+.merlim-cat { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--text); padding: 0; border-radius: 10px; }
+.merlim-cat-grade { width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; place-items: center; padding: 18%; gap: 14%;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--s1); box-shadow: 0 1px 2px rgba(0, 0, 0, .06); transition: background .12s, box-shadow .12s; }
+.merlim-cat:hover .merlim-cat-grade { background: color-mix(in srgb, var(--s1) 80%, var(--s2)); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.merlim-cat:focus-visible { outline: none; } .merlim-cat:focus-visible .merlim-cat-grade { outline: 2px solid var(--accent); outline-offset: 2px; }
+.merlim-cat-nome { font-size: 13px; text-align: center; }
+.merlim-mini { width: 100%; max-width: 44px; aspect-ratio: 1; border-radius: 24%; display: flex; align-items: center; justify-content: center; color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tile) 88%, #fff), color-mix(in srgb, var(--tile) 88%, #000)); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.merlim-mini svg { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.merlim-mais { width: 100%; max-width: 44px; aspect-ratio: 1; border-radius: 24%; display: flex; align-items: center; justify-content: center; background: var(--s2); color: var(--muted); font-size: 12px; font-weight: 600; }
+.merlim-cat-grade:has(.merlim-mais) > .merlim-mini:nth-child(4) { display: none; }
+.merlim-cat-cab { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding-bottom: 2px; } .merlim-cat-cab h3 { margin: 0; font-size: 15px; }
+.merlim-grid.merlim-lista { grid-template-columns: 1fr; gap: 0; padding: 4px 24px 16px; }
+.merlim-letra { font-size: 12px; font-weight: 600; color: var(--muted); padding: 12px 8px 4px; }
+.merlim-linha { display: flex; align-items: center; gap: 12px; padding: 6px 8px; border-radius: 6px; color: var(--text); text-align: left; }
+.merlim-linha:hover { background: var(--s2); } .merlim-linha .merlim-mini { width: 28px; flex: none; } .merlim-linha .merlim-name { flex: 1; font-size: 13px; }
+.merlim-rodape { display: flex; align-items: center; justify-content: space-between; padding: 10px 24px; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--s1) 60%, var(--bg)); }
+.merlim-quem { display: inline-flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px; border-radius: 8px; color: var(--text); font-size: 13px; } .merlim-quem:hover { background: var(--s2); }
+.merlim-avatar { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--s2); color: var(--text); font-size: 12px; font-weight: 600; }
+.merlim-energia { width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: var(--text); } .merlim-energia:hover { background: var(--s2); }
+.merlim-energia svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+@media (prefers-reduced-motion: reduce) { .merlim-cat-grade { transition: none; } }

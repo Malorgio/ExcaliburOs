@@ -128,3 +128,37 @@ pub fn selftest_tab_state(app: AppHandle) -> Result<serde_json::Value, String> {
     }
 }
 
+
+/// Gera um WAV de teste (tom de 440 Hz, 8 kHz, 16 bits, mono) para o autoteste do Taliesin. Só no build de autoteste.
+#[tauri::command]
+pub fn selftest_make_wav(path: String, secs: f64) -> Result<(), String> {
+    #[cfg(feature = "selftest")]
+    {
+        let p = crate::files::scoped(&path)?;
+        let n = (8000.0 * secs.clamp(0.2, 10.0)) as u32;
+        let mut b: Vec<u8> = Vec::with_capacity(44 + n as usize * 2);
+        let dados = n * 2;
+        b.extend_from_slice(b"RIFF");
+        b.extend_from_slice(&(36 + dados).to_le_bytes());
+        b.extend_from_slice(b"WAVEfmt ");
+        b.extend_from_slice(&16u32.to_le_bytes());
+        b.extend_from_slice(&1u16.to_le_bytes());
+        b.extend_from_slice(&1u16.to_le_bytes());
+        b.extend_from_slice(&8000u32.to_le_bytes());
+        b.extend_from_slice(&16000u32.to_le_bytes());
+        b.extend_from_slice(&2u16.to_le_bytes());
+        b.extend_from_slice(&16u16.to_le_bytes());
+        b.extend_from_slice(b"data");
+        b.extend_from_slice(&dados.to_le_bytes());
+        for i in 0..n {
+            let v = ((i as f64 * 440.0 * std::f64::consts::TAU / 8000.0).sin() * 6000.0) as i16;
+            b.extend_from_slice(&v.to_le_bytes());
+        }
+        std::fs::write(p, b).map_err(|e| e.to_string())
+    }
+    #[cfg(not(feature = "selftest"))]
+    {
+        let _ = (path, secs);
+        Err("Autoteste indisponível neste build.".into())
+    }
+}

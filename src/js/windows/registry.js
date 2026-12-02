@@ -24,6 +24,8 @@ const I = {
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   chat: '<path d="M12 4.5c4.4 0 8 3 8 6.8s-3.6 6.8-8 6.8c-1 0-2-.15-2.9-.45L4.5 19.5l1.2-3.6C4.6 14.7 4 13.1 4 11.3 4 7.5 7.6 4.5 12 4.5z"/><path d="M8.3 11.3h.01M11 11.3h4.7"/>',
   meet: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
+  // Taliesin (player): harpa do bardo, grade 24
+  player: '<path d="M6 20.5V6a3 3 0 0 1 5.6-1.5C13.8 8.4 16.4 11.6 19.5 13.5"/><path d="M6 20.5h11.5l2-7"/><path d="M9.5 9v9.5M13 12v6.5M16.5 14.5v4"/>',
   // Cofre (código `bainha`): cofre-forte com disco e pés, grade 24. Id `vault` mantido para as Docks já salvas.
   vault: '<rect x="3.5" y="3.5" width="17" height="15" rx="2"/><circle cx="12" cy="11" r="3.2"/><path d="M12 7.8v1.2M12 13v1.2M8.8 11H10M14 11h1.2"/><path d="M17 8.5v5"/><path d="M6.5 18.5v2M17.5 18.5v2"/>',
   privacy: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
@@ -56,6 +58,7 @@ export const APPS = {
   git: app('Repositórios', 'git', () => import('../workspace/repos.js'), [1120, 720], { group: 2 }),
   ops: app('Operador', 'ops', () => import('../operador/operador.js'), [1160, 760], { group: 2 }),
   hub: app('Hub', 'hub', () => import('../hub/hub.js'), [1240, 780], { group: 2 }),
+  player: app('Taliesin', 'player', () => import('../media/taliesin.js'), [1040, 640], { group: 2 }),
   library: app('Livreiro', 'library', () => import('../documents/livreiro.js'), [1060, 760], { group: 2 }),
   reader: app('Leitor', 'reader', () => import('../documents/reader.js'), [820, 680], { group: 2, single: false }),
   office: app('Escritório', 'office', () => import('../office/escritorio.js'), [1000, 760], { group: 2, single: false }),
@@ -78,6 +81,6 @@ export const APPS = {
   torrents: app('Torrents', 'torrents', () => import('../files/torrents.js'), [720, 480], { group: 2, dock: false }),
 };
 
-export const DEFAULT_DOCK = ['browser', 'apps', 'ai', 'files', 'notes', 'reader', 'library', 'office', 'studio', 'code', 'git', 'mosaic', 'fluxo', 'agenda', 'ops', 'hub', 'expenses', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'];
+export const DEFAULT_DOCK = ['browser', 'apps', 'ai', 'files', 'notes', 'reader', 'library', 'player', 'office', 'studio', 'code', 'git', 'mosaic', 'fluxo', 'agenda', 'ops', 'hub', 'expenses', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'];
 // ícone do app pelo que o registro define (ex.: `browser` usa o ⌂ da Avalon); fallback pelo id
 export const iconSvg = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${APPS[id]?.icon || I[id] || ''}</svg>`;
