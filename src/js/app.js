@@ -94,9 +94,9 @@ async function boot() {
   requestAnimationFrame(() => requestAnimationFrame(() => invoke('perf_mark', { name: 'dock' }).catch(() => {})));
 
   // avisos da Agenda (o Rust também manda a notificação do sistema)
-  listen('agenda-alert', (e) => toast(`⏰ ${e.payload.title} — ${e.payload.body}`));
+  listen('agenda-alert', (e) => toast(`${e.payload.title} — ${e.payload.body}`, false, { app: 'agenda' }));
   // Mosaico: resultado de cada imagem fixada pela Avalon
-  listen('mosaico-pinned', (e) => { const p = e.payload || {}; if (p.done) return; toast(p.ok ? `Fixado no Mosaico${p.title ? ': ' + p.title : ''}.` : `Não foi possível fixar: ${p.error}`, !p.ok); });
+  listen('mosaico-pinned', (e) => { const p = e.payload || {}; if (p.done) return; toast(p.ok ? `Fixado no Mosaico${p.title ? ': ' + p.title : ''}.` : `Não foi possível fixar: ${p.error}`, !p.ok, { app: 'mosaic' }); });
 
   // atalhos vindos do menu nativo (funcionam também com o foco numa aba web)
   listen('menu', (e) => {

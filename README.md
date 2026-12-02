@@ -65,7 +65,7 @@ Casca: barra superior com calendário e bandeja real (bateria, Wi‑Fi, Bluetoot
 | RAM do processo principal (Rust) ocioso | **111 MB** (release; `tools/perf.sh`) | < 80 MB | 🟡 |
 | RAM total com processos do WebKit (Dock + Avalon) | **209 MB** (mediana de 3) | < 300 MB | 🟢 |
 | Tempo até a Dock aparecer | **543 ms** | < 1,5 s | 🟢 |
-| CPU em repouso | **1,9 %** | < 1 % | 🟡 |
+| CPU em repouso | **0,95 %** (mediana de 3; era 1,9 %) | < 1 % | 🟢 |
 | CSS carregado no boot | **156 KB** | < 40 KB | 🟡 |
 | Binário de release (macOS arm64, interface embutida) | **14,6 MB** | < 40 MB | 🟢 |
 | `.unwrap()` fora de testes | **0** | 0 | 🟢 |

@@ -20,5 +20,19 @@ Mediana: **boot 543 ms · RAM com WebKit 209 MB · CPU em repouso 1,9 %**. Metas
 RAM total < 300 MB (ok), CPU em repouso < 1 % (**não atingida** — a bandeja e o `get_stats` acordam o app a cada 6–20 s;
 ver `AUDIT.md` §2.2).
 
+## Depois de cortar a bandeja (2026-12-02)
+
+Bandeja a cada 60 s e só com o Excalibur visível e em foco (antes: 20 s, sempre); dispositivo Wi‑Fi lido uma vez;
+Bluetooth (`system_profiler`) no máximo a cada 5 min; `get_stats` a cada 15 s (antes 6 s).
+
+| data | binário | boot até a Dock | RAM do app | RAM com WebKit | CPU em repouso (60 s) |
+|---|---|---|---|---|---|
+| 2026-12-02 | 13 MB | 562 ms | 118 MB | 205 MB | 0.95 % |
+| 2026-12-02 | 13 MB | 476 ms | 111 MB | 225 MB | 1.65 % |
+| 2026-12-02 | 13 MB | 421 ms | 106 MB | 193 MB | 0.87 % |
+
+Mediana: **boot 476 ms · RAM com WebKit 205 MB · CPU em repouso 0,95 %** (antes 1,88 %): meta de < 1 % atingida na
+mediana, ainda não em todas as rodadas.
+
 ## Ainda não medido
 RAM com vários apps abertos, abrir um app (primeiro `import()` e já carregado), build `--no-default-features`.

@@ -363,14 +363,19 @@ export function init({ openSettings, openSearch, lock }) {
       bBat.title = `Bateria ${b.percentual}%${b.carregando ? ' · carregando' : b.na_tomada ? ' · na tomada' : b.restante ? ` · ${b.restante} restantes` : ''}`;
     }
   };
-  const lerBandeja = async () => { try { estado = await invoke('tray_status'); } catch { /* mantém o último */ } pintarBandeja(); };
+  const lerBandeja = async (completo = false) => { try { estado = await invoke('tray_status', { completo }); } catch { /* mantém o último */ } pintarBandeja(); };
   const pollStats = async () => {
     try { const s = await invoke('get_stats'); bloqueados = Number(s.blocked) || 0; tor = !!s.tor; pintarBandeja(); } catch { /* ignora */ }
   };
   listen('tabs-changed', (e) => { tor = !!e.payload.tor; pintarBandeja(); });
   pintarBandeja(); lerBandeja(); pollStats();
-  setInterval(pollStats, 6000);
-  setInterval(() => { if (!document.hidden) lerBandeja(); }, 20000);
+  // Baixo consumo (AUDIT.md §2.2): nada de leitura com o Excalibur escondido ou sem foco; bandeja a cada 60 s
+  // (cada leitura dispara processos do sistema) e estatísticas a cada 15 s; ao voltar o foco, atualiza na hora.
+  const ativo = () => !document.hidden && document.hasFocus();
+  setInterval(() => { if (!document.hidden) pollStats(); }, 15000);
+  setInterval(() => { if (ativo()) lerBandeja(); }, 60000);
+  let ultimaVolta = 0;
+  addEventListener('focus', () => { if (Date.now() - ultimaVolta > 10000) { ultimaVolta = Date.now(); lerBandeja(); pollStats(); } });
 
   bRede.onclick = () => abrirPainel(bRede, (n) => n.append(
     titulo('Rede e privacidade'),
@@ -397,11 +402,10 @@ export function init({ openSettings, openSearch, lock }) {
     n.append(titulo('Volume do som'), el('div', { class: 'mb-p-faixa' }, mudo, faixa, pct), ajustes('som', 'Ajustes de Som…'));
   });
 
-  bBt.onclick = () => abrirPainel(bBt, (n) => n.append(
+  bBt.onclick = async () => { if (!painelAberto) await lerBandeja(true); abrirPainel(bBt, (n) => n.append(
     titulo('Bluetooth', el('span', { class: 'muted', text: estado?.bluetooth ? 'Ligado' : 'Desligado' })),
     linha('Ligar, desligar e parear aparelhos é feito nos Ajustes do Sistema do macOS.'),
-    ajustes('bluetooth', 'Ajustes de Bluetooth…')));
-
+    ajustes('bluetooth', 'Ajustes de Bluetooth…'))); };
   bWifi.onclick = () => abrirPainel(bWifi, (n) => {
     const w = estado?.wifi || {};
     const chave = el('input', { type: 'checkbox', checked: !!w.ligado, 'aria-label': 'Wi‑Fi ligado', onchange: async (e) => {

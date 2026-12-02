@@ -1,3 +1,4 @@
+import { APPS, iconSvg } from './windows/registry.js';
 // Helpers de DOM seguros: nunca interpolam texto externo em innerHTML.
 
 export function el(tag, attrs = {}, ...kids) {
@@ -21,17 +22,22 @@ export function clear(node) { node.replaceChildren(); return node; }
 
 /** Notificação discreta (canto superior direito). */
 /**
- * Notificação no canto superior direito, no estilo do macOS: cartão largo e translúcido com ícone, nome do app em foco,
- * "agora" e a mensagem. Clique dispensa; com o ponteiro em cima, não some. Erros ficam mais tempo e têm ícone vermelho.
+ * Notificação no canto superior direito, no estilo do macOS e do design system: cartão largo e translúcido, discreto,
+ * sem cores. Mostra o ícone (traço, monocromático) e o nome do app envolvido — o informado em `opts.app` ou o da janela
+ * em foco; sem app ligado, sem ícone. Clique dispensa; com o ponteiro em cima, não some. Erro: título "Atenção".
  */
-export function toast(msg, isErr = false) {
+export function toast(msg, isErr = false, opts = {}) {
   const box = document.getElementById('toasts');
   if (!box) return;
-  const app = document.querySelector('#windows .win.focused')?.getAttribute('aria-label') || 'Excalibur';
-  const t = el('div', { class: 'toast' + (isErr ? ' err' : ''), role: isErr ? 'alert' : 'status', title: 'Clique para dispensar' },
-    el('span', { class: 'toast-ic', 'aria-hidden': 'true' }, el('span', { class: 'toast-marca' })),
+  const appId = opts.app ?? document.querySelector('#windows .win.focused')?.dataset.app ?? null;
+  const app = appId ? APPS[appId] : null;
+  const ic = app ? el('span', { class: 'toast-ic', 'aria-hidden': 'true' }) : null;
+  if (ic) ic.innerHTML = iconSvg(appId); // SVG estático do registro
+  const titulo = isErr ? (app ? `${app.title} · Atenção` : 'Atenção') : app?.title || '';
+  const t = el('div', { class: 'toast' + (isErr ? ' err' : '') + (ic ? '' : ' sem-ic'), role: isErr ? 'alert' : 'status', title: 'Clique para dispensar' },
+    ic,
     el('span', { class: 'toast-corpo' },
-      el('span', { class: 'toast-cab' }, el('strong', { text: isErr ? `${app} — atenção` : app }), el('span', { class: 'toast-hora', text: 'agora' })),
+      titulo ? el('span', { class: 'toast-cab' }, el('strong', { text: titulo }), el('span', { class: 'toast-hora', text: 'agora' })) : null,
       el('span', { class: 'toast-msg', text: String(msg) })));
   let fim = 0;
   const sair = () => { t.classList.add('saindo'); setTimeout(() => t.remove(), 180); };

@@ -1056,6 +1056,10 @@ export async function runUi() {
     let t = 0; for (let i = 0; i < 30 && !(v.currentTime > 0.3); i++) { await sleep(100); t = v.currentTime; }
     assert(v.currentTime > 0.3, `vídeo não avançou: currentTime=${t} paused=${v.paused}`);
     assert(!w.querySelector('.tl.musica') && getComputedStyle(v).opacity !== '0', 'vídeo escondido pelo modo música');
+    // nada pode estar por cima da imagem (o cartão do modo música já cobriu o vídeo com o som tocando)
+    const r = v.getBoundingClientRect(), topo = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    assert(topo === v, `algo cobre o vídeo: ${topo?.className || topo?.tagName}`);
+    assert(getComputedStyle(w.querySelector('.tl-dica')).display === 'none', 'miniatura da barra aparecendo sem o ponteiro em cima');
     const tocou = v.currentTime;
     v.pause();
     return `${v.videoWidth}×${v.videoHeight}, tocou ${tocou.toFixed(1)} s`;
@@ -1143,7 +1147,17 @@ const tabState = () => invoke('selftest_tab_state');
 const dockBtn = (label) => document.querySelector(`#dock button[aria-label="${label}"]`);
 async function focusApp(label) {
   // clicar no Dock num app que já está em foco minimiza a janela: só clica se precisar
-  if (focusedWin()?.getAttribute('aria-label') !== label) dockBtn(label).click();
+  if (focusedWin()?.getAttribute('aria-label') !== label) {
+    const b = dockBtn(label);
+    if (b) b.click();
+    else {
+      // passos anteriores mexem na Dock (remover/fixar/arrastar): sem botão, abre pelo gerenciador de janelas
+      const [{ APPS }, wm] = await Promise.all([import('../windows/registry.js'), import('../windows/wm.js')]);
+      const id = Object.keys(APPS).find((k) => APPS[k].title === label);
+      if (!id) throw new Error(`app "${label}" não existe; Dock: ${[...document.querySelectorAll('#dock button')].map((x) => x.getAttribute('aria-label')).join(', ')}`);
+      wm.open(id);
+    }
+  }
   return waitFor(() => focusedWin()?.getAttribute('aria-label') === label && focusedWin(), 4000, label);
 }
 /** Garante a tela inicial da Avalon visível (sem aba ativa) e devolve o campo de busca. */

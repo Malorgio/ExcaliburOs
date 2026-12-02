@@ -26,7 +26,7 @@ Casca rápida e previsível; débitos da [auditoria](AUDIT.md) resolvidos.
 - [x] Abas web sem capability (página remota recebe "not allowed") — autoteste "Isolamento"
 - [x] Recompilar quando `src/` muda (autoteste nunca usa interface velha) — `src-tauri/build.rs`
 - [x] `docs/PERF.md` com RSS total (incl. WebKit), boot e CPU em repouso, medido por `tools/perf.sh` — linha de base: boot 543 ms, 209 MB, CPU 1,9 %
-- [ ] Bandeja sem disparar 4–6 processos a cada 20 s (APIs do sistema ou 60 s + pausa sem foco)
+- [x] Bandeja sem disparar processos a cada 20 s: 60 s, só com foco, Wi‑Fi e Bluetooth em cache — CPU em repouso 1,9 % → 0,95 % (`PERF.md`)
 - [ ] CSS por app (boot < 40 KB de CSS; hoje 156 KB)
 - [ ] Escopo do protocolo asset liberado arquivo a arquivo (hoje `$HOME/**` com lista de negação)
 - [ ] Capabilities específicas no lugar de `opener:default` e `dialog:default`

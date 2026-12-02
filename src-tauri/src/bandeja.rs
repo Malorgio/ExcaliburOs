@@ -6,6 +6,33 @@
 
 use serde::Serialize;
 use std::process::Command;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+/// Dispositivo do Wi‑Fi (ex.: en0): não muda com o app aberto, então é lido uma vez só.
+static DISPOSITIVO: OnceLock<Option<String>> = OnceLock::new();
+/// Bluetooth vem do `system_profiler` (o comando mais caro da bandeja): no máximo a cada 5 min.
+static BLUETOOTH: Mutex<Option<(Instant, Option<bool>)>> = Mutex::new(None);
+const BLUETOOTH_VALIDADE: Duration = Duration::from_secs(300);
+
+fn dispositivo() -> Option<String> {
+    DISPOSITIVO.get_or_init(|| rodar("/usr/sbin/networksetup", &["-listallhardwareports"]).and_then(|s| dispositivo_wifi(&s))).clone()
+}
+
+fn bluetooth(forcar: bool) -> Option<bool> {
+    let mut g = match BLUETOOTH.lock() {
+        Ok(g) => g,
+        Err(_) => return None,
+    };
+    if let Some((quando, valor)) = *g {
+        if !forcar && quando.elapsed() < BLUETOOTH_VALIDADE {
+            return valor;
+        }
+    }
+    let v = rodar("/usr/sbin/system_profiler", &["SPBluetoothDataType", "-json"]).and_then(|s| ler_bluetooth(&s));
+    *g = Some((Instant::now(), v));
+    v
+}
 
 #[derive(Serialize, Debug, PartialEq)]
 pub struct Bateria {
@@ -110,7 +137,7 @@ pub fn ler_resumo_wifi(s: &str) -> (bool, Option<String>) {
 }
 
 fn wifi() -> WiFi {
-    let Some(dev) = rodar("/usr/sbin/networksetup", &["-listallhardwareports"]).and_then(|s| dispositivo_wifi(&s)) else {
+    let Some(dev) = dispositivo() else {
         return WiFi::default();
     };
     let ligado = rodar("/usr/sbin/networksetup", &["-getairportpower", &dev]).is_some_and(|s| s.trim_end().ends_with(": On"));
@@ -119,12 +146,14 @@ fn wifi() -> WiFi {
     WiFi { dispositivo: Some(dev), ligado, conectado, rede, ip }
 }
 
+/// `completo` = o usuário abriu um painel: relê também o Bluetooth (fora do cache de 5 min).
 #[tauri::command]
-pub async fn tray_status() -> Result<Bandeja, String> {
-    tauri::async_runtime::spawn_blocking(|| Bandeja {
+pub async fn tray_status(completo: Option<bool>) -> Result<Bandeja, String> {
+    let forcar = completo.unwrap_or(false);
+    tauri::async_runtime::spawn_blocking(move || Bandeja {
         bateria: rodar("/usr/bin/pmset", &["-g", "batt"]).and_then(|s| ler_bateria(&s)),
         wifi: wifi(),
-        bluetooth: rodar("/usr/sbin/system_profiler", &["SPBluetoothDataType", "-json"]).and_then(|s| ler_bluetooth(&s)),
+        bluetooth: bluetooth(forcar),
         volume: rodar("/usr/bin/osascript", &["-e", "get volume settings"]).and_then(|s| ler_volume(&s)),
     })
     .await
@@ -147,7 +176,7 @@ pub fn tray_set_muted(mudo: bool) -> Result<(), String> {
 
 #[tauri::command]
 pub fn tray_wifi_power(ligar: bool) -> Result<(), String> {
-    let dev = rodar("/usr/sbin/networksetup", &["-listallhardwareports"]).and_then(|s| dispositivo_wifi(&s)).ok_or("Este Mac não tem Wi‑Fi.")?;
+    let dev = dispositivo().ok_or("Este Mac não tem Wi‑Fi.")?;
     rodar("/usr/sbin/networksetup", &["-setairportpower", &dev, if ligar { "on" } else { "off" }])
         .map(|_| ())
         .ok_or_else(|| "O macOS não permitiu mudar o Wi‑Fi.".to_string())
