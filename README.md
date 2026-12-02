@@ -62,15 +62,15 @@ Casca: barra superior com calendário e bandeja real (bateria, Wi‑Fi, Bluetoot
 
 | Medida | Medido hoje | Meta | Status |
 |---|---|---|---|
-| RAM do processo principal (Rust) ocioso | **84 MB** (já variou de 84 a 215 MB entre rodadas) | < 80 MB | 🟡 |
-| RAM total com processos do WebKit | não medido | < 300 MB com Dock + Avalon | ⚪ |
-| Tempo até a Dock aparecer | não medido | < 1,5 s | ⚪ |
-| CPU em repouso | não medido | < 1 % | ⚪ |
+| RAM do processo principal (Rust) ocioso | **111 MB** (release; `tools/perf.sh`) | < 80 MB | 🟡 |
+| RAM total com processos do WebKit (Dock + Avalon) | **209 MB** (mediana de 3) | < 300 MB | 🟢 |
+| Tempo até a Dock aparecer | **543 ms** | < 1,5 s | 🟢 |
+| CPU em repouso | **1,9 %** | < 1 % | 🟡 |
 | CSS carregado no boot | **156 KB** | < 40 KB | 🟡 |
 | Binário de release (macOS arm64, interface embutida) | **14,6 MB** | < 40 MB | 🟢 |
 | `.unwrap()` fora de testes | **0** | 0 | 🟢 |
 
-Os números vêm de `docs/AUDIT.md` (com o comando de cada um). Medir o que falta é o primeiro item do [Marco 1](docs/ROADMAP.md).
+Números de [`docs/PERF.md`](docs/PERF.md), medidos com `tools/perf.sh` no binário de release.
 
 ## Quickstart
 

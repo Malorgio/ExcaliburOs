@@ -90,6 +90,8 @@ async function boot() {
     else if (e.metaKey && !e.shiftKey && !e.altKey && !e.ctrlKey && e.code === 'Comma') { e.preventDefault(); wm.open('settings'); }
   });
   await lockScreen.init(); // com PIN definido, o Excalibur abre bloqueado
+  // marca de boot para tools/perf.sh (o Rust só imprime com EXCALIBUR_PERF=1): Dock e barra já desenhadas
+  requestAnimationFrame(() => requestAnimationFrame(() => invoke('perf_mark', { name: 'dock' }).catch(() => {})));
 
   // avisos da Agenda (o Rust também manda a notificação do sistema)
   listen('agenda-alert', (e) => toast(`⏰ ${e.payload.title} — ${e.payload.body}`));

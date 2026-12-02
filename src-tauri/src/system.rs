@@ -39,3 +39,17 @@ pub fn system_stats(state: State<'_, AppState>) -> SysStats {
         note: "A memória dos processos de WebView do sistema não está incluída; use o Monitor de Atividade para o total.",
     }
 }
+
+/// Instante em que o processo começou a montar o app (para medir o boot; ver tools/perf.sh).
+pub static INICIO: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+
+/// Marca de desempenho vinda da interface (ex.: "dock" = Dock e barra desenhadas). Só imprime com
+/// `EXCALIBUR_PERF=1` no ambiente; sem isso não faz nada (custo: uma chamada no boot).
+#[tauri::command]
+pub fn perf_mark(name: String) {
+    if std::env::var_os("EXCALIBUR_PERF").is_some() {
+        let ms = INICIO.get().map(|t| t.elapsed().as_millis()).unwrap_or(0);
+        let nome: String = name.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(24).collect();
+        println!("PERF {nome} {ms}");
+    }
+}

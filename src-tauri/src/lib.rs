@@ -59,6 +59,7 @@ use tauri::{Emitter, LogicalPosition, LogicalSize, Manager, RunEvent, WebviewUrl
 use tauri::TitleBarStyle;
 
 pub fn run() {
+    let _ = system::INICIO.set(std::time::Instant::now());
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -250,6 +251,7 @@ pub fn run() {
             comandos::bainha_prefs_salvar,
             comandos::bainha_migrar_cofre,
             utils::copy_sensitive,
+            system::perf_mark,
             taliesin::tl_info,
             taliesin::tl_scan,
             taliesin::tl_sub,
