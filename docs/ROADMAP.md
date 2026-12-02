@@ -1,31 +1,95 @@
-# Roadmap (marque [x] com evidência)
+# Roadmap — ExcaliburOs
 
-## Fase 0 — Compilar e abrir (bloqueia tudo)
-- [x] Instalar toolchain (Xcode CLT, Rust, `cargo install tauri-cli --version "^2"`) — evidência: clang 21.0.0, rustc 1.100.1, `cargo tauri --version` = 2.13.0
-- [x] `cargo check --no-default-features` verde; depois `nostr`, `torrent`, `mail` um a um — evidência: `cargo check --no-default-features [--features X]` "Finished" para cada uma e para o default
-- [x] Corrigir API drift (lista em STATUS.md) — evidência: commits da branch `fase-0`; só compilação, sem teste em execução
-- [x] Gerar ícones (`cargo tauri icon`) — evidência: `src-tauri/icons/*` gerados de `app-icon.png`; `generate_context!` compila
-- [x] `cargo test` verde (adblock, notes, vault, mail sanitize) — evidência: 7 passed; 0 failed. `cargo clippy -- -D warnings` verde
-- [x] `cargo tauri dev`: janela abre, menubar/Dock aparecem, Avalon abre — evidência: processo roda sem panic; Felipe confirmou visualmente na janela real (2026-11-29). Teste app por app na janela real ainda não registrado
-- [x] Módulos JS dos 6 apps ausentes criados (sintaxe ok; falta executar) — evidência: `node --check` + comandos registrados no lib.rs
-- [x] Aplicar ao vivo tema/cor/papel de parede/autohide ao salvar Ajustes (testado com stub no Chromium)
-## Fase 1 — Design unificado
-- [x] Migrar CSS para tokens finais, temas claro/escuro/auto, cor de destaque (wallpapers: liso/aurora/pontos; os 4 wallpapers CSS do design e os da tela de bloqueio ainda faltam)
-- [x] Design híbrido (decisão #9): nomes do APP-CATALOG, janelas e menubar do protótipo, Dock liso branco/preto, Avalon sem letreiro, Ondas como padrão — evidência: commits da branch `fase-1`; pré-visualização com stub nos temas claro e escuro, 14 apps do Dock abrem sem erro de JS; `cargo clippy -- -D warnings` e `cargo test` (7/7) verdes. Felipe conferiu a aparência na janela real (2026-11-29).
-- [x] Magnetismo de janelas, menu de contexto da mesa, Merlim, Avalon no layout novo — evidência: pré-visualização com stub: arrastar à borda = meia tela (512 de 1024 px), canto = quarto, topo = maximiza, arrastar desencaixa e restaura 880x600; clique direito na mesa troca o papel de parede (`wp-grid`); Merlim fixa/remove da Dock por botão e por arrastar (DragEvent), lê `system_stats`; 15 apps do Dock abrem sem erro de JS. Não testado na janela real
-- [x] Remover simulações (APP-CATALOG, seção final) — evidência: auditoria dos `toast` de sucesso: todos vêm depois de um `invoke` real; Wi‑Fi/Bluetooth/atualização/SMS só existem no protótipo, não no app. Corrigido: "Apagar dados de navegação" agora pede confirmação
-## Fase 2 — Apps essenciais reais
-- Revisão + testes automatizados feitos (ver STATUS, "Fase 2 — andamento"); itens abaixo só viram [x] depois do roteiro `docs/TESTE-MANUAL-FASE2.md` na janela real.
-- [ ] Browser (abas, hibernação, Tor verificado, Modo Limpo, favoritos/histórico, downloads)
-- [ ] Nova (AI Star) com Ollama; Cofre; Acervo+Lixeira; Notas; Leitor; Editor
-- [ ] Courier, Morse, Chamada de vídeo, Segurança, Ajustes, Torrents (UI)
-## Fase 3 — Novas funcionalidades
-- [ ] Mosaico · [x] Fonte (autoteste 81 ok: catálogo real, Lora baixada e desenhada, instalar sem sobrescrever, CSS) · [ ] Repositórios (ver specs/NEW-FEATURES.md)
-## Fase 4 — Produtividade e criativos
-- [ ] Hub (CRM, decisões #40/#41: compilar, `cargo test`, roteiro manual com Agenda, Courier e Operador) · [ ] Controle · [ ] Agenda · [ ] Estúdio · [ ] Player · [ ] Guia · [ ] Tela de bloqueio (se decidido)
-- [ ] Tardios: Transmitir (SFTP), Caderno, Kamelot, Pulso/Imprensa (se decidido)
-## Fase 5 — Qualidade
-- [ ] Medir RSS/boot/CPU em repouso → `docs/PERF.md` (sem números inventados)
-- [ ] Revisão de segurança (paths, capabilities, CSP, segredos fora de logs)
-- [ ] Acessibilidade e contraste AA; build assinado/notarizado no macOS
-- [ ] Planejar Windows/Linux (Tor, caminhos, atalhos) e Android
+Quatro marcos sequenciais. **Cada marco termina numa versão que compila, passa em todos os testes e dá para usar no dia a
+dia.** `[x]` = existe no código e tem evidência (teste, autoteste ou medição); `[ ]` = falta. Ao marcar, cite a evidência.
+
+Critério de saída de **todo** marco: `cargo clippy -- -D warnings` (padrão, `--no-default-features` e `--features selftest`),
+`cargo test`, `tests/rust/puro.sh`, `node --test tests/js`, `node tools/check-invokes.mjs`, `node tools/contrast.mjs` e
+`tools/selftest.sh` sem falha; números de desempenho atualizados em `docs/PERF.md`.
+
+---
+
+## Marco 1 — Estabilização do Core & Shell  ·  `v0.9`
+
+Casca rápida e previsível; débitos da [auditoria](AUDIT.md) resolvidos.
+
+**Casca**
+- [x] Gerenciador de janelas com magnetismo, minimizar/maximizar e overlays sobre abas nativas — autoteste "UI: magnetismo"
+- [x] Dock: fixar, reordenar e remover por arraste, visual configurável, sem separadores — autoteste "Dock: …"
+- [x] Barra superior: menus, calendário no centro, bandeja real (bateria, Wi‑Fi, Bluetooth, volume) — testes `bandeja.rs` + `calendario-core`
+- [x] Merlim por categorias (Categoria/Grade/Lista) com Utilidades — autoteste "Merlim: exibição por categoria"
+- [x] Busca universal ⌘K e tela de bloqueio com PIN — autoteste "Conta, PIN e tela de bloqueio"
+- [x] Estado leve: um `AppState` com `Mutex`es pequenos; módulos pesados só no primeiro uso
+
+**Débitos da auditoria**
+- [x] Zero `unwrap()` fora de testes; `expect()` só em constantes (9) — `docs/AUDIT.md`
+- [x] Abas web sem capability (página remota recebe "not allowed") — autoteste "Isolamento"
+- [x] Recompilar quando `src/` muda (autoteste nunca usa interface velha) — `src-tauri/build.rs`
+- [ ] `docs/PERF.md` com RSS total (incl. WebKit), boot e CPU em repouso, medido por script em `tools/`
+- [ ] Bandeja sem disparar 4–6 processos a cada 20 s (APIs do sistema ou 60 s + pausa sem foco)
+- [ ] CSS por app (boot < 40 KB de CSS; hoje 156 KB)
+- [ ] Escopo do protocolo asset liberado arquivo a arquivo (hoje `$HOME/**` com lista de negação)
+- [ ] Capabilities específicas no lugar de `opener:default` e `dialog:default`
+- [ ] Captura de quadro do Taliesin por corpo binário (hoje array JSON)
+- [ ] CI no GitHub (clippy, testes, check-invokes, build leve e tamanho do binário — hoje 14,6 MB)
+
+## Marco 2 — Suíte Essencial v1.0  ·  `v1.0`
+
+Os apps que já existem, integrados e verificados na janela real; troca de contexto sem espera.
+
+**Apps verificados de ponta a ponta (autoteste no app real)**
+- [x] Avalon (abas, hibernação, downloads, permissões por site, bloqueio de rastreadores)
+- [x] Acervo, Lixeira, Nuvem · Notas · Leitor · Escritório (.docx/.xlsx) · Editor
+- [x] Cofre (senhas + segredos internos) · Ajustes · Conta
+- [x] Fluxo · Agenda · Controle · Operador · Estúdio · Fonte · Mosaico · Código · Repositórios (sem rede)
+- [x] Nova com Ollama (chat e agente) — instável com modelo 7B, ver `STATUS.md`
+- [x] Taliesin (áudio) · Livreiro (abre)
+- [ ] Hub com passo no autoteste (hoje só 10 testes Rust)
+- [ ] Livreiro: abrir EPUB e marcar destaque pelo autoteste
+- [ ] Taliesin: vídeo MP4, legenda na tela e captura de quadro no autoteste
+- [ ] Courier com conta real (Gmail/Outlook/iCloud) — roteiro manual em `TESTE-MANUAL-FASE2.md`
+- [ ] Morse/Tavola entre dois computadores reais
+- [ ] Torrents com passo no autoteste
+
+**Integração e atalhos**
+- [x] Atalhos no app: ⌘K busca, ⌥Espaço Nova rápida, ⌃⇧L bloquear, atalhos do Trello no Fluxo e do IINA no Taliesin
+- [x] "Enviar para…" entre apps (Morse, Courier, Nova, Notas, Fluxo) e abrir arquivo pelo app certo a partir do Acervo
+- [ ] Atalhos **globais** (fora do Excalibur) via `tauri-plugin-global-shortcut` — hoje só valem com o app em foco
+- [ ] Medir e garantir abrir app < 150 ms (já carregado) e < 400 ms (primeiro `import()`) em `PERF.md`
+- [ ] Assinatura e notarização no macOS; instalador `.dmg`
+
+## Marco 3 — Otimização Extrema & Offline-First  ·  `v1.5`
+
+Nada roda sem precisar; RAM em segundo plano perto de zero.
+
+- [x] Tudo local por padrão: SQLite, arquivos abertos (Markdown, .docx, .xlsx, .ics, CSV); rede só por ação do usuário
+- [x] Hibernação de abas (padrão 180 s, nunca a aba com mídia) e WebView fechado com a Avalon fechada
+- [x] Rust pesado só no primeiro uso (Tor, torrent, Nostr, IMAP, IA)
+- [ ] **Suspender apps parados**: janela minimizada/oculta por N min → `unmount` + descarregar módulo, guardando o estado para reabrir igual
+- [ ] Timers só com o app visível (hoje Merlim, Segurança e Torrents consultam mesmo atrás de outras janelas)
+- [ ] Build leve oficial (`--no-default-features`) e Monaco como download opcional; comparar tamanhos em `PERF.md`
+- [ ] SQLite em WAL + índices revisados com consultas medidas; paginação nas listas grandes (Hub, Livreiro, Fluxo)
+- [ ] Meta de RAM total com Dock + Avalon ociosos documentada e cumprida em máquina de 4–8 GB
+
+## Marco 4 — Extensibilidade & Plugins  ·  `v2.0`
+
+Crescer sem inflar o binário.
+
+- [x] Contrato de app estável: módulo ES com `mount(root, ctx)` / `unmount()` / `onOpen()`, carregado por `import()`
+- [x] Verificação automática do contrato IPC (`tools/check-invokes.mjs`) e do contraste (`tools/contrast.mjs`)
+- [ ] Pasta de extensões do usuário (fora do binário) com manifesto (`id`, nome, ícone, comandos que pode chamar)
+- [ ] Extensões em WebView sem capability ou em `iframe sandbox`, falando com o Excalibur por mensagens validadas
+- [ ] Permissões por extensão (arquivos via `files::scoped`, rede só com consentimento), visíveis em Segurança
+- [ ] Scripts de automação do usuário (pasta `tools/`-like no perfil) disparados pela Nova ou por atalhos
+- [ ] Gerador de modelo de app (`tools/novo-app.mjs`) que cria módulo, CSS, teste e entrada no registro
+
+---
+
+## Histórico (fases anteriores, todas concluídas ou absorvidas pelos marcos)
+
+- **Fase 0 — Compilar e abrir**: toolchain, API drift corrigido, ícones, `cargo tauri dev` abrindo (branch `fase-0`).
+- **Fase 1 — Design unificado**: tokens, temas claro/escuro, nomes do APP-CATALOG, magnetismo, Merlim (branch `fase-1`).
+- **Fase 2 — Apps essenciais**: revisão de segurança, testes e autoteste; itens restantes estão no Marco 2.
+- **Fase 3/4 — Novas funcionalidades e produtividade**: Fonte, Repositórios, Mosaico, Fluxo, Agenda, Controle, Operador,
+  Hub, Estúdio, Livreiro, Taliesin, Cofre (decisões #12–#50 em `DECISIONS.md`).
+- **Fase 5 — Qualidade**: virou o Marco 1 (desempenho e segurança) e o Marco 2 (assinatura, acessibilidade).
