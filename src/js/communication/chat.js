@@ -65,7 +65,7 @@ export async function mount(root, ctx) {
     clear(box).append(stage);
     sync();
     try { await invoke('messenger_open', { service: id, phone: phone || null, text: text || null }); } catch (e) { toast(errMsg(e), true); }
-    sync();
+    sync(); requestAnimationFrame(() => requestAnimationFrame(sync)); // de novo depois do layout (como na Tavola)
   }
   // posiciona o WebView do mensageiro sobre a área do Morse (mesma lógica da Tavola)
   function sync() {

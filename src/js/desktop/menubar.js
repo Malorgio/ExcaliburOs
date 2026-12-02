@@ -5,6 +5,7 @@ import { invoke, listen } from '../api.js';
 import { el, clear, confirmBox, toast, errMsg } from '../util.js';
 import { APPS } from '../windows/registry.js';
 import * as wm from '../windows/wm.js';
+import * as dock from '../dock/dock.js';
 import { popMenu, closeMenu } from './menu.js';
 import { gradeMes, somarMeses, rotuloBarra, ymd, diaSemana, decada, barrasBateria, MESES, MESES_CURTOS, DIAS_SEMANA } from './calendario-core.js';
 
@@ -74,72 +75,144 @@ export function init({ openSettings, openSearch, lock }) {
     return b;
   };
 
-  const setTheme = async (theme) => {
-    try { const s = await invoke('settings_set', { patch: { theme } }); document.dispatchEvent(new CustomEvent('exc-apply', { detail: s })); } catch { /* Ajustes mostra o erro */ }
+  const aplicar = async (patch) => {
+    try { const st = await invoke('settings_set', { patch }); document.dispatchEvent(new CustomEvent('exc-apply', { detail: st })); } catch (e) { toast(errMsg(e), true); }
   };
-  const currentTheme = () => document.documentElement.dataset.theme || 'auto';
+  const cfg = () => wm.ctxBase.settings?.() || {};
+  const currentTheme = () => cfg().theme || document.documentElement.dataset.theme || 'auto';
+  const abrirArquivo = async () => {
+    const p = await window.__TAURI__?.dialog?.open({ multiple: false }).catch(() => null);
+    if (p) wm.ctxBase.openFile(p);
+  };
+  const recentes = () => { try { return JSON.parse(localStorage.getItem('exc.recentFiles') || '[]'); } catch { return []; } };
+  const nomeDe = (p) => p.split('/').pop();
+  const daApp = (f) => (f ? wm.byApp(f.appId) : []);
+  const pasta = (sub) => async () => {
+    const lugares = await invoke('fs_places').catch(() => []);
+    const home = lugares[0]?.path;
+    if (!home) return toast('Pasta pessoal não encontrada.', true);
+    wm.open('files', { payload: { path: sub ? `${home}/${sub}` : home } });
+  };
+  const atalhos = [['⌘K', 'Busca universal'], ['⌥Espaço', 'Nova rápida'], ['⌘T', 'Nova aba na Avalon'], ['⌘L', 'Barra de endereço'], ['⌘W', 'Fechar aba ou janela'],
+    ['⌘O', 'Abrir arquivo'], ['⌘M', 'Minimizar janela'], ['⌃⌘F', 'Maximizar / restaurar'], ['⌃⌘← / ⌃⌘→', 'Encaixar à esquerda / direita'], ['⌘,', 'Ajustes'], ['⌃⇧L', 'Bloquear tela']];
 
-  // Só itens que fazem algo de verdade. Editar fica no menu nativo do macOS (⌘C/⌘V/⌘Z já funcionam).
+  // Menus do sistema. Um app pode acrescentar os seus com ctx.menus() → [{ label, items }]: menu com o mesmo nome
+  // (Arquivo, Editar, Visualizar…) substitui o do sistema; os demais entram antes de Janela. Só itens que agem de verdade.
   const renderLeft = () => {
     const f = wm.focusedWin();
     let appMenus = null;
     try { appMenus = f?.ctx?.menus?.() || null; } catch { appMenus = null; }
-    const has = (label) => appMenus?.some((m) => m.label === label);
-    left.replaceChildren(...[
-      // menu do sistema, como no protótipo: tudo aqui faz algo de verdade
-      menuBtn('Excalibur OS', [
-        { label: 'Sobre este Excalibur', action: () => settingsAt('sobre') },
-        { label: 'Atualização de software…', action: () => settingsAt('sobre', true) },
-        'sep',
-        { label: 'Configurações do sistema…', kbd: '⌘,', action: openSettings },
-        { label: 'Bloquear tela', kbd: '⌃⇧L', action: lock },
-        { label: 'Suspender', action: () => power('sleep') },
-        'sep',
-        { label: 'Reiniciar…', action: () => power('restart', 'Reiniciar o Mac agora? O macOS pede para salvar o que estiver aberto nos outros apps.', 'Reiniciar') },
-        { label: 'Desligar…', action: () => power('shutdown', 'Desligar o Mac agora? O macOS pede para salvar o que estiver aberto nos outros apps.', 'Desligar') },
-      ], 'strong'),
-      // app com menus próprios (módulos do Estúdio): os menus do original substituem Arquivo/Visualizar;
-      // Janela e Ajuda do Excalibur só entram se o app não tiver os seus
-      ...(appMenus ? appMenus.map((m) => menuBtn(m.label, m.items)) : [
-      menuBtn('Arquivo', () => {
+    const doApp = (label) => appMenus?.find((m) => m.label === label);
+    const app = f ? APPS[f.appId] : null;
+    const sistema = {
+      Arquivo: () => {
         const w = wm.focusedWin();
+        const rec = recentes();
         return [
           { label: 'Nova janela', disabled: !w || APPS[w.appId].single, action: () => wm.open(w.appId) },
+          { label: 'Abrir arquivo…', kbd: '⌘O', action: abrirArquivo },
+          { label: 'Abrir recente', items: rec.length ? [...rec.map((p) => ({ label: nomeDe(p), action: () => wm.ctxBase.openFile(p) })), 'sep',
+            { label: 'Limpar lista', action: () => { try { localStorage.removeItem('exc.recentFiles'); } catch { /* ok */ } } }] : [{ label: 'Nenhum arquivo recente', disabled: true }] },
           'sep',
           { label: 'Fechar janela', kbd: '⌘W', disabled: !w, action: () => wm.close(w.id) },
+          { label: 'Fechar todas as janelas', disabled: !wm.list().length, action: () => wm.list().forEach((x) => wm.close(x.id)) },
         ];
-      }),
-      menuBtn('Editar', [
+      },
+      Editar: [
         { label: 'Desfazer', kbd: '⌘Z', action: edit('undo') },
         { label: 'Refazer', kbd: '⇧⌘Z', action: edit('redo') },
         'sep',
         { label: 'Recortar', kbd: '⌘X', action: edit('cut') },
         { label: 'Copiar', kbd: '⌘C', action: edit('copy') },
         { label: 'Colar', kbd: '⌘V', action: edit('paste') },
+        { label: 'Colar sem formatação', kbd: '⌥⇧⌘V', action: edit('paste') },
         { label: 'Selecionar tudo', kbd: '⌘A', action: edit('selectAll') },
+      ],
+      Visualizar: () => {
+        const st = cfg(), t = currentTheme(), w = wm.focusedWin();
+        return [
+          { label: 'Tema', items: [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => ({ label: n, checked: t === v, action: () => aplicar({ theme: v }) })) },
+          { label: 'Papel de parede', items: [['grid', 'Pontos'], ['plain', 'Cor sólida'], ['ondas', 'Ondas'], ['mares', 'Marés'], ['poente', 'Poente'], ['floresta', 'Floresta'], ['brumas', 'Brumas']]
+            .map(([v, n]) => ({ label: n, checked: (st.wallpaper || 'grid') === v, action: () => aplicar({ wallpaper: v }) })) },
+          { label: 'Dock', items: [
+            { label: 'Ocultar automaticamente', checked: !!st.dock_autohide, action: () => aplicar({ dock_autohide: !st.dock_autohide }) },
+            'sep',
+            ...[['bottom', 'Embaixo'], ['left', 'À esquerda'], ['right', 'À direita']].map(([v, n]) => ({ label: n, checked: (st.dock_position || 'bottom') === v, action: () => aplicar({ dock_position: v }) })),
+          ] },
+          'sep',
+          { label: w?.state === 'max' ? 'Restaurar tamanho' : 'Maximizar janela', kbd: '⌃⌘F', disabled: !w, action: () => wm.toggleMax(w.id) },
+        ];
+      },
+    };
+    const menuSistema = (label) => (doApp(label) ? menuBtn(label, doApp(label).items) : menuBtn(label, sistema[label]));
+    const extras = (appMenus || []).filter((m) => !['Arquivo', 'Editar', 'Visualizar', 'Ir', 'Janela', 'Ajuda'].includes(m.label));
+    left.replaceChildren(...[
+      // menu do sistema: tudo aqui faz algo de verdade
+      menuBtn('Excalibur OS', [
+        { label: 'Sobre este Excalibur', action: () => settingsAt('sobre') },
+        { label: 'Atualização de software…', action: () => settingsAt('sobre', true) },
+        'sep',
+        { label: 'Configurações do sistema…', kbd: '⌘,', action: openSettings },
+        { label: 'Merlim (apps e utilidades)', action: () => wm.open('apps') },
+        { label: 'Busca universal', kbd: '⌘K', action: openSearch },
+        'sep',
+        { label: 'Bloquear tela', kbd: '⌃⇧L', action: lock },
+        { label: 'Suspender', action: () => power('sleep') },
+        { label: 'Reiniciar…', action: () => power('restart', 'Reiniciar o Mac agora? O macOS pede para salvar o que estiver aberto nos outros apps.', 'Reiniciar') },
+        { label: 'Desligar…', action: () => power('shutdown', 'Desligar o Mac agora? O macOS pede para salvar o que estiver aberto nos outros apps.', 'Desligar') },
+      ], 'strong'),
+      // menu com o nome do app em foco, como no macOS
+      app ? menuBtn(app.title, () => [
+        { label: `Sobre o ${app.title}`, action: () => toast(`${app.title} — app do Excalibur OS. Atalhos e ajuda: menu Ajuda.`) },
+        { label: dock.isPinned(f.appId) ? 'Remover da Dock' : 'Manter na Dock', action: () => dock.togglePin(f.appId) },
+        'sep',
+        { label: `Ocultar ${app.title}`, action: () => daApp(f).forEach((x) => wm.minimize(x.id)) },
+        { label: `Fechar ${app.title}`, action: () => daApp(f).forEach((x) => wm.close(x.id)) },
+      ], 'app') : null,
+      menuSistema('Arquivo'),
+      menuSistema('Editar'),
+      menuSistema('Visualizar'),
+      ...extras.map((m) => menuBtn(m.label, m.items)),
+      doApp('Ir') ? menuBtn('Ir', doApp('Ir').items) : menuBtn('Ir', [
+        { label: 'Pasta pessoal', action: pasta('') },
+        { label: 'Mesa', action: pasta('Desktop') },
+        { label: 'Documentos', action: pasta('Documents') },
+        { label: 'Downloads', action: pasta('Downloads') },
+        'sep',
+        { label: 'Lixeira', action: () => wm.open('trash') },
+        { label: 'Merlim', action: () => wm.open('apps') },
       ]),
-      menuBtn('Visualizar', () => {
-        const t = currentTheme();
-        return [['auto', 'Tema automático'], ['light', 'Tema claro'], ['dark', 'Tema escuro']]
-          .map(([v, n]) => ({ label: n, checked: t === v, action: () => setTheme(v) }));
-      }),
-      ]),
-      has('Janela') ? null : menuBtn('Janela', () => {
+      doApp('Janela') ? menuBtn('Janela', doApp('Janela').items) : menuBtn('Janela', () => {
         const w = wm.focusedWin();
         const ws = wm.list();
         return [
-          { label: 'Minimizar', disabled: !w, action: () => wm.minimize(w.id) },
-          { label: w?.state === 'max' ? 'Restaurar' : 'Maximizar', disabled: !w, action: () => wm.toggleMax(w.id) },
+          { label: 'Minimizar', kbd: '⌘M', disabled: !w, action: () => wm.minimize(w.id) },
+          { label: w?.state === 'max' ? 'Restaurar' : 'Maximizar', kbd: '⌃⌘F', disabled: !w, action: () => wm.toggleMax(w.id) },
+          { label: 'Encaixar à esquerda', kbd: '⌃⌘←', disabled: !w, action: () => wm.snap(w.id, 'w') },
+          { label: 'Encaixar à direita', kbd: '⌃⌘→', disabled: !w, action: () => wm.snap(w.id, 'e') },
           'sep',
-          ...(ws.length ? ws.map((x) => ({ label: (x.state === 'min' ? '(min) ' : '') + x.titleEl.textContent, action: () => { wm.restore(x.id); wm.focus(x.id); } }))
+          ...(ws.length ? ws.map((x) => ({ label: (x.state === 'min' ? '(min) ' : '') + x.titleEl.textContent, checked: x.id === w?.id, action: () => { wm.restore(x.id); wm.focus(x.id); } }))
             : [{ label: 'Nenhuma janela aberta', disabled: true }]),
         ];
       }),
-      has('Ajuda') ? null : menuBtn('Ajuda', [
+      doApp('Ajuda') ? menuBtn('Ajuda', doApp('Ajuda').items) : menuBtn('Ajuda', [
         { label: 'Busca universal', kbd: '⌘K', action: openSearch },
+        { label: 'Atalhos de teclado', items: atalhos.map(([k, t]) => ({ label: t, kbd: k, disabled: true })) },
+        'sep',
+        { label: 'Sobre este Excalibur', action: () => settingsAt('sobre') },
       ]),
     ].filter(Boolean));
   };
+  // atalhos tratados aqui (o menu nativo já cuida de ⌘T, ⌘W, ⌘L e ⌘K)
+  addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.altKey) return;
+    const w = wm.focusedWin();
+    if (e.metaKey && !e.ctrlKey && !e.shiftKey && e.code === 'KeyO') { e.preventDefault(); abrirArquivo(); }
+    else if (e.metaKey && !e.ctrlKey && !e.shiftKey && e.code === 'KeyM' && w) { e.preventDefault(); wm.minimize(w.id); }
+    else if (e.metaKey && e.ctrlKey && e.code === 'KeyF' && w) { e.preventDefault(); wm.toggleMax(w.id); }
+    else if (e.metaKey && e.ctrlKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && w) { e.preventDefault(); wm.snap(w.id, e.key === 'ArrowLeft' ? 'w' : 'e'); }
+  });
+
   // data e hora no centro exato; se os menus do app chegarem perto (janela estreita, app com muitos menus),
   // o relógio sai do centro e fica junto da bandeja em vez de cobrir os menus
   const ajustarCentro = () => {

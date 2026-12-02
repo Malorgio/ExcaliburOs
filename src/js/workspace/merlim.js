@@ -146,7 +146,9 @@ export async function mount(root, ctx) {
   show(p?.tab === 'utilidades' ? 'utilidades' : 'apps', p?.tool);
   paint(); stats();
   timer = setInterval(stats, 5000);
-  const onChange = () => paint();
+  // redesenha só se a lista de apps abertos mudou (foco de janela não muda nada aqui)
+  let abertos = '';
+  const onChange = () => { const a = wm.list().map((w) => w.appId).sort().join(); if (a !== abertos) { abertos = a; paint(); } };
   wm.bus.addEventListener('change', onChange);
   offChange = () => { wm.bus.removeEventListener('change', onChange); offConta(); };
   q.focus();

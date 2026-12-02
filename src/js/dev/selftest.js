@@ -1042,6 +1042,25 @@ export async function runUi() {
     return `tocou ${tocou.toFixed(1)} s; pasta em ordem natural; histórico; MKV com aviso; caminhos fora do escopo e PNG falso recusados`;
   });
 
+  await step('Taliesin: vídeo MP4 toca com imagem', async () => {
+    const home = (await invoke('fs_places'))[0].path;
+    const mp4 = `${home}/Movies/amostra.mp4`;
+    const ok = await invoke('tl_info', { path: mp4 }).catch((e) => String(e));
+    assert(typeof ok === 'object', `amostra não encontrada (tools/selftest.sh copia uma do macOS): ${ok}`);
+    const mod = await import('../media/taliesin.js'); mod.onOpen({ payload: { path: mp4 } });
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Taliesin' && focusedWin(), 4000, 'janela do Taliesin');
+    const v = w.querySelector('video.tl-video');
+    for (let i = 0; i < 40 && !(v.videoWidth > 0); i++) await sleep(100);
+    assert(v.videoWidth > 0, `sem imagem: readyState=${v.readyState} erro=${v.error?.code} ${v.error?.message || ''} src=${v.currentSrc.slice(0, 60)}`);
+    if (v.paused) w.querySelector('.tl-b.grande').click();
+    let t = 0; for (let i = 0; i < 30 && !(v.currentTime > 0.3); i++) { await sleep(100); t = v.currentTime; }
+    assert(v.currentTime > 0.3, `vídeo não avançou: currentTime=${t} paused=${v.paused}`);
+    assert(!w.querySelector('.tl.musica') && getComputedStyle(v).opacity !== '0', 'vídeo escondido pelo modo música');
+    const tocou = v.currentTime;
+    v.pause();
+    return `${v.videoWidth}×${v.videoHeight}, tocou ${tocou.toFixed(1)} s`;
+  });
+
   await step('UI: Cofre — novo login pelo formulário', async () => {
     document.querySelector('#dock button[aria-label="Cofre"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');

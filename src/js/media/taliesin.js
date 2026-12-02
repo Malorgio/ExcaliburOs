@@ -382,6 +382,53 @@ export async function mount(root, ctx) {
       S.historico.length ? el('ol', { class: 'tl-hist-lista' }, ...S.historico.slice(0, 12).map(item)) : el('p', { class: 'muted tl-dica-inicio', text: 'Dica: arraste um vídeo do Acervo para cá. Espaço pausa, ← → avança 5 s, ↑ ↓ ajusta o volume, [ ] muda a velocidade.' })));
   }
 
+  // menus da barra superior (Arquivo substitui o do sistema; Reprodução, Vídeo e Legendas entram antes de Janela)
+  ctx.menus = () => {
+    const tem = !!video.getAttribute('src');
+    return [
+      { label: 'Arquivo', items: [
+        { label: 'Abrir arquivo…', kbd: '⌘O', action: escolher },
+        { label: 'Abrir pasta…', action: abrirPasta },
+        { label: 'Carregar legenda…', disabled: !tem, action: async () => { const p = await pickFile([{ name: 'Legendas', extensions: ['srt', 'vtt', 'ass', 'ssa'] }]).catch(() => null); if (p) usarLegenda(p); } },
+        'sep',
+        { label: 'Voltar ao início', kbd: 'Q', disabled: !S.fila.length, action: voltarInicio },
+      ] },
+      { label: 'Reprodução', items: [
+        { label: video.paused ? 'Reproduzir' : 'Pausar', kbd: 'Espaço', disabled: !tem, action: alternar },
+        { label: 'Avançar 5 s', kbd: '→', disabled: !tem, action: () => pular(5) },
+        { label: 'Voltar 5 s', kbd: '←', disabled: !tem, action: () => pular(-5) },
+        { label: 'Próximo quadro', kbd: '.', disabled: !tem, action: () => quadro(1) },
+        'sep',
+        { label: 'Próximo da fila', kbd: '⌘→', disabled: S.fila.length < 2, action: () => irPara(1) },
+        { label: 'Anterior da fila', kbd: '⌘←', disabled: S.fila.length < 2, action: () => irPara(-1) },
+        'sep',
+        { label: 'Velocidade', disabled: !tem, items: VELOCIDADES.map((v) => ({ label: `${String(v).replace('.', ',')}×`, checked: video.playbackRate === v, action: () => velocidade(v) })) },
+        { label: 'Repetir', items: [['nao', 'Desligado'], ['todos', 'Toda a fila'], ['um', 'Este item']].map(([v, n]) => ({ label: n, checked: S.repetir === v, action: () => { S.repetir = v; pintarFila(); } })) },
+        { label: 'Aleatório', checked: S.aleatorio, action: () => { S.aleatorio = !S.aleatorio; S.ordem = S.aleatorio ? embaralhar(S.fila.length, Math.max(0, S.i)) : null; pintarFila(); } },
+        { label: 'Repetição A-B', kbd: 'L', disabled: !tem, action: loopAB },
+        'sep',
+        { label: 'Sem som', kbd: 'M', checked: video.muted, action: mudo },
+      ] },
+      { label: 'Vídeo', items: [
+        { label: 'Tela inteira', kbd: 'F', disabled: !tem, action: telaInteira },
+        { label: 'Imagem sobre imagem', disabled: !tem, action: pip },
+        { label: 'Ajustes de imagem…', disabled: !tem, action: painelAjustes },
+        { label: 'Capturar quadro', kbd: 'S', disabled: !tem, action: capturar },
+        'sep',
+        { label: 'Mostrar fila', checked: S.filaAberta, action: () => { S.filaAberta = !S.filaAberta; pintarFila(); } },
+      ] },
+      { label: 'Legendas', items: [
+        { label: 'Desligada', checked: !S.leg, action: () => { S.leg = null; aplicarLegenda(); aviso('Legenda desligada'); } },
+        ...S.legendas.map((p) => ({ label: nomeArquivo(p), checked: S.leg?.path === p, action: () => usarLegenda(p) })),
+        'sep',
+        { label: 'Atrasar 0,5 s', kbd: 'X', disabled: !S.leg, action: () => atrasoLeg(0.5) },
+        { label: 'Adiantar 0,5 s', kbd: 'Z', disabled: !S.leg, action: () => atrasoLeg(-0.5) },
+        { label: 'Zerar atraso', kbd: 'C', disabled: !S.leg, action: () => atrasoLeg(0) },
+        { label: 'Aumentar', kbd: 'G', action: () => tamLeg(10) }, { label: 'Diminuir', kbd: 'F', action: () => tamLeg(-10) },
+      ] },
+    ];
+  };
+
   inst = { abrir: (paths) => abrirArquivos(paths), parar: async () => { await guardar(); video.pause(); video.removeAttribute('src'); video.load(); } };
   await pintarInicio();
   pintarSom();

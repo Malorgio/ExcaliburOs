@@ -26,8 +26,8 @@ const I = {
   meet: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
   // Taliesin (player): harpa do bardo, grade 24
   player: '<path d="M6 20.5V6a3 3 0 0 1 5.6-1.5C13.8 8.4 16.4 11.6 19.5 13.5"/><path d="M6 20.5h11.5l2-7"/><path d="M9.5 9v9.5M13 12v6.5M16.5 14.5v4"/>',
-  // Cofre (código `bainha`): cofre-forte com disco e pés, grade 24. Id `vault` mantido para as Docks já salvas.
-  vault: '<rect x="3.5" y="3.5" width="17" height="15" rx="2"/><circle cx="12" cy="11" r="3.2"/><path d="M12 7.8v1.2M12 13v1.2M8.8 11H10M14 11h1.2"/><path d="M17 8.5v5"/><path d="M6.5 18.5v2M17.5 18.5v2"/>',
+  // Cofre (código `bainha`): porta de cofre-forte com volante de 3 raios e dobradiças, grade 24. Id `vault` mantido.
+  vault: '<rect x="3.5" y="4" width="17" height="16" rx="3"/><circle cx="12.5" cy="12" r="4"/><circle cx="12.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><path d="M12.5 10.7V8M13.63 12.65L15.96 14M11.37 12.65L9.04 14"/><path d="M6.5 8v2M6.5 14v2"/>',
   privacy: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
   // engrenagem de 8 dentes na grade 24, mesmo traço dos demais
   settings: '<path d="M18.69 9.93L21.02 10.17L21.02 13.83L18.69 14.07L18.19 15.27L19.67 17.08L17.08 19.67L15.27 18.19L14.07 18.69L13.83 21.02L10.17 21.02L9.93 18.69L8.73 18.19L6.92 19.67L4.33 17.08L5.81 15.27L5.31 14.07L2.98 13.83L2.98 10.17L5.31 9.93L5.81 8.73L4.33 6.92L6.92 4.33L8.73 5.81L9.93 5.31L10.17 2.98L13.83 2.98L14.07 5.31L15.27 5.81L17.08 4.33L19.67 6.92L18.19 8.73Z"/><circle cx="12" cy="12" r="3"/>',

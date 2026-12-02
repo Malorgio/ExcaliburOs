@@ -9,7 +9,7 @@ import { renderMarkdown } from '../md.js';
 import { share } from '../share.js';
 import * as wm from '../windows/wm.js';
 import { dropIndex, dueState, fmtDue, initials, matchCard, filterActive, progress, since, fundo } from './fluxo-core.js';
-import { telaQuadros, gavetaFundo } from './fluxo-quadros.js';
+import { telaQuadros, gavetaFundo, janelaCriar } from './fluxo-quadros.js';
 
 const COLOR_NAME = { verde: 'Verde', amarelo: 'Amarelo', laranja: 'Laranja', vermelho: 'Vermelho', roxo: 'Roxo', azul: 'Azul', celeste: 'Celeste', lima: 'Lima', rosa: 'Rosa', preto: 'Preto' };
 const COLORS = Object.keys(COLOR_NAME);
@@ -631,6 +631,27 @@ export async function mount(root, ctx) {
     if (!board || !(e.shiftKey || !e.target.closest('.fluxo-cards'))) return;
     if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { board.scrollLeft += e.deltaY; e.preventDefault(); }
   }, { passive: false });
+
+  // menus da barra superior
+  const criarQuadro = () => janelaCriar(main, { galeria: S.galeria, criar: async ({ title, modelo, bg }) => loadBoards(await call('fluxo_board_from_template', { title, modelo, bg })) });
+  ctx.menus = () => [
+    { label: 'Arquivo', items: [
+      { label: 'Novo quadro…', disabled: !S.galeria, action: criarQuadro },
+      'sep',
+      { label: 'Exportar quadro em Markdown', disabled: !S.board, action: async () => { const p = await call('fluxo_export', { id: S.board.id }); toast('Exportado para Downloads/Excalibur.'); ctx.openFile?.(p); } },
+    ] },
+    { label: 'Quadro', items: [
+      { label: 'Filtro', kbd: 'F', disabled: !S.board, action: () => filterPop(shell.querySelector('.fx-tbtn') || shell) },
+      { label: 'Alterar fundo', disabled: !S.board, action: alterarFundo },
+      { label: 'Menu do quadro', kbd: 'W', disabled: !S.board, action: () => boardMenu(shell.querySelector('.fx-menu-btn') || shell) },
+      'sep',
+      { label: 'Desfazer', kbd: 'Z', disabled: !S.board, action: () => undo() },
+      { label: 'Refazer', kbd: '⇧Z', disabled: !S.board, action: () => redo() },
+      'sep',
+      { label: 'Voltar para os quadros', kbd: 'B', disabled: !S.board, action: irParaQuadros },
+      { label: 'Modelos', action: () => { S.aba = 'modelos'; irParaQuadros(); } },
+    ] },
+  ];
 
   reloadFn = () => loadBoards();
   let wasFocused = true;

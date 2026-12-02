@@ -20,13 +20,28 @@ export function el(tag, attrs = {}, ...kids) {
 export function clear(node) { node.replaceChildren(); return node; }
 
 /** Notificação discreta (canto superior direito). */
+/**
+ * Notificação no canto superior direito, no estilo do macOS: cartão largo e translúcido com ícone, nome do app em foco,
+ * "agora" e a mensagem. Clique dispensa; com o ponteiro em cima, não some. Erros ficam mais tempo e têm ícone vermelho.
+ */
 export function toast(msg, isErr = false) {
   const box = document.getElementById('toasts');
   if (!box) return;
-  const t = el('div', { class: 'toast' + (isErr ? ' err' : ''), role: 'status', text: String(msg) });
+  const app = document.querySelector('#windows .win.focused')?.getAttribute('aria-label') || 'Excalibur';
+  const t = el('div', { class: 'toast' + (isErr ? ' err' : ''), role: isErr ? 'alert' : 'status', title: 'Clique para dispensar' },
+    el('span', { class: 'toast-ic', 'aria-hidden': 'true' }, el('span', { class: 'toast-marca' })),
+    el('span', { class: 'toast-corpo' },
+      el('span', { class: 'toast-cab' }, el('strong', { text: isErr ? `${app} — atenção` : app }), el('span', { class: 'toast-hora', text: 'agora' })),
+      el('span', { class: 'toast-msg', text: String(msg) })));
+  let fim = 0;
+  const sair = () => { t.classList.add('saindo'); setTimeout(() => t.remove(), 180); };
+  const armar = () => { clearTimeout(fim); fim = setTimeout(sair, isErr ? 6000 : 4000); };
+  t.addEventListener('click', sair);
+  t.addEventListener('pointerenter', () => clearTimeout(fim));
+  t.addEventListener('pointerleave', armar);
   box.append(t);
   while (box.children.length > 4) box.firstChild.remove();
-  setTimeout(() => t.remove(), isErr ? 6000 : 3200);
+  armar();
 }
 
 /** Preenchido pelo gerenciador de janelas: overlays escondem o WebView nativo das abas. */

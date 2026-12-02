@@ -64,9 +64,23 @@
 .spot-it.sel, .spot-it:hover { background: var(--accent-soft); } .spot-it .sub { color: var(--muted); font-size: 11px; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%; }
 
 /* notificações discretas */
-#toasts { position: fixed; top: calc(var(--menubar-h) + 10px); right: 12px; z-index: 100003; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-.toast { background: var(--glass); border: 1px solid var(--border); border-left: 3px solid var(--accent); padding: 9px 14px; border-radius: 8px; max-width: 340px; animation: tin .18s ease-out; }
-.toast.err { border-left-color: var(--danger); } @keyframes tin { from { opacity: 0; transform: translateY(-6px); } }
+#toasts { position: fixed; top: calc(var(--menubar-h) + 8px); right: 10px; z-index: 100003; display: flex; flex-direction: column; gap: 8px; pointer-events: none; width: min(372px, calc(100vw - 20px)); }
+/* notificação no estilo do macOS: cartão largo, translúcido (vibrancy), cantos de 16 px, ícone + título + texto */
+.toast { pointer-events: auto; cursor: default; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 14px;
+  border-radius: 16px; color: var(--text); background: color-mix(in srgb, var(--s1) 72%, transparent); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); box-shadow: 0 10px 30px rgba(0, 0, 0, .22), 0 1px 3px rgba(0, 0, 0, .12); animation: tin .28s cubic-bezier(.2, .9, .3, 1.1); }
+.toast.saindo { animation: tout .18s ease-in forwards; }
+.toast-ic { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--ac-ink); }
+.toast.err .toast-ic { background: var(--danger); color: #fff; }
+.toast-marca { width: 15px; height: 17px; background: currentColor; -webkit-mask: url(../assets/excalibur-os-marca.svg) center / contain no-repeat; mask: url(../assets/excalibur-os-marca.svg) center / contain no-repeat; }
+.toast-corpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.toast-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .toast-cab strong { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast-hora { flex: none; font-size: 11.5px; color: var(--muted); }
+.toast-msg { font-size: 13px; line-height: 1.35; color: var(--text); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+@keyframes tin { from { opacity: 0; transform: translateX(24px); } }
+@keyframes tout { to { opacity: 0; transform: translateX(24px); } }
+@media (prefers-reduced-motion: reduce) { .toast, .toast.saindo { animation: none; } }
+@media (prefers-reduced-transparency: reduce) { .toast { background: var(--s1); backdrop-filter: none; -webkit-backdrop-filter: none; } }
 .menu .ck { width: 12px; flex: none; margin-right: -10px; } .menu .ck + span { flex: 1; }
 .menu .lb { flex: 1; white-space: nowrap; } .menu .arrow { color: var(--muted); margin-left: -8px; } .menu .it:hover .arrow, .menu .it:focus .arrow { color: var(--ac-ink); }
 .menu .it:focus { outline: none; background: var(--accent); color: var(--ac-ink); } .menu .it:focus .kbd { color: var(--ac-ink); }

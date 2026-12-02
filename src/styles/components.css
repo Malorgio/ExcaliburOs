@@ -851,3 +851,20 @@ input[type="checkbox"].sw:disabled { opacity: .5; cursor: default; }
 .fxq-opcao:hover { filter: brightness(.9); } .fxq-opcao.on { outline: 2px solid var(--accent); outline-offset: 1px; }
 .fxq-gaveta { position: absolute; top: 0; right: 0; bottom: 0; z-index: 35; width: 320px; max-width: 100%; background: var(--s1); border-left: 1px solid var(--border); box-shadow: -8px 0 24px rgba(0,0,0,.25); padding: 4px 14px 14px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
 @container (max-width: 640px) { .fxq-lado { display: none; } }
+
+/* Avalon › barra no padrão dos navegadores (decisão #51): ícones SVG de traço, endereço em pílula com segurança e favorito */
+.bw-ic { display: inline-flex; } .bw-ic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.bw-tool { gap: 2px; padding: 6px 8px; }
+.bw-tool .ib, .bw-tabs .ib { width: 30px; height: 30px; border-radius: var(--radius-sm); color: var(--text); display: inline-flex; align-items: center; justify-content: center; font-size: 0; }
+.bw-tool .ib:hover, .bw-tabs .ib:hover { background: var(--s2); color: var(--text); } .bw-tool .ib:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bw-tool .ib.on { color: var(--accent); }
+.bw-end { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 32px; margin: 0 6px; padding: 0 4px 0 10px; border-radius: 16px; background: var(--s2); border: 1px solid transparent; }
+.bw-end:focus-within { background: var(--s1); border-color: var(--accent); }
+.bw-tool .bw-end input { flex: 1; min-width: 0; height: 100%; padding: 0 4px; border: 0; background: transparent; border-radius: 0; box-shadow: none; outline: none; color: var(--text); }
+.bw-seguro { display: inline-flex; color: var(--muted); } .bw-seguro:empty { display: none; }
+.bw-seguro .bw-ic svg { width: 14px; height: 14px; } .bw-seguro.aberto { color: var(--warn-fg, #b45309); } .bw-seguro.tor { color: var(--accent); }
+.bw-star { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+.bw-star:hover { background: var(--s1); color: var(--text); } .bw-star .bw-ic svg { width: 16px; height: 16px; }
+.bw-star.on { color: var(--accent); } .bw-star.on svg { fill: currentColor; }
+.bw-tabs .tab .x { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 4px; color: var(--muted); font-size: 0; }
+.bw-tabs .tab .x:hover { background: var(--s2); color: var(--text); } .bw-tabs .tab .x .bw-ic svg { width: 12px; height: 12px; stroke-width: 2; }

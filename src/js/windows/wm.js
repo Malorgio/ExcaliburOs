@@ -91,6 +91,9 @@ export function focus(id) {
   const w = wins.get(id);
   if (!w) return;
   if (w.state === 'min') restore(id);
+  // já em foco: nada muda. Sem isto, todo clique dentro de uma janela emitia 'change' e quem redesenha nesse evento
+  // (Merlim, barra superior) trocava os botões entre o mousedown e o mouseup — o clique se perdia.
+  if (focusedId === id && w.el.classList.contains('focused')) return;
   focusedId = id;
   w.z = ++zTop;
   w.el.style.zIndex = w.z;
@@ -222,6 +225,20 @@ function startDrag(e, w) {
     emit('geometry', { id: w.id });
   };
   addEventListener('pointermove', move); addEventListener('pointerup', up);
+}
+
+/** Encaixa a janela numa zona do magnetismo ('w' esquerda, 'e' direita, 'nw'…'se' quartos, 'max'), como ao arrastar. */
+export function snap(id, zone) {
+  const w = wins.get(id);
+  if (!w || !zoneRect(zone)) return;
+  if (w.state === 'min') restore(id);
+  if (zone === 'max') { if (w.state !== 'max') toggleMax(id); return; }
+  if (w.state === 'max') toggleMax(id);
+  const s = w.el.style, [l, t, ww, hh] = zoneRect(zone);
+  if (!w.snapPrev) w.snapPrev = { width: s.width, height: s.height };
+  Object.assign(s, { left: l + 'px', top: t + 'px', width: ww + 'px', height: hh + 'px' });
+  focus(id);
+  emit('geometry', { id }); emit('change');
 }
 
 function startResize(e, w, d) {

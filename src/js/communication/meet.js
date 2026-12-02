@@ -204,7 +204,7 @@ export async function mount(root, ctx) {
   wm.bus.addEventListener('change', onGeo);
   const ro = new ResizeObserver(sync); ro.observe(stage);
   async function join(url, title) {
-    try { S.last = ''; await invoke('meet_open', { url }); S.room = { url, title }; S.view = 'call'; paint(); sync(); } catch (e) { toast(errMsg(e), true); }
+    try { S.last = ''; await invoke('meet_open', { url }); S.room = { url, title }; S.view = 'call'; paint(); sync(); requestAnimationFrame(() => requestAnimationFrame(sync)); } catch (e) { toast(errMsg(e), true); } // de novo depois do layout: o palco só tem tamanho no quadro seguinte
   }
   async function leave(askFirst = true) {
     if (askFirst && !(await confirmBox('Sair da chamada? A câmera e o microfone serão desligados.', { ok: 'Sair', danger: false }))) return;

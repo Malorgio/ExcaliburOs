@@ -1,5 +1,7 @@
 // Avalon: navegador + tela inicial. Sem aba ativa mostra a Avalon (busca, recentes); abas, barra unificada,
 // favoritos, histórico, downloads, permissões por site, Modo Limpo, Tor e envio à Nova.
+// Barra no padrão dos navegadores (decisão #51): Voltar · Avançar · Recarregar · [cadeado/Tor | endereço | ☆] ·
+// Downloads · ⋯ (o resto fica no menu). Ícones SVG de traço, grade 24 (sem caracteres Unicode).
 // As abas são WebViews nativos posicionados sobre a área de conteúdo desta janela.
 import { invoke, listen } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
@@ -17,24 +19,34 @@ export async function mount(root, ctx) {
   const url = el('input', { type: 'text', spellcheck: 'false', placeholder: 'Buscar com DuckDuckGo ou digitar endereço (⌘L)', 'aria-label': 'Endereço' });
   const content = el('div', { class: 'bw-content' });
   const idle = el('div', { class: 'bw-idle' });
-  const btn = (label, title, fn, cls = '') => el('button', { class: 'ib ' + cls, title, 'aria-label': title, text: label, onclick: fn });
-  const bBack = btn('‹', 'Voltar', () => hist('back')), bFwd = btn('›', 'Avançar', () => hist('forward')), bRel = btn('↻', 'Recarregar', () => hist('reload'));
-  const bStar = btn('☆', 'Favoritar esta página', toggleBookmark);
-  const bClean = btn('◐', 'Modo Limpo: oculta feeds infinitos e recomendações', () => call('toggle_clean_mode', { enable: !S.snap.clean }));
-  const bTor = btn('◉', 'Escudo Tor', () => toggleTor());
-  const bDl = btn('⤓', 'Downloads', (e) => downloadsMenu(e));
+  // ícones de traço (grade 24) — SVG estático deste arquivo
+  const IC = {
+    voltar: '<path d="M19 12H5M11 6l-6 6 6 6"/>', avancar: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    recarregar: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+    estrela: '<path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/>',
+    baixar: '<path d="M12 4v11M7 10.5l5 5 5-5"/><path d="M5 19.5h14"/>', mais: '<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>',
+    nova: '<path d="M12 5.5v13M5.5 12h13"/>', cadeado: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+    aberto: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.6-1.6"/><path d="M12 14v2.5"/>',
+    tor: '<path d="M12 3.5l7.5 3v5.5c0 4.7-3.2 7.6-7.5 8.5-4.3-.9-7.5-3.8-7.5-8.5V6.5z"/><path d="M9 12l2 2 4-4.5"/>',
+    fechar: '<path d="M7 7l10 10M17 7L7 17"/>',
+  };
+  const svg = (k, cheio = false) => { const n = el('span', { class: 'bw-ic', 'aria-hidden': 'true' }); n.innerHTML = `<svg viewBox="0 0 24 24"${cheio ? ' class="cheio"' : ''}>${IC[k]}</svg>`; return n; };
+  const btn = (icone, title, fn, cls = '') => el('button', { class: 'ib ' + cls, title, 'aria-label': title, onclick: fn }, svg(icone));
+  const bBack = btn('voltar', 'Voltar (⌘[)', () => hist('back')), bFwd = btn('avancar', 'Avançar (⌘])', () => hist('forward')), bRel = btn('recarregar', 'Recarregar (⌘R)', () => hist('reload'));
+  const bStar = el('button', { class: 'bw-star', title: 'Adicionar aos favoritos', 'aria-label': 'Adicionar aos favoritos', 'aria-pressed': 'false', onclick: () => toggleBookmark() }, svg('estrela'));
+  const seguro = el('span', { class: 'bw-seguro', 'aria-live': 'polite' });
+  const bDl = btn('baixar', 'Downloads', (e) => downloadsMenu(e), 'bw-dl');
   const dlBadge = el('span', { class: 'dl-badge', hidden: true });
   bDl.append(dlBadge);
-  const bMore = btn('⋯', 'Mais', (e) => moreMenu(e));
-  const bPin = btn('▦', 'Fixar imagens desta página no Mosaico', (e) => pinMenu(e));
-  const form = el('form', { onsubmit: (e) => { e.preventDefault(); go(url.value); url.blur(); } }, url);
+  const bMore = btn('mais', 'Mais opções', (e) => moreMenu(e));
+  const form = el('form', { class: 'bw-end', onsubmit: (e) => { e.preventDefault(); go(url.value); url.blur(); } }, seguro, url, bStar);
   // Pedido de câmera/microfone de um site (ver src-tauri/src/permissions.rs). Fica fora da área da
   // página nativa, que cobriria qualquer coisa desenhada dentro de `content`.
   const permBar = el('div', { class: 'perm-bar', role: 'alert', hidden: true });
 
   root.append(el('div', { class: 'bw' },
-    el('div', { class: 'bw-tabs' }, tabsBox, btn('+', 'Nova aba (⌘T)', () => newTab())),
-    el('div', { class: 'bw-tool' }, bBack, bFwd, bRel, form, bStar, bPin, bClean, bTor, bDl, bMore),
+    el('div', { class: 'bw-tabs' }, tabsBox, btn('nova', 'Nova aba (⌘T)', () => newTab())),
+    el('div', { class: 'bw-tool' }, bBack, bFwd, bRel, form, bDl, bMore),
     permBar,
     content));
   content.append(idle);
@@ -52,7 +64,7 @@ export async function mount(root, ctx) {
   async function toggleBookmark() {
     const t = active(); if (!t) return;
     const on = await call('bookmark_toggle', { url: t.url, title: t.title });
-    bStar.textContent = on ? '★' : '☆'; toast(on ? 'Adicionado aos favoritos' : 'Removido dos favoritos');
+    pintarEstrela(on); toast(on ? 'Adicionado aos favoritos' : 'Removido dos favoritos');
   }
   async function toggleTor() {
     toast(S.snap.tor ? 'Desligando Tor…' : 'Iniciando Tor (abas serão recarregadas)…');
@@ -76,10 +88,10 @@ export async function mount(root, ctx) {
     call('request_page_text', { id: t.id }).catch(() => un());
   }
   // Mosaico: escolhe a coleção e liga o modo "clique numa imagem para fixar" na aba (ver src-tauri/src/mosaico.rs)
-  async function pinMenu(e) {
+  const pintarEstrela = (on) => { bStar.classList.toggle('on', on); bStar.setAttribute('aria-pressed', String(on)); bStar.title = on ? 'Remover dos favoritos' : 'Adicionar aos favoritos'; bStar.setAttribute('aria-label', bStar.title); };
+  async function pinMenu(r) {
     const t = active();
     if (!t || t.hibernated) return toast('Abra uma página primeiro.', true);
-    const r = e.currentTarget.getBoundingClientRect();
     const cols = await invoke('mosaic_collections').catch(() => []);
     const start = (collection) => call('mosaic_pick_mode', { tab: t.id, collection }).then(() => toast('Clique nas imagens da página para fixar. Concluir (ou Esc) encerra.')).catch(() => {});
     popMenu(r.left - 120, r.bottom + 2, [
@@ -95,15 +107,20 @@ export async function mount(root, ctx) {
     const r = e.currentTarget.getBoundingClientRect();
     const [bm, hs] = await Promise.all([invoke('bookmarks_list').catch(() => []), invoke('history_list', { limit: 12 }).catch(() => [])]);
     const open = (u) => () => newTab(u);
-    popMenu(r.right - 240, r.bottom + 2, [
-      { label: 'Enviar página à Nova', action: sendToAi },
-      { label: 'Leitura em tema escuro', disabled: !active() || active().hibernated, action: () => call('apply_dark_reader', { id: active().id }) },
+    const pagina = !!active() && !active().hibernated;
+    popMenu(r.right - 260, r.bottom + 2, [
+      { label: 'Nova aba', kbd: '⌘T', action: () => newTab() },
       'sep',
-      { label: 'FAVORITOS', disabled: true },
-      ...(bm.length ? bm.slice(0, 10).map((b) => ({ label: (b.title || b.url).slice(0, 38), action: open(b.url) })) : [{ label: 'Nenhum favorito', disabled: true }]),
+      { label: 'Favoritos', items: bm.length ? bm.slice(0, 20).map((b) => ({ label: (b.title || b.url).slice(0, 48), action: open(b.url) })) : [{ label: 'Nenhum favorito', disabled: true }] },
+      { label: 'Histórico', items: hs.length ? hs.map((h) => ({ label: (h.title || h.url).slice(0, 48), action: open(h.url) })) : [{ label: 'Vazio', disabled: true }] },
+      { label: 'Downloads', action: () => downloadsMenu({ currentTarget: bDl }) },
       'sep',
-      { label: 'HISTÓRICO RECENTE', disabled: true },
-      ...(hs.length ? hs.map((h) => ({ label: (h.title || h.url).slice(0, 38), action: open(h.url) })) : [{ label: 'Vazio', disabled: true }]),
+      { label: 'Navegar pelo Tor', checked: S.snap.tor, action: () => toggleTor() },
+      { label: 'Modo Limpo (sem feeds e recomendações)', checked: S.snap.clean, action: () => call('toggle_clean_mode', { enable: !S.snap.clean }) },
+      { label: 'Leitura em tema escuro', disabled: !pagina, action: () => call('apply_dark_reader', { id: active().id }) },
+      'sep',
+      { label: 'Fixar imagens no Mosaico…', disabled: !pagina, action: () => pinMenu(r) },
+      { label: 'Enviar página à Nova', disabled: !pagina, action: sendToAi },
       'sep',
       { label: 'Limpar histórico e sessão…', action: async () => {
         if (!(await confirmBox('Apagar o histórico e recarregar as abas sem cookies? Isso não pode ser desfeito.', { ok: 'Apagar' }))) return;
@@ -136,6 +153,40 @@ export async function mount(root, ctx) {
     ]);
   }
 
+  // menus da barra superior
+  ctx.menus = () => {
+    const t = active(), pagina = !!t && !t.hibernated;
+    return [
+      { label: 'Arquivo', items: [
+        { label: 'Nova aba', kbd: '⌘T', action: () => newTab() },
+        { label: 'Abrir endereço', kbd: '⌘L', action: () => { url.focus(); url.select(); } },
+        'sep',
+        { label: 'Fechar aba', kbd: '⌘W', disabled: !t, action: () => call('tab_close', { id: t.id }) },
+      ] },
+      { label: 'Histórico', items: [
+        { label: 'Voltar', kbd: '⌘[', disabled: !pagina, action: () => hist('back') },
+        { label: 'Avançar', kbd: '⌘]', disabled: !pagina, action: () => hist('forward') },
+        { label: 'Recarregar', kbd: '⌘R', disabled: !pagina, action: () => hist('reload') },
+        'sep',
+        { label: 'Limpar histórico e sessão…', action: async () => {
+          if (!(await confirmBox('Apagar o histórico e recarregar as abas sem cookies? Isso não pode ser desfeito.', { ok: 'Apagar' }))) return;
+          await call('privacy_wipe'); toast('Histórico apagado e abas recarregadas sem cookies.');
+        } },
+      ] },
+      { label: 'Favoritos', items: [
+        { label: bStar.classList.contains('on') ? 'Remover dos favoritos' : 'Adicionar aos favoritos', disabled: !t, action: toggleBookmark },
+        { label: 'Fixar imagens no Mosaico…', disabled: !pagina, action: () => pinMenu(bMore.getBoundingClientRect()) },
+      ] },
+      { label: 'Privacidade', items: [
+        { label: 'Navegar pelo Tor', checked: S.snap.tor, action: () => toggleTor() },
+        { label: 'Modo Limpo', checked: S.snap.clean, action: () => call('toggle_clean_mode', { enable: !S.snap.clean }) },
+        { label: 'Leitura em tema escuro', disabled: !pagina, action: () => call('apply_dark_reader', { id: t.id }) },
+        'sep',
+        { label: 'Enviar página à Nova', disabled: !pagina, action: sendToAi },
+      ] },
+    ];
+  };
+
   // ---------- render
   function renderTabs() {
     clear(tabsBox);
@@ -145,16 +196,19 @@ export async function mount(root, ctx) {
         title: t.hibernated ? `${t.url} (hibernada: recarrega ao focar)` : t.url,
         onclick: () => call('tab_activate', { id: t.id }),
         onauxclick: (e) => { if (e.button === 1) call('tab_close', { id: t.id }); },
-      }, el('span', { class: 't', text: t.title || t.url }), el('span', { class: 'x', text: '×', onclick: (e) => { e.stopPropagation(); call('tab_close', { id: t.id }); } })));
+      }, el('span', { class: 't', text: t.title || t.url }), el('span', { class: 'x', role: 'button', 'aria-label': 'Fechar aba', title: 'Fechar aba (⌘W)', onclick: (e) => { e.stopPropagation(); call('tab_close', { id: t.id }); } }, svg('fechar'))));
     }
   }
 
   function renderChrome() {
     const t = active();
     if (document.activeElement !== url) url.value = t ? t.url : '';
-    bClean.classList.toggle('on', S.snap.clean);
-    bTor.classList.toggle('on', S.snap.tor);
-    bTor.title = S.snap.tor ? 'Tor ativo (SOCKS5 127.0.0.1:9050) — clique para desligar' : 'Escudo Tor (desligado)';
+    // indicador no campo de endereço: Tor (quando ligado) ou cadeado (HTTPS) / cadeado aberto (HTTP)
+    const ta = active(), u = ta?.url || '';
+    const k = S.snap.tor ? 'tor' : /^https:/i.test(u) ? 'cadeado' : /^http:/i.test(u) ? 'aberto' : '';
+    seguro.replaceChildren(...(k ? [svg(k)] : []));
+    seguro.className = 'bw-seguro' + (k ? ' ' + k : '');
+    seguro.title = k === 'tor' ? 'Navegando pelo Tor (SOCKS5 127.0.0.1:9050)' : k === 'cadeado' ? 'Conexão cifrada (HTTPS)' : k === 'aberto' ? 'Conexão sem cifra (HTTP)' : '';
     if (t && t.hibernated) idle.textContent = 'Aba hibernada para economizar memória. Recarregando…';
     else idle.textContent = t ? 'Página em segundo plano: clique na janela para exibi-la.' : '';
     idle.style.display = t ? '' : 'none';
@@ -180,7 +234,7 @@ export async function mount(root, ctx) {
     renderTabs(); renderChrome(); sync();
     const t = active();
     if (t?.hibernated) call('tab_activate', { id: t.id }).catch(() => {});
-    if (t) invoke('bookmarks_list').then((b) => { bStar.textContent = b.some((x) => x.url === t.url) ? '★' : '☆'; }).catch(() => {});
+    if (t) invoke('bookmarks_list').then((b) => { pintarEstrela(b.some((x) => x.url === t.url)); }).catch(() => {});
   }
 
   // ---------- posição do WebView nativo = área de conteúdo desta janela (recortada pela Dock)
