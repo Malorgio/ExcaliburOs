@@ -162,7 +162,7 @@ Limites: segredos internos ficam ilegíveis com a Bainha bloqueada (como antes c
 **Merlim por categorias** (decisão #49): 4 testes JS (`merlim-categorias.js`) + passo novo do autoteste (categorias, abrir Entretenimento, lista A–Z, rodapé).
 **Autoteste 87/87** com Taliesin, Merlim por categorias e Dock sem separadores. `src-tauri/build.rs` agora recompila quando `src/` muda (antes, mudar só JS deixava o autoteste com a interface antiga). Observação: o passo "Nova agente… lembrete pelo chat" depende do modelo local (qwen2.5:7b) e falhou uma vez em três rodadas sem mudança na Nova.
 
-**Atalho global (decisão #64):** autoteste confere que ⌃⌥Espaço fica registrado no sistema e que o toggle dos Ajustes desliga e religa. **Não verificado no app real:** apertar a tecla com outro app em foco.
+**Atalho global (decisão #64):** autoteste confere que ⌃⌥Espaço fica registrado no sistema e que o toggle dos Ajustes desliga e religa. **Verificado à mão por Felipe (2026-12-03):** com outro app em foco, ⌃⌥Espaço trouxe o Excalibur para a frente com a busca aberta.
 
 **Elo (decisão #58):** 7 testes Rust (base64url, QR de uso único com prazo e tentativas, token só como hash e arquivo 0600, validação do protocolo, estado sem duplicar, QR em SVG, IP local) + 2 testes JS (`elo-core.js`). Autoteste no app real: QR na tela sem o segredo em texto, **um cliente WebSocket de verdade** pareia pela porta da LAN, status/notificação/mensagem/chamada aparecem, resposta rápida chega ao "celular", desvincular apaga o aparelho. **Falta:** o app do celular (Android/iPhone).
 
