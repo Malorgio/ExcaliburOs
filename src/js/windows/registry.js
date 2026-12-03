@@ -4,9 +4,9 @@
 const I = {
   home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
   apps: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
-  // Avalon: triângulo com entalhe (desenho de Felipe, Asset-2.svg), na grade 24 com traço 1.5
-  browser: '<path d="M12 16L10.25 18.5H3L12 5.5L21 18.5H13.75Z"/>',
-  ai: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+  // Avalon: triângulo com entalhe (a forma é de Felipe, Asset-2.svg), cantos suaves
+  browser: '<path d="M10.7 4.9a1.5 1.5 0 0 1 2.6 0l7.3 12.6a1.3 1.3 0 0 1-1.1 2h-4.1L12 15l-3.4 4.5H4.5a1.3 1.3 0 0 1-1.1-2z"/>',
+  ai: '<path d="M12 3.2c.7 5.4 3.4 8.1 8.8 8.8-5.4.7-8.1 3.4-8.8 8.8-.7-5.4-3.4-8.1-8.8-8.8 5.4-.7 8.1-3.4 8.8-8.8z"/>',
   files: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   notes: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.5v3M15 2.5v3M8.5 11h7M8.5 14.5h7M8.5 18h4"/>',
   // Leitor: livro aberto (desenho de Sari Braga, Noun Project), redesenhado na grade 24 com traço 1.5
@@ -24,8 +24,8 @@ const I = {
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   chat: '<path d="M12 4.5c4.4 0 8 3 8 6.8s-3.6 6.8-8 6.8c-1 0-2-.15-2.9-.45L4.5 19.5l1.2-3.6C4.6 14.7 4 13.1 4 11.3 4 7.5 7.6 4.5 12 4.5z"/><path d="M8.3 11.3h.01M11 11.3h4.7"/>',
   meet: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
-  // Taliesin (player): harpa do bardo, grade 24
-  player: '<path d="M6 20.5V6a3 3 0 0 1 5.6-1.5C13.8 8.4 16.4 11.6 19.5 13.5"/><path d="M6 20.5h11.5l2-7"/><path d="M9.5 9v9.5M13 12v6.5M16.5 14.5v4"/>',
+  // Taliesin (player): reproduzir
+  player: '<circle cx="12" cy="12" r="8.5"/><path d="M10 8.5v7l5.5-3.5z"/>',
   // Cofre (código `bainha`): porta com fechadura. Id `vault` mantido.
   vault: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="10.5" r="2"/><path d="M12 12.5V16"/>',
   privacy: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
@@ -38,8 +38,8 @@ const I = {
   git: '<circle cx="6.5" cy="5.5" r="2"/><circle cx="6.5" cy="18.5" r="2"/><circle cx="17.5" cy="7.5" r="2"/><path d="M6.5 7.5v9"/><path d="M17.5 9.5c0 4.5-5 4-9.6 7.6"/>',
   // Operador: maleta (gestão da empresa) na grade 24
   ops: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M3 12.5h18"/><path d="M11 12.5v1.5h2v-1.5"/>',
-  // Hub (CRM): nó central ligado a três contatos, na grade 24
-  hub: '<circle cx="12" cy="12" r="2.6"/><circle cx="5.5" cy="6" r="2"/><circle cx="18.5" cy="6" r="2"/><circle cx="12" cy="20" r="2"/><path d="M7 7.4l3 2.7M17 7.4l-3 2.7M12 14.6V18"/>',
+  // Hub (CRM): pessoas
+  hub: '<circle cx="9" cy="8" r="3.5"/><path d="M2.75 19.5c.3-3.7 2.8-5.75 6.25-5.75s5.95 2.05 6.25 5.75"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.8 14.2c2 .8 3.25 2.65 3.45 5.3"/>',
   torrents: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
   expenses: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16.5 14.5h1.5"/><path d="M6 6l9-3 1.2 3"/>',
   // Elo: dois elos de corrente
