@@ -35,6 +35,15 @@ export async function run() {
   });
   if (!results[0].ok) return finish();
 
+  await step('Dock inicial enxuta (10 apps); os passos seguintes usam a Dock completa', async () => {
+    const [{ DEFAULT_DOCK, APPS }, dock] = await Promise.all([import('../windows/registry.js'), import('../dock/dock.js')]);
+    const naDock = [...document.querySelectorAll('#dock .dk')].map((b) => b.dataset.app).filter((a) => DEFAULT_DOCK.includes(a));
+    assert(DEFAULT_DOCK.length === 10 && DEFAULT_DOCK.every((a) => naDock.includes(a)), `Dock inicial: ${naDock}`);
+    // os passos antigos clicam em apps que saíram da Dock padrão (Leitor, Cofre, Fluxo…): fixa todos, só neste HOME temporário
+    dock.setPinned(['browser', 'apps', 'ai', 'files', 'notes', 'reader', 'library', 'player', 'office', 'studio', 'code', 'git', 'mosaic', 'fluxo', 'agenda', 'ops', 'hub', 'expenses', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'].filter((a) => APPS[a]));
+    return `${DEFAULT_DOCK.join(', ')}`;
+  });
+
   await step('Ajustes: barra lateral com as 8 seções e Sobre com a versão', async () => {
     const a = await invoke('system_about');
     assert(/^\d+\.\d+\.\d+/.test(a.version), JSON.stringify(a));
@@ -461,6 +470,7 @@ export async function runUi() {
     const dk = document.getElementById('dock');
     const first = () => dk.querySelector('.dk');
     const w0 = first().offsetWidth; // offsetWidth ignora o zoom do hover (o ponteiro real pode estar sobre a Dock)
+    const diag0 = `${first().dataset.app} ${first().className} css=${getComputedStyle(first()).width} --dk=${getComputedStyle(document.documentElement).getPropertyValue('--dk')} size=${dk.dataset.size}`;
     try {
       wm.open('settings', { payload: { section: 'mesa' } });
       const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Ajustes' && x.querySelector('select[data-key="dock_icons"]')), 5000, 'Ajustes › Mesa e Dock');
@@ -471,16 +481,18 @@ export async function runUi() {
       };
       await pick('dock_icons', 'tiles');
       const tile = getComputedStyle(first(), '::before');
-      assert(tile.content !== 'none' && /gradient/.test(tile.backgroundImage), `caixa colorida não apareceu: ${tile.content} ${tile.backgroundImage}`);
+      assert(tile.content !== 'none' && (/gradient/.test(tile.backgroundImage) || !/rgba\(0, 0, 0, 0\)|transparent/.test(tile.backgroundColor)), `caixa colorida não apareceu: ${tile.content} ${tile.backgroundImage} ${tile.backgroundColor}`);
       // a cor tem transição de .12s: espera em vez de conferir no mesmo instante
-      await waitFor(() => getComputedStyle(first()).color === 'rgb(255, 255, 255)', 2000, 'glifo branco')
-        .catch(() => { throw new Error(`glifo não ficou branco: ${getComputedStyle(first()).color}`); });
+      // pacote de design dez/2026: glifo na cor da categoria (não mais branco); só não pode ficar na cor padrão do texto
+      const padrao = getComputedStyle(document.documentElement).getPropertyValue('--fg').trim();
+      await waitFor(() => getComputedStyle(first()).color !== 'rgb(255, 255, 255)' && getComputedStyle(first()).color !== padrao, 2000, 'glifo na cor da categoria')
+        .catch(() => { throw new Error(`glifo não ficou na cor da categoria: ${getComputedStyle(first()).color}`); });
       await pick('dock_bar', 'translucent');
       const bf = getComputedStyle(dk).webkitBackdropFilter || getComputedStyle(dk).backdropFilter;
       assert(/blur\(12px\)/.test(bf), `barra translúcida sem o desfoque sóbrio: ${bf}`);
       await pick('dock_size', 'large');
       const w1 = first().offsetWidth;
-      assert(w1 === 52 && w1 > w0, `tamanho grande não aplicou: ${w0} -> ${w1}`);
+      assert(w1 === 52 && w1 > w0, `tamanho grande não aplicou: ${w0} -> ${w1} (início: ${diag0})`);
       const disk = await invoke('settings_get');
       assert(disk.dock_icons === 'tiles' && disk.dock_bar === 'translucent' && disk.dock_size === 'large', `não persistiu: ${JSON.stringify([disk.dock_icons, disk.dock_bar, disk.dock_size])}`);
       // o arrastar continua: o ícone ainda é arrastável com o visual novo
@@ -622,7 +634,7 @@ export async function runUi() {
 
   await step('Escritório: documento editado na folha, salvo em .docx e reaberto', async () => {
     const w = await focusApp('Escritório');
-    (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Novo documento'), 4000, 'botão Novo documento')).click();
+    (await waitFor(() => w.querySelector('.office-tile[aria-label="Novo Documento"]'), 4000, 'cartão Documento')).click();
     const paper = await waitFor(() => w.querySelector('.doc-paper'), 4000, 'folha');
     // digita como o usuário: título, parágrafo com negrito, lista numerada
     paper.focus();
@@ -661,7 +673,7 @@ export async function runUi() {
 
   await step('Escritório: planilha digitada na grade, salva em .xlsx e reaberta', async () => {
     const w = await focusApp('Escritório');
-    const homeBtn = await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova planilha'), 4000, 'botão Nova planilha');
+    const homeBtn = await waitFor(() => w.querySelector('.office-tile[aria-label="Nova Planilha"]'), 4000, 'cartão Planilha');
     homeBtn.click();
     const ed = await waitFor(() => w.querySelector('.sh-edit'), 4000, 'grade');
     // digita como o usuário: o campo da célula recebe o texto (input) e Enter confirma
@@ -1116,7 +1128,7 @@ export async function runUi() {
     await waitFor(() => casa('e1')?.querySelector('.gb-pc.w'), 3000, 'tabuleiro desenhado');
     const r = casa('e1').getBoundingClientRect();
     assert(r.width >= 30, `casa pequena demais: ${r.width}px`);
-    assert(casa('e1').contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)), 'algo cobre o tabuleiro');
+    { const topo = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); assert(casa('e1').contains(topo), `algo cobre o tabuleiro: ${topo?.id || ''} ${topo?.className?.baseVal ?? topo?.className ?? topo?.tagName}`); }
     const clicar = (n) => { const b = casa(n).getBoundingClientRect(); for (const t of ['pointerdown', 'pointerup']) casa(n).dispatchEvent(new PointerEvent(t, { bubbles: true, button: 0, pointerId: 1, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 })); };
     const lances = () => [...w.querySelectorAll('.gb-l:not(.vazio)')].map((b) => b.textContent);
     clicar('e2'); await sleep(50);

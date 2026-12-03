@@ -45,7 +45,7 @@ export async function mount(root, ctx) {
     clear(box).append(el('div', { class: 'office-home' },
       el('h2', { text: 'Estúdio' }),
       el('p', { class: 'muted', text: 'Ferramentas criativas que rodam no seu computador e salvam em formatos abertos.' }),
-      el('div', { class: 'office-grid' }, ...MODULES.map((m) => el('button', {
+      el('div', { class: 'office-grid' }, ...MODULES.filter((m) => m.ready).map((m) => el('button', {
         class: 'office-tile' + (m.ready ? '' : ' soon'), disabled: !m.ready,
         'aria-label': m.ready ? `Novo ${m.name}` : `${m.name}: em breve`,
         onclick: () => m.id === 'vetor' && openVetor(null),

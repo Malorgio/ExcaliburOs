@@ -84,6 +84,6 @@ export const APPS = {
   torrents: app('Torrents', 'torrents', () => import('../files/torrents.js'), [720, 480], { group: 2, dock: false }),
 };
 
-export const DEFAULT_DOCK = ['browser', 'apps', 'ai', 'files', 'notes', 'reader', 'library', 'player', 'office', 'studio', 'code', 'git', 'mosaic', 'fluxo', 'agenda', 'ops', 'hub', 'expenses', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'];
+export const DEFAULT_DOCK = ['browser', 'apps', 'ai', 'files', 'notes', 'agenda', 'mail', 'chat', 'settings', 'trash'];
 // ícone do app pelo que o registro define (ex.: `browser` usa o ⌂ da Avalon); fallback pelo id
 export const iconSvg = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${APPS[id]?.icon || I[id] || ''}</svg>`;

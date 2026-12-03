@@ -53,15 +53,13 @@ export async function mount(root, ctx) {
     clear(box).append(el('div', { class: 'office-home' },
       el('h2', { text: 'Escritório' }),
       el('p', { class: 'muted', text: 'Tudo fica no seu computador, em formatos que o Word, o Excel e o PowerPoint abrem.' }),
-      el('div', { class: 'office-grid' }, ...MODULES.map((m) => el('button', {
+      el('div', { class: 'office-grid' }, ...MODULES.filter((m) => m.ready).map((m) => el('button', {
         class: 'office-tile' + (m.ready ? '' : ' soon'), disabled: !m.ready,
-        'aria-label': m.ready ? `Novo ${m.name}` : `${m.name}: em breve`,
+        'aria-label': m.ready ? `${m.id === 'sheet' ? 'Nova' : 'Novo'} ${m.name}` : `${m.name}: em breve`,
         onclick: () => (m.id === 'doc' ? openDoc(null) : m.id === 'sheet' ? openSheet(null) : null),
       }, svg(m.icon), el('strong', { text: m.name }), el('span', { class: 'muted', text: m.desc }),
       el('small', { class: 'tag', text: m.ready ? m.ext : 'em breve' })))),
       el('div', { class: 'row', style: 'gap:8px;margin-top:18px' },
-        el('button', { class: 'btn primary', text: 'Novo documento', onclick: () => openDoc(null) }),
-        el('button', { class: 'btn primary', text: 'Nova planilha', onclick: () => openSheet(null) }),
         el('button', { class: 'btn', text: 'Abrir…', onclick: async () => {
           const path = await pickFile([{ name: 'Documentos e planilhas', extensions: ['docx', ...SHEET_EXT] }]).catch(() => null);
           if (path) openAny(path);
