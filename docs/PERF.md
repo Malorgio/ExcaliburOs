@@ -34,5 +34,31 @@ Bluetooth (`system_profiler`) no máximo a cada 5 min; `get_stats` a cada 15 s (
 Mediana: **boot 476 ms · RAM com WebKit 205 MB · CPU em repouso 0,95 %** (antes 1,88 %): meta de < 1 % atingida na
 mediana, ainda não em todas as rodadas.
 
+## Abrir um app (2026-12-03, release, CSS por app)
+Comando: `tools/perf.sh --apps` (HOME temporário, `EXCALIBUR_PERF=apps`; o módulo `dev/perf-apps.js` só carrega nesse modo).
+Tempo = da chamada `wm.open` até o `mount` terminar e a janela ser desenhada (dois quadros). **Frio** = primeiro `import()` do
+módulo + CSS do app; **já carregado** = fechar e abrir de novo. Não inclui dados do usuário (HOME vazio): um app com muitos
+itens leva mais.
+
+| app | abrir a frio (1º import) | abrir já carregado |
+|---|---|---|
+| notes | 99 ms | 61 ms |
+| files | 47 ms | 40 ms |
+| agenda | 60 ms | 47 ms |
+| fluxo | 44 ms | 46 ms |
+| expenses | 58 ms | 46 ms |
+| office | 40 ms | 30 ms |
+| library | 43 ms | 46 ms |
+| mail | 59 ms | 47 ms |
+| chat | 43 ms | 46 ms |
+| chess | 49 ms | 53 ms |
+| elo | 41 ms | 46 ms |
+| hub | 43 ms | 45 ms |
+| settings | 58 ms | 45 ms |
+| apps | 69 ms | 53 ms |
+| player | 57 ms | 46 ms |
+
+Metas do ROADMAP: < 400 ms a frio e < 150 ms já carregado — **cumpridas em todos os 15 apps medidos** (pior caso: Notas, 99 ms a frio).
+
 ## Ainda não medido
-RAM com vários apps abertos, abrir um app (primeiro `import()` e já carregado), build `--no-default-features`.
+RAM com vários apps abertos, abrir apps com muitos dados (Livreiro com centenas de livros, Fluxo com quadros grandes), build `--no-default-features`.

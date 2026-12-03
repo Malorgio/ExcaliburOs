@@ -3,22 +3,38 @@
 #   boot  = do início do processo até a Dock e a barra desenhadas (marca "dock" de system::perf_mark)
 #   RAM   = RSS do processo + processos do WebKit que surgiram com ele (WebContent, Networking, GPU)
 #   CPU   = média em REPOUSO de todos esses processos (tempo de CPU gasto / tempo de parede)
-# Uso: tools/perf.sh [--sem-build] [--rodadas N] [--repouso S]
+# Uso: tools/perf.sh [--sem-build] [--rodadas N] [--repouso S] [--apps]
+#   --apps: em vez de RAM/CPU, mede a abertura de cada app (frio = primeiro import(); quente = já carregado)
 # Limite: processos do WebKit são atribuídos por "surgiram depois que o app abriu"; feche Safari e outros apps
 # que usam WebKit durante a medição. A janela do Excalibur aparece na tela enquanto mede.
 set -euo pipefail
 cd "$(dirname "$0")/../src-tauri"
-RODADAS=3; REPOUSO=60; BUILD=1
+RODADAS=3; REPOUSO=60; BUILD=1; APPS=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --sem-build) BUILD=0 ;;
     --rodadas) RODADAS="$2"; shift ;;
     --repouso) REPOUSO="$2"; shift ;;
+    --apps) APPS=1 ;;
   esac; shift
 done
 [ "$BUILD" = 1 ] && cargo build --release --features custom-protocol >/dev/null 2>&1
 BIN=target/release/excalibur
 [ -x "$BIN" ] || { echo "binário de release não encontrado: rode sem --sem-build"; exit 1; }
+
+if [ "$APPS" = 1 ]; then
+  T=$(mktemp -d /tmp/exc-perf.XXXX); LOG="$T/saida.log"
+  HOME="$T" EXCALIBUR_PERF=apps "$BIN" >"$LOG" 2>&1 &
+  APP=$!
+  for _ in $(seq 1 900); do grep -q "^PERF apps-fim" "$LOG" && break; sleep 0.2; done
+  kill "$APP" 2>/dev/null || true; wait "$APP" 2>/dev/null || true
+  echo "| app | abrir a frio (1º import) | abrir já carregado |"
+  echo "|---|---|---|"
+  awk '/^PERF frio-/ { sub("frio-", "", $2); f[$2] = $3; ordem[++n] = $2 } /^PERF quente-/ { sub("quente-", "", $2); q[$2] = $3 }
+       END { for (i = 1; i <= n; i++) { a = ordem[i]; printf "| %s | %s ms | %s ms |\n", a, f[a], q[a] } }' "$LOG"
+  rm -rf "$T"
+  exit 0
+fi
 
 webkit() { ps -axo pid=,comm= | awk '/com\.apple\.WebKit\./ {print $1}' | sort; }
 segundos() { # tempo de CPU acumulado (ps -o time=) somado para uma lista de pids → segundos

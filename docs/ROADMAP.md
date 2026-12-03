@@ -57,7 +57,7 @@ Os apps que já existem, integrados e verificados na janela real; troca de conte
 - [x] Atalhos no app: ⌘K busca, ⌥Espaço Nova rápida, ⌃⇧L bloquear, atalhos do Trello no Fluxo e do IINA no Taliesin
 - [x] "Enviar para…" entre apps (Morse, Courier, Nova, Notas, Fluxo) e abrir arquivo pelo app certo a partir do Acervo
 - [ ] Atalhos **globais** (fora do Excalibur) via `tauri-plugin-global-shortcut` — hoje só valem com o app em foco
-- [ ] Medir e garantir abrir app < 150 ms (já carregado) e < 400 ms (primeiro `import()`) em `PERF.md`
+- [x] Medir abrir app em `PERF.md` (`tools/perf.sh --apps`): 15 apps entre 40 e 99 ms a frio e 30–61 ms já carregados — metas de 400/150 ms cumpridas (HOME vazio)
 - [ ] Assinatura e notarização no macOS; instalador `.dmg`
 
 ## Marco 3 — Otimização Extrema & Offline-First  ·  `v1.5`

@@ -53,3 +53,18 @@ pub fn perf_mark(name: String) {
         println!("PERF {nome} {ms}");
     }
 }
+
+/// Valor medido pela interface (ms), impresso como `PERF <nome> <ms>` só com `EXCALIBUR_PERF` definido.
+#[tauri::command]
+pub fn perf_valor(name: String, ms: f64) {
+    if std::env::var_os("EXCALIBUR_PERF").is_some() {
+        let nome: String = name.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(32).collect();
+        println!("PERF {nome} {ms:.0}");
+    }
+}
+
+/// Modo de medição pedido pelo tools/perf.sh (`EXCALIBUR_PERF=apps` mede a abertura dos apps); vazio fora dele.
+#[tauri::command]
+pub fn perf_modo() -> String {
+    std::env::var("EXCALIBUR_PERF").unwrap_or_default().chars().filter(|c| c.is_ascii_alphanumeric()).take(16).collect()
+}

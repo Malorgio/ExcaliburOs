@@ -263,6 +263,8 @@ pub fn run() {
             comandos::bainha_migrar_cofre,
             utils::copy_sensitive,
             system::perf_mark,
+            system::perf_valor,
+            system::perf_modo,
             taliesin::tl_info,
             taliesin::tl_scan,
             taliesin::tl_sub,

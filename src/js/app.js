@@ -95,6 +95,8 @@ async function boot() {
   await lockScreen.init(); // com PIN definido, o Excalibur abre bloqueado
   // marca de boot para tools/perf.sh (o Rust só imprime com EXCALIBUR_PERF=1): Dock e barra já desenhadas
   requestAnimationFrame(() => requestAnimationFrame(() => invoke('perf_mark', { name: 'dock' }).catch(() => {})));
+  // tools/perf.sh --apps: mede a abertura de cada app (o módulo só é carregado nesse modo)
+  invoke('perf_modo').then((m) => { if (m === 'apps') import('./dev/perf-apps.js').then((x) => x.medir()); }).catch(() => {});
 
   // avisos da Agenda (o Rust também manda a notificação do sistema)
   listen('agenda-alert', (e) => toast(`${e.payload.title} — ${e.payload.body}`, false, { app: 'agenda' }));
