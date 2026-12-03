@@ -1,0 +1,59 @@
+# Bateria de verificação do Excalibur (CLAUDE.md §5) a cada push e pull request.
+# O autoteste no app real (tools/selftest.sh) não roda aqui: precisa de janela, Ollama e rede.
+name: Verificar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verificar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: src-tauri
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Clippy (completo)
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Clippy (build leve, sem torrent/Nostr/e-mail)
+        run: cargo clippy --no-default-features -- -D warnings
+      - name: Clippy (autoteste)
+        run: cargo clippy --features selftest -- -D warnings
+      - name: Testes Rust
+        run: cargo test
+      - name: Núcleo do Cofre só com std
+        working-directory: .
+        run: tests/rust/puro.sh
+
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Testes JS
+        run: node --test tests/js
+      - name: invoke() do JS x comandos Rust
+        run: node tools/check-invokes.mjs
+      - name: Nenhum append nativo com null
+        run: node tools/check-append-null.mjs
+      - name: Contraste AA dos temas
+        run: node tools/contrast.mjs
+      - name: Sintaxe de todos os módulos
+        run: for f in $(find src/js -name '*.js'); do node --input-type=module --check < "$f" || exit 1; done
