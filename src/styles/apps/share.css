@@ -1,0 +1,8 @@
+/* share: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
+.share-card { width: min(420px, calc(100vw - 32px)); max-height: 80vh; display: flex; flex-direction: column; gap: 10px; }
+.share-head { display: flex; align-items: center; gap: 8px; } .share-head .ib { width: 26px; height: 26px; border-radius: 6px; }
+.share-preview { padding: 8px 10px; border-radius: 8px; background: var(--s2); font-size: 12px; display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
+.share-preview > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share-list { display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+.share-row { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 10px; border-radius: 8px; text-align: left; }
+.share-row:hover, .share-row:focus-visible { background: var(--accent-soft); outline: none; } .share-row .muted { font-size: 11px; }

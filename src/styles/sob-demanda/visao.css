@@ -1,0 +1,30 @@
+/* mesas e visão geral das janelas (.win.outra-mesa continua no boot): carregado sob demanda no primeiro uso (decisão #65); saiu de desktop.css */
+#windows.visao { background: color-mix(in srgb, #000 38%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); pointer-events: auto; }
+#windows.visao .win { transform-origin: 0 0; transition: transform .24s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+#windows .win.na-visao.arrastando { transition: none; z-index: 99990 !important; }
+#visao { position: fixed; inset: 0; top: var(--menubar-h); z-index: 99990; outline: none; }
+.mesas { position: absolute; top: 14px; left: 0; right: 0; display: flex; justify-content: center; align-items: flex-start; gap: 14px; }
+.mesa-item { position: relative; }
+.mesa { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; }
+.mesa-mini { width: 150px; height: 84px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .08); display: flex; align-items: center; justify-content: center; }
+.mesa.atual .mesa-mini { border-color: var(--accent); }
+.mesa.soltar .mesa-mini { border-color: #fff; background: rgba(255, 255, 255, .22); }
+.mesa:focus-visible .mesa-mini { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mesa-ics { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 120px; }
+.mesa-ics svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mesa-vazia { font-size: 11px; opacity: .6; }
+.mesa-nome { font-size: 12px; font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.mesa-x { position: absolute; top: -7px; left: -7px; width: 20px; height: 20px; border-radius: 50%; background: #3a3a3d; color: #fff; font-size: 13px; line-height: 20px; opacity: 0; transition: opacity .15s; }
+.mesa-item:hover .mesa-x, .mesa-x:focus-visible { opacity: 1; }
+.mesa-nova { width: 44px; height: 84px; border-radius: 10px; border: 2px dashed rgba(255, 255, 255, .3); color: #fff; font-size: 22px; }
+.mesa-nova:hover { background: rgba(255, 255, 255, .1); }
+.visao-alvo { position: fixed; border-radius: 10px; background: transparent; cursor: pointer; }
+.visao-alvo:hover, .visao-alvo:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
+.visao-alvo.arrastando { box-shadow: none; }
+.visao-rot { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); max-width: 100%; padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; }
+.visao-alvo:hover .visao-rot, .visao-alvo:focus-visible .visao-rot { opacity: 1; }
+.visao-vazia { position: absolute; top: 45%; left: 0; right: 0; text-align: center; color: rgba(255, 255, 255, .75); font-size: 15px; }
+.visao-dica { position: absolute; bottom: 92px; left: 0; right: 0; text-align: center; color: rgba(255, 255, 255, .6); font-size: 12px; }
+#mesa-hud { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.96); z-index: 100003; padding: 14px 26px; border-radius: 14px; background: var(--glass); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid var(--border); color: var(--text); font-size: 17px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
+#mesa-hud.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+@media (prefers-reduced-motion: reduce) { #windows.visao .win, #mesa-hud { transition: none; } }

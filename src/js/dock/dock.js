@@ -1,6 +1,6 @@
 // Dock inferior: abrir, alternar, minimizar/restaurar, favoritos, reordenar (arrastar) e menu de contexto.
 import { invoke } from '../api.js';
-import { el, clear, toast } from '../util.js';
+import { el, clear, toast, usarCss } from '../util.js';
 import { APPS, DEFAULT_DOCK, iconSvg } from '../windows/registry.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from '../desktop/menu.js';
@@ -127,6 +127,7 @@ function layout() {
 /** Visual (Ajustes › Mesa e Dock): estilo dos ícones, barra e tamanho; aplica na hora. */
 export function setLook(s) {
   look = dockLook(s);
+  if (look.icons === 'tiles') usarCss('sob-demanda/caixas'); // CSS das caixas coloridas só com esse visual ligado
   dock.dataset.icons = look.icons;
   document.body.dataset.icons = look.icons; // o Merlim segue o mesmo visual
   dock.dataset.bar = look.bar;

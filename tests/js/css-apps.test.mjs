@@ -21,8 +21,22 @@ test('CSS por app: todo arquivo existe, todo id é um app do registro e nada dis
   }
 });
 
-test('CSS do boot abaixo de 80 KB (meta do Marco 1: 40 KB)', () => {
+test('CSS do boot abaixo de 40 KB (meta do Marco 1)', () => {
   const index = readFileSync(raiz + 'index.html', 'utf8');
   const total = [...index.matchAll(/href="(styles\/[\w-]+\.css)"/g)].reduce((s, [, f]) => s + readFileSync(raiz + f).length, 0);
-  assert.ok(total < 80 * 1024, `boot com ${(total / 1024).toFixed(1)} KB de CSS`);
+  assert.ok(total < 40 * 1024, `boot com ${(total / 1024).toFixed(1)} KB de CSS`);
+});
+
+test('todo usarCss() do código aponta para um arquivo que existe', async () => {
+  const { readdirSync, statSync } = await import('node:fs');
+  const arquivos = [];
+  (function andar(d) { for (const n of readdirSync(d)) { const p = d + n; if (statSync(p).isDirectory()) andar(p + '/'); else if (p.endsWith('.js')) arquivos.push(p); } })(raiz + 'js/');
+  let n = 0;
+  for (const f of arquivos) {
+    for (const [, nome] of readFileSync(f, 'utf8').matchAll(/usarCss\('([^']+)'\)/g)) {
+      n++;
+      assert.ok(existsSync(`${raiz}styles/${nome}.css`), `${f.slice(raiz.length)}: styles/${nome}.css não existe`);
+    }
+  }
+  assert.ok(n >= 7, `poucos usarCss encontrados: ${n}`);
 });

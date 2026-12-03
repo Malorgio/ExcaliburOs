@@ -37,20 +37,3 @@ body.dock-right #dock-hot { left: auto; right: 0; top: 20%; bottom: 20%; width: 
    Barra translúcida sóbria: pouco desfoque, sem brilho nem reflexo, mesmo raio da barra sólida. */
 #dock[data-bar="translucent"] { background: var(--dock-bg-tr); backdrop-filter: blur(12px) saturate(120%); -webkit-backdrop-filter: blur(12px) saturate(120%); }
 @media (prefers-reduced-transparency: reduce) { #dock[data-bar="translucent"] { background: var(--dock-bg); } }
-
-/* Caixas coloridas: uma caixa arredondada na cor do app (--tile) com o glifo de contorno em branco.
-   A caixa é um ::before menor que o botão, para o ponto de "app aberto" ficar fora dela. */
-#dock[data-icons="tiles"] .dk { color: #fff; }
-#dock[data-icons="tiles"] .dk::before { content: ""; position: absolute; inset: 2px 4px 6px; border-radius: 24%;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--tile) 88%, #fff), var(--tile) 55%, color-mix(in srgb, var(--tile) 88%, #000));
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 1px 2px rgba(0, 0, 0, .22); transition: filter .12s; }
-#dock[data-icons="tiles"] .dk svg { position: relative; margin-bottom: 4px; width: calc(var(--dk, 44px) * .45); height: calc(var(--dk, 44px) * .45); stroke-width: 1.7; }
-#dock[data-icons="tiles"] .dk:hover { background: none; color: #fff; }
-#dock[data-icons="tiles"] .dk:hover::before { filter: brightness(1.08); }
-#dock[data-icons="tiles"] .dk.active { background: none; color: #fff; }
-#dock[data-icons="tiles"] .dk.active::before { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), 0 0 0 1.5px var(--accent), 0 1px 2px rgba(0, 0, 0, .22); }
-#dock[data-icons="tiles"] .dk:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-body.dock-left #dock[data-icons="tiles"] .dk::before { inset: 4px 4px 4px 6px; }
-body.dock-right #dock[data-icons="tiles"] .dk::before { inset: 4px 6px 4px 4px; }
-body.dock-left #dock[data-icons="tiles"] .dk svg { margin: 0 0 0 2px; } body.dock-right #dock[data-icons="tiles"] .dk svg { margin: 0 2px 0 0; }
-@media (prefers-reduced-motion: reduce) { #dock[data-icons="tiles"] .dk::before { transition: none; } }

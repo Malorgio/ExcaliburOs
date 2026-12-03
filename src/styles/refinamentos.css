@@ -1,25 +1,6 @@
-/* ==========================================================================
-   Excalibur — camada de refinamentos visuais (auditoria de design, dez/2026)
-
-   Origem: pacote Excalibur_pacote_design_dez26 (css/excalibur-refinamentos.css), decisão #59.
-   Única mudança no Excalibur: glifo das caixas no tema claro com 72% (não 78%) da cor, para o amarelo de
-   Desenvolvimento passar de 3:1 (tests/js/dock-core.test.mjs confere todos os apps nos dois temas).
-
-   COMO USAR: carregue este arquivo DEPOIS de todos os outros estilos.
-   Ele só acrescenta e sobrepõe regras; não depende de apagar nada do CSS
-   existente. Para desfazer tudo, basta não carregá-lo.
-
-   Seções:
-     0. Tokens (escala de tipo, espaço, raio, elevação, linhas)
-     1. Componentes base (botão, campo, card, grupo de Ajustes, títulos)
-     2. Janela
-     3. Dock — "Caixas coloridas" por categoria
-     4. Merlim segue o modo do Dock
-     5. Barra superior (logo, privacidade, sino)
-     6. Ajustes › Sobre — "Nossos compromissos"
-     7. Correções pontuais por app (Notas, Agenda, Livreiro)
-     8. Transição: textos de 11px em estilo inline sobem para 12px
-   ========================================================================== */
+/* Excalibur — refinamentos visuais (pacote de design dez/2026; decisão #59). Carregado por último no boot.
+   Origem e seções: docs/design/2026-12/ (LEIA-ME.md, APLICADO.md). Regras de um app só vivem no CSS do app (decisão #65).
+   Ajuste do Excalibur: glifo das caixas no tema claro a 72% da cor (contraste ≥ 3:1, ver tests/js/dock-core.test.mjs). */
 
 /* 0. Tokens ---------------------------------------------------------------- */
 :root {
@@ -83,10 +64,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--ac); box-shadow:
 
 .card { padding: var(--sp-5); border-radius: var(--r-lg); border: 1px solid var(--line-strong); }
 
-.st-group { gap: var(--sp-4); padding: var(--sp-6); border-radius: var(--r-lg); border: 1px solid var(--line-strong); }
-.st-group + .st-group { margin-top: var(--sp-1); }
-.st-group h3 { font-size: var(--fs-md); font-weight: 600; letter-spacing: var(--tr-tight); }
-.st-nav-title { font-size: 11px; font-weight: 600; letter-spacing: var(--tr-caps); }
 
 h1, h2 { letter-spacing: var(--tr-tight); }
 h2 { font-size: var(--fs-lg); line-height: var(--lh-tight); }
@@ -100,47 +77,6 @@ h2 { font-size: var(--fs-lg); line-height: var(--lh-tight); }
 .win.focused .win-title { color: var(--fg); }
 .win-ctl button { height: 28px; border-radius: var(--r-sm); }
 
-/* 3. Dock — Caixas coloridas por categoria ---------------------------------
-   Caixa arredondada tingida na cor da categoria (--tile, definida por app no
-   JS), glifo de contorno na própria cor. Escuro: cor clara sobre fundo
-   profundo; claro: cor mais funda sobre fundo pastel. A caixa é um ::before
-   menor que o botão, para o ponto de "app aberto" ficar fora dela. */
-#dock[data-icons="tiles"] .dk, .merlim-ico { --tile-ink: var(--tile); }
-:root[data-theme="light"] #dock[data-icons="tiles"] .dk,
-:root[data-theme="light"] .merlim-ico { --tile-ink: color-mix(in srgb, var(--tile) 72%, #000); }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]):not([data-theme="light"]) #dock[data-icons="tiles"] .dk,
-  :root:not([data-theme="dark"]):not([data-theme="light"]) .merlim-ico { --tile-ink: color-mix(in srgb, var(--tile) 72%, #000); }
-}
-#dock[data-icons="tiles"] .dk { color: var(--tile-ink); }
-#dock[data-icons="tiles"] .dk::before {
-  inset: 3px 4px 7px; border-radius: 26%;
-  background: color-mix(in srgb, var(--tile) var(--tile-bg-mix), var(--tile-base));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile) var(--tile-bd-mix), transparent);
-  transition: background .14s, box-shadow .14s;
-}
-#dock[data-icons="tiles"] .dk svg { width: calc(var(--dk, 44px) * .42); height: calc(var(--dk, 44px) * .42); stroke-width: 1.6; }
-#dock[data-icons="tiles"] .dk:hover { background: none; color: var(--tile-ink); }
-#dock[data-icons="tiles"] .dk:hover::before { filter: none; background: color-mix(in srgb, var(--tile) calc(var(--tile-bg-mix) + 8%), var(--tile-base)); }
-#dock[data-icons="tiles"] .dk.active { background: none; color: var(--tile-ink); }
-#dock[data-icons="tiles"] .dk.active::before {
-  background: color-mix(in srgb, var(--tile) calc(var(--tile-bg-mix) + 10%), var(--tile-base));
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tile) 70%, transparent);
-}
-#dock[data-icons="tiles"] .dk.run .dot, #dock[data-icons="tiles"] .dk.active .dot { background: var(--tile-ink); }
-body.dock-left #dock[data-icons="tiles"] .dk::before { inset: 4px 4px 4px 7px; }
-body.dock-right #dock[data-icons="tiles"] .dk::before { inset: 4px 7px 4px 4px; }
-body.dock-left #dock[data-icons="tiles"] .dk svg { margin: 0 0 0 3px; }
-body.dock-right #dock[data-icons="tiles"] .dk svg { margin: 0 3px 0 0; }
-@media (prefers-reduced-motion: reduce) { #dock[data-icons="tiles"] .dk::before { transition: none; } }
-
-/* 4. Merlim segue o modo do Dock (o JS põe data-icons no <body>) ----------- */
-body[data-icons="tiles"] .merlim-ico {
-  justify-self: start; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
-  color: var(--tile-ink); background: color-mix(in srgb, var(--tile) var(--tile-bg-mix), var(--tile-base));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile) var(--tile-bd-mix), transparent);
-}
-body[data-icons="tiles"] .merlim-ico svg { width: 24px; height: 24px; stroke-width: 1.6; }
 
 /* 5. Barra superior -------------------------------------------------------- */
 .mb-logo-i { display: none; }                      /* sem a espada ao lado de "Excalibur OS" */
@@ -162,25 +98,7 @@ body[data-icons="tiles"] .merlim-ico svg { width: 24px; height: 24px; stroke-wid
 }
 .mb-bell:has(.nt-badge:not([hidden])):hover { background: color-mix(in srgb, var(--ac) 23%, transparent); }
 
-/* 6. Ajustes › Sobre — "Nossos compromissos" ------------------------------- */
-.st-pledges { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 10px; }
-.st-pledges li { position: relative; padding-left: 20px; display: grid; gap: 2px; font-size: 12.5px; }
-.st-pledges li::before {
-  content: ""; position: absolute; left: 2px; top: 5px; width: 8px; height: 8px; border-radius: 50%;
-  background: color-mix(in srgb, var(--ac) 30%, transparent); box-shadow: inset 0 0 0 1.5px var(--ac);
-}
-.st-pledges strong { font-weight: 600; color: var(--text); }
-.st-pledges span { color: var(--muted); font-size: 12px; line-height: 1.45; }
-
 /* 7. Correções pontuais ---------------------------------------------------- */
-/* Notas: o título da nota não pode quebrar linha por baixo dos botões */
-.ed-bar .btn { min-height: 28px; padding: 0 var(--sp-3); }
-.ed-bar > .grow.muted { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Agenda: "Dezembro De 2026" → "Dezembro de 2026" (só a primeira letra maiúscula) */
-.ag-mini strong { text-transform: none; display: inline-block; }
-.ag-mini strong::first-letter { text-transform: uppercase; }
-/* Livreiro: capas geradas (sem imagem) em tons mais sóbrios */
-.lv-gen { filter: saturate(.55) brightness(.9); }
 
 /* 8. Transição — texto mínimo de 12px --------------------------------------
    Vários textos de apoio vêm com style="font-size:11px" direto no JS. Enquanto

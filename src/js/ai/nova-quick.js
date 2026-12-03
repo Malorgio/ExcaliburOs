@@ -2,7 +2,7 @@
 // e a Nova age nos apps (mesmas ferramentas da janela da Nova). Esc fecha. Sem modelo de IA, lembretes e
 // compromissos ainda funcionam pelo leitor de frases offline.
 import { invoke } from '../api.js';
-import { el, errMsg, overlayHooks } from '../util.js';
+import { el, errMsg, overlayHooks, usarCss } from '../util.js';
 import { renderMarkdown } from '../md.js';
 import * as wm from '../windows/wm.js';
 import { runAgent } from './nova-agent.js';
@@ -12,7 +12,8 @@ import { intentCard } from './agent.js';
 
 let node = null, history = [], busy = false;
 
-export const css = () => { if (!document.getElementById('nova-css')) document.head.append(el('link', { id: 'nova-css', rel: 'stylesheet', href: 'styles/nova.css' })); };
+// a Nova rápida abre sem nenhum app aberto: traz também o CSS compartilhado e o dos cartões do agente
+export const css = () => { usarCss('apps/compartilhado'); usarCss('apps/ai'); if (!document.getElementById('nova-css')) document.head.append(el('link', { id: 'nova-css', rel: 'stylesheet', href: 'styles/nova.css' })); };
 
 export function toggle(force) {
   if (node && force !== true) return close();

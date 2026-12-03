@@ -18,6 +18,18 @@ export function el(tag, attrs = {}, ...kids) {
   return n;
 }
 
+/** Carrega um CSS de app ou de uma parte da mesa uma vez, ANTES do refinamentos.css (mesma precedência de quando tudo vinha no boot). */
+export function usarCss(nome) {
+  const id = 'css-' + nome.replace(/\W/g, '-');
+  const ja = document.getElementById(id);
+  if (ja) return ja._pronto || Promise.resolve();
+  const l = el('link', { id, rel: 'stylesheet', href: `styles/${nome}.css` });
+  l._pronto = new Promise((ok) => { l.onload = ok; l.onerror = ok; });
+  const ref = document.querySelector('link[href="styles/refinamentos.css"]');
+  if (ref) document.head.insertBefore(l, ref); else document.head.append(l);
+  return l._pronto;
+}
+
 export function clear(node) { node.replaceChildren(); return node; }
 
 /** Notificação discreta (canto superior direito). */

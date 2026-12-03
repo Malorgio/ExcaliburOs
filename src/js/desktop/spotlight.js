@@ -1,6 +1,6 @@
 // Busca universal (⌘K): aplicativos, notas, arquivos, histórico/favoritos e web.
 import { invoke } from '../api.js';
-import { el, clear, debounce } from '../util.js';
+import { el, clear, debounce, usarCss } from '../util.js';
 import { APPS } from '../windows/registry.js';
 import * as wm from '../windows/wm.js';
 
@@ -24,7 +24,8 @@ export function init(a) {
 
 export function show() {
   if (open) return hide();
-  open = true; root.classList.add('on'); wm.pushOverlay();
+  open = true; wm.pushOverlay();
+  usarCss('sob-demanda/busca').then(() => { if (open) root.classList.add('on'); input.focus(); });
   input.value = ''; run(); input.focus();
 }
 export function hide() {

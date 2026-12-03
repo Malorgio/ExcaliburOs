@@ -1,0 +1,17 @@
+/* calendário da barra superior: carregado sob demanda no primeiro uso (decisão #65); saiu de desktop.css */
+.mb-cal { flex-direction: row; gap: 0; padding: 0; width: 560px; }
+.cal-esq { width: 200px; padding: 16px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
+.cal-hoje { display: flex; align-items: center; gap: 10px; } .cal-num { font-size: 40px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+.cal-sem { display: flex; flex-direction: column; font-size: 13px; } .cal-sem .muted { color: var(--muted); font-size: 12px; }
+.cal-ev { flex: 1; display: flex; flex-direction: column; gap: 4px; min-height: 90px; overflow: auto; }
+.cal-item { display: flex; gap: 8px; text-align: left; padding: 5px 6px; border-radius: 6px; color: var(--text); } .cal-item:hover { background: var(--s2); }
+.cal-item .h { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; } .cal-item .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-dir { flex: 1; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+.cal-topo { display: flex; align-items: center; justify-content: space-between; } .cal-mes { font-size: 14px; text-transform: capitalize; } .cal-nav { display: flex; gap: 2px; }
+.cal-abas { display: flex; border-bottom: 1px solid var(--border); }
+.cal-aba { flex: 1; padding: 5px 0; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; } .cal-aba.on { color: var(--text); border-bottom-color: var(--accent); }
+.cal-grade { display: grid; gap: 2px; padding-top: 4px; } .cal-grade.dias { grid-template-columns: repeat(7, 1fr); } .cal-grade.meses, .cal-grade.anos { grid-template-columns: repeat(4, 1fr); gap: 6px; padding-top: 10px; }
+.cal-ds { text-align: center; font-size: 11px; color: var(--muted); padding: 2px 0 4px; }
+.cal-d { height: 30px; border-radius: 6px; color: var(--text); font-variant-numeric: tabular-nums; } .cal-grade:not(.dias) .cal-d { height: 44px; text-transform: capitalize; }
+.cal-d:hover { background: var(--s2); } .cal-d.fora { color: var(--muted); opacity: .6; }
+.cal-d.hoje { box-shadow: inset 0 0 0 1.5px var(--accent); font-weight: 600; } .cal-d.sel { background: var(--accent); color: var(--ac-ink); }

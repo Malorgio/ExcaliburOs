@@ -45,3 +45,8 @@
 .ag-now { position: absolute; left: 0; right: 0; height: 2px; background: #e5484d; pointer-events: none; } .ag-now::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: #e5484d; }
 .ag-dialog { width: min(460px, calc(100vw - 32px)); } .ag-dialog > input:first-child { font-size: 17px; font-weight: 600; }
 .ag-frow { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 8px; font-size: 13px; } .ag-frow > span { color: var(--muted); }
+
+/* vindo do refinamentos.css (pacote de design dez/2026) */
+/* Agenda: "Dezembro De 2026" → "Dezembro de 2026" (só a primeira letra maiúscula) */
+.ag-mini strong { text-transform: none; display: inline-block; }
+.ag-mini strong::first-letter { text-transform: uppercase; }

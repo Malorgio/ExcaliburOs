@@ -28,7 +28,7 @@ Casca rápida e previsível; débitos da [auditoria](AUDIT.md) resolvidos.
 - [x] `docs/PERF.md` com RSS total (incl. WebKit), boot e CPU em repouso, medido por `tools/perf.sh` — linha de base: boot 543 ms, 209 MB, CPU 1,9 %
 - [x] Bandeja sem disparar processos a cada 20 s: 60 s, só com foco, Wi‑Fi e Bluetooth em cache — CPU em repouso 1,9 % → 0,95 % (`PERF.md`)
 - [x] CSS por app: 175 KB → 72 KB no boot (`tools/css-por-app.py` divide `components.css` regra a regra; o `wm.js` carrega `styles/apps/<app>.css` antes do `mount`). Teste `css-apps.test.mjs` trava o boot abaixo de 80 KB
-- [ ] CSS do boot < 40 KB (faltam: `desktop.css` 18 KB com tela de bloqueio e visão geral, que podem ser sob demanda, e o `refinamentos.css` 11 KB fundido nos arquivos de origem)
+- [x] CSS do boot < 40 KB: 72 → 37,6 KB (níveis: boot → `apps/compartilhado.css` → `apps/<app>.css`; calendário, busca, bloqueio, visão geral e caixas coloridas em `sob-demanda/`). O teste trava em 40 KB
 - [x] Escopo do protocolo asset arquivo a arquivo: o config libera só o cache do Excalibur; `asset_liberar` (via `files::scoped`) libera cada arquivo na hora de mostrar. Autoteste prova o bloqueio
 - [x] Capabilities específicas: só `core:event:default`, arrastar/focar janela e `dialog:allow-open`/`allow-save` (o `opener` é usado só pelo Rust); saiu também o `core:default`
 - [x] Captura de quadro do Taliesin por corpo binário do IPC (`tauri::ipc::Request`), nome no cabeçalho `x-nome`

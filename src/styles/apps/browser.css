@@ -1,0 +1,68 @@
+/* browser: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
+.home-hero { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 0 32px; }
+.home-hero h1 { font-size: 24px; font-weight: 600; letter-spacing: -.01em; margin: 0; }
+.home-hero .sub { color: var(--muted); margin: 0 0 14px; }
+.home-foot { margin-top: auto; padding: 14px; text-align: center; color: var(--muted); font-size: 11px; }
+
+/* navegador */
+.bw { display: flex; flex-direction: column; height: 100%; } .bw-tabs { display: flex; align-items: center; gap: 4px; padding: 5px 8px 0; background: var(--panel); }
+.bw-tabs .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; } .bw-tabs .tabs::-webkit-scrollbar { display: none; }
+.bw-tool { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--border); background: var(--bg); }
+.bw-tool .ib { width: 26px; height: 26px; border-radius: 6px; color: var(--muted); font-size: 15px; } .bw-tool .ib:hover { background: var(--card); color: var(--text); } .bw-tool .ib.on { color: var(--accent-2); }
+.bw-tool form { flex: 1; } .bw-tool input { width: 100%; height: 26px; border-radius: 13px; padding: 0 12px; background: var(--panel); }
+.bw-content { flex: 1; min-height: 0; position: relative; overflow: auto; } .bw-idle { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 20px; }
+.bw-tool .ib { position: relative; } .dl-badge { position: absolute; top: -3px; right: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--accent); color: var(--ac-ink); font-size: 9px; line-height: 14px; text-align: center; }
+.perm-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--warn-bg); border-bottom: 1px solid var(--warn-bd); color: var(--text); font-size: 12px; } .perm-bar[hidden] { display: none; }
+
+/* ---------- Avalon: favoritos, previsão do tempo, downloads */
+.hm-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-areas: "fav wx" "dl dl"; gap: 14px; width: min(980px, 94%); margin: 0 auto; }
+.hm-fav { grid-area: fav; } .hm-wx { grid-area: wx; } .hm-dl { grid-area: dl; }
+@media (max-width: 760px) { .hm-grid { grid-template-columns: 1fr; grid-template-areas: "fav" "wx" "dl"; } }
+.hm-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.hm-head h2 { margin: 0; flex: 1; }
+.hm-count { font-size: 11px; }
+.hm-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.hm-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px 10px; border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--text); cursor: pointer; min-width: 0; }
+.hm-tile:hover { background: var(--s2); border-color: var(--border); }
+.hm-tile:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+.hm-badge { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 17px; color: #fff; background: linear-gradient(150deg, hsl(var(--h) 55% 52%), hsl(calc(var(--h) + 35) 55% 36%)); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.hm-tname { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-thost { font-size: 10.5px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-note { font-size: 12px; margin: 0 0 10px; }
+.hm-city input { flex: 1; min-width: 0; }
+.hm-wx-now { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.hm-wx-ic { display: inline-grid; place-items: center; color: var(--ac); }
+.hm-wx-ic.ic-sol, .hm-wx-ic.ic-parcial { color: #e8a93b; } .hm-wx-ic.ic-chuva, .hm-wx-ic.ic-garoa, .hm-wx-ic.ic-trovoada { color: #4f8fd6; } .hm-wx-ic.ic-nuvem, .hm-wx-ic.ic-neblina, .hm-wx-ic.ic-neve { color: var(--muted); }
+.hm-wx-t { font-size: 38px; font-weight: 300; line-height: 1; letter-spacing: -.02em; }
+.hm-wx-d { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.hm-wx-meta { display: flex; flex-direction: column; gap: 2px; font-size: 12px; min-width: 0; flex: 1 1 160px; }
+.hm-wx-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.hm-day { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; }
+.hm-src { font-size: 10.5px; margin-top: 10px; text-align: right; }
+.hm-dl-list { display: flex; flex-direction: column; max-height: 300px; overflow: auto; }
+.hm-dl-row { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 8px; }
+.hm-dl-row[tabindex] { cursor: pointer; } .hm-dl-row:hover { background: var(--s2); }
+.hm-dl-row.bad .hm-dl-sub { color: var(--danger); }
+.hm-kind { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--s2); color: var(--muted); flex: none; }
+.hm-dl-main { flex: 1; min-width: 0; }
+.hm-dl-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-dl-sub { font-size: 11.5px; }
+.hm-bar { height: 4px; border-radius: 2px; background: var(--s2); margin-top: 5px; overflow: hidden; } .hm-bar i { display: block; height: 100%; background: var(--ac); border-radius: 2px; }
+.hm-dl-act { display: flex; gap: 2px; opacity: .75; } .hm-dl-row:hover .hm-dl-act { opacity: 1; }
+
+/* Avalon › barra no padrão dos navegadores (decisão #51): ícones SVG de traço, endereço em pílula com segurança e favorito */
+.bw-ic { display: inline-flex; } .bw-ic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.bw-tool { gap: 2px; padding: 6px 8px; }
+.bw-tool .ib, .bw-tabs .ib { width: 30px; height: 30px; border-radius: var(--radius-sm); color: var(--text); display: inline-flex; align-items: center; justify-content: center; font-size: 0; }
+.bw-tool .ib:hover, .bw-tabs .ib:hover { background: var(--s2); color: var(--text); } .bw-tool .ib:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bw-tool .ib.on { color: var(--accent); }
+.bw-end { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 32px; margin: 0 6px; padding: 0 4px 0 10px; border-radius: 16px; background: var(--s2); border: 1px solid transparent; }
+.bw-end:focus-within { background: var(--s1); border-color: var(--accent); }
+.bw-tool .bw-end input { flex: 1; min-width: 0; height: 100%; padding: 0 4px; border: 0; background: transparent; border-radius: 0; box-shadow: none; outline: none; color: var(--text); }
+.bw-seguro { display: inline-flex; color: var(--muted); } .bw-seguro:empty { display: none; }
+.bw-seguro .bw-ic svg { width: 14px; height: 14px; } .bw-seguro.aberto { color: var(--warn-fg, #b45309); } .bw-seguro.tor { color: var(--accent); }
+.bw-star { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+.bw-star:hover { background: var(--s1); color: var(--text); } .bw-star .bw-ic svg { width: 16px; height: 16px; }
+.bw-star.on { color: var(--accent); } .bw-star.on svg { fill: currentColor; }
+.bw-tabs .tab .x { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 4px; color: var(--muted); font-size: 0; }
+.bw-tabs .tab .x:hover { background: var(--s2); color: var(--text); } .bw-tabs .tab .x .bw-ic svg { width: 12px; height: 12px; stroke-width: 2; }

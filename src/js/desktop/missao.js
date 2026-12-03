@@ -5,7 +5,7 @@
 // ⌃⌥1–9 mesa N, ⌃⌥⇧←/→ leva a janela em foco junto. No trackpad: pinçar com dois dedos na mesa (fundo) abre a visão geral.
 // O gesto de três dedos para cima é do macOS: ele não chega a nenhum app.
 import * as wm from '../windows/wm.js';
-import { el } from '../util.js';
+import { el, usarCss } from '../util.js';
 import { iconSvg } from '../windows/registry.js';
 import { grade, vizinha, atalho } from './missao-core.js';
 
@@ -16,6 +16,7 @@ let ultimo = { acao: '', t: 0 };
 const visiveis = () => wm.list().filter((w) => w.state !== 'min' && w.espaco === wm.espacos().atual);
 
 function hud(texto) {
+  usarCss('sob-demanda/visao');
   let h = document.getElementById('mesa-hud');
   if (!h) { h = el('div', { id: 'mesa-hud', role: 'status', 'aria-live': 'polite' }); document.body.append(h); }
   h.textContent = texto;
@@ -104,8 +105,10 @@ function arrastar(e, w, hit) {
   addEventListener('pointermove', mover); addEventListener('pointerup', soltar);
 }
 
-export function abrir() {
+export async function abrir() {
   if (aberto || document.body.classList.contains('locked')) return;
+  await usarCss('sob-demanda/visao');
+  if (aberto) return;
   wm.pushOverlay(); // esconde as páginas nativas (Avalon, Tavola, Morse), que ficariam por cima
   const faixa = el('div', { class: 'mesas', role: 'toolbar', 'aria-label': 'Mesas' });
   const vazio = el('p', { class: 'visao-vazia', text: 'Nenhuma janela nesta mesa.', hidden: true });

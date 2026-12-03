@@ -1,0 +1,7 @@
+/* busca universal (#spot continua no boot, escondido): carregado sob demanda no primeiro uso (decisão #65); saiu de desktop.css */
+.spot-box { width: min(620px, 92vw); background: var(--glass); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+.spot-box input { width: 100%; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; padding: 14px 18px; font-size: 16px; }
+.spot-res { max-height: 52vh; overflow: auto; padding: 6px; }
+.spot-sec { color: var(--muted); font-size: 11px; padding: 8px 10px 3px; letter-spacing: .06em; }
+.spot-it { display: flex; gap: 10px; padding: 7px 10px; border-radius: 7px; cursor: pointer; align-items: baseline; }
+.spot-it.sel, .spot-it:hover { background: var(--accent-soft); } .spot-it .sub { color: var(--muted); font-size: 11px; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%; }

@@ -90,7 +90,7 @@ export const APPS = {
 /** CSS de cada app, carregado só quando o app abre (Low Hardware First; decisão #60). Caminhos relativos a styles/. */
 export const APP_CSS = {
   agenda: ['apps/agenda'], ai: ['apps/ai'], apps: ['apps/apps'], chat: ['apps/chat'], cloud: ['apps/cloud'], expenses: ['apps/expenses'], files: ['apps/files'], fluxo: ['apps/fluxo'], git: ['apps/git'], library: ['apps/library'], mail: ['apps/mail'], meet: ['apps/meet'], mosaic: ['apps/mosaic'], notes: ['apps/notes'], office: ['apps/office'], reader: ['apps/reader'], settings: ['apps/settings'],
-  player: ['taliesin'], vault: ['bainha'], studio: ['studio'],
+  player: ['taliesin'], vault: ['bainha'], studio: ['studio'], browser: ['apps/browser'],
 };
 
 export const DEFAULT_DOCK = ['browser', 'apps', 'ai', 'files', 'notes', 'agenda', 'mail', 'chat', 'settings', 'trash'];

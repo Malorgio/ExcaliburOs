@@ -2,7 +2,7 @@
 // Esconde as abas e a chamada (WebViews nativos) enquanto estiver na tela. O PIN só é conferido no Rust (hash Argon2id).
 // Limite: protege o acesso à interface; os dados em disco são protegidos pelo Cofre e pelo FileVault.
 import { invoke, listen } from '../api.js';
-import { el, overlayHooks } from '../util.js';
+import { el, overlayHooks, usarCss } from '../util.js';
 import { applyWallpaper } from './wallpapers.js';
 
 let account = null, node = null, lastActive = Date.now(), timer = null;
@@ -81,8 +81,10 @@ export function lock() {
   addEventListener('focusin', node._trap, true);
   overlayHooks.push();
   applyWallpaper(node, look.lock_wallpaper || look.wallpaper, look.lock_wallpaper ? "" : look.desktop_color);
+  node.style.visibility = 'hidden'; // o borrão (body.locked, CSS do boot) já protege a tela enquanto o CSS do cartão chega
   document.body.append(node);
   document.body.classList.add('locked');
+  usarCss('sob-demanda/bloqueio').then(() => { if (node) node.style.visibility = ''; });
   paintDots();
   setTimeout(() => input.focus(), 50);
   return true;

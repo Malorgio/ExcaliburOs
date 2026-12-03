@@ -1,0 +1,52 @@
+/* Caixas coloridas da Dock: só carregado quando o visual "caixas coloridas" está ligado (dock.js; decisão #65).
+   Primeiro as regras originais (dock.css), depois as do pacote de design dez/2026 (refinamentos.css), na mesma ordem de antes. */
+/* Caixas coloridas: uma caixa arredondada na cor do app (--tile) com o glifo de contorno em branco.
+   A caixa é um ::before menor que o botão, para o ponto de "app aberto" ficar fora dela. */
+#dock[data-icons="tiles"] .dk { color: #fff; }
+#dock[data-icons="tiles"] .dk::before { content: ""; position: absolute; inset: 2px 4px 6px; border-radius: 24%;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tile) 88%, #fff), var(--tile) 55%, color-mix(in srgb, var(--tile) 88%, #000));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 1px 2px rgba(0, 0, 0, .22); transition: filter .12s; }
+#dock[data-icons="tiles"] .dk svg { position: relative; margin-bottom: 4px; width: calc(var(--dk, 44px) * .45); height: calc(var(--dk, 44px) * .45); stroke-width: 1.7; }
+#dock[data-icons="tiles"] .dk:hover { background: none; color: #fff; }
+#dock[data-icons="tiles"] .dk:hover::before { filter: brightness(1.08); }
+#dock[data-icons="tiles"] .dk.active { background: none; color: #fff; }
+#dock[data-icons="tiles"] .dk.active::before { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), 0 0 0 1.5px var(--accent), 0 1px 2px rgba(0, 0, 0, .22); }
+#dock[data-icons="tiles"] .dk:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+body.dock-left #dock[data-icons="tiles"] .dk::before { inset: 4px 4px 4px 6px; }
+body.dock-right #dock[data-icons="tiles"] .dk::before { inset: 4px 6px 4px 4px; }
+body.dock-left #dock[data-icons="tiles"] .dk svg { margin: 0 0 0 2px; } body.dock-right #dock[data-icons="tiles"] .dk svg { margin: 0 2px 0 0; }
+@media (prefers-reduced-motion: reduce) { #dock[data-icons="tiles"] .dk::before { transition: none; } }
+
+/* 3. Dock — Caixas coloridas por categoria ---------------------------------
+   Caixa arredondada tingida na cor da categoria (--tile, definida por app no
+   JS), glifo de contorno na própria cor. Escuro: cor clara sobre fundo
+   profundo; claro: cor mais funda sobre fundo pastel. A caixa é um ::before
+   menor que o botão, para o ponto de "app aberto" ficar fora dela. */
+#dock[data-icons="tiles"] .dk, .merlim-ico { --tile-ink: var(--tile); }
+:root[data-theme="light"] #dock[data-icons="tiles"] .dk,
+:root[data-theme="light"] .merlim-ico { --tile-ink: color-mix(in srgb, var(--tile) 72%, #000); }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-theme="light"]) #dock[data-icons="tiles"] .dk,
+  :root:not([data-theme="dark"]):not([data-theme="light"]) .merlim-ico { --tile-ink: color-mix(in srgb, var(--tile) 72%, #000); }
+}
+#dock[data-icons="tiles"] .dk { color: var(--tile-ink); }
+#dock[data-icons="tiles"] .dk::before {
+  inset: 3px 4px 7px; border-radius: 26%;
+  background: color-mix(in srgb, var(--tile) var(--tile-bg-mix), var(--tile-base));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile) var(--tile-bd-mix), transparent);
+  transition: background .14s, box-shadow .14s;
+}
+#dock[data-icons="tiles"] .dk svg { width: calc(var(--dk, 44px) * .42); height: calc(var(--dk, 44px) * .42); stroke-width: 1.6; }
+#dock[data-icons="tiles"] .dk:hover { background: none; color: var(--tile-ink); }
+#dock[data-icons="tiles"] .dk:hover::before { filter: none; background: color-mix(in srgb, var(--tile) calc(var(--tile-bg-mix) + 8%), var(--tile-base)); }
+#dock[data-icons="tiles"] .dk.active { background: none; color: var(--tile-ink); }
+#dock[data-icons="tiles"] .dk.active::before {
+  background: color-mix(in srgb, var(--tile) calc(var(--tile-bg-mix) + 10%), var(--tile-base));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tile) 70%, transparent);
+}
+#dock[data-icons="tiles"] .dk.run .dot, #dock[data-icons="tiles"] .dk.active .dot { background: var(--tile-ink); }
+body.dock-left #dock[data-icons="tiles"] .dk::before { inset: 4px 4px 4px 7px; }
+body.dock-right #dock[data-icons="tiles"] .dk::before { inset: 4px 7px 4px 4px; }
+body.dock-left #dock[data-icons="tiles"] .dk svg { margin: 0 0 0 3px; }
+body.dock-right #dock[data-icons="tiles"] .dk svg { margin: 0 3px 0 0; }
+@media (prefers-reduced-motion: reduce) { #dock[data-icons="tiles"] .dk::before { transition: none; } }

@@ -79,3 +79,7 @@
 .lv-selbar[hidden] { display: none; } .lv-selbar .btn { color: #fff; border-color: #444; background: transparent; padding: 3px 8px; font-size: 12px; }
 .lv-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff3; }
 .lv-pdf { flex: 1; width: 100%; border: 0; }
+
+/* vindo do refinamentos.css (pacote de design dez/2026) */
+/* Livreiro: capas geradas (sem imagem) em tons mais sóbrios */
+.lv-gen { filter: saturate(.55) brightness(.9); }

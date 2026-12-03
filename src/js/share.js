@@ -2,7 +2,7 @@
 // Nada sai do computador sem o usuário escolher o destino e confirmar; destinos externos dizem para onde vai.
 // item: { title, text?, path?, url? }
 import { invoke } from './api.js';
-import { el, clear, toast, errMsg, overlayHooks } from './util.js';
+import { el, clear, toast, errMsg, overlayHooks, usarCss } from './util.js';
 import * as wm from './windows/wm.js';
 
 const short = (s, n = 140) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
@@ -83,7 +83,8 @@ const TARGETS = [
 export const targetsFor = (item) => TARGETS.filter((t) => t.id !== item.from && t.accepts(item));
 
 /** Abre o painel "Enviar para…". */
-export function share(item) {
+export async function share(item) {
+  await usarCss('apps/share'); // estilo do cartão só no primeiro uso
   const list = el('div', { class: 'share-list', role: 'list' });
   const head = el('div', { class: 'share-head' });
   const done = () => { overlay.remove(); overlayHooks.pop(); removeEventListener('keydown', esc, true); };

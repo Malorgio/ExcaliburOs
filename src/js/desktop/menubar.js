@@ -3,7 +3,7 @@
 // (bandeja.rs). Nada simulado: o que o macOS não informa não aparece.
 import { invoke, listen } from '../api.js';
 import * as missao from './missao.js';
-import { el, clear, confirmBox, toast, errMsg } from '../util.js';
+import { el, clear, confirmBox, toast, errMsg, usarCss } from '../util.js';
 import { APPS } from '../windows/registry.js';
 import * as wm from '../windows/wm.js';
 import * as dock from '../dock/dock.js';
@@ -273,7 +273,7 @@ export function init({ openSettings, openSearch, lock }) {
   tick();
   setTimeout(() => { tick(); setInterval(tick, 60000); }, (60 - new Date().getSeconds()) * 1000);
 
-  clock.onclick = () => abrirPainel(clock, (node) => {
+  clock.onclick = async () => { await usarCss('sob-demanda/calendario'); abrirPainel(clock, (node) => {
     const hoje = new Date();
     let sel = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
     let vis = { ano: sel.getFullYear(), mes: sel.getMonth() };
@@ -333,7 +333,7 @@ export function init({ openSettings, openSearch, lock }) {
         grade);
     };
     pintarDir(); pintarEsq();
-  }, 'centro', 'Calendário');
+  }, 'centro', 'Calendário'); };
 
   // ====================== bandeja (direita) ======================
   let tor = false, bloqueados = 0, estado = null;

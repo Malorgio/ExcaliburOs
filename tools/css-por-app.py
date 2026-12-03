@@ -8,6 +8,7 @@ Uma classe pertence ao app X quando TODO uso dela no JS (fora do autoteste) est�
 A ordem relativa das regras é preservada dentro de cada arquivo, e o wm.js insere o CSS do app ANTES do
 refinamentos.css, então a precedência continua a mesma de antes.
 
+Níveis: boot (components.css) → apps/compartilhado.css (ao abrir o primeiro app) → apps/<app>.css (ao abrir o app).
 Uso: python3 tools/css-por-app.py [--aplicar]   (sem --aplicar, só mostra o que mudaria)
 """
 import os, re, sys, json
@@ -34,13 +35,21 @@ GRUPOS = {
     "mail": [r"^communication/mail"],
     "ai": [r"^ai/star", r"^ai/nova-ui", r"^ai/agent"],
     "files": [r"^files/explorer"],
+    "browser": [r"^navigation/browser", r"^workspace/home"],  # Avalon: não abre no boot
+    # export.js e office/doc-model ficam como base (uma regra só; não vale um arquivo)
+    "share": [r"^share\.js$"],  # "Enviar para…": carregado pelo share.js
 }
+
+# módulos que desenham a mesa no boot (barra, Dock, janelas, busca, notificações): classe usada aqui fica no boot
+BOOT = [r"^app\.js$", r"^util\.js$", r"^api\.js$", r"^icons\.js$", r"^md\.js$", r"^export\.js$", r"^desktop/", r"^dock/", r"^windows/", r"^office/doc-model"]
 
 def grupo(rel):
     for g, pads in GRUPOS.items():
         if any(re.search(p, rel) for p in pads):
             return g
-    return "base"
+    if any(re.search(p, rel) for p in BOOT):
+        return "base"
+    return "outro-app"  # módulo de app sem CSS próprio (Hub, Operador, Código, Segurança…)
 
 fontes = {}
 for d, _, fs in os.walk(JS):
@@ -58,7 +67,14 @@ def dono(classe):
         return _cache[classe]
     pad = re.compile(r"(?<![\w-])" + re.escape(classe) + r"(?![\w-])")
     gs = {grupo(rel) for rel, txt in fontes.items() if pad.search(txt)}
-    r = None if not gs else (gs.pop() if len(gs) == 1 else "base")
+    if not gs:
+        r = None
+    elif "base" in gs:
+        r = "base"  # o boot usa
+    elif len(gs) == 1 and "outro-app" not in gs:
+        r = gs.pop()  # um app só
+    else:
+        r = "compartilhado"  # só apps, mais de um (ou um sem CSS próprio): carrega ao abrir o primeiro app
     _cache[classe] = r
     return r
 
@@ -95,7 +111,9 @@ def classificar(texto):
         classes |= set(re.findall(r"\.([a-zA-Z][\w-]*)", s))
     donos = {dono(c) for c in classes} - {None}
     apps = donos - {"base"}
-    return apps.pop() if len(apps) == 1 else "base"
+    if len(apps) == 1:
+        return apps.pop()
+    return "compartilhado" if apps else "base"
 
 def main():
     aplicar = "--aplicar" in sys.argv
