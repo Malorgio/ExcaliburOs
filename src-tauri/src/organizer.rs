@@ -322,11 +322,11 @@ mod tests {
         std::fs::write(src.join("Captura de Tela 1.png"), b"png").unwrap();
         std::fs::create_dir(src.join("Projeto")).unwrap();
         std::fs::write(src.join("Projeto").join("dentro.pdf"), b"x").unwrap();
-        let p = plan(&[src.clone()], &root, now_secs() + 1000, 120);
+        let p = plan(std::slice::from_ref(&src), &root, now_secs() + 1000, 120);
         assert_eq!(p.len(), 2, "{p:?}");
         assert!(p.iter().any(|m| m.category == "Documentos › PDFs" && m.to.ends_with("Documentos/PDFs/nota.pdf")));
         assert!(p.iter().any(|m| m.category == "Imagens › Capturas de tela" && m.to.contains("Capturas de tela/20")));
-        assert!(plan(&[src.clone()], &root, now_secs(), 120).is_empty(), "arquivos recém-chegados ficam");
+        assert!(plan(std::slice::from_ref(&src), &root, now_secs(), 120).is_empty(), "arquivos recém-chegados ficam");
         let f = root.join("a.txt");
         std::fs::write(&f, b"1").unwrap();
         assert_eq!(free_target(&f), root.join("a (2).txt"));
@@ -347,7 +347,7 @@ mod tests {
         std::fs::write(d.join("b.bin"), &other).unwrap(); // mesmo tamanho, conteúdo diferente
         std::fs::write(d.join("pequeno1.txt"), b"x").unwrap();
         std::fs::write(d.join("pequeno2.txt"), b"x").unwrap();
-        let g = duplicates(&[d.clone()], 1000);
+        let g = duplicates(std::slice::from_ref(&d), 1000);
         assert_eq!(g.len(), 1, "{g:?}");
         assert!(g[0][0].path.ends_with("a.bin"), "o mais antigo fica primeiro");
         assert!(g[0][1].path.ends_with("a cópia.bin"));

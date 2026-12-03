@@ -93,7 +93,7 @@ for (const f of walk(join(root, 'src/js'), '.js')) {
 
 // --- comandos chamados no JS mas não registrados no generate_handler!
 const lib = readFileSync(join(root, 'src-tauri/src/lib.rs'), 'utf8');
-const registered = new Set([...lib.matchAll(/^\s*\w+::(\w+),\s*$/gm)].map((m) => m[1]));
+const registered = new Set([...lib.matchAll(/^\s*(?:\w+::)+(\w+),\s*$/gm)].map((m) => m[1]));
 for (const name of cmds.keys()) if (!registered.has(name)) problems.push(`lib.rs: ${name} é #[tauri::command] mas não está no generate_handler!`);
 
 console.log(`${cmds.size} comandos Rust, ${calls} chamadas no JS`);

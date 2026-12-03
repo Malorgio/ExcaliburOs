@@ -492,7 +492,7 @@ mod tests {
 
     #[test]
     fn dinheiro() {
-        assert_eq!(money(123_456_78), "R$ 123.456,78");
+        assert_eq!(money(12_345_678), "R$ 123.456,78");
         assert_eq!(money(5), "R$ 0,05");
     }
 }

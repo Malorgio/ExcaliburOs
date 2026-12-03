@@ -367,7 +367,7 @@ mod tests {
         assert_eq!(t.channels.iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["Geral", "Design"]);
         assert_eq!(t.members.len(), 1);
         let inv = TeamInvite { id: "zz9".into(), name: "Outra".into(), channels: vec![("c1".into(), "Vendas".into())] };
-        accept(&c, &inv, A, &[me.clone()]).unwrap();
+        accept(&c, &inv, A, std::slice::from_ref(&me)).unwrap();
         accept(&c, &inv, A, &[me]).unwrap(); // idempotente
         let all = list(&c).unwrap();
         assert_eq!(all.len(), 2);

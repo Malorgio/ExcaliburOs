@@ -42,6 +42,8 @@ const I = {
   hub: '<circle cx="12" cy="12" r="2.6"/><circle cx="5.5" cy="6" r="2"/><circle cx="18.5" cy="6" r="2"/><circle cx="12" cy="20" r="2"/><path d="M7 7.4l3 2.7M17 7.4l-3 2.7M12 14.6V18"/>',
   torrents: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
   expenses: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16.5 14.5h1.5"/><path d="M6 6l9-3 1.2 3"/>',
+  // Gambito (xadrez): cavalo de perfil, grade 24
+  chess: '<path d="M7 20h11M8.5 20c0-3.2 1-5 3.2-7 .8-.7 1-1.6.4-2.3-1.1 1.1-2.6 1.5-3.9 1.7L7 11.2c.1-2.3 1.7-4.4 3.6-5.8l.5-2.2 1.7 1.6c3.6.3 6.2 3.3 6.2 7.6V20"/><circle cx="11.2" cy="7.8" r=".6" fill="currentColor"/>',
   fluxo: '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M9.2 4v16M14.8 4v16"/><path d="M5.6 7.5h1.6M11.2 7.5h1.6M16.8 7.5h1.6M5.6 10.5h1.6M11.2 10.5h1.6"/>',
 };
 
@@ -70,6 +72,7 @@ export const APPS = {
   cloud: app('Nuvem', 'cloud', () => import('../files/nuvem.js'), [760, 640], { group: 2, dock: false }),
   fluxo: app('Fluxo', 'fluxo', () => import('../workspace/fluxo.js'), [1100, 680], { group: 2 }),
   agenda: app('Agenda', 'agenda', () => import('../workspace/agenda.js'), [1100, 720], { group: 2 }),
+  chess: app('Gambito', 'chess', () => import('../games/gambito.js'), [1120, 760], { group: 2 }),
   expenses: app('Controle', 'expenses', () => import('../workspace/controle.js'), [1000, 720], { group: 2 }),
   mail: app('Courier', 'mail', () => import('../communication/mail.js'), [980, 640], { group: 3 }),
   chat: app('Morse', 'chat', () => import('../communication/chat.js'), [860, 600], { group: 3 }),

@@ -893,7 +893,7 @@ u UU N... 100644 100644 100644 100644 f1 f2 f3 conflito.txt\0\
         assert_eq!((s.files[2].path.as_str(), s.files[2].orig.as_str(), s.files[2].index.as_str()), ("docs/b.md", "docs/a.md", "R"));
         assert!(s.conflicts && s.files[3].path == "conflito.txt");
         assert_eq!(s.files[4].worktree, "?");
-        assert!(parse_status("# branch.oid (initial)\0# branch.head main\0").has_head == false);
+        assert!(!parse_status("# branch.oid (initial)\0# branch.head main\0").has_head);
     }
 
     #[test]

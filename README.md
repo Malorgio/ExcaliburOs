@@ -47,6 +47,7 @@ O ExcaliburOs junta **29 apps num único app Tauri v2**:
 | **Hub** | CRM: contas, contatos, leads, funil de oportunidades | 🟡 |
 | **Estúdio** · **Fonte** · **Mosaico** | Vetor e foto; gerenciador de fontes; painel de inspirações | 🟢 |
 | **Código** · **Repositórios** | Editor Monaco; git do sistema (GitHub, GitLab, Bitbucket, Codeberg) | 🟢 local · 🟡 publicar |
+| **Gambito** | Xadrez: contra o Stockfish (níveis 1–20, relógio), análise com 3 linhas, problema do dia e jogo online pelo Lichess, PGN | 🟢 regras/PGN · 🟡 Lichess online |
 | **Taliesin** | Player de áudio e vídeo: continuar de onde parou, legendas, velocidade, fila, modo música | 🟢 áudio · 🟡 vídeo |
 | **Cofre** | Gerenciador de senhas (Argon2id + Secret Key + AES‑256‑GCM, TOTP, Sentinela) e cofre dos segredos dos outros apps | 🟢 |
 | **Courier** | E-mail IMAP/SMTP com pastas, rascunhos e anexos | 🟡 (sem teste com conta real) |
