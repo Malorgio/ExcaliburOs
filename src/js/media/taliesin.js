@@ -209,7 +209,7 @@ export async function mount(root, ctx) {
     try { blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('vazio'))), 'image/png')); }
     catch { return toast('O macOS não liberou a imagem deste vídeo para captura.', true); }
     const nome = `${nomeArquivo(S.fila[S.i]).replace(/\.[^.]+$/, '')} ${fmtTempo(video.currentTime).replace(/:/g, '.')}`;
-    try { const p = await invoke('tl_snapshot', { png: [...new Uint8Array(await blob.arrayBuffer())], name: nome }); toast(`Quadro salvo em ${p.replace(/^.*\/(Pictures|Imagens)\//, '$1/')}.`); }
+    try { const p = await T.core.invoke('tl_snapshot', new Uint8Array(await blob.arrayBuffer()), { headers: { 'x-nome': encodeURIComponent(nome) } }); /* corpo binário */ toast(`Quadro salvo em ${p.replace(/^.*\/(Pictures|Imagens)\//, '$1/')}.`); }
     catch (e) { toast(errMsg(e), true); }
   }
   function painelAjustes() {

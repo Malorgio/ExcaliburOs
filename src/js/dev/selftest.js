@@ -1024,7 +1024,7 @@ export async function runUi() {
     const info = await invoke('tl_info', { path: `${dir}/Filme.mkv` });
     assert(info.kind === 'video' && info.subs.some((p) => p.endsWith('Filme.srt')), JSON.stringify(info));
     await rejects(invoke('tl_info', { path: `${home}/.ssh/id_rsa` }), /./);
-    await rejects(invoke('tl_snapshot', { png: [1, 2, 3], name: 'x' }), /inválida/);
+    await rejects(window.__TAURI__.core.invoke('tl_snapshot', new Uint8Array([1, 2, 3]), { headers: { 'x-nome': 'x' } }), /inválida/);
     const wm = await import('../windows/wm.js');
     wm.ctxBase.openFile(`${dir}/faixa 2.wav`);
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Taliesin' && focusedWin(), 4000, 'janela do Taliesin');

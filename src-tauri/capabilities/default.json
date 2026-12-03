@@ -1,17 +1,16 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permiss\u00f5es apenas para o WebView de interface local (ui). Abas web e painel IA n\u00e3o recebem nenhuma capability.",
+  "description": "Permissões apenas para o WebView de interface local (ui), só o que o JS usa de fato (decisão #61): eventos, arrastar/focar a janela, escolher arquivo para abrir e salvar. Abas web, painel IA e chamadas não recebem nenhuma capability. O opener é usado só pelo Rust.",
   "webviews": [
     "ui"
   ],
   "permissions": [
-    "core:default",
+    "core:event:default",
     "core:window:allow-start-dragging",
     "core:window:allow-set-focus",
-    "core:event:default",
-    "opener:default",
-    "dialog:default"
+    "dialog:allow-open",
+    "dialog:allow-save"
   ],
   "windows": [
     "main"

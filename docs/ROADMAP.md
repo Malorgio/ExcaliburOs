@@ -30,8 +30,8 @@ Casca rápida e previsível; débitos da [auditoria](AUDIT.md) resolvidos.
 - [x] CSS por app: 175 KB → 72 KB no boot (`tools/css-por-app.py` divide `components.css` regra a regra; o `wm.js` carrega `styles/apps/<app>.css` antes do `mount`). Teste `css-apps.test.mjs` trava o boot abaixo de 80 KB
 - [ ] CSS do boot < 40 KB (faltam: `desktop.css` 18 KB com tela de bloqueio e visão geral, que podem ser sob demanda, e o `refinamentos.css` 11 KB fundido nos arquivos de origem)
 - [ ] Escopo do protocolo asset liberado arquivo a arquivo (hoje `$HOME/**` com lista de negação)
-- [ ] Capabilities específicas no lugar de `opener:default` e `dialog:default`
-- [ ] Captura de quadro do Taliesin por corpo binário (hoje array JSON)
+- [x] Capabilities específicas: só `core:event:default`, arrastar/focar janela e `dialog:allow-open`/`allow-save` (o `opener` é usado só pelo Rust); saiu também o `core:default`
+- [x] Captura de quadro do Taliesin por corpo binário do IPC (`tauri::ipc::Request`), nome no cabeçalho `x-nome`
 - [ ] CI no GitHub (clippy, testes, check-invokes, build leve e tamanho do binário — hoje 14,6 MB)
 
 ## Marco 2 — Suíte Essencial v1.0  ·  `v1.0`

@@ -191,21 +191,50 @@ pub fn nome_seguro(s: &str) -> String {
     }
 }
 
-/// Captura de quadro (PNG vindo do canvas) em ~/Imagens/Taliesin, sem sobrescrever. Devolve o caminho.
+/// Captura de quadro em ~/Imagens/Taliesin, sem sobrescrever. Devolve o caminho.
+/// O PNG chega como **corpo binário** do IPC (não como array JSON, que multiplicava o tamanho por ~4) e o nome no
+/// cabeçalho `x-nome` (codificado com encodeURIComponent).
 #[tauri::command]
-pub fn tl_snapshot(png: Vec<u8>, name: String) -> Result<String, String> {
+pub fn tl_snapshot(request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(png) = request.body() else {
+        return Err("Imagem inválida.".into());
+    };
+    let name = request.headers().get("x-nome").and_then(|v| v.to_str().ok()).map(decodificar_uri).unwrap_or_default();
+    salvar_quadro(png, &name)
+}
+
+/// Desfaz o encodeURIComponent do nome (bytes %XX inválidos ficam como estão).
+fn decodificar_uri(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+                out.push(v);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn salvar_quadro(png: &[u8], name: &str) -> Result<String, String> {
     if png.len() > MAX_PNG || !png.starts_with(b"\x89PNG\r\n\x1a\n") {
         return Err("Imagem inválida.".into());
     }
     let pasta = dirs::picture_dir().or_else(|| dirs::home_dir().map(|h| h.join("Pictures"))).ok_or("Pasta Imagens não encontrada.")?.join("Taliesin");
     std::fs::create_dir_all(&pasta).map_err(|e| e.to_string())?;
-    let base = nome_seguro(&name);
+    let base = nome_seguro(name);
     for i in 0..1000 {
         let f = pasta.join(if i == 0 { format!("{base}.png") } else { format!("{base} ({i}).png") });
         match std::fs::OpenOptions::new().write(true).create_new(true).open(&f) {
             Ok(mut h) => {
                 use std::io::Write;
-                h.write_all(&png).map_err(|e| e.to_string())?;
+                h.write_all(png).map_err(|e| e.to_string())?;
                 return Ok(texto(&f));
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -218,6 +247,13 @@ pub fn tl_snapshot(png: Vec<u8>, name: String) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nome_da_captura_decodificado() {
+        assert_eq!(decodificar_uri("Epis%C3%B3dio%201%200.12"), "Episódio 1 0.12");
+        assert_eq!(decodificar_uri("100%"), "100%");
+        assert_eq!(decodificar_uri("a%zzb"), "a%zzb");
+    }
 
     #[test]
     fn ordem_natural_de_episodios() {
