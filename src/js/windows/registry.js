@@ -8,7 +8,7 @@ const I = {
   browser: '<path d="M10.7 4.9a1.5 1.5 0 0 1 2.6 0l7.3 12.6a1.3 1.3 0 0 1-1.1 2h-4.1L12 15l-3.4 4.5H4.5a1.3 1.3 0 0 1-1.1-2z"/>',
   ai: '<path d="M12 3.2c.7 5.4 3.4 8.1 8.8 8.8-5.4.7-8.1 3.4-8.8 8.8-.7-5.4-3.4-8.1-8.8-8.8 5.4-.7 8.1-3.4 8.8-8.8z"/>',
   files: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  notes: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.5v3M15 2.5v3M8.5 11h7M8.5 14.5h7M8.5 18h4"/>',
+  notes: '<path d="M20 13.5V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h6.5z"/><path d="M20 13.5h-4a2.5 2.5 0 0 0-2.5 2.5v4"/>',
   // Leitor: livro aberto (desenho de Sari Braga, Noun Project), redesenhado na grade 24 com traço 1.5
   reader: '<path d="M4 5L12 8.4L20 5V15.3C20 17.3 17.2 19.6 12 19.6C6.8 19.6 4 17.3 4 15.3Z"/><path d="M12 8.4V19.6"/>',
   editor: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
