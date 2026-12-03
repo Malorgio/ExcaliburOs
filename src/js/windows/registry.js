@@ -16,11 +16,11 @@ const I = {
   typeface: '<path d="M3 19L8 5l5 14M5 14.5h6"/><circle cx="17.5" cy="15.5" r="3.2"/><path d="M20.7 12v7"/>',
   office: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   studio: '<path d="M12 20l-5.5-9.5L9 4h6l2.5 6.5z"/><circle cx="12" cy="11" r="1.4"/><path d="M12 12.5V20"/>',
-  agenda: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13h2M12 13h2M16 13h.01M8 16.5h2M12 16.5h2"/>',
+  agenda: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
   mosaic: '<rect x="3.5" y="3.5" width="7" height="10" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="6" rx="1.5"/><rect x="3.5" y="16.5" width="7" height="4" rx="1.5"/><rect x="13.5" y="12.5" width="7" height="8" rx="1.5"/>',
   cloud: '<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.6 4.5 4.5 0 0 0 7 18.5z"/>',
-  // Livreiro: livro fechado com fita marcadora (≠ Leitor, que é o livro aberto)
-  library: '<path d="M5.5 5.5A2.5 2.5 0 0 1 8 3h10.5v15H8a2.5 2.5 0 0 0-2.5 2.5z"/><path d="M5.5 20.5A2.5 2.5 0 0 1 8 18h10.5v3H8"/><path d="M10 3v6.5l2-1.5 2 1.5V3"/>',
+  // Livreiro: livro fechado (≠ Leitor, que é o livro aberto)
+  library: '<path d="M5 18.5V6a3 3 0 0 1 3-3h11v13H7.5a2.5 2.5 0 0 0 0 5H19v-5"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   chat: '<path d="M12 4.5c4.4 0 8 3 8 6.8s-3.6 6.8-8 6.8c-1 0-2-.15-2.9-.45L4.5 19.5l1.2-3.6C4.6 14.7 4 13.1 4 11.3 4 7.5 7.6 4.5 12 4.5z"/><path d="M8.3 11.3h.01M11 11.3h4.7"/>',
   meet: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
@@ -31,7 +31,7 @@ const I = {
   privacy: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
   // engrenagem de 6 dentes largos, cantos suaves
   settings: '<path d="M8.55 5.85Q9.24 5.46 9.35 4.57L9.43 4.03Q9.55 3.13 10.45 3.13L13.55 3.13Q14.45 3.13 14.57 4.03L14.65 4.57Q14.76 5.46 15.45 5.85L15.60 5.94Q16.28 6.34 17.11 5.99L17.62 5.78Q18.45 5.44 18.90 6.22L20.46 8.91Q20.91 9.69 20.19 10.24L19.76 10.58Q19.05 11.12 19.05 11.91L19.05 12.09Q19.05 12.88 19.76 13.42L20.19 13.76Q20.91 14.31 20.46 15.09L18.90 17.78Q18.45 18.56 17.62 18.22L17.11 18.01Q16.28 17.66 15.60 18.06L15.45 18.15Q14.76 18.54 14.65 19.43L14.57 19.97Q14.45 20.87 13.55 20.87L10.45 20.87Q9.55 20.87 9.43 19.97L9.35 19.43Q9.24 18.54 8.55 18.15L8.40 18.06Q7.72 17.66 6.89 18.01L6.38 18.22Q5.55 18.56 5.10 17.78L3.54 15.09Q3.09 14.31 3.81 13.76L4.24 13.42Q4.95 12.88 4.95 12.09L4.95 11.91Q4.95 11.12 4.24 10.58L3.81 10.24Q3.09 9.69 3.54 8.91L5.10 6.22Q5.55 5.44 6.38 5.78L6.89 5.99Q7.72 6.34 8.40 5.94z"/><circle cx="12" cy="12" r="3"/>',
-  trash: '<path d="M5 7.5h14"/><path d="M10 7.5V6a2 2 0 0 1 4 0v1.5"/><path d="M6.5 7.5l1 11a2 2 0 0 0 2 1.8h5a2 2 0 0 0 2-1.8l1-11"/><path d="M9.5 12h5"/>',
+  trash: '<path d="M4.5 7h15M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M6.5 7l.8 10.7A2.5 2.5 0 0 0 9.8 20h4.4a2.5 2.5 0 0 0 2.5-2.3L17.5 7"/>',
   // Código: chaves de código </> na grade 24
   code: '<path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5"/><path d="M13.5 5l-3 14"/>',
   // Repositórios: ramificação (branch) do git na grade 24
@@ -41,12 +41,12 @@ const I = {
   // Hub (CRM): pessoas
   hub: '<circle cx="9" cy="8" r="3.5"/><path d="M2.75 19.5c.3-3.7 2.8-5.75 6.25-5.75s5.95 2.05 6.25 5.75"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.8 14.2c2 .8 3.25 2.65 3.45 5.3"/>',
   torrents: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
-  expenses: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16.5 14.5h1.5"/><path d="M6 6l9-3 1.2 3"/>',
+  expenses: '<rect x="3.5" y="6" width="17" height="13" rx="3"/><path d="M20.5 10.5H16a2 2 0 0 0 0 4h4.5"/>',
   // Elo: dois elos de corrente
   elo: '<path d="M10.5 13.5a3.5 3.5 0 0 0 5 0l3.2-3.2a3.54 3.54 0 0 0-5-5L12.4 6.6"/><path d="M13.5 10.5a3.5 3.5 0 0 0-5 0l-3.2 3.2a3.54 3.54 0 0 0 5 5l1.3-1.3"/>',
   // Gambito: o peão, a peça que se sacrifica num gambito
   chess: '<circle cx="12" cy="7.2" r="3.75"/><path d="M10 10.4c0 3.1-1.1 5.3-3.6 7.1h11.2c-2.5-1.8-3.6-4-3.6-7.1"/><path d="M4.75 20.5h14.5"/>',
-  fluxo: '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M9.2 4v16M14.8 4v16"/><path d="M5.6 7.5h1.6M11.2 7.5h1.6M16.8 7.5h1.6M5.6 10.5h1.6M11.2 10.5h1.6"/>',
+  fluxo: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8v8M12 8v4.5M15.5 8v6"/>',
 };
 
 const app = (title, icon, load, size, extra = {}) => ({ title, icon: I[icon], load, size, single: true, dock: true, group: 0, ...extra });
