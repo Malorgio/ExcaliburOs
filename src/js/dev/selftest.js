@@ -1094,6 +1094,95 @@ export async function runUi() {
     return `${v.videoWidth}×${v.videoHeight}, tocou ${tocou.toFixed(1)} s`;
   });
 
+  await step('Livreiro: abrir EPUB, ler o capítulo e marcar um destaque selecionando o texto', async () => {
+    const home = (await invoke('fs_places'))[0].path;
+    const caminho = `${home}/Documents/Livros/autoteste.epub`;
+    (await import('../windows/wm.js')).open('library', { payload: { path: caminho } });
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Livreiro' && focusedWin(), 5000, 'janela do Livreiro');
+    const capa = await waitFor(() => [...w.querySelectorAll('.lv-book')].find((b) => (b.title || '').includes('O Livro do Autoteste')), 6000, 'livro na estante');
+    capa.click();
+    const frame = await waitFor(() => w.querySelector('iframe.lv-frame'), 5000, 'leitor');
+    await waitFor(() => frame.contentDocument?.body?.textContent.includes('espada da pedra'), 6000, 'capítulo 1 na tela');
+    // seleciona "espada da pedra" e solta o mouse, como o usuário. O capítulo pode ser recarregado logo depois de abrir
+    // (restaura a posição): cada tentativa pega o documento ATUAL do iframe.
+    let ponto = null;
+    for (let k = 0; k < 25 && !ponto; k++) {
+      const d = frame.contentDocument;
+      const tw = d?.body && d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT);
+      let no = null; for (let n = tw?.nextNode(); n; n = tw.nextNode()) if (n.nodeValue.includes('espada da pedra')) { no = n; break; }
+      if (no) {
+        const i0 = no.nodeValue.indexOf('espada da pedra');
+        const r = d.createRange(); r.setStart(no, i0); r.setEnd(no, i0 + 'espada da pedra'.length);
+        const sel = d.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        d.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      }
+      await sleep(200);
+      ponto = w.querySelector('.lv-dot[aria-label="Destacar em amarelo"]');
+    }
+    assert(ponto, `barra de destaque não apareceu ao selecionar texto (seleção: “${frame.contentDocument?.getSelection()?.toString()}”)`);
+    ponto.click();
+    const livro = (await invoke('lv_list')).find((b) => b.title === 'O Livro do Autoteste');
+    let hl = [];
+    for (let k = 0; k < 30 && !hl.length; k++) { await sleep(150); hl = await invoke('lv_highlights', { book: livro.id }); }
+    assert(hl.length === 1 && hl[0].text === 'espada da pedra' && hl[0].color === 'amarelo', `destaque: ${JSON.stringify(hl)}`);
+    await waitFor(() => frame.contentDocument?.querySelector('mark.lvhl')?.textContent === 'espada da pedra', 5000, 'destaque marcado no texto');
+    await invoke('lv_highlight_delete', { id: hl[0].id });
+    return `EPUB com ${livro.title}; destaque “espada da pedra” salvo e marcado no texto`;
+  });
+
+  await step('Torrents: .torrent local pela interface, confere as peças (100% sem rede) e remover manda os arquivos para a Lixeira', async () => {
+    const home = (await invoke('fs_places'))[0].path;
+    (await import('../windows/wm.js')).open('torrents');
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Torrents' && focusedWin(), 5000, 'janela dos Torrents');
+    const origem = await waitFor(() => w.querySelector('input[aria-label="Origem do torrent"]'), 3000, 'campo de origem');
+    origem.value = `${home}/Downloads/autoteste.torrent`;
+    byText(w, '.btn', 'Adicionar').click();
+    let row;
+    for (let i = 0; i < 80; i++) { row = (await invoke('torrent_list')).find((r) => r.name === 'autoteste.bin'); if (row?.finished) break; await sleep(250); }
+    assert(row?.finished && Math.round(row.progress) === 100, `não chegou a 100%: ${JSON.stringify(row)} · avisos: ${[...document.querySelectorAll('#toasts .toast')].map((t) => t.textContent).join(' | ')}`);
+    (await waitFor(() => w.querySelector('button[aria-label="Remover autoteste.bin"]'), 4000, 'botão Remover')).click();
+    (await waitFor(() => byText(document.body, '.btn', 'Remover') && [...document.querySelectorAll('.card .btn')].find((b) => b.textContent === 'Remover'), 3000, 'confirmar remoção')).click();
+    (await waitFor(() => [...document.querySelectorAll('.card .btn')].find((b) => b.textContent === 'Mover para a Lixeira'), 3000, 'confirmar Lixeira')).click();
+    let lixo = [];
+    for (let i = 0; i < 30 && !lixo.length; i++) { await sleep(150); lixo = (await invoke('trash_list')).filter((t) => (t.name || t.original || '').includes('autoteste.bin')); }
+    assert(lixo.length, 'arquivo não foi para a Lixeira do Excalibur');
+    assert(!(await invoke('torrent_list')).some((r) => r.name === 'autoteste.bin'), 'torrent continua na lista');
+    return `96 KB conferidos sem rede; removido com arquivos para a Lixeira (${lixo.length} item)`;
+  });
+
+  await step('Hub: novo lead pelo formulário, converter em conta/contato/oportunidade e mover a oportunidade no Funil pelo teclado', async () => {
+    (await import('../windows/wm.js')).open('hub', { payload: { section: 'leads' } });
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Hub' && focusedWin(), 5000, 'janela do Hub');
+    const dialogo = (titulo) => waitFor(() => document.querySelector(`[role="dialog"][aria-label="${titulo}"]`), 3000, `diálogo ${titulo}`);
+    const preencher = (d, rotulo, valor) => { const i = d.querySelector(`[aria-label="${rotulo}"]`); assert(i, `campo ${rotulo}`); i.value = valor; i.dispatchEvent(new Event('input', { bubbles: true })); };
+    const nome = `Lead Autoteste ${Date.now() % 100000}`;
+    (await waitFor(() => byText(w, '.btn', 'Novo lead'), 4000, 'botão Novo lead')).click();
+    let d = await dialogo('Novo lead');
+    preencher(d, 'Nome', nome); preencher(d, 'Empresa', 'Távola Redonda Ltda'); preencher(d, 'E-mail', 'artur@exemplo.com');
+    byText(d, '.btn', 'Salvar').click();
+    const linha = await waitFor(() => [...w.querySelectorAll('*')].find((n) => n.children.length === 0 && n.textContent === nome), 4000, 'lead na lista');
+    linha.click();
+    (await waitFor(() => byText(w, '.btn', 'Converter…'), 4000, 'botão Converter')).click();
+    d = await dialogo(`Converter ${nome}`);
+    preencher(d, 'Valor estimado (R$)', '12.500,00');
+    byText(d, '.btn', 'Converter').click();
+    let dados;
+    for (let i = 0; i < 30; i++) { dados = await invoke('hub_all'); if (dados.opps.some((o) => o.title === 'Távola Redonda Ltda')) break; await sleep(150); }
+    const opp = dados.opps.find((o) => o.title === 'Távola Redonda Ltda');
+    assert(opp && opp.amount === 1250000, `oportunidade: ${JSON.stringify(opp)}`);
+    assert(dados.accounts.some((a) => a.name === 'Távola Redonda Ltda'), 'conta não criada');
+    assert(dados.contacts.some((c) => (c.name || `${c.first_name || ''} ${c.last_name || ''}`).includes('Lead Autoteste')), 'contato não criado');
+    assert(dados.leads.find((l) => l.name === nome)?.status === 'convertido', 'lead não marcado como convertido');
+    byText(w, '.st-nav-btn', 'Funil').click();
+    const cartao = await waitFor(() => [...w.querySelectorAll('.hub-card')].find((c) => c.textContent.includes('Távola Redonda Ltda')), 4000, 'cartão no Funil');
+    const antes = opp.stage;
+    cartao.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    let depois = antes;
+    for (let i = 0; i < 30 && depois === antes; i++) { await sleep(150); depois = (await invoke('hub_all')).opps.find((o) => o.id === opp.id).stage; }
+    assert(depois !== antes, `seta → não mudou a etapa (${antes})`);
+    return `${nome} → conta, contato e oportunidade de R$ 12.500,00; etapa ${antes} → ${depois}`;
+  });
+
   await step('Elo: QR de pareamento, celular (cliente WebSocket real) pareia, notificação, mensagem, chamada e resposta rápida', async () => {
     (await import('../windows/wm.js')).open('elo');
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Elo' && focusedWin(), 4000, 'janela do Elo');
@@ -1208,6 +1297,22 @@ export async function runUi() {
     assert((await invoke('xz_partidas', { soFavoritas: true })).some((x) => x.id === p.id), 'favorita');
     await invoke('xz_partida_apagar', { id: p.id });
     return `tabuleiro ${Math.round(r.width * 8)} px, ${lances().length} lances, PGN e banco ok`;
+  });
+
+  await step('Taliesin: legenda .srt da mesma pasta ativa no vídeo e captura de quadro salva em Imagens/Taliesin', async () => {
+    const home = (await invoke('fs_places'))[0].path;
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Taliesin'), 4000, 'janela do Taliesin');
+    const mod = await import('../media/taliesin.js'); mod.onOpen({ payload: { path: `${home}/Movies/amostra.mp4` } });
+    const v = w.querySelector('video.tl-video');
+    for (let i = 0; i < 40 && !(v.videoWidth > 0); i++) await sleep(100);
+    const trilha = await waitFor(() => [...v.textTracks].find((t) => t.mode === 'showing' && t.cues?.length), 5000, 'legenda ativa');
+    assert([...trilha.cues].some((c) => c.text.includes('Legenda do autoteste')), 'texto da legenda');
+    w.querySelector('.tl').dispatchEvent(new KeyboardEvent('keydown', { key: 's', bubbles: true }));
+    let fotos = [];
+    for (let i = 0; i < 40 && !fotos.length; i++) { await sleep(150); fotos = (await invoke('fs_list', { path: `${home}/Pictures/Taliesin` }).catch(() => [])).filter((e) => e.name.endsWith('.png')); }
+    assert(fotos.length, 'nenhuma captura em Imagens/Taliesin (o WebKit pode ter recusado ler os pixels do vídeo)');
+    v.pause();
+    return `legenda “${[...trilha.cues][0].text}”; captura ${fotos[0].name}`;
   });
 
   await step('Barra superior: relógio sempre no centro, um menu próprio por app, nada encosta no relógio', async () => {

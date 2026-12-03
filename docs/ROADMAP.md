@@ -46,12 +46,12 @@ Os apps que já existem, integrados e verificados na janela real; troca de conte
 - [x] Fluxo · Agenda · Controle · Operador · Estúdio · Fonte · Mosaico · Código · Repositórios (sem rede)
 - [x] Nova com Ollama (chat e agente) — instável com modelo 7B, ver `STATUS.md`
 - [x] Taliesin (áudio) · Livreiro (abre)
-- [ ] Hub com passo no autoteste (hoje só 10 testes Rust)
-- [ ] Livreiro: abrir EPUB e marcar destaque pelo autoteste
-- [ ] Taliesin: vídeo MP4, legenda na tela e captura de quadro no autoteste
+- [x] Hub com passo no autoteste: lead pelo formulário → conta, contato e oportunidade → etapa no Funil pelo teclado
+- [x] Livreiro: abrir EPUB e marcar destaque pelo autoteste (achou e corrigiu: destaques, links e teclado dentro do livro não funcionavam — decisão #63)
+- [x] Taliesin: vídeo MP4, legenda .srt na tela e captura de quadro salva, no autoteste
 - [ ] Courier com conta real (Gmail/Outlook/iCloud) — roteiro manual em `TESTE-MANUAL-FASE2.md`
 - [ ] Morse/Tavola entre dois computadores reais
-- [ ] Torrents com passo no autoteste
+- [x] Torrents com passo no autoteste: .torrent local conferido sem rede, remover com arquivos → Lixeira (achou e corrigiu: a tela não aceitava .torrent local)
 
 **Integração e atalhos**
 - [x] Atalhos no app: ⌘K busca, ⌥Espaço Nova rápida, ⌃⇧L bloquear, atalhos do Trello no Fluxo e do IINA no Taliesin

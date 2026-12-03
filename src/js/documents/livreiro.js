@@ -189,7 +189,10 @@ export async function mount(root, ctx) {
     const [ch0, fr0] = (b.position || '0:0').split(':').map(Number);
     const R = { info, ch: Math.min(ch0 || 0, info.chapters.length - 1), page: 0, pages: 1, frac: fr0 || 0, prefs: loadPrefs(), hl: [] };
     try { R.hl = await invoke('lv_highlights', { book: b.id }); } catch { /* ignora */ }
-    const frame = el('iframe', { class: 'lv-frame', sandbox: 'allow-same-origin', title: 'Página do livro' }); // sem allow-scripts
+    // allow-scripts é necessário para os ouvintes da INTERFACE (seleção → destaque, links internos, teclado): no WebKit, um
+    // iframe sem allow-scripts não executa nenhum ouvinte JS no documento dele. O livro em si continua sem rodar nada:
+    // o Rust remove <script>/on*=/iframes e a CSP do documento é default-src 'none' (decisão #63).
+    const frame = el('iframe', { class: 'lv-frame', sandbox: 'allow-same-origin allow-scripts', title: 'Página do livro' });
     const status = el('span', { class: 'muted' });
     const chTitle = el('span', { class: 'muted lv-chtitle' });
     const side = el('aside', { class: 'lv-side', hidden: true });
@@ -243,7 +246,7 @@ export async function mount(root, ctx) {
         d.addEventListener('keydown', onKey);
         measure(frac);
       };
-      frame.srcdoc = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><style>${css()}</style></head><body>${html}</body></html>`; // capítulo limpo no Rust; sem scripts (sandbox) e sem rede (CSP)
+      frame.srcdoc = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; img-src data:; style-src 'unsafe-inline'"><style>${css()}</style></head><body>${html}</body></html>`; // capítulo limpo no Rust; sem scripts (sandbox) e sem rede (CSP)
       paintStatus();
     }
     function next() { if (R.page < R.pages - 1) pageTo(R.page + 1); else if (R.ch < info.chapters.length - 1) loadChapter(R.ch + 1, 0); }
