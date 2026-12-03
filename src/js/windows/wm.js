@@ -109,7 +109,10 @@ export function open(appId, opts = {}) {
       el('button', { class: 'm', title: 'Minimizar', 'aria-label': 'Minimizar', onclick: () => minimize(id) }),
       el('button', { class: 'z', title: 'Maximizar', 'aria-label': 'Maximizar', onclick: () => toggleMax(id) })),
     titleEl);
-  const node = el('div', { class: 'win', role: 'dialog', 'aria-label': app.title, 'data-app': appId, style: `left:${Math.max(10, (a.width - w) / 2 - 60 + off)}px;top:${14 + off}px;width:${w}px;height:${h}px` },
+  // a cascata nunca empurra a janela para fora da área visível (acima da Dock)
+  const left = Math.max(10, Math.min((a.width - w) / 2 - 60 + off, a.width - w - 10));
+  const top = Math.max(0, Math.min(14 + off, a.height - dockReserve - h));
+  const node = el('div', { class: 'win', role: 'dialog', 'aria-label': app.title, 'data-app': appId, style: `left:${left}px;top:${top}px;width:${w}px;height:${h}px` },
     bar, body, ...['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map((d) => el('div', { class: 'rz ' + d, 'data-d': d })));
   const win = { id, appId, el: node, body, titleEl, state: 'normal', prev: null, z: ++zTop, mod: null, ctx: null, espaco: espacoAtual };
   wins.set(id, win);
