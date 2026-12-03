@@ -89,4 +89,5 @@ jobs:
           cargo build --release --no-default-features --features custom-protocol
           bytes=$(stat -f %z target/release/excalibur)
           mb=$(awk -v b="$bytes" 'BEGIN { printf "%.1f", b / 1048576 }')
+          echo "Build leve: ${mb} MB"
           echo "### Build leve: ${mb} MB" >> "$GITHUB_STEP_SUMMARY"

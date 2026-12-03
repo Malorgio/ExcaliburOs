@@ -4,18 +4,20 @@
 #   RAM   = RSS do processo + processos do WebKit que surgiram com ele (WebContent, Networking, GPU)
 #   CPU   = média em REPOUSO de todos esses processos (tempo de CPU gasto / tempo de parede)
 # Uso: tools/perf.sh [--sem-build] [--rodadas N] [--repouso S] [--apps]
+#   --ram: RAM total com 15 apps abertos, minimizados e fechados
 #   --apps: em vez de RAM/CPU, mede a abertura de cada app (frio = primeiro import(); quente = já carregado)
 # Limite: processos do WebKit são atribuídos por "surgiram depois que o app abriu"; feche Safari e outros apps
 # que usam WebKit durante a medição. A janela do Excalibur aparece na tela enquanto mede.
 set -euo pipefail
 cd "$(dirname "$0")/../src-tauri"
-RODADAS=3; REPOUSO=60; BUILD=1; APPS=0
+RODADAS=3; REPOUSO=60; BUILD=1; APPS=0; RAM=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --sem-build) BUILD=0 ;;
     --rodadas) RODADAS="$2"; shift ;;
     --repouso) REPOUSO="$2"; shift ;;
     --apps) APPS=1 ;;
+    --ram) RAM=1 ;;
   esac; shift
 done
 [ "$BUILD" = 1 ] && cargo build --release --features custom-protocol >/dev/null 2>&1
@@ -47,6 +49,22 @@ segundos() { # tempo de CPU acumulado (ps -o time=) somado para uma lista de pid
   echo "$total"
 }
 rss_mb() { local kb=0 r; for p in "$@"; do r=$(ps -o rss= -p "$p" 2>/dev/null | tr -d ' ') || continue; kb=$((kb + ${r:-0})); done; echo $((kb / 1024)); }
+
+if [ "$RAM" = 1 ]; then
+  T=$(mktemp -d /tmp/exc-perf.XXXX); LOG="$T/saida.log"; antes=$(webkit)
+  HOME="$T" EXCALIBUR_PERF=ram "$BIN" >"$LOG" 2>&1 &
+  APP=$!
+  echo "| etapa | RAM com WebKit |"; echo "|---|---|"
+  for e in ram-base ram-abertos ram-minimizados ram-fechados; do
+    for _ in $(seq 1 600); do grep -q "^PERF $e " "$LOG" && break; sleep 0.5; done
+    grep -q "^PERF $e " "$LOG" || { echo "a etapa $e não chegou"; break; }
+    sleep 3; novos=$(comm -13 <(echo "$antes") <(webkit) | tr '\n' ' ')
+    # shellcheck disable=SC2086
+    echo "| ${e#ram-} | $(rss_mb $APP $novos) MB |"
+  done
+  kill "$APP" 2>/dev/null || true; wait "$APP" 2>/dev/null || true; rm -rf "$T"
+  exit 0
+fi
 
 echo "| data | binário | boot até a Dock | RAM do app | RAM com WebKit | CPU em repouso (${REPOUSO} s) |"
 for r in $(seq 1 "$RODADAS"); do

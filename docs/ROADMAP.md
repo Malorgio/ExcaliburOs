@@ -33,7 +33,7 @@ Casca rápida e previsível; débitos da [auditoria](AUDIT.md) resolvidos.
 - [x] Capabilities específicas: só `core:event:default`, arrastar/focar janela e `dialog:allow-open`/`allow-save` (o `opener` é usado só pelo Rust); saiu também o `core:default`
 - [x] Captura de quadro do Taliesin por corpo binário do IPC (`tauri::ipc::Request`), nome no cabeçalho `x-nome`
 - [x] CI no GitHub (`.github/workflows/verificar.yml`): clippy completo/leve/autoteste, testes Rust e JS, núcleo do Cofre, check-invokes, check-append-null, contraste e sintaxe
-- [ ] CI: build de release e tamanho do binário (hoje 14,6 MB)
+- [x] CI: build de release e tamanho do binário a cada push na `main`: 14,2 MB, falha acima de 20 MB
 
 ## Marco 2 — Suíte Essencial v1.0  ·  `v1.0`
 
@@ -67,10 +67,11 @@ Nada roda sem precisar; RAM em segundo plano perto de zero.
 - [x] Tudo local por padrão: SQLite, arquivos abertos (Markdown, .docx, .xlsx, .ics, CSV); rede só por ação do usuário
 - [x] Hibernação de abas (padrão 180 s, nunca a aba com mídia) e WebView fechado com a Avalon fechada
 - [x] Rust pesado só no primeiro uso (Tor, torrent, Nostr, IMAP, IA)
-- [ ] **Suspender apps parados**: janela minimizada/oculta por N min → `unmount` + descarregar módulo, guardando o estado para reabrir igual
+- [ ] **Suspender apps parados**: janela minimizada/oculta por N min → `unmount` + descarregar módulo, guardando o estado para reabrir igual. **Medido: nem fechar os 15 apps devolve memória** (`PERF.md`); proposta: retirar o item
 - [x] Consultas periódicas só com a tela à vista (`wm.soVisivel`): Segurança, Torrents, Merlim, Monitor do sistema e tela inicial da Avalon. Autoteste confere coberta, minimizada e outra mesa
 - [ ] Build leve oficial (`--no-default-features`) e Monaco como download opcional; comparar tamanhos em `PERF.md`
-- [ ] SQLite em WAL + índices revisados com consultas medidas; paginação nas listas grandes (Hub, Livreiro, Fluxo)
+- [x] SQLite em WAL; índices do Fluxo com consultas medidas: 534 → 5 ms num quadro de 1000 cartões
+- [ ] Índices dos outros apps revisados com consultas medidas; paginação nas listas grandes (Hub, Livreiro, Fluxo)
 - [ ] Meta de RAM total com Dock + Avalon ociosos documentada e cumprida em máquina de 4–8 GB
 
 ## Marco 4 — Extensibilidade & Plugins  ·  `v2.0`

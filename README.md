@@ -69,7 +69,7 @@ Casca: barra superior com calendário e bandeja real (bateria, Wi‑Fi, Bluetoot
 | Tempo até a Dock aparecer | **543 ms** | < 1,5 s | 🟢 |
 | CPU em repouso | **0,95 %** (mediana de 3; era 1,9 %) | < 1 % | 🟢 |
 | CSS carregado no boot | **156 KB** | < 40 KB | 🟡 |
-| Binário de release (macOS arm64, interface embutida) | **14,6 MB** | < 40 MB | 🟢 |
+| Binário de release (macOS arm64, interface embutida) | **14,2 MB** | < 40 MB | 🟢 |
 | `.unwrap()` fora de testes | **0** | 0 | 🟢 |
 
 Números de [`docs/PERF.md`](docs/PERF.md), medidos com `tools/perf.sh` no binário de release.

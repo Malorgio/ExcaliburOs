@@ -31,3 +31,18 @@ export async function medir() {
   }
   await invoke('perf_mark', { name: 'apps-fim' });
 }
+
+/** tools/perf.sh --ram (EXCALIBUR_PERF=ram): todos os apps abertos, depois minimizados, depois fechados. Cada marca é seguida
+ *  de uma pausa para o perf.sh ler a RAM. minimizados − fechados = o máximo que suspender apps parados poderia devolver. */
+export async function medirRam() {
+  const marca = async (name, antes = 5000) => { await pausa(antes); await invoke('perf_mark', { name }); await pausa(10000); };
+  await marca('ram-base', 10000);
+  const ws = [];
+  for (const id of APPS) { const w = wm.open(id); await w.ready; await quadro(); ws.push(w); }
+  await marca('ram-abertos');
+  ws.forEach((w) => wm.minimize(w.id));
+  await marca('ram-minimizados', 30000);
+  for (const w of ws) await wm.close(w.id, { force: true });
+  await marca('ram-fechados', 60000); // o WebKit devolve memória aos poucos
+  await invoke('perf_mark', { name: 'ram-fim' });
+}

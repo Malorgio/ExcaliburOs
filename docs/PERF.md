@@ -60,5 +60,29 @@ itens leva mais.
 
 Metas do ROADMAP: < 400 ms a frio e < 150 ms já carregado — **cumpridas em todos os 15 apps medidos** (pior caso: Notas, 99 ms a frio).
 
+## RAM com 15 apps abertos (2026-12-03)
+
+Comando: `tools/perf.sh --ram` (release, HOME temporário, uma leitura por etapa; inclui os processos do WebKit).
+
+| etapa | 1ª rodada | 2ª rodada |
+|---|---|---|
+| base (mesa e Dock) | 195 MB | 194 MB |
+| 15 apps abertos | 272 MB | 267 MB |
+| os mesmos, minimizados por 30 s | 273 MB | 266 MB |
+| todos fechados há 60 s | 286 MB | 273 MB |
+
+Fechar os 15 apps **não devolveu memória** ao sistema em nenhuma das rodadas, então suspender apps parados (que liberaria no máximo
+o mesmo que fechar) também não devolveria. Os 15 juntos custam 73–77 MB. Limite: HOME vazio; apps com muitos dados não foram medidos.
+
+## Fluxo com quadro grande (2026-12-03)
+
+Consultas de contagem por cartão ao abrir um quadro, em SQLite na memória com o esquema real (~5 comentários, 2 anexos e 2 checklists
+por cartão). Não inclui desenhar a tela.
+
+| cartões | sem índices | com os 4 índices |
+|---|---|---|
+| 500 | 131 ms | 2,5 ms |
+| 1000 | 534 ms | 5 ms |
+
 ## Ainda não medido
-RAM com vários apps abertos, abrir apps com muitos dados (Livreiro com centenas de livros, Fluxo com quadros grandes), build `--no-default-features`.
+Abrir apps com muitos dados na tela (Livreiro com centenas de livros, desenho de quadros grandes do Fluxo), RAM com dados reais, build `--no-default-features`.
