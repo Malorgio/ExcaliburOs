@@ -11,7 +11,7 @@
 .mb-lado, .mb-left { display: flex; align-items: center; gap: 2px; min-width: 0; flex-wrap: nowrap; overflow: hidden; } .mb-btn { flex: none; }
 .mb-marca { width: 26px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 5px; color: var(--text); flex: none; }
 .mb-marca:hover, .mb-marca:focus-visible { background: var(--s2); }
-.mb-marca-img { width: 13px; height: 15px; background: currentColor; -webkit-mask: url(../assets/excalibur-os-marca.svg) center / contain no-repeat; mask: url(../assets/excalibur-os-marca.svg) center / contain no-repeat; }
+.mb-marca-img { width: 15px; height: 15px; background: currentColor; -webkit-mask: url(../assets/excalibur-os-marca.svg) center / contain no-repeat; mask: url(../assets/excalibur-os-marca.svg) center / contain no-repeat; }
 .mb-btn { height: 22px; padding: 0 9px; border-radius: 5px; color: var(--text); white-space: nowrap; }
 .mb-btn:hover, .mb-btn.open { background: var(--s2); } .mb-btn.strong { font-weight: 600; }
 .mb-spacer { flex: 1; height: 100%; }
