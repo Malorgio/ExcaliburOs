@@ -271,6 +271,7 @@ pub fn run() {
             taliesin::tl_history_remove,
             taliesin::tl_history_clear,
             taliesin::tl_snapshot,
+            files::asset_liberar,
             // Elo (celular)
             elo::elo_info,
             elo::elo_ligar,

@@ -2,7 +2,7 @@
 // barra lateral com busca, Biblioteca e Coleções, cartão "continuar lendo"; grade ou lista de capas). Leitor de EPUB paginado
 // (tema, fonte, tamanho, margens), sumário, destaques e notas (exportáveis para as Notas). Os livros ficam onde estão.
 // O capítulo chega do Rust já limpo (src-tauri/src/livreiro.rs) e roda num iframe SEM scripts, com CSP sem rede.
-import { invoke, fileSrc } from '../api.js';
+import { invoke, arquivoSrc } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask, overlayHooks } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import { share } from '../share.js';
@@ -351,7 +351,7 @@ export async function mount(root, ctx) {
     try { prepared = await invoke('pdf_prepare', { source: b.path, tor: false }); } catch (e) { toast(errMsg(e), true); S.book = null; return paintShelf(); }
     const page = Number((b.position || '').split(':')[1]) || 1;
     const pageIn = el('input', { type: 'number', min: '1', value: String(page), style: 'width:70px', 'aria-label': 'Página' });
-    const embed = el('embed', { src: fileSrc(prepared.path) + `#page=${page}`, type: 'application/pdf', class: 'lv-pdf' });
+    const embed = el('embed', { src: (await arquivoSrc(prepared.path)) + `#page=${page}`, type: 'application/pdf', class: 'lv-pdf' });
     clear(box).append(el('div', { class: 'lv-reader' },
       el('header', { class: 'lv-rhead' }, el('button', { class: 'btn', text: '‹ Biblioteca', onclick: () => { S.book = null; loadBooks(); } }),
         el('strong', { class: 'lv-rtitle', style: 'flex:1;text-align:center', text: b.title }),

@@ -1,5 +1,5 @@
 // Explorer de Arquivos: pastas locais (restritas à pasta pessoal) e Dropbox como localização integrada.
-import { invoke, fileSrc } from '../api.js';
+import { invoke, arquivoSrc } from '../api.js';
 import { el, clear, debounce, toast, errMsg, ask, confirmBox, fmtBytes, fmtDate } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 
@@ -196,7 +196,7 @@ export async function mount(root, ctx) {
     clear(preview).append(el('div', { style: 'font-weight:600;word-break:break-all', text: e.name }), el('div', { class: 'muted', style: 'margin:4px 0 10px', text: `${e.kind}${e.is_dir ? '' : ' · ' + fmtBytes(e.size)} · ${fmtDate(e.modified)}` }));
     if (e.cloud || e.is_dir) return;
     try {
-      if (e.kind === 'imagem') preview.append(el('img', { src: fileSrc(e.path), style: 'max-width:100%;border-radius:6px' }));
+      if (e.kind === 'imagem') preview.append(el('img', { src: await arquivoSrc(e.path), style: 'max-width:100%;border-radius:6px' }));
       else if (['markdown', 'texto', 'html'].includes(e.kind)) preview.append(el('pre', { style: 'white-space:pre-wrap;font:11px var(--mono);-webkit-user-select:text;user-select:text', text: await invoke('fs_read_text', { path: e.path, maxBytes: 3000 }) }));
     } catch { /* sem preview */ }
   }

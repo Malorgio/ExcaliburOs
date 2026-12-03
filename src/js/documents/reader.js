@@ -1,6 +1,6 @@
 // Document Reader: PDF, Markdown, TXT, HTML e imagens. Anotações e marcadores locais (exportáveis para o Vault).
 // Para PDF, navegação/zoom/seleção ficam a cargo do visualizador nativo do sistema (WebKit).
-import { invoke, fileSrc, pickFile } from '../api.js';
+import { invoke, arquivoSrc, pickFile } from '../api.js';
 import { el, clear, toast, errMsg, ask } from '../util.js';
 import { renderMarkdown } from '../md.js';
 
@@ -48,11 +48,14 @@ export async function mount(root, ctx) {
     bDark.style.borderColor = S.dark ? 'var(--accent)' : '';
     if (!S.kind) return body.append(el('div', { class: 'empty', style: 'padding:30px;text-align:center', text: 'Abra um PDF, Markdown, TXT, HTML ou imagem.' }));
     if (S.kind === 'pdf') {
-      const e = el('embed', { src: fileSrc(S.pdf.path), type: 'application/pdf', style: 'width:100%;height:100%;border:0' });
+      const e = el('embed', { type: 'application/pdf', style: 'width:100%;height:100%;border:0' });
+      arquivoSrc(S.pdf.path).then((s) => { e.src = s; }).catch((er) => toast(errMsg(er), true));
       if (S.dark) e.style.filter = 'invert(1) hue-rotate(180deg)';
       body.append(e);
     } else if (S.kind === 'img') {
-      body.append(el('div', { style: 'padding:16px;text-align:center' }, el('img', { src: fileSrc(S.path), style: `max-width:${S.zoom}%;border-radius:6px` })));
+      const img = el('img', { style: `max-width:${S.zoom}%;border-radius:6px` });
+      arquivoSrc(S.path).then((s) => { img.src = s; }).catch((er) => toast(errMsg(er), true));
+      body.append(el('div', { style: 'padding:16px;text-align:center' }, img));
     } else if (S.kind === 'html') {
       // HTML local em iframe sem scripts e sem acesso à origem do app
       body.append(el('iframe', { sandbox: '', srcdoc: S.text, style: `width:100%;height:100%;border:0;background:#fff;${S.dark ? 'filter:invert(1) hue-rotate(180deg)' : ''}` }));

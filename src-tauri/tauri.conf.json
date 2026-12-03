@@ -16,7 +16,6 @@
         "enable": true,
         "scope": {
           "allow": [
-            "$HOME/**",
             "$CACHE/excalibur/**"
           ],
           "deny": [

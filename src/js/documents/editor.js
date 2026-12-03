@@ -29,9 +29,17 @@ export async function mount(root, ctx) {
   root.append(el('div', { style: 'display:flex;flex-direction:column;height:100%' }, top, fmt, pane));
 
   const layout = () => { prev.style.display = S.preview ? 'block' : 'none'; renderPreview(); };
+  const liberadas = new Set();
   const renderPreview = () => {
     if (!S.preview) return;
-    prev.innerHTML = renderMarkdown(area.value, null, { img: (s) => (/^https?:\/\//.test(s) ? null : s.startsWith('/') ? fileSrc(s) : null) }); // HTML escapado; imagens remotas bloqueadas
+    const faltam = [];
+    prev.innerHTML = renderMarkdown(area.value, null, { img: (s) => {
+      if (/^https?:\/\//.test(s) || !s.startsWith('/')) return null; // imagens remotas bloqueadas
+      if (liberadas.has(s)) return fileSrc(s);
+      faltam.push(s); return null;
+    } }); // HTML escapado
+    // libera no protocolo asset (via files::scoped) e redesenha uma vez; o que for recusado fica sem imagem
+    if (faltam.length) Promise.all(faltam.map((s) => invoke('asset_liberar', { path: s }).then(() => liberadas.add(s)).catch(() => {}))).then(() => { if (faltam.some((s) => liberadas.has(s))) renderPreview(); });
   };
 
   // ---------- salvar / histórico

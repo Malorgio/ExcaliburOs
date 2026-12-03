@@ -5,7 +5,7 @@
 // fila com repetir/aleatório, modo música, imagem sobre imagem e os atalhos do IINA.
 // Motor: <video>/<audio> do WebKit (sem mpv): o que ele não decodifica (MKV, AVI…) aparece com aviso, nunca "tocando".
 // Arquivos chegam pelo protocolo asset (escopo do tauri.conf.json); o disco só é lido no Rust via files::scoped.
-import { invoke, fileSrc, pickFile } from '../api.js';
+import { invoke, arquivoSrc, pickFile } from '../api.js';
 import { el, clear, toast, errMsg } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import * as wm from '../windows/wm.js';
@@ -119,7 +119,8 @@ export async function mount(root, ctx) {
     try { S.info = await invoke('tl_info', { path }); } catch (e) { toast(errMsg(e), true); return; }
     capa.hidden = t.kind !== 'audio';
     if (t.kind === 'audio') clear(capa).append(el('div', { class: 'tl-disco' }, ico('nota')), el('strong', { text: nomeArquivo(path).replace(/\.[^.]+$/, '') }), el('span', { class: 'muted', text: `${i + 1} de ${S.fila.length}` }));
-    const src = fileSrc(path);
+    let src;
+    try { src = await arquivoSrc(path); } catch (e) { toast(errMsg(e), true); return; }
     video.src = src; espiao.src = t.kind === 'video' ? src : '';
     video.playbackRate = 1; bVel.textContent = '1×';
     S.legendas = t.kind === 'video' ? legendasPara(path, S.info.subs) : [];

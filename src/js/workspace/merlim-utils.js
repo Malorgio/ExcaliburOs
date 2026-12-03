@@ -1,6 +1,6 @@
 // Merlim › Utilidades: ferramentas do dia a dia inspiradas no Vorssaint (ideias, não código — ele é GPL-3.0).
 // Tudo roda no Mac (utils.rs); nada usa rede sozinho. Ver docs/DECISIONS.md.
-import { invoke } from '../api.js';
+import { invoke, arquivoSrc } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, fmtBytes, overlayHooks } from '../util.js';
 import { clipPreview, fmtUptime, sumSizes, filterPkgs } from './merlim-utils-core.js';
 
@@ -100,7 +100,8 @@ export async function mount(root, ctx) {
   function pageCapture() {
     const out = el('textarea', { class: 'mu-ocr', rows: '10', 'aria-label': 'Texto reconhecido', placeholder: 'O texto reconhecido aparece aqui.' });
     const preview = el('div', { class: 'mu-shot' });
-    const showShot = (path) => { clear(preview); if (!path) return; preview.append(el('img', { src: T.core.convertFileSrc(path), alt: 'Captura' }), el('div', { class: 'row' },
+    const showShot = (path) => { clear(preview); if (!path) return; const img = el('img', { alt: 'Captura' }); arquivoSrc(path).then((s) => { img.src = s; }).catch(() => {});
+      preview.append(img, el('div', { class: 'row' },
       el('code', { class: 'mu-path', text: path.split('/').pop() }),
       el('button', { class: 'btn', text: 'Mostrar no Acervo', onclick: () => ctx.openApp('files', { payload: { path: path.replace(/\/[^/]*$/, '') } }) }),
       el('button', { class: 'btn', text: 'Ler texto', onclick: () => ocr(path) }))); };

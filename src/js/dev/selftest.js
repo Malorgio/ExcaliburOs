@@ -1011,6 +1011,23 @@ export async function runUi() {
     return 'iCloud Drive e Google Drive (com a conta) na seção Nuvem; pasta abre no Acervo';
   });
 
+  await step('Protocolo asset: arquivo da home só carrega depois de liberado (files::scoped), pastas proibidas recusadas', async () => {
+    const T = window.__TAURI__;
+    const home = (await invoke('fs_places'))[0].path;
+    const alvo = `${home}/Movies/escopo/fechado.mp4`;
+    const carrega = (src) => new Promise((ok) => {
+      const v = document.createElement('video'); v.muted = true; v.preload = 'metadata';
+      const fim = (r) => { v.removeAttribute('src'); v.load(); ok(r); };
+      v.onloadedmetadata = () => fim(true); v.onerror = () => fim(false); setTimeout(() => fim(false), 6000);
+      v.src = src;
+    });
+    assert(!(await carrega(T.core.convertFileSrc(alvo))), 'arquivo da home carregou SEM ser liberado (escopo aberto demais)');
+    const p = await invoke('asset_liberar', { path: alvo, pasta: false });
+    assert(await carrega(T.core.convertFileSrc(p)), 'arquivo liberado não carregou');
+    await rejects(invoke('asset_liberar', { path: `${home}/.ssh/id_ed25519`, pasta: false }), /.+/);
+    return 'fechado antes, aberto depois de liberar; .ssh recusado';
+  });
+
   await step('Taliesin: abrir pelo Acervo, tocar, fila da pasta, próxima faixa, histórico e formato sem suporte', async () => {
     const home = (await invoke('fs_places'))[0].path;
     const dir = `${home}/Musica-teste`;

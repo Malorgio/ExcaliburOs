@@ -29,10 +29,11 @@ Casca rápida e previsível; débitos da [auditoria](AUDIT.md) resolvidos.
 - [x] Bandeja sem disparar processos a cada 20 s: 60 s, só com foco, Wi‑Fi e Bluetooth em cache — CPU em repouso 1,9 % → 0,95 % (`PERF.md`)
 - [x] CSS por app: 175 KB → 72 KB no boot (`tools/css-por-app.py` divide `components.css` regra a regra; o `wm.js` carrega `styles/apps/<app>.css` antes do `mount`). Teste `css-apps.test.mjs` trava o boot abaixo de 80 KB
 - [ ] CSS do boot < 40 KB (faltam: `desktop.css` 18 KB com tela de bloqueio e visão geral, que podem ser sob demanda, e o `refinamentos.css` 11 KB fundido nos arquivos de origem)
-- [ ] Escopo do protocolo asset liberado arquivo a arquivo (hoje `$HOME/**` com lista de negação)
+- [x] Escopo do protocolo asset arquivo a arquivo: o config libera só o cache do Excalibur; `asset_liberar` (via `files::scoped`) libera cada arquivo na hora de mostrar. Autoteste prova o bloqueio
 - [x] Capabilities específicas: só `core:event:default`, arrastar/focar janela e `dialog:allow-open`/`allow-save` (o `opener` é usado só pelo Rust); saiu também o `core:default`
 - [x] Captura de quadro do Taliesin por corpo binário do IPC (`tauri::ipc::Request`), nome no cabeçalho `x-nome`
-- [ ] CI no GitHub (clippy, testes, check-invokes, build leve e tamanho do binário — hoje 14,6 MB)
+- [x] CI no GitHub (`.github/workflows/verificar.yml`): clippy completo/leve/autoteste, testes Rust e JS, núcleo do Cofre, check-invokes, check-append-null, contraste e sintaxe
+- [ ] CI: build de release e tamanho do binário (hoje 14,6 MB)
 
 ## Marco 2 — Suíte Essencial v1.0  ·  `v1.0`
 

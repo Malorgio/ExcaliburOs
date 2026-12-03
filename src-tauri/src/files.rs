@@ -113,6 +113,26 @@ pub struct Place {
     pub path: String,
 }
 
+/// Libera UM arquivo (ou, com `pasta`, os arquivos diretos de uma pasta, sem subpastas) no protocolo asset, depois de
+/// passar por `scoped`. O tauri.conf.json só libera o cache do Excalibur: nada da home é servido sem este pedido
+/// (decisão #61). Devolve o caminho resolvido, que é o que a interface converte com `convertFileSrc`.
+#[tauri::command]
+pub fn asset_liberar(app: tauri::AppHandle, path: String, pasta: Option<bool>) -> Result<String, String> {
+    use tauri::Manager;
+    let p = scoped(&path)?;
+    let escopo = app.asset_protocol_scope();
+    if pasta.unwrap_or(false) {
+        let d = if p.is_dir() { p.clone() } else { p.parent().map(Path::to_path_buf).ok_or("Pasta inválida.")? };
+        escopo.allow_directory(&d, false).map_err(|e| e.to_string())?;
+    } else {
+        if !p.is_file() {
+            return Err("Arquivo não encontrado.".into());
+        }
+        escopo.allow_file(&p).map_err(|e| e.to_string())?;
+    }
+    Ok(p.to_string_lossy().into_owned())
+}
+
 #[tauri::command]
 pub fn fs_places() -> Vec<Place> {
     let mut v = vec![Place { name: "Início".into(), path: home().to_string_lossy().into() }];
