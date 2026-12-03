@@ -9,18 +9,10 @@ import {
   FEN_INICIAL, lerFen, corDe, material, pares, fmtRelogio, novoRelogio, iniciar, apertar, conferir, restante,
   barraAvaliacao, textoAvaliacao, seta, casaNoPonto, formaPossivel, ehPromocao, tempoMotor, conferirProblema, nomeCasa,
 } from './gambito-core.js';
+import { FORMA } from './gambito-pecas.js';
 
 const PREFS = 'excalibur.gambito';
 const NOMES = { p: 'peão', n: 'cavalo', b: 'bispo', r: 'torre', q: 'dama', k: 'rei' };
-// Peças próprias (grade 40): corpo preenchido; .i = detalhe interno; .d = traço externo (cruz do rei); .o = olho
-const FORMA = {
-  p: '<circle cx="20" cy="12.5" r="5"/><path d="M15.5 19.5h9L23 22c1.6 2.8 3 5.8 3.5 9h-13c.5-3.2 1.9-6.2 3.5-9z"/><rect x="11" y="31" width="18" height="4.5" rx="1.8"/>',
-  r: '<path d="M11 8.5h4v3h3.2v-3h3.6v3H25v-3h4v7L26.5 18v13h-13V18L11 15.5z"/><rect x="10" y="31" width="20" height="4.5" rx="1.8"/><path class="i" d="M14 18h12"/>',
-  n: '<path d="M13 31c0-5 1.5-7.5 5-10.5 1.2-1 1.5-2.4.6-3.4-1.6 1.6-3.9 2.3-5.8 2.6L11 18.5c.2-3.4 2.6-6.6 5.4-8.7l.8-3.3 2.6 2.4c5.4.4 9.2 4.9 9.2 11.3V31z"/><rect x="10.5" y="31" width="19" height="4.5" rx="1.8"/><circle class="o" cx="17" cy="12.8" r="1.1"/>',
-  b: '<circle cx="20" cy="7.5" r="2.2"/><path d="M20 10c4.5 3.6 7 7.6 6.3 12-.3 2.2-1.5 3.8-3 5h-6.6c-1.5-1.2-2.7-2.8-3-5-.7-4.4 1.8-8.4 6.3-12z"/><path d="M14.5 27h11l1 4h-13z"/><rect x="10.5" y="31" width="19" height="4.5" rx="1.8"/><path class="i" d="M22.5 14l-4 5"/>',
-  q: '<circle cx="9" cy="12" r="2.2"/><circle cx="15.5" cy="9" r="2.2"/><circle cx="24.5" cy="9" r="2.2"/><circle cx="31" cy="12" r="2.2"/><circle cx="20" cy="7.5" r="2.2"/><path d="M9.5 14.5l4 9 2.3-11.5 4.2 10 4.2-10 2.3 11.5 4-9-2 16.5H11.5z"/><rect x="10" y="31" width="20" height="4.5" rx="1.8"/>',
-  k: '<path class="d" d="M20 4v8M16.5 7.5h7"/><path d="M20 14.5c1.8-2.6 5-3.6 7.8-2.2 3.4 1.7 3.6 6.2 1.4 10.4L27.5 31h-15l-1.7-8.3c-2.2-4.2-2-8.7 1.4-10.4 2.8-1.4 6-.4 7.8 2.2z"/><rect x="10" y="31" width="20" height="4.5" rx="1.8"/>',
-};
 const SV = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const IC = {
   ini: SV('<path d="M6 6v12M18 6l-8 6 8 6z"/>'), ant: SV('<path d="M15 6l-6 6 6 6"/>'),

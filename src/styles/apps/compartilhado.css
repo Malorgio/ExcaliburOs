@@ -26,7 +26,7 @@
 }
 table.tbl { width: 100%; border-collapse: collapse; } .tbl th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--border); cursor: pointer; white-space: nowrap; }
 .tbl td { padding: 5px 8px; border-bottom: 1px solid var(--bd); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; } .tbl tr.row-sel td { background: var(--accent-soft); } .tbl tbody tr:hover td { background: var(--s2); }
-.crumbs { display: flex; gap: 2px; align-items: center; flex-wrap: wrap; } .crumbs button { color: var(--muted); padding: 2px 6px; border-radius: 4px; } .crumbs button:hover { background: var(--card); color: var(--text); } .gi { text-align: center; padding: 8px 4px; border-radius: 8px; cursor: default; overflow: hidden; } .gi:hover { background: var(--s2); } .gi.row-sel { background: var(--accent-soft); } .gi .ico { font-size: 30px; } .gi .nm { font-size: 11px; word-break: break-word; max-height: 2.6em; overflow: hidden; }
+.gi { text-align: center; padding: 8px 4px; border-radius: 8px; cursor: default; overflow: hidden; } .gi:hover { background: var(--s2); } .gi.row-sel { background: var(--accent-soft); } .gi .ico { font-size: 30px; } .gi .nm { font-size: 11px; word-break: break-word; max-height: 2.6em; overflow: hidden; }
 .warn { border: 1px solid var(--warn-bd); background: var(--warn-bg); color: var(--warn-fg); border-radius: 8px; padding: 8px 12px; } .okbox { border: 1px solid var(--ok-bd); background: var(--ok-bg); color: var(--accent-2); border-radius: 8px; padding: 8px 12px; }
 .kv { display: grid; grid-template-columns: 180px 1fr; gap: 8px 14px; align-items: center; } .m .who { font-size: 11px; color: var(--muted); } .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 2px 9px; font-size: 11px; } .chip .x { cursor: pointer; color: var(--muted); } .chip .x:hover { color: var(--danger); }
 .gi .ico { font-size: 0; margin-bottom: 4px; } .gi .ico svg { width: 40px; height: 40px; stroke-width: 1.2; }
@@ -44,7 +44,6 @@ table.tbl { width: 100%; border-collapse: collapse; } .tbl th { text-align: left
 .ed-bar { flex-wrap: wrap; row-gap: 6px; min-width: 0; }
 .ed-bar > * { min-width: 0; }
 .ed-bar input[type=search], .ed-bar input[type=text], .ed-bar input:not([type]) { flex: 1 1 120px; min-width: 90px; }
-.ed-bar .crumbs { flex: 1 1 160px; overflow: hidden; }
 button.list-item { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 button.list-item > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list-item.row { flex-wrap: wrap; row-gap: 6px; }

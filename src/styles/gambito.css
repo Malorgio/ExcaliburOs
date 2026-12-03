@@ -35,13 +35,12 @@
 .gb-c.xeque { background: radial-gradient(circle, #e0605a 0%, #e0605a 35%, transparent 72%), var(--sq, transparent); }
 .gb-c.alvo::before { content: ''; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(20, 20, 20, .22); pointer-events: none; }
 .gb-c.cap::before { content: ''; position: absolute; inset: 3%; border-radius: 50%; border: 5px solid rgba(20, 20, 20, .22); pointer-events: none; }
-.gb-c .gb-pc { width: 88%; height: 88%; pointer-events: none; }
-.gb-pc { stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
-.gb-pc.w { fill: #f7f5f0; stroke: #1d1d1f; }
-.gb-pc.b { fill: #2b2b2e; stroke: #0d0d0f; }
-.gb-pc .i, .gb-pc .d { fill: none; stroke-width: 1.6; }
-.gb-pc.b .i { stroke: #d8d8d8; }
-.gb-pc.w .o { fill: #1d1d1f; stroke: none; } .gb-pc.b .o { fill: #d8d8d8; stroke: none; }
+.gb-c .gb-pc { width: 92%; height: 92%; pointer-events: none; }
+.gb-pc { stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.gb-pc.w { fill: #f9f8f5; stroke: #1d1d1f; }
+.gb-pc.b { fill: #4b484d; stroke: #111113; }
+.gb-pc .s { fill: #000; fill-opacity: .11; stroke: none; } .gb-pc.b .s { fill-opacity: .28; }
+.gb-pc.w .o { fill: #1d1d1f; stroke: none; } .gb-pc.b .o { fill: #f1f1f1; stroke: none; }
 .gb-pc.origem { opacity: .3; }
 .gb-coord { position: absolute; font-size: 10px; font-weight: 700; pointer-events: none; line-height: 1; }
 .gb-coord.l { top: 3px; left: 3px; } .gb-coord.a { bottom: 3px; right: 4px; }

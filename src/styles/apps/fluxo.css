@@ -84,7 +84,7 @@
 .fx-desc { cursor: pointer; padding: 0; } .fx-desc-empty { text-align: left; min-height: 56px; padding: 8px 12px; border-radius: 4px; background: var(--s2); color: var(--muted); }
 .fx-desc-edit { width: 100%; font: inherit; border-radius: 4px; padding: 8px 12px; }
 .fx-progress { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--muted); } .fx-progress > span { width: 32px; }
-.fx-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--s2); overflow: hidden; } .fx-bar i { display: block; height: 100%; background: #579dff; } .fx-bar.full i { background: #1f845a; }
+.fx-prog { flex: 1; height: 8px; border-radius: 4px; background: var(--s2); overflow: hidden; } .fx-prog i { display: block; height: 100%; background: #579dff; } .fx-prog.full i { background: #1f845a; }
 .fx-item { display: flex; align-items: center; gap: 10px; padding: 4px 6px; border-radius: 6px; } .fx-item:hover { background: var(--s2); }
 .fx-item.done span { text-decoration: line-through; color: var(--muted); } .fx-item .ib { opacity: 0; } .fx-item:hover .ib { opacity: 1; }
 .fx-attach { display: flex; align-items: center; gap: 12px; } .fx-attach-thumb { width: 80px; height: 56px; border-radius: 4px; background: var(--s2); display: grid; place-items: center; font-weight: 700; color: var(--muted); font-size: 13px; flex: none; }

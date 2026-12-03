@@ -151,7 +151,13 @@ export function init({ openSettings, openSearch, lock }) {
         ];
       },
     };
-    const menuSistema = (label) => (doApp(label) ? menuBtn(label, doApp(label).items) : menuBtn(label, sistema[label]));
+    const lista = (x) => (typeof x === 'function' ? x() : x);
+    // `somar: true`: os itens do app entram antes dos do sistema, em vez de substituir o menu
+    const menuSistema = (label) => {
+      const m = doApp(label);
+      if (m?.somar) return menuBtn(label, () => [...lista(m.items), 'sep', ...lista(sistema[label])]);
+      return menuBtn(label, m ? m.items : sistema[label]);
+    };
     // no máximo UM menu próprio por app (o resto vai em submenus dele): a barra não cresce nem empurra nada
     const extras = (appMenus || []).filter((m) => !['Arquivo', 'Editar', 'Visualizar', 'Janela', 'Ajuda'].includes(m.label)).slice(0, 1);
     left.replaceChildren(...[

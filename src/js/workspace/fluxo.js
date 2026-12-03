@@ -382,7 +382,7 @@ export async function mount(root, ctx) {
       return el('section', { class: 'fx-sec' },
         el('div', { class: 'fx-sec-head' }, svg(ICON.check), el('h4', { class: 'grow', text: cl.title }),
           el('button', { class: 'btn', text: 'Excluir', onclick: async () => { if (await confirmBox(`Excluir a checklist “${cl.title}”? Não há como desfazer.`, { ok: 'Excluir checklist' })) { await call('fluxo_checklist_delete', { id: cl.id }); reload(); } } })),
-        el('div', { class: 'fx-progress' }, el('span', { text: pct + '%' }), el('div', { class: 'fx-bar' + (pct === 100 ? ' full' : '') }, el('i', { style: `width:${pct}%` }))),
+        el('div', { class: 'fx-progress' }, el('span', { text: pct + '%' }), el('div', { class: 'fx-prog' + (pct === 100 ? ' full' : '') }, el('i', { style: `width:${pct}%` }))),
         ...cl.items.map((it) => el('div', { class: 'fx-item' + (it.done ? ' done' : '') },
           el('input', { type: 'checkbox', checked: it.done, 'aria-label': it.text, onchange: async (e) => { await call('fluxo_item_update', { id: it.id, text: null, done: e.target.checked }); reload(); } }),
           el('span', { class: 'grow', text: it.text, ondblclick: async () => { const t = await ask('Item', { value: it.text }); if (t?.trim()) { await call('fluxo_item_update', { id: it.id, text: t, done: null }); reload(); } } }),

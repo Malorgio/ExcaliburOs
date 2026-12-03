@@ -2,6 +2,7 @@
 import { invoke, arquivoSrc } from '../api.js';
 import { el, clear, debounce, toast, errMsg, ask, confirmBox, fmtBytes, fmtDate } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
+import * as wm from '../windows/wm.js';
 
 let inst = null;
 import { fileIconSvg, fileTypeLabel } from './icons.js';
@@ -14,11 +15,17 @@ export async function mount(root, ctx) {
   const isDbx = () => S.loc === 'dropbox';
 
   const side = el('div', { style: 'width:170px;flex:none;background:var(--panel);border-right:1px solid var(--border);padding:8px;overflow:auto' });
-  const crumbs = el('div', { class: 'crumbs grow' });
+  // barra de caminho embaixo, como no Finder: ícone e nome de cada pasta; exibir/ocultar fica lembrado
+  const CHAVE = 'excalibur.acervo.caminho';
+  let comCaminho = true;
+  try { comCaminho = localStorage.getItem(CHAVE) !== '0'; } catch { /* sem armazenamento */ }
+  const caminho = el('nav', { class: 'ac-caminho', 'aria-label': 'Caminho da pasta' });
   const search = el('input', { placeholder: 'Buscar…', style: 'width:150px', 'aria-label': 'Buscar arquivos' });
   const listBox = el('div', { style: 'flex:1;overflow:auto;min-height:0' });
   const preview = el('div', { style: 'width:230px;flex:none;border-left:1px solid var(--border);padding:12px;overflow:auto;display:none' });
-  const status = el('div', { class: 'muted', style: 'padding:4px 10px;border-top:1px solid var(--border);font-size:11px' });
+  const status = el('span', { class: 'ac-status-t' });
+  const bCaminho = el('button', { class: 'ac-status-b', type: 'button', title: 'Exibir ou ocultar o caminho (⌥⌘P)', onclick: () => alternarCaminho() });
+  const rodape = el('div', { class: 'ac-status' }, status, bCaminho);
   const btn = (t, title, fn) => el('button', { class: 'btn', title, text: t, onclick: fn, style: 'padding:3px 9px' });
   const bBack = btn('‹', 'Voltar', () => step(-1)), bFwd = btn('›', 'Avançar', () => step(1)), bUp = btn('↑', 'Pasta acima', up);
   // visualização (grade/lista) em botões segmentados e ordenação em menu com marca, como no protótipo
@@ -43,9 +50,9 @@ export async function mount(root, ctx) {
 
   root.append(el('div', { style: 'display:flex;height:100%' }, side,
     el('div', { style: 'flex:1;display:flex;flex-direction:column;min-width:0' },
-      el('div', { class: 'ed-bar' }, bBack, bFwd, bUp, crumbs, search,
+      el('div', { class: 'ed-bar' }, bBack, bFwd, bUp, el('div', { class: 'grow' }), search,
         el('button', { class: 'btn', title: 'Nova pasta', text: '+ Pasta', onclick: newFolder, style: 'padding:3px 10px' }), bView, bSort, bHid),
-      listBox, status), preview));
+      listBox, caminho, rodape), preview));
 
   // ---------- navegação
   async function go(loc, path, push = true) {
@@ -70,18 +77,41 @@ export async function mount(root, ctx) {
         ? (await invoke('dropbox_list', { path: S.path })).map((e) => ({ name: e.name, path: e.path, is_dir: e.is_dir, size: e.size, modified: e.modified ? Math.floor(Date.parse(e.modified) / 1000) : 0, kind: e.is_dir ? 'pasta' : 'arquivo', cloud: true }))
         : await invoke('fs_list', { path: S.path, showHidden: S.hidden });
     } catch (e) { S.entries = []; toast(errMsg(e), true); }
-    renderCrumbs(); renderSide(); paint(); showPreview();
+    renderSide(); paint(); showPreview();
     ctx.win.setTitle(S.path.split('/').filter(Boolean).pop() || (isDbx() ? 'Dropbox' : 'Início'));
   }
 
-  function renderCrumbs() {
-    clear(crumbs);
-    const parts = S.path.split('/').filter(Boolean);
-    const base = isDbx() ? '' : '/';
-    crumbs.append(el('button', { text: isDbx() ? 'Dropbox' : '/', onclick: () => go(S.loc, isDbx() ? '/' : '/') }));
-    let acc = '';
-    parts.forEach((p) => { acc += '/' + p; const target = acc; crumbs.append(el('span', { class: 'muted', text: '›' }), el('button', { text: p, onclick: () => go(S.loc, target) })); });
-    void base;
+  // Pastas do caminho atual. Começa no Início: o Acervo não abre nada acima da pasta pessoal.
+  function pastas() {
+    if (isDbx()) return [{ nome: 'Dropbox', path: '/' }, ...S.path.split('/').filter(Boolean).map((nome, i, l) => ({ nome, path: '/' + l.slice(0, i + 1).join('/') }))];
+    const casa = S.places[0]?.path || '';
+    const raiz = [casa, '/private' + casa].find((h) => casa && (S.path === h || S.path.startsWith(h + '/')));
+    if (!raiz) return [{ nome: S.path.split('/').filter(Boolean).pop() || '/', path: S.path }];
+    return [{ nome: 'Início', path: raiz }, ...S.path.slice(raiz.length).split('/').filter(Boolean).map((nome, i, l) => ({ nome, path: raiz + '/' + l.slice(0, i + 1).join('/') }))];
+  }
+
+  function renderCaminho() {
+    caminho.hidden = !comCaminho;
+    bCaminho.textContent = comCaminho ? 'Ocultar caminho' : 'Exibir caminho';
+    bCaminho.setAttribute('aria-pressed', String(comCaminho));
+    if (S.path == null) return;
+    const ps = pastas();
+    bUp.disabled = ps.length < 2;
+    clear(caminho);
+    ps.forEach((p, i) => {
+      const atual = i === ps.length - 1;
+      if (i) caminho.append(el('span', { class: 'ac-sep', 'aria-hidden': 'true', text: '›' }));
+      caminho.append(el('button', { type: 'button', class: 'ac-pasta', title: p.nome, 'aria-current': atual && !S.sel ? 'location' : null, onclick: () => { if (!atual) go(S.loc, p.path); } },
+        icon({ name: p.nome, is_dir: true, kind: 'pasta' }, 'ac-ico'), el('span', { text: p.nome })));
+    });
+    // como no Finder, o item selecionado fecha o caminho
+    if (S.sel && !S.results) caminho.append(el('span', { class: 'ac-sep', 'aria-hidden': 'true', text: '›' }), el('span', { class: 'ac-pasta', title: S.sel.name }, icon(S.sel, 'ac-ico'), el('span', { text: S.sel.name })));
+  }
+
+  function alternarCaminho() {
+    comCaminho = !comCaminho;
+    try { localStorage.setItem(CHAVE, comCaminho ? '1' : '0'); } catch { /* sem armazenamento */ }
+    renderCaminho();
   }
 
   function renderSide() {
@@ -190,6 +220,7 @@ export async function mount(root, ctx) {
 
   // ---------- preview
   async function showPreview() {
+    renderCaminho();
     const e = S.sel;
     preview.style.display = e ? 'block' : 'none';
     if (!e) return;
@@ -213,7 +244,16 @@ export async function mount(root, ctx) {
 
   ctx.getText = async () => (S.sel && !S.sel.is_dir && !S.sel.cloud && ['markdown', 'texto', 'html'].includes(S.sel.kind) ? invoke('fs_read_text', { path: S.sel.path, maxBytes: 400000 }) : S.entries.map((e) => e.name).join('\n'));
 
-  inst = { go };
+  const teclas = (e) => {
+    if (!(e.metaKey && e.altKey && e.code === 'KeyP') || wm.focusedWin()?.id !== ctx.win.id) return;
+    e.preventDefault(); alternarCaminho();
+  };
+  addEventListener('keydown', teclas);
+  ctx.menus = () => [{ label: 'Visualizar', somar: true, items: () => [
+    { label: comCaminho ? 'Ocultar caminho' : 'Exibir caminho', kbd: '⌥⌘P', action: alternarCaminho },
+  ] }];
+
+  inst = { go, fim: () => removeEventListener('keydown', teclas) };
   S.places = await invoke('fs_places').catch(() => []);
   S.dbx = await invoke('dropbox_connected').catch(() => false);
   S.clouds = await invoke('cloud_providers').catch(() => []);
@@ -221,4 +261,4 @@ export async function mount(root, ctx) {
 }
 
 export function onOpen(opts) { if (opts?.payload?.path) inst?.go('local', opts.payload.path); }
-export function unmount() { inst = null; }
+export function unmount() { inst?.fim(); inst = null; }
