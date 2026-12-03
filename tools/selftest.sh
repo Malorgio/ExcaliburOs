@@ -3,7 +3,9 @@
 # Requer: Ollama rodando (ollama serve) com algum modelo, e rede para abrir https://example.com.
 set -eu
 cd "$(dirname "$0")/../src-tauri"
-CARGO_TARGET_DIR=target/selftest cargo build --features selftest
+# --leve: testa o build sem e-mail, torrent, Nostr e Monaco (os passos desses apps falham, é o esperado)
+LEVE=""; [ "${1:-}" = "--leve" ] && LEVE="--no-default-features"
+CARGO_TARGET_DIR=target/selftest cargo build $LEVE --features selftest
 T=$(mktemp -d /tmp/exc-selftest.XXXX)
 echo "HOME temporário: $T"
 # vídeo de amostra do próprio macOS para o passo de vídeo do Taliesin (H.264/MP4)

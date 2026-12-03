@@ -1,7 +1,7 @@
 // Gerenciador de janelas: abrir, focar, arrastar, redimensionar, minimizar, maximizar, restaurar.
 import { el, errMsg, overlayHooks, usarCss } from '../util.js';
 export { usarCss };
-import { APPS, APP_CSS } from './registry.js';
+import { APPS, APP_CSS, AUSENTES } from './registry.js';
 
 
 export const bus = new EventTarget();
@@ -89,8 +89,12 @@ const ALIAS = { home: 'browser' };
 
 export function open(appId, opts = {}) {
   appId = ALIAS[appId] || appId;
+  if (appId === 'code' && AUSENTES.code && opts.payload?.path) appId = 'editor'; // build leve: o arquivo abre no Editor de Texto
   const app = APPS[appId];
-  if (!app) return null;
+  if (!app) {
+    if (AUSENTES[appId]) ctxBase.toast?.(`${AUSENTES[appId]} não vem na versão leve do Excalibur.`);
+    return null;
+  }
   if (app.single) {
     const ex = byApp(appId)[0];
     if (ex) {

@@ -4,6 +4,7 @@ import { invoke, listen } from './api.js';
 import { applyWallpaper } from './desktop/wallpapers.js';
 import { toast, errMsg } from './util.js';
 import * as wm from './windows/wm.js';
+import { retirar } from './windows/registry.js';
 import * as dock from './dock/dock.js';
 import * as menubar from './desktop/menubar.js';
 import * as spotlight from './desktop/spotlight.js';
@@ -71,7 +72,9 @@ Object.assign(wm.ctxBase, {
 });
 
 async function boot() {
-  try { applySettings(await invoke('settings_get')); } catch { applySettings({ accent: '', theme: 'auto', wallpaper: 'grid', dock_order: [], dock_autohide: false }); }
+  const [ausentes, salvas] = await Promise.allSettled([invoke('apps_ausentes'), invoke('settings_get')]);
+  retirar(ausentes.value || []); // antes de a Dock ser desenhada
+  try { if (salvas.reason) throw salvas.reason; applySettings(salvas.value); } catch { applySettings({ accent: '', theme: 'auto', wallpaper: 'grid', dock_order: [], dock_autohide: false }); }
   dock.init(settings);
   missao.instalar();
   spotlight.init({ openApp: wm.open, navigate: wm.ctxBase.navigate, openFile });

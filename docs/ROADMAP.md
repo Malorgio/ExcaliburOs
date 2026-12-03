@@ -67,11 +67,11 @@ Nada roda sem precisar; RAM em segundo plano perto de zero.
 - [x] Tudo local por padrão: SQLite, arquivos abertos (Markdown, .docx, .xlsx, .ics, CSV); rede só por ação do usuário
 - [x] Hibernação de abas (padrão 180 s, nunca a aba com mídia) e WebView fechado com a Avalon fechada
 - [x] Rust pesado só no primeiro uso (Tor, torrent, Nostr, IMAP, IA)
-- [ ] **Suspender apps parados**: janela minimizada/oculta por N min → `unmount` + descarregar módulo, guardando o estado para reabrir igual. **Medido: nem fechar os 15 apps devolve memória** (`PERF.md`); proposta: retirar o item
 - [x] Consultas periódicas só com a tela à vista (`wm.soVisivel`): Segurança, Torrents, Merlim, Monitor do sistema e tela inicial da Avalon. Autoteste confere coberta, minimizada e outra mesa
-- [ ] Build leve oficial (`--no-default-features`) e Monaco como download opcional; comparar tamanhos em `PERF.md`
+- [x] Build leve oficial (`--no-default-features`): 9,3 MB contra 14,2 MB do completo. O Monaco fica fora do leve em vez de virar download (decisão #67)
 - [x] SQLite em WAL; índices do Fluxo com consultas medidas: 534 → 5 ms num quadro de 1000 cartões
-- [ ] Índices dos outros apps revisados com consultas medidas; paginação nas listas grandes (Hub, Livreiro, Fluxo)
+- [x] Índices dos outros apps revisados por leitura: nenhuma contagem por item sem índice
+- [ ] Listas grandes (Hub, Livreiro, Fluxo): medir com cerca de mil itens e paginar se pesar
 - [ ] Meta de RAM total com Dock + Avalon ociosos documentada e cumprida em máquina de 4–8 GB
 
 ## Marco 4 — Extensibilidade & Plugins  ·  `v2.0`

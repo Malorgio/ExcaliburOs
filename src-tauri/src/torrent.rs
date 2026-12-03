@@ -247,7 +247,7 @@ pub async fn torrent_add(source: String) -> Result<(), String> {
     #[cfg(not(feature = "torrent"))]
     {
         let _ = source;
-        Err("Compilado sem a feature `torrent`.".into())
+        Err("Torrents não vem na versão leve do Excalibur.".into())
     }
 }
 
@@ -272,7 +272,7 @@ pub async fn torrent_pause(id: usize) -> Result<(), String> {
     #[cfg(not(feature = "torrent"))]
     {
         let _ = id;
-        Err("Compilado sem a feature `torrent`.".into())
+        Err("Torrents não vem na versão leve do Excalibur.".into())
     }
 }
 
@@ -285,7 +285,7 @@ pub async fn torrent_resume(id: usize) -> Result<(), String> {
     #[cfg(not(feature = "torrent"))]
     {
         let _ = id;
-        Err("Compilado sem a feature `torrent`.".into())
+        Err("Torrents não vem na versão leve do Excalibur.".into())
     }
 }
 
@@ -299,7 +299,7 @@ pub async fn torrent_remove(id: usize, trash_files: bool) -> Result<usize, Strin
     #[cfg(not(feature = "torrent"))]
     {
         let _ = (id, trash_files);
-        Err("Compilado sem a feature `torrent`.".into())
+        Err("Torrents não vem na versão leve do Excalibur.".into())
     }
 }
 

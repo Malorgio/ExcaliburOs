@@ -29,7 +29,21 @@ pub fn system_about() -> About {
     if cfg!(feature = "mail") {
         features.push("Courier (e-mail)".to_string());
     }
+    if cfg!(feature = "code") {
+        features.push("Código (Monaco)".to_string());
+    }
     About { version: VERSION.into(), os: std::env::consts::OS.into(), arch: std::env::consts::ARCH.into(), features }
+}
+
+/// Apps (ids do registro) que esta compilação não tem: a interface os tira da Dock, do Merlim e da busca.
+/// Morse e Tavola ficam mesmo sem Nostr: WhatsApp, Telegram e chamadas do Google Meet não dependem dele.
+#[tauri::command]
+pub fn apps_ausentes() -> Vec<&'static str> {
+    [("mail", cfg!(feature = "mail")), ("torrents", cfg!(feature = "torrent")), ("code", cfg!(feature = "code"))]
+        .into_iter()
+        .filter(|(_, tem)| !tem)
+        .map(|(id, _)| id)
+        .collect()
 }
 
 #[derive(Serialize, Debug, PartialEq)]

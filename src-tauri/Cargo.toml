@@ -63,9 +63,11 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 ttf-parser = "0.25"
 
 [features]
-default = ["nostr", "torrent", "mail"]
+default = ["nostr", "torrent", "mail", "code"]
 nostr = ["dep:nostr-sdk"]
 torrent = ["dep:librqbit"]
+# App Código: embute o Monaco (src/vendor/monaco). Sem ela, o build.rs deixa o Monaco fora do binário.
+code = []
 mail = ["dep:async-imap", "dep:async-native-tls", "dep:lettre", "dep:mail-parser", "dep:futures"]
 custom-protocol = ["tauri/custom-protocol"]
 # Autoteste de ponta a ponta no app real (ver src/selftest.rs). Nunca habilitar em release.

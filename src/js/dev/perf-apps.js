@@ -38,7 +38,7 @@ export async function medirRam() {
   const marca = async (name, antes = 5000) => { await pausa(antes); await invoke('perf_mark', { name }); await pausa(10000); };
   await marca('ram-base', 10000);
   const ws = [];
-  for (const id of APPS) { const w = wm.open(id); await w.ready; await quadro(); ws.push(w); }
+  for (const id of APPS) { const w = wm.open(id); if (!w) continue; await w.ready; await quadro(); ws.push(w); }
   await marca('ram-abertos');
   ws.forEach((w) => wm.minimize(w.id));
   await marca('ram-minimizados', 30000);

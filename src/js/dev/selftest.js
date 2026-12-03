@@ -38,10 +38,24 @@ export async function run() {
   await step('Dock inicial enxuta (10 apps); os passos seguintes usam a Dock completa', async () => {
     const [{ DEFAULT_DOCK, APPS }, dock] = await Promise.all([import('../windows/registry.js'), import('../dock/dock.js')]);
     const naDock = [...document.querySelectorAll('#dock .dk')].map((b) => b.dataset.app).filter((a) => DEFAULT_DOCK.includes(a));
-    assert(DEFAULT_DOCK.length === 10 && DEFAULT_DOCK.every((a) => naDock.includes(a)), `Dock inicial: ${naDock}`);
+    assert(DEFAULT_DOCK.length === 10 && DEFAULT_DOCK.filter((a) => APPS[a]).every((a) => naDock.includes(a)), `Dock inicial: ${naDock}`);
     // os passos antigos clicam em apps que saíram da Dock padrão (Leitor, Cofre, Fluxo…): fixa todos, só neste HOME temporário
     dock.setPinned(['browser', 'apps', 'ai', 'files', 'notes', 'reader', 'library', 'player', 'office', 'studio', 'code', 'git', 'mosaic', 'fluxo', 'agenda', 'ops', 'hub', 'expenses', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'].filter((a) => APPS[a]));
     return `${DEFAULT_DOCK.join(', ')}`;
+  });
+
+  await step('Build: apps que esta compilação não tem somem da Dock e do registro', async () => {
+    const { APPS, AUSENTES } = await import('../windows/registry.js');
+    const wm = await import('../windows/wm.js');
+    const fora = await invoke('apps_ausentes');
+    for (const id of fora) {
+      assert(!APPS[id] && AUSENTES[id], `${id} ainda está no registro`);
+      assert(!document.querySelector(`#dock [data-app="${id}"]`), `${id} ainda está na Dock`);
+      assert(wm.open(id) === null, `${id} abriu`);
+    }
+    const temMonaco = await fetch('vendor/monaco/vs/loader.js').then(async (r) => r.ok && (await r.text()).includes('AMDLoader')).catch(() => false);
+    assert(temMonaco === !fora.includes('code'), `Monaco embutido: ${temMonaco}; ausentes: ${fora}`);
+    return fora.length ? `build leve, sem: ${fora.join(', ')}` : 'build completo';
   });
 
   await step('Ajustes: barra lateral com as 8 seções e Sobre com a versão', async () => {
@@ -365,7 +379,16 @@ export async function runUi() {
       assert(row && row[1] === type && row[2], `${name}: ${JSON.stringify(row)}`);
     }
     assert(!w.textContent.includes('···') && !/\bTXT\b|\bIMG\b/.test(w.querySelector('tbody').textContent), 'rótulos antigos ainda aparecem');
-    return `${info.length} linhas com ícone SVG e tipo em pt-BR`;
+    // barra de caminho embaixo, numa linha só, a partir do Início; exibir/ocultar; clicar sobe para a pasta
+    const cam = w.querySelector('.ac-caminho'), nomes = () => [...cam.querySelectorAll('.ac-pasta')].map((x) => x.textContent);
+    assert(nomes().join('/') === 'Início/teste' && cam.getBoundingClientRect().height < 34, `caminho: ${nomes()}`);
+    assert(cam.getBoundingClientRect().top > w.querySelector('tbody').getBoundingClientRect().top, 'o caminho não está embaixo da lista');
+    const alt = w.querySelector('.ac-status-b');
+    alt.click(); assert(getComputedStyle(cam).display === 'none' && alt.textContent === 'Exibir caminho', 'ocultar caminho');
+    alt.click(); assert(getComputedStyle(cam).display !== 'none' && alt.textContent === 'Ocultar caminho', 'exibir caminho');
+    cam.querySelector('.ac-pasta').click();
+    await waitFor(() => nomes().join('/') === 'Início', 3000, 'clicar em Início no caminho');
+    return `${info.length} linhas com ícone SVG e tipo em pt-BR; caminho embaixo navega e oculta`;
   });
 
   await step('Merlim: exibição por categoria (como o Iniciar do Windows), abrir categoria, lista A–Z', async () => {
@@ -596,6 +619,8 @@ export async function runUi() {
     const quadro = (await invoke('fluxo_boards')).find((b) => b.title === 'Sprint pela UI');
     assert(quadro && quadro.bg === 'img:floresta', `fundo não gravado: ${JSON.stringify(quadro)}`);
     assert(/wallpapers\/floresta\.svg/.test(w.querySelector('.fluxo-board').style.backgroundImage), 'fundo da galeria não aplicado');
+    const barra = w.querySelector('.fx-bar').getBoundingClientRect(), area = w.querySelector('.win-body').getBoundingClientRect();
+    assert(barra.height < 100 && w.querySelector('.fluxo-board').getBoundingClientRect().top - area.top < 110, `vão acima das listas: barra com ${barra.height}px`);
     [...w.querySelectorAll('.fx-tbtn')].find((b) => b.textContent.trim() === 'Fundo').click();
     const gav = await waitFor(() => w.querySelector('.fxq-gaveta'), 3000, 'gaveta Alterar fundo');
     gav.querySelector('.fxq-opcao[aria-label="Azul"]').click();

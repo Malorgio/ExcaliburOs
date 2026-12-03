@@ -510,7 +510,7 @@ mod imp {
 }
 
 #[cfg(not(feature = "mail"))]
-const OFF: &str = "Compilado sem a feature `mail`.";
+const OFF: &str = "O Courier não vem na versão leve do Excalibur.";
 
 /// Abre a sessão IMAP, roda `$op` com `s` e faz logout mesmo se `$op` falhar.
 #[cfg(feature = "mail")]

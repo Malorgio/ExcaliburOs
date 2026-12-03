@@ -474,6 +474,7 @@ pub fn run() {
             downloads::downloads_forget,
             weather::weather_get,
             sysmenu::system_about,
+            sysmenu::apps_ausentes,
             sysmenu::update_check,
             sysmenu::system_power,
             sysmenu::notify_test,

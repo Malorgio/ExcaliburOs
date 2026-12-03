@@ -197,7 +197,7 @@ pub async fn chat_identity(state: State<'_, AppState>) -> Result<String, String>
     #[cfg(not(feature = "nostr"))]
     {
         let _ = (&state, SECRET_NAME, segredos::segredo);
-        Err("Compilado sem a feature `nostr`.".into())
+        Err("As mensagens entre Excaliburs não vêm na versão leve.".into())
     }
 }
 
@@ -216,7 +216,7 @@ pub async fn chat_send(app: tauri::AppHandle, state: State<'_, AppState>, to: St
     #[cfg(not(feature = "nostr"))]
     {
         let _ = (&app, &state, to, text);
-        Err("Compilado sem a feature `nostr`.".into())
+        Err("As mensagens entre Excaliburs não vêm na versão leve.".into())
     }
 }
 
@@ -235,7 +235,7 @@ pub async fn chat_fetch(app: tauri::AppHandle, state: State<'_, AppState>) -> Re
 #[cfg(not(feature = "nostr"))]
 #[tauri::command]
 pub async fn chat_fetch(_app: tauri::AppHandle, _state: State<'_, AppState>) -> Result<Vec<String>, String> {
-    Err("Compilado sem a feature `nostr`.".into())
+    Err("As mensagens entre Excaliburs não vêm na versão leve.".into())
 }
 
 /// Liga a recepção em tempo real (evento `chat-live`); idempotente.
@@ -248,7 +248,7 @@ pub async fn chat_live(app: tauri::AppHandle, state: State<'_, AppState>) -> Res
     #[cfg(not(feature = "nostr"))]
     {
         let _ = (&app, &state);
-        Err("Compilado sem a feature `nostr`.".into())
+        Err("As mensagens entre Excaliburs não vêm na versão leve.".into())
     }
 }
 
@@ -269,6 +269,6 @@ pub async fn chat_send_group(state: State<'_, AppState>, members: Vec<String>, t
     #[cfg(not(feature = "nostr"))]
     {
         let _ = (&state, members, text, meta);
-        Err("Compilado sem a feature `nostr`.".into())
+        Err("As mensagens entre Excaliburs não vêm na versão leve.".into())
     }
 }

@@ -84,5 +84,14 @@ por cartão). Não inclui desenhar a tela.
 | 500 | 131 ms | 2,5 ms |
 | 1000 | 534 ms | 5 ms |
 
+## Tamanho do binário (2026-12-03, macOS arm64, release)
+
+| build | tamanho |
+|---|---|
+| completo | 14,2 MB |
+| leve (`--no-default-features`: sem e-mail, torrent, Nostr e Monaco) | 9,3 MB |
+
+O Monaco ocupa 11,3 MB em disco, mas só 2,3 MB dentro do binário (o Tauri comprime a interface).
+
 ## Ainda não medido
-Abrir apps com muitos dados na tela (Livreiro com centenas de livros, desenho de quadros grandes do Fluxo), RAM com dados reais, build `--no-default-features`.
+Abrir apps com muitos dados na tela (Livreiro com centenas de livros, desenho de quadros grandes do Fluxo), RAM com dados reais, boot e RAM do build leve.
