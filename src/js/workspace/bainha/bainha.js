@@ -274,7 +274,7 @@ export async function mount(root, ctx) {
       ...S.cofres.map((v) => nav({ tipo: 'cofre', valor: v.id }, 'cofre', v.nome, c.cofre[v.id])),
       el('div', { class: 'bn-label', text: 'Categorias' }),
       ...CATEGORIAS.filter((k) => c.categoria[k.id]).map((k) => nav({ tipo: 'categoria', valor: k.id }, k.id, k.plural, c.categoria[k.id])),
-      Object.keys(c.tag).length ? el('div', { class: 'bn-label', text: 'Etiquetas' }) : null,
+      Object.keys(c.tag).length ? el('div', { class: 'bn-label', text: 'Etiquetas' }) : '',
       ...Object.keys(c.tag).sort((a, b) => a.localeCompare(b, 'pt-BR')).map((t) => nav({ tipo: 'tag', valor: t }, 'tag', t, c.tag[t])),
       el('div', { class: 'bn-label', text: 'Outros' }),
       nav({ tipo: 'arquivo' }, 'arquivo', 'Arquivo', c.arquivo),

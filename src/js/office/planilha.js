@@ -469,7 +469,7 @@ export function createPlanilha(root, opts = {}) {
       ondblclick: () => renameSheet(i),
     })),
     el('button', { class: 'sh-tab add', text: '+', title: 'Nova aba', 'aria-label': 'Nova aba', onclick: addSheet }),
-    S.sheets.length > 1 ? el('button', { class: 'sh-tab del', text: 'Excluir aba', 'aria-label': `Excluir a aba ${sheet().name}`, onclick: deleteSheet }) : null);
+    S.sheets.length > 1 ? el('button', { class: 'sh-tab del', text: 'Excluir aba', 'aria-label': `Excluir a aba ${sheet().name}`, onclick: deleteSheet }) : '');
   }
   const validName = (n, except) => {
     n = n.replace(/[[\]:*?/\\]/g, '').trim().replace(/^'+|'+$/g, '').slice(0, 31);

@@ -261,7 +261,7 @@ export async function mount(root, ctx) {
     clear(top).append(
       topBtn(ICON.repo, 'Repositório atual', S.cur?.name || 'Escolher…', repoMenu, 'drop'),
       topBtn(ICON.branch, 'Branch atual', st?.branch || '—', branchMenu, 'drop'),
-      S.cur && st ? topBtn(s.icon === 'up' ? ICON.up : s.icon === 'down' ? ICON.down : ICON.sync, s.title, S.busy || s.label, primarySync, 'sync' + (S.busy ? ' busy' : '')) : null,
+      S.cur && st ? topBtn(s.icon === 'up' ? ICON.up : s.icon === 'down' ? ICON.down : ICON.sync, s.title, S.busy || s.label, primarySync, 'sync' + (S.busy ? ' busy' : '')) : '',
       el('div', { class: 'grow' }),
       el('button', { class: 'btn', text: 'Contas', onclick: accountsDialog }));
   }

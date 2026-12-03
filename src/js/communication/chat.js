@@ -51,7 +51,7 @@ export async function mount(root, ctx) {
       const n = S.tab === 'whatsapp' ? 'WhatsApp' : 'Telegram';
       if (!(await confirmBox(`Sair do ${n} neste computador? Os dados do ${n} guardados aqui são apagados e o QR code será pedido de novo. Suas conversas continuam no celular.`, { ok: 'Sair' }))) return;
       try { await invoke('messenger_logout', { service: S.tab }); S.unread[S.tab] = 0; switchTo('morse'); toast(`Saiu do ${n} neste computador.`); } catch (e) { toast(errMsg(e), true); }
-    } }) : null);
+    } }) : '');
   }
   async function switchTo(id, phone, text) {
     if (id === 'signal') {

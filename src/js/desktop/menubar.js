@@ -419,7 +419,7 @@ export function init({ openSettings, openSearch, lock }) {
     n.append(
       titulo('Wi‑Fi', el('label', { class: 'switch' }, chave, el('span', { text: '' }))),
       linha(!w.ligado ? 'Desligado.' : w.conectado ? `Conectado${w.rede ? ` a ${w.rede}` : ''}${w.ip ? ` · ${w.ip}` : ''}` : 'Ligado, sem rede.', ''),
-      w.ligado && w.conectado && !w.rede ? linha('O macOS só mostra o nome da rede para apps com permissão de Localização.') : null,
+      w.ligado && w.conectado && !w.rede ? linha('O macOS só mostra o nome da rede para apps com permissão de Localização.') : '',
       ajustes('wifi', 'Ajustes de Wi‑Fi…'));
   });
 

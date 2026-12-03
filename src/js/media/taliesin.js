@@ -113,7 +113,7 @@ export async function mount(root, ctx) {
       capa.hidden = false;
       clear(capa).append(ico('nota'), el('strong', { text: nomeArquivo(path) }),
         el('p', { text: `O formato .${extensao(path)} não é reproduzido pelo motor de vídeo do macOS (WebKit). Converta para MP4/M4A (por exemplo no HandBrake) ou abra em outro player.` }),
-        S.fila.length > 1 ? el('button', { class: 'btn', text: 'Pular para o próximo', onclick: () => irPara(1) }) : null);
+        S.fila.length > 1 ? el('button', { class: 'btn', text: 'Pular para o próximo', onclick: () => irPara(1) }) : '');
       return;
     }
     try { S.info = await invoke('tl_info', { path }); } catch (e) { toast(errMsg(e), true); return; }
