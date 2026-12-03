@@ -26,8 +26,8 @@ const I = {
   meet: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
   // Taliesin (player): harpa do bardo, grade 24
   player: '<path d="M6 20.5V6a3 3 0 0 1 5.6-1.5C13.8 8.4 16.4 11.6 19.5 13.5"/><path d="M6 20.5h11.5l2-7"/><path d="M9.5 9v9.5M13 12v6.5M16.5 14.5v4"/>',
-  // Cofre (código `bainha`): porta de cofre-forte com volante de 3 raios e dobradiças, grade 24. Id `vault` mantido.
-  vault: '<rect x="3.5" y="4" width="17" height="16" rx="3"/><circle cx="12.5" cy="12" r="4"/><circle cx="12.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><path d="M12.5 10.7V8M13.63 12.65L15.96 14M11.37 12.65L9.04 14"/><path d="M6.5 8v2M6.5 14v2"/>',
+  // Cofre (código `bainha`): porta com fechadura. Id `vault` mantido.
+  vault: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="10.5" r="2"/><path d="M12 12.5V16"/>',
   privacy: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
   // engrenagem de 8 dentes na grade 24, mesmo traço dos demais
   settings: '<path d="M18.69 9.93L21.02 10.17L21.02 13.83L18.69 14.07L18.19 15.27L19.67 17.08L17.08 19.67L15.27 18.19L14.07 18.69L13.83 21.02L10.17 21.02L9.93 18.69L8.73 18.19L6.92 19.67L4.33 17.08L5.81 15.27L5.31 14.07L2.98 13.83L2.98 10.17L5.31 9.93L5.81 8.73L4.33 6.92L6.92 4.33L8.73 5.81L9.93 5.31L10.17 2.98L13.83 2.98L14.07 5.31L15.27 5.81L17.08 4.33L19.67 6.92L18.19 8.73Z"/><circle cx="12" cy="12" r="3"/>',
@@ -42,10 +42,10 @@ const I = {
   hub: '<circle cx="12" cy="12" r="2.6"/><circle cx="5.5" cy="6" r="2"/><circle cx="18.5" cy="6" r="2"/><circle cx="12" cy="20" r="2"/><path d="M7 7.4l3 2.7M17 7.4l-3 2.7M12 14.6V18"/>',
   torrents: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
   expenses: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16.5 14.5h1.5"/><path d="M6 6l9-3 1.2 3"/>',
-  // Elo (o celular no Excalibur): celular com elo de corrente, grade 24
-  elo: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><path d="M10 9.5a2 2 0 0 1 2-2h.5M14 10.5a2 2 0 0 1-2 2h-.5"/>',
-  // Gambito (xadrez): cavalo de perfil, grade 24
-  chess: '<path d="M7 20h11M8.5 20c0-3.2 1-5 3.2-7 .8-.7 1-1.6.4-2.3-1.1 1.1-2.6 1.5-3.9 1.7L7 11.2c.1-2.3 1.7-4.4 3.6-5.8l.5-2.2 1.7 1.6c3.6.3 6.2 3.3 6.2 7.6V20"/><circle cx="11.2" cy="7.8" r=".6" fill="currentColor"/>',
+  // Elo: dois elos de corrente
+  elo: '<path d="M10.5 13.5a3.5 3.5 0 0 0 5 0l3.2-3.2a3.54 3.54 0 0 0-5-5L12.4 6.6"/><path d="M13.5 10.5a3.5 3.5 0 0 0-5 0l-3.2 3.2a3.54 3.54 0 0 0 5 5l1.3-1.3"/>',
+  // Gambito: o peão, a peça que se sacrifica num gambito
+  chess: '<circle cx="12" cy="7.2" r="3.75"/><path d="M10 10.4c0 3.1-1.1 5.3-3.6 7.1h11.2c-2.5-1.8-3.6-4-3.6-7.1"/><path d="M4.75 20.5h14.5"/>',
   fluxo: '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M9.2 4v16M14.8 4v16"/><path d="M5.6 7.5h1.6M11.2 7.5h1.6M16.8 7.5h1.6M5.6 10.5h1.6M11.2 10.5h1.6"/>',
 };
 
