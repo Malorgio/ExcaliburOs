@@ -27,7 +27,8 @@ Casca rápida e previsível; débitos da [auditoria](AUDIT.md) resolvidos.
 - [x] Recompilar quando `src/` muda (autoteste nunca usa interface velha) — `src-tauri/build.rs`
 - [x] `docs/PERF.md` com RSS total (incl. WebKit), boot e CPU em repouso, medido por `tools/perf.sh` — linha de base: boot 543 ms, 209 MB, CPU 1,9 %
 - [x] Bandeja sem disparar processos a cada 20 s: 60 s, só com foco, Wi‑Fi e Bluetooth em cache — CPU em repouso 1,9 % → 0,95 % (`PERF.md`)
-- [ ] CSS por app (boot < 40 KB de CSS; hoje 156 KB)
+- [x] CSS por app: 175 KB → 72 KB no boot (`tools/css-por-app.py` divide `components.css` regra a regra; o `wm.js` carrega `styles/apps/<app>.css` antes do `mount`). Teste `css-apps.test.mjs` trava o boot abaixo de 80 KB
+- [ ] CSS do boot < 40 KB (faltam: `desktop.css` 18 KB com tela de bloqueio e visão geral, que podem ser sob demanda, e o `refinamentos.css` 11 KB fundido nos arquivos de origem)
 - [ ] Escopo do protocolo asset liberado arquivo a arquivo (hoje `$HOME/**` com lista de negação)
 - [ ] Capabilities específicas no lugar de `opener:default` e `dialog:default`
 - [ ] Captura de quadro do Taliesin por corpo binário (hoje array JSON)

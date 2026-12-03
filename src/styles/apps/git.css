@@ -1,0 +1,65 @@
+/* git: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
+.rp-top { display: flex; align-items: stretch; gap: 0; border-bottom: 1px solid var(--border); background: var(--s1); padding-right: 10px; }
+.rp-top > .btn { align-self: center; }
+.rp-tbtn { display: flex; align-items: center; gap: 10px; min-width: 200px; max-width: 280px; padding: 8px 14px; border: 0; border-right: 1px solid var(--border); background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+.rp-tbtn:hover { background: var(--s2); }
+.rp-tbtn:focus-visible { outline: 2px solid var(--ac); outline-offset: -2px; }
+.rp-ti { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rp-caret { width: 14px; height: 14px; margin-left: auto; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.8; }
+.rp-tlabel { font-size: 11px; color: var(--muted); }
+.rp-tval { font-size: 13px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-tbtn.busy { opacity: .75; cursor: progress; } .rp-tbtn.busy .rp-ti { animation: rpspin 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .rp-tbtn.busy .rp-ti { animation: none; } }
+.rp-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(250px, 320px) 1fr; }
+.rp-left { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); }
+.rp-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); }
+.rp-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; }
+.rp-tabs button.on { color: var(--text); border-bottom-color: var(--ac); font-weight: 600; }
+.rp-fhead { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+.rp-files { flex: 1; min-height: 0; overflow: auto; }
+.rp-file { display: flex; align-items: center; gap: 8px; padding: 5px 10px; font-size: 12.5px; cursor: default; }
+.rp-file:hover { background: var(--s2); } .rp-file.on { background: color-mix(in srgb, var(--ac) 18%, transparent); }
+.rp-file:focus-visible, .rp-commit:focus-visible { outline: 2px solid var(--ac); outline-offset: -2px; }
+.rp-fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; }
+.rp-dir { color: var(--muted); }
+.rp-badge { width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center; font-size: 11px; font-weight: 700; flex: none; border: 1.5px solid currentColor; line-height: 1; }
+.rp-badge.add { color: #2fa36b; } .rp-badge.mod { color: #d29922; } .rp-badge.del { color: #e5484d; } .rp-badge.ren { color: #4f8fd6; } .rp-badge.conf { color: #e5484d; background: color-mix(in srgb, #e5484d 15%, transparent); }
+.rp-clean { display: flex; flex-direction: column; gap: 4px; padding: 24px 14px; text-align: center; }
+.rp-form { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-top: 1px solid var(--border); background: var(--s1); }
+.rp-form input, .rp-form textarea { width: 100%; box-sizing: border-box; } .rp-form textarea { resize: vertical; min-height: 54px; }
+.rp-commit-btn { width: 100%; justify-content: center; }
+.rp-commit-btn:disabled { opacity: .5; }
+.rp-commit { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 12.5px; cursor: default; }
+.rp-commit strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 70px; } .rp-commit .muted { font-size: 11.5px; }
+.rp-commit:hover { background: var(--s2); } .rp-commit.on { background: color-mix(in srgb, var(--ac) 18%, transparent); }
+.rp-undo { position: absolute; right: 8px; top: 8px; padding: 2px 8px; font-size: 11px; }
+.rp-diff { min-width: 0; min-height: 0; overflow: auto; background: var(--bg); }
+.rp-diff-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 24px; }
+.rp-diff-head { position: sticky; top: 0; z-index: 1; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: var(--s1); border-bottom: 1px solid var(--border); font-size: 12.5px; }
+.rp-body { margin: 6px 0 0; white-space: pre-wrap; font: 12px/1.4 inherit; color: var(--muted); }
+.rp-lines { font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; min-width: max-content; }
+.rp-ln { display: grid; grid-template-columns: 46px 46px 1fr; white-space: pre; }
+.rp-ln .n { color: var(--muted); text-align: right; padding-right: 8px; user-select: none; opacity: .75; border-right: 1px solid var(--border); }
+.rp-ln .t { padding-left: 10px; padding-right: 16px; }
+.rp-ln.add { background: color-mix(in srgb, #2fa36b 14%, transparent); } .rp-ln.add .t::before { content: "+"; position: absolute; margin-left: -9px; color: #2fa36b; }
+.rp-ln.del { background: color-mix(in srgb, #e5484d 14%, transparent); } .rp-ln.del .t::before { content: "−"; position: absolute; margin-left: -9px; color: #e5484d; }
+.rp-ln.hunk { background: color-mix(in srgb, var(--ac) 10%, transparent); color: var(--muted); }
+.rp-ln.file { background: var(--s2); font-weight: 700; padding: 4px 0; } .rp-ln.meta { color: var(--muted); }
+.rp-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 30px; text-align: center; }
+.rp-empty h2 { margin: 0; font-size: 22px; } .rp-empty p { margin: 0; max-width: 560px; }
+.rp-starts { display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: 12px; margin: 8px 0; }
+@media (max-width: 760px) { .rp-starts { grid-template-columns: 1fr; } .rp-main { grid-template-columns: 1fr; } .rp-diff { display: none; } }
+.rp-start { position: relative; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: left; padding: 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--s1); color: var(--text); cursor: pointer; }
+.rp-start:hover { border-color: var(--ac); } .rp-start .muted { font-size: 12px; }
+.rp-start kbd { position: absolute; right: 10px; top: 10px; font-size: 10.5px; color: var(--muted); }
+.rp-dlg h3 { margin: 0 0 4px; }
+.rp-path { font-size: 11.5px; background: var(--s2); padding: 4px 8px; border-radius: 6px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-remote-list { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow: auto; }
+.rp-remote-list > input { width: 100%; box-sizing: border-box; }
+.rp-remote { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 7px 10px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--text); text-align: left; cursor: pointer; font-size: 12.5px; }
+.rp-remote .muted { flex-basis: 100%; font-size: 11.5px; } .rp-remote:hover { background: var(--s2); } .rp-remote.on { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 12%, transparent); }
+.rp-tag { font-size: 10px; padding: 1px 6px; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); }
+.rp-acc { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid var(--border); }
+.rp-ok { font-size: 12px; color: #2fa36b; }
+.rp-dlg .hm-tabs .chip { height: 28px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; }
+.rp-dlg .hm-tabs .chip.on { background: var(--ac); border-color: var(--ac); color: var(--ac-ink, #fff); }

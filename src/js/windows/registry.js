@@ -87,6 +87,12 @@ export const APPS = {
   torrents: app('Torrents', 'torrents', () => import('../files/torrents.js'), [720, 480], { group: 2, dock: false }),
 };
 
+/** CSS de cada app, carregado só quando o app abre (Low Hardware First; decisão #60). Caminhos relativos a styles/. */
+export const APP_CSS = {
+  agenda: ['apps/agenda'], ai: ['apps/ai'], apps: ['apps/apps'], chat: ['apps/chat'], cloud: ['apps/cloud'], expenses: ['apps/expenses'], files: ['apps/files'], fluxo: ['apps/fluxo'], git: ['apps/git'], library: ['apps/library'], mail: ['apps/mail'], meet: ['apps/meet'], mosaic: ['apps/mosaic'], notes: ['apps/notes'], office: ['apps/office'], reader: ['apps/reader'], settings: ['apps/settings'],
+  player: ['taliesin'], vault: ['bainha'], studio: ['studio'],
+};
+
 export const DEFAULT_DOCK = ['browser', 'apps', 'ai', 'files', 'notes', 'agenda', 'mail', 'chat', 'settings', 'trash'];
 // ícone do app pelo que o registro define (ex.: `browser` usa o ⌂ da Avalon); fallback pelo id
 export const iconSvg = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${APPS[id]?.icon || I[id] || ''}</svg>`;

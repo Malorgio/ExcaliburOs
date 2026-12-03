@@ -1,0 +1,40 @@
+/* chat: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
+.chat-msg { max-width: 75%; margin: 4px 0; padding: 8px 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); } .chat-msg.mine { margin-left: auto; background: var(--accent-soft); }
+
+/* ---------- Morse (agenda + mensageiros) */
+.morse-frame > .morse { display: grid; grid-template-columns: 260px 1fr; min-height: 0; }
+@container (max-width: 640px) { .morse-frame > .morse { grid-template-columns: 180px 1fr; } }
+.morse-side { border-right: 1px solid var(--border); padding: 10px; overflow: auto; display: flex; flex-direction: column; gap: 8px; background: var(--panel); min-width: 0; }
+.morse-side .row input { flex: 1; min-width: 0; }
+.morse-row { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; text-align: left; width: 100%; min-width: 0; }
+.morse-row:hover { background: var(--s2); } .morse-row.sel { background: var(--accent-soft); }
+.morse-row strong, .morse-row .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .morse-row .muted { font-size: 11px; }
+.morse-detail { overflow: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.morse-detail.empty-state { max-width: 520px; }
+.morse-hero { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } .morse-hero h2 { margin: 0; font-size: 20px; }
+.fx-avatar.lg { width: 64px; height: 64px; font-size: 22px; }
+.morse-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.morse-app { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 10px; background: var(--s2); color: var(--text); font-size: 12px; }
+.morse-app:hover:not(:disabled) { background: var(--accent-soft); } .morse-app:disabled { opacity: .4; cursor: default; }
+.morse-app-ico { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; background: var(--muted); }
+.morse-app[data-svc="whatsapp"] .morse-app-ico { background: #1f9d55; } .morse-app[data-svc="telegram"] .morse-app-ico { background: #2a8bd8; }
+.morse-app[data-svc="signal"] .morse-app-ico { background: #3a6fe0; } .morse-app[data-svc="sms"] .morse-app-ico { background: #34a853; }
+.morse-app[data-svc="tel"] .morse-app-ico, .morse-app[data-svc="facetime"] .morse-app-ico { background: #2f9e6b; } .morse-app[data-svc="mail"] .morse-app-ico { background: var(--accent); }
+.morse-chat { display: flex; flex-direction: column; gap: 4px; min-height: 260px; }
+.morse-msgs { flex: 1; overflow: auto; padding: 8px; border: 1px solid var(--border); border-radius: 10px; min-height: 200px; max-height: 420px; }
+
+/* ---------- Morse: troca entre mensageiros */
+.morse-frame { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.morse-frame > .morse { flex: 1; min-height: 0; }
+.morse-switch { display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--s1); flex: none; }
+.morse-tab { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; }
+.morse-tab svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.morse-tab:hover { background: var(--s2); color: var(--text); }
+.morse-tab.on { background: var(--ac); color: var(--ac-ink, #fff); }
+.morse-tab:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+.morse-badge { font-style: normal; font-size: 10.5px; font-weight: 700; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center; background: #e5484d; color: #fff; box-sizing: border-box; }
+.morse-ext { font-size: 11px; opacity: .7; }
+.morse-out { font-size: 12px; }
+.morse-frame > .morse:has(> .morse-stage) { display: flex; }
+.morse-stage { flex: 1; min-height: 0; display: grid; place-items: center; background: var(--bg); }
+.morse-stage-msg { font-size: 13px; }

@@ -1,0 +1,81 @@
+/* library: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
+/* estante no layout do app Kindle (decisão #46): barra lateral | conteúdo */
+.lv-estante { flex: 1; min-height: 0; height: 100%; display: grid; grid-template-columns: 240px minmax(0, 1fr); }
+.lv-ic { display: inline-flex; flex: none; } .lv-ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.lv-lado { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); background: var(--s1); }
+.lv-busca { display: flex; align-items: center; gap: 8px; margin: 14px 12px 8px; padding: 0 10px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); }
+.lv-busca:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.lv-busca input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; padding: 0; color: var(--text); outline: none; box-shadow: none; }
+.lv-lado-nav { flex: 1; min-height: 0; overflow: auto; padding: 4px 8px 12px; }
+.lv-grupo-cab { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 6px; font-weight: 600; font-size: 13px; color: var(--text); border-radius: 6px; }
+.lv-grupo-cab:hover { background: var(--s2); }
+.lv-ic.seta svg { transition: transform .15s; } .lv-ic.seta.fechada svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .lv-ic.seta svg { transition: none; } }
+.lv-grupo-itens { display: flex; flex-direction: column; gap: 1px; }
+.lv-nav { width: 100%; display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 8px; border-radius: 6px; color: var(--text); text-align: left; font-size: 13px; }
+.lv-nav:hover { background: var(--s2); }
+.lv-nav.on { background: var(--accent); color: var(--ac-ink); } .lv-nav.on .n { color: var(--ac-ink); }
+.lv-nav .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-nav .n { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+.lv-nav.nova { color: var(--muted); } .lv-nav.nova:hover { color: var(--text); }
+.lv-nav.alvo { outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--accent-soft); }
+.lv-sep { height: 1px; background: var(--border); margin: 8px 6px; }
+.lv-ultimo { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border); text-align: left; color: var(--text); flex: none; }
+.lv-ultimo:hover { background: var(--s2); }
+.lv-ultimo-capa { width: 44px; height: 60px; flex: none; border-radius: 3px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.lv-ultimo-capa img { width: 100%; height: 100%; object-fit: cover; display: block; } .lv-ultimo-capa .lv-gen { padding: 4px; } .lv-ultimo-capa .lv-gen strong { font-size: 7px; } .lv-ultimo-capa .lv-gen span { display: none; }
+.lv-ultimo-txt { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.lv-ultimo-txt strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lv-ultimo-txt .muted { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.lv-topo { display: flex; align-items: center; gap: 6px; padding: 18px 24px 12px; flex-wrap: wrap; }
+.lv-topo h2 { margin: 0 2px 0 0; font-size: 24px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%; }
+.lv-tb { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--text); }
+.lv-tb:hover { background: var(--s2); } .lv-tb.on { color: var(--accent); background: var(--accent-soft); }
+.lv-tb .lv-ic svg { width: 18px; height: 18px; }
+.lv-importar { height: 32px; padding: 0 16px; border-radius: 16px; border: 1px solid var(--border); color: var(--text); background: transparent; font-weight: 500; margin-right: 4px; }
+.lv-importar:hover { background: var(--s2); }
+.lv-rolagem { flex: 1; min-height: 0; overflow: auto; }
+.lv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 26px 22px; padding: 6px 24px 28px; align-items: end; }
+.lv-st { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); min-height: 16px; }
+.lv-st .lv-prog { flex: 1; } .lv-st.ok { color: var(--text); } .lv-st.ok .lv-ic svg { width: 14px; height: 14px; }
+.lv-lista { display: flex; flex-direction: column; padding: 4px 16px 24px; }
+.lv-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 150px) 48px 130px; align-items: center; gap: 14px; padding: 8px; border-radius: 8px; text-align: left; color: var(--text); }
+.lv-row:hover { background: var(--s2); } .lv-row.missing { opacity: .45; }
+.lv-row + .lv-row { border-top: 1px solid var(--border); }
+.lv-row-capa { width: 36px; height: 54px; border-radius: 2px 4px 4px 2px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.lv-row-capa img { width: 100%; height: 100%; object-fit: cover; display: block; } .lv-row-capa .lv-gen { padding: 3px; } .lv-row-capa .lv-gen strong { font-size: 6px; } .lv-row-capa .lv-gen span { display: none; }
+.lv-row-tit { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.lv-row-tit strong, .lv-row-tit .muted, .lv-row-col { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lv-row-tit strong { font-size: 13px; } .lv-row-tit .muted, .lv-row-col, .lv-row-fmt { font-size: 12px; }
+@media (max-width: 760px) { .lv-estante { grid-template-columns: 200px minmax(0, 1fr); } .lv-row { grid-template-columns: 36px minmax(0, 1fr) 110px; } .lv-row-col, .lv-row-fmt { display: none; } }
+.lv-empty { max-width: 460px; margin: 60px auto; text-align: center; padding: 0 20px; }
+.lv-empty .lv-importar { margin-top: 8px; }
+.lv-chip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); font-size: 12.5px; color: var(--text); } .lv-chip.on { background: var(--text); color: var(--s1); border-color: var(--text); }
+.lv-book { display: flex; flex-direction: column; gap: 6px; text-align: left; background: none; padding: 0; color: var(--text); }
+.lv-book.missing { opacity: .45; }
+.lv-cover { position: relative; aspect-ratio: 2 / 3; border-radius: 4px 8px 8px 4px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,.2), 0 10px 24px rgba(0,0,0,.18); transition: transform .15s; }
+.lv-book:hover .lv-cover { transform: translateY(-3px); } .lv-book:focus-visible { outline: none; } .lv-book:focus-visible .lv-cover { outline: 3px solid var(--accent); }
+.lv-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lv-gen { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 14px 12px; box-sizing: border-box; color: #fff;
+  background: linear-gradient(160deg, hsl(var(--h) 45% 38%), hsl(calc(var(--h) + 30) 50% 22%)); font-family: Georgia, serif; }
+.lv-gen strong { font-size: 15px; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; } .lv-gen span { font-size: 11px; opacity: .85; }
+.lv-fmt { position: absolute; bottom: 6px; right: 6px; font: 700 9.5px/1 system-ui; font-style: normal; padding: 3px 5px; border-radius: 3px; color: #fff; background: rgba(0,0,0,.65); }
+.lv-prog { height: 3px; border-radius: 2px; background: var(--s2); overflow: hidden; } .lv-prog i { display: block; height: 100%; background: var(--accent); }
+.lv-reader { flex: 1; display: flex; flex-direction: column; min-height: 0; height: 100%; outline: none; }
+.lv[data-theme=sepia] .lv-reader { background: #f4ecd8; color: #5b4636; } .lv[data-theme=branco] .lv-reader { background: #fff; color: #1b1b1b; } .lv[data-theme=escuro] .lv-reader { background: #121212; color: #d6d6d6; }
+.lv-rhead { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.lv-reader .btn { background: transparent; color: inherit; border-color: color-mix(in srgb, currentColor 20%, transparent); }
+.lv-rtitle { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lv-chtitle { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; opacity: .6; }
+.lv-stage { flex: 1; min-height: 0; position: relative; display: flex; }
+.lv-frame { flex: 1; border: 0; width: 100%; height: 100%; background: transparent; }
+.lv-turn { position: absolute; top: 0; bottom: 0; width: 9%; z-index: 1; background: transparent; cursor: pointer; } .lv-turn.l { left: 0; } .lv-turn.r { right: 0; }
+.lv-turn:hover { background: linear-gradient(90deg, color-mix(in srgb, currentColor 6%, transparent), transparent); } .lv-turn.r:hover { background: linear-gradient(270deg, color-mix(in srgb, currentColor 6%, transparent), transparent); }
+.lv-foot { padding: 6px 14px 10px; text-align: center; font-size: 11.5px; } .lv-foot .muted { color: inherit; opacity: .6; }
+.lv-side { position: absolute; right: 0; top: 0; bottom: 0; width: 300px; z-index: 3; background: var(--s1); color: var(--text); border-left: 1px solid var(--border); overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 4px; box-shadow: -8px 0 24px rgba(0,0,0,.18); }
+.lv-side[hidden] { display: none; }
+.lv-toc { text-align: left; padding: 7px 8px; border-radius: 6px; font-size: 13px; color: var(--text); } .lv-toc:hover { background: var(--s2); } .lv-toc.on { background: var(--accent-soft); font-weight: 600; }
+.lv-hl { border-left: 4px solid; padding: 6px 8px; border-radius: 4px; background: var(--s2); display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+.lv-hl-text { text-align: left; font-family: Georgia, serif; color: var(--text); padding: 0; }
+.lv-selbar { position: absolute; z-index: 4; display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 10px; background: #1f2329; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+.lv-selbar[hidden] { display: none; } .lv-selbar .btn { color: #fff; border-color: #444; background: transparent; padding: 3px 8px; font-size: 12px; }
+.lv-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff3; }
+.lv-pdf { flex: 1; width: 100%; border: 0; }

@@ -1,0 +1,17 @@
+/* expenses: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
+.ctl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; } .ctl-head h2 { margin: 0; }
+.ctl-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ctl-metrics .card { display: flex; flex-direction: column; gap: 4px; } .ctl-metrics strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.ctl-form { display: grid; grid-template-columns: 2fr 1fr 1fr 1.2fr 1.2fr; gap: 8px; align-items: end; }
+.ctl-form label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); } .ctl-form input, .ctl-form select { width: 100%; }
+.ctl-form-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+.ctl-filters input[type=search] { flex: 1; } .ctl-filters input[type=month] { max-width: 170px; }
+.ctl-list .amount { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; } .ctl-actions { text-align: right; white-space: nowrap; }
+.ctl-lower { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ctl-panel h3 { margin: 0 0 4px; font-size: 14px; }
+.ctl-row { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; align-items: center; font-size: 12px; }
+.ctl-row .track { height: 8px; border-radius: 4px; background: var(--s2); overflow: hidden; } .ctl-row .track i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.ctl-row .track.over i { background: var(--danger); }
+/* reage à largura da janela do Controle, não à da tela */
+@container (max-width: 720px) { .ctl-form { grid-template-columns: 1fr 1fr; } .ctl-lower { grid-template-columns: 1fr; } }
+@container (max-width: 460px) { .ctl-metrics { grid-template-columns: 1fr; } }

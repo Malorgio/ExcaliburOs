@@ -1,0 +1,33 @@
+/* ai: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
+.ai-side { background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; } .ai-side .list { flex: 1; overflow: auto; padding: 4px 8px; }
+.ai-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; } .ai-top { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--border); }
+.ai-msgs { flex: 1; overflow: auto; padding: 18px 0; } .ai-col { max-width: 760px; margin: 0 auto; padding: 0 18px; display: flex; flex-direction: column; gap: 18px; } .m.user .bubble { align-self: flex-end; background: var(--ac-soft); border-radius: 14px 14px 4px 14px; padding: 8px 13px; max-width: 85%; white-space: pre-wrap; }
+.m .bubble.md { line-height: 1.65; -webkit-user-select: text; user-select: text; } .m .bubble.md p { margin: 0 0 8px; } .m .bubble.md pre { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; overflow: auto; font-family: var(--mono); font-size: 12px; position: relative; } .m .bubble.md table { border-collapse: collapse; margin: 6px 0; } .m .bubble.md th, .m .bubble.md td { border: 1px solid var(--border); padding: 4px 9px; }
+.m .acts { display: flex; gap: 4px; opacity: 0; } .m:hover .acts { opacity: 1; } .m .acts button { color: var(--muted); font-size: 11px; padding: 2px 6px; border-radius: 5px; } .m .acts button:hover { background: var(--card); color: var(--text); }
+.refs { display: flex; gap: 6px; flex-wrap: wrap; }
+.ai-in { border-top: 1px solid var(--border); padding: 10px 0 14px; } .ai-in .box { max-width: 760px; margin: 0 auto; padding: 0 18px; display: flex; flex-direction: column; gap: 6px; }
+.ai-in textarea { width: 100%; min-height: 46px; max-height: 180px; resize: none; border-radius: 12px; padding: 10px 14px; } .ai-in .row { justify-content: space-between; }
+.ai-empty { margin: auto; text-align: center; color: var(--muted); max-width: 420px; padding: 24px; } .typing::after { content: "▍"; color: var(--accent); animation: blink 1s steps(2) infinite; }
+.ai-in .row { flex-wrap: wrap; row-gap: 6px; }
+@container (max-width: 520px) { .split { grid-template-columns: minmax(120px, 38%) 1fr; } .ai { grid-template-columns: 1fr; } .ai-side { display: none; } .kv { grid-template-columns: 1fr; } }
+.ai-top { flex-wrap: wrap; row-gap: 6px; } .ai-top > * { min-width: 0; }
+/* ---------- Nova › Agente */
+.ai-agent { flex: 1; min-height: 0; overflow: auto; }
+.ai-agent[hidden], .ai-in[hidden], .ai-msgs[hidden] { display: none !important; }
+.nv-agent { max-width: 760px; margin: 0 auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.nv-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; background: var(--s1); }
+.nv-card h3 { margin: 0; font-size: 15px; } .nv-card > p { margin: 0; font-size: 12px; }
+.nv-card .row input:not([type=checkbox]):not([type=radio]) { flex: 1; min-width: 0; }
+.nv-folders label { padding: 3px 8px; border-radius: 999px; background: var(--s2); font-size: 12px; }
+.nv-group { border-top: 1px solid var(--border); padding: 8px 0 2px; display: flex; flex-direction: column; gap: 2px; }
+details.nv-group summary { cursor: pointer; list-style: revert; }
+.nv-file { display: flex; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 6px; font-size: 12.5px; min-width: 0; } .nv-file:hover { background: var(--s2); }
+.nv-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-done { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); }
+.nv-done span { flex: 1; }
+.nv-intent { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.nv-intent-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; font-size: 13px; } .nv-intent-head .muted { font-size: 12px; }
+.nv-intent-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; } .nv-intent-row input:first-child { min-width: 0; }
+@container (max-width: 560px) { .nv-intent-row { grid-template-columns: 1fr; } }
+.nv-slot:empty { display: none; }
+.ai-top .seg { margin-right: 4px; }

@@ -1,0 +1,13 @@
+/* apps: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
+.merlim-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px 8px; }
+.merlim-head h2 { margin: 0; font-size: 17px; flex: 1; } .merlim-head input { width: 240px; }
+.merlim-grid { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding: 8px 20px 16px; align-content: start; }
+.merlim-app { display: grid; grid-template-rows: 1fr auto auto; justify-items: stretch; gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); }
+.merlim-open { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px; border-radius: var(--radius-sm); color: var(--text); }
+.merlim-open:hover { background: var(--s2); }
+.merlim-ico svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.merlim-name { font-weight: 600; text-align: center; line-height: 1.25; min-height: 2.5em; display: flex; align-items: center; }
+.merlim-run { font-size: 11px; color: var(--accent); text-align: center; min-height: 14px; }
+.merlim-pin { font-size: 11px; padding: 4px 8px; width: 100%; background: transparent; border-color: var(--border); color: var(--muted); } .merlim-pin:hover { border-color: var(--border); color: var(--text); }
+.merlim-pin[aria-pressed="false"] { color: var(--accent); }
+.merlim-foot { padding: 10px 20px; border-top: 1px solid var(--border); font-size: 11px; }

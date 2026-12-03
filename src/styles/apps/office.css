@@ -1,0 +1,44 @@
+/* office: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
+.doc-editor { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.doc-toolbar { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--s2); }
+.doc-toolbar .grp { display: flex; gap: 2px; align-items: center; }
+.doc-toolbar .grp + .grp { padding-left: 10px; border-left: 1px solid var(--border); }
+.doc-toolbar .ib { min-width: 26px; height: 26px; padding: 0 6px; border-radius: 6px; color: var(--text); font-size: 13px; }
+.doc-toolbar .ib.txt { font-size: 12px; } .doc-toolbar .ib:hover { background: var(--card); }
+.doc-toolbar .ib.fb { font-weight: 700; } .doc-toolbar .ib.fi { font-style: italic; font-family: Georgia, serif; } .doc-toolbar .ib.fu { text-decoration: underline; } .doc-toolbar .ib.fs { text-decoration: line-through; }
+.doc-toolbar select { height: 26px; font-size: 12px; max-width: 130px; }
+.doc-toolbar input[type=color] { width: 26px; height: 26px; padding: 2px; border-radius: 6px; }
+.doc-desk { flex: 1; min-height: 0; overflow: auto; background: var(--s2); padding: 24px 16px 40px; }
+.doc-status { padding: 4px 12px; font-size: 11px; border-top: 1px solid var(--border); }
+
+/* ---------- Escritório › Planilha */
+.sh-editor { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.sh-fxbar { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-bottom: 1px solid var(--border); }
+.sh-name { width: 92px; height: 26px; font: 12px var(--mono, ui-monospace, monospace); text-align: center; }
+.sh-fxlabel { color: var(--muted); font-style: italic; font-family: Georgia, serif; }
+.sh-fx { flex: 1; height: 26px; font: 12.5px var(--mono, ui-monospace, monospace); }
+.sh-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--head-w) 1fr; grid-template-rows: var(--head-h) 1fr; background: #fff; color: #111; }
+.sh-corner { background: #f1f2f4; border-right: 1px solid #c8ccd2; border-bottom: 1px solid #c8ccd2; cursor: pointer; }
+.sh-colhead, .sh-rowhead { position: relative; overflow: hidden; background: #f1f2f4; color: #555; font-size: 11px; -webkit-user-select: none; user-select: none; }
+.sh-colhead { border-bottom: 1px solid #c8ccd2; } .sh-rowhead { border-right: 1px solid #c8ccd2; }
+.sh-inner { position: absolute; left: 0; top: 0; }
+.sh-colhead .sh-h { position: absolute; top: 0; height: var(--head-h); line-height: var(--head-h); text-align: center; border-right: 1px solid #d6d9de; cursor: default; }
+.sh-rowhead .sh-h { position: absolute; left: 0; width: var(--head-w); height: var(--row-h); line-height: var(--row-h); text-align: center; border-bottom: 1px solid #d6d9de; }
+.sh-h.on { background: #dfe6f0; color: #1f3763; font-weight: 600; }
+.sh-rz { position: absolute; right: -3px; top: 0; width: 6px; height: 100%; cursor: col-resize; z-index: 1; }
+.sh-body { position: relative; overflow: auto; outline: none; }
+.sh-space { position: relative; background-image: linear-gradient(#e3e5e8 1px, transparent 1px); background-size: 100% var(--row-h); background-position: 0 -1px; -webkit-user-select: none; user-select: none; }
+.sh-cells { position: absolute; inset: 0; pointer-events: none; }
+.sh-c { position: absolute; height: var(--row-h); line-height: calc(var(--row-h) - 1px); padding: 0 4px; font: 13px Calibri, Carlito, "Helvetica Neue", Arial, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: clip; box-shadow: inset -1px 0 #e3e5e8; }
+.sh-c.err { color: #c00000; }
+.sh-sel { position: absolute; background: rgba(83,111,150,.12); outline: 1px solid #536f96; pointer-events: none; }
+.sh-cur { position: absolute; box-shadow: inset 0 0 0 2px #536f96; pointer-events: none; }
+.sh-edit.idle { opacity: 0; pointer-events: none; box-shadow: none; caret-color: transparent; }
+.sh-edit { position: absolute; z-index: 3; padding: 0 3px; border: 2px solid #536f96; border-radius: 0; background: #fff; color: #111; font: 13px Calibri, Carlito, "Helvetica Neue", Arial, sans-serif; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+.sh-foot { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--border); padding: 0 8px; min-height: 30px; }
+.sh-tabs { display: flex; gap: 2px; overflow-x: auto; flex: 1; }
+.sh-tab { padding: 4px 12px; border-radius: 0 0 7px 7px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.sh-tab.on { background: var(--card); color: var(--text); font-weight: 600; box-shadow: 0 1px 0 var(--accent) inset; }
+.sh-tab:hover { color: var(--text); } .sh-tab.add { font-size: 15px; padding: 2px 10px; } .sh-tab.del { margin-left: 6px; font-size: 11px; }
+.sh-status { font-size: 11px; white-space: nowrap; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -1,0 +1,47 @@
+/* agenda: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
+/* ---------- Agenda */
+.win-body > .ag { height: 100%; display: grid; grid-template-columns: 240px 1fr; min-height: 0; outline: none; }
+@container (max-width: 760px) { .win-body > .ag { grid-template-columns: 1fr; } .ag-side { display: none !important; } }
+.ag-side { display: flex; flex-direction: column; gap: 14px; padding: 12px; border-right: 1px solid var(--border); background: var(--panel); overflow: auto; }
+.ag-mini .ib { width: 26px; height: 26px; border-radius: 6px; } .ag-mini strong { font-size: 13px; text-transform: capitalize; }
+.ag-mgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 11px; margin-top: 6px; }
+.ag-md { height: 26px; border-radius: 50%; font-size: 12px; color: var(--text); } .ag-md.out { color: var(--muted); opacity: .6; }
+.ag-md:hover { background: var(--s2); } .ag-md.today { color: var(--accent-2); font-weight: 700; } .ag-md.sel { background: var(--accent); color: var(--ac-ink); }
+.ag-rem h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 6px; }
+.ag-ritem { display: flex; align-items: flex-start; gap: 8px; padding: 4px 2px; font-size: 13px; } .ag-ritem .muted { font-size: 11px; }
+.ag-ritem.done .ag-rt { text-decoration: line-through; color: var(--muted); } .ag-ritem.late .muted { color: var(--danger); }
+.ag-ritem .ib { width: 22px; height: 22px; opacity: 0; } .ag-ritem:hover .ib { opacity: 1; }
+.ag-rem input[type=datetime-local] { flex: 1; min-width: 0; font-size: 12px; }
+.ag-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ag-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.ag-head h2 { margin: 0 0 0 6px; font-size: 18px; } .ag-head .ib { width: 30px; height: 30px; border-radius: 6px; font-size: 18px; }
+.ag-head h2::first-letter { text-transform: uppercase; }
+.ag-month { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: auto repeat(6, 1fr); }
+.ag-dow { padding: 6px 8px; font-size: 11px; color: var(--muted); text-transform: uppercase; border-bottom: 1px solid var(--border); text-align: right; }
+.ag-cell { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 4px; display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow: hidden; }
+.ag-cell:nth-child(7n) { border-right: 0; } .ag-cell.out { background: color-mix(in srgb, var(--s2) 40%, transparent); } .ag-cell.out .ag-dnum { color: var(--muted); }
+.ag-dnum { align-self: flex-end; min-width: 24px; height: 24px; border-radius: 12px; font-size: 12px; padding: 0 6px; color: var(--text); } .ag-dnum:hover { background: var(--s2); }
+.ag-cell.today .ag-dnum { background: var(--accent); color: var(--ac-ink); font-weight: 700; }
+.ag-chip { display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; padding: 1px 6px; border-radius: 4px; font-size: 11.5px; text-align: left; color: var(--text); background: transparent; }
+.ag-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ag, var(--accent)); flex: none; }
+.ag-chip.all { background: color-mix(in srgb, var(--ag, var(--accent)) 30%, transparent); } .ag-chip.all::before { display: none; }
+.ag-chip:hover { background: color-mix(in srgb, var(--ag, var(--accent)) 22%, transparent); }
+.ag-time { color: var(--muted); font-variant-numeric: tabular-nums; } .ag-ctitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; } .ag-rep { color: var(--muted); }
+.ag-more { font-size: 11px; color: var(--muted); text-align: left; padding: 0 6px; }
+.ag-week { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ag-whead, .ag-allday { display: grid; border-bottom: 1px solid var(--border); }
+.ag-wday { display: flex; flex-direction: column; align-items: center; padding: 6px 0; color: var(--text); } .ag-wday span { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+.ag-wday strong { font-size: 20px; font-weight: 500; width: 34px; height: 34px; border-radius: 17px; display: grid; place-items: center; }
+.ag-wday.today strong { background: var(--accent); color: var(--ac-ink); }
+.ag-gutter { font-size: 10px; padding: 4px; text-align: right; } .ag-adcell { padding: 3px; display: flex; flex-direction: column; gap: 2px; border-left: 1px solid var(--border); min-width: 0; }
+.ag-scroll { flex: 1; min-height: 0; overflow: auto; }
+.ag-tgrid { display: grid; height: 1440px; position: relative; }
+.ag-hours { position: relative; } .ag-hour { height: 60px; font-size: 10px; text-align: right; padding-right: 6px; transform: translateY(-6px); }
+.ag-col { position: relative; border-left: 1px solid var(--border); background: repeating-linear-gradient(to bottom, transparent 0 59px, var(--border) 59px 60px); cursor: cell; }
+.ag-col.today { background-color: color-mix(in srgb, var(--accent) 5%, transparent); }
+.ag-block { position: absolute; padding: 3px 6px; border-radius: 6px; overflow: hidden; text-align: left; display: flex; flex-direction: column; font-size: 11.5px; color: var(--text);
+  background: color-mix(in srgb, var(--ag, var(--accent)) 26%, var(--s1)); border-left: 3px solid var(--ag, var(--accent)); box-shadow: 0 0 0 1px var(--s1); cursor: pointer; }
+.ag-block strong { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ag-block span { color: var(--muted); font-size: 10.5px; }
+.ag-now { position: absolute; left: 0; right: 0; height: 2px; background: #e5484d; pointer-events: none; } .ag-now::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: #e5484d; }
+.ag-dialog { width: min(460px, calc(100vw - 32px)); } .ag-dialog > input:first-child { font-size: 17px; font-weight: 600; }
+.ag-frow { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 8px; font-size: 13px; } .ag-frow > span { color: var(--muted); }

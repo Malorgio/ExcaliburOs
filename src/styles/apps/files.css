@@ -1,0 +1,7 @@
+/* files: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
+.grid-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; padding: 10px; }
+/* ícones de arquivo do Acervo (mesmo traço do Dock) */
+.gi .ico, .name-cell .fi { display: inline-grid; place-items: center; color: color-mix(in srgb, var(--fg) 80%, transparent); }
+.gi .ico svg, .name-cell .fi svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.name-cell { display: flex; align-items: center; gap: 8px; } .name-cell .fi svg { width: 18px; height: 18px; }
+.sort-btn { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; white-space: nowrap; } .sort-btn .caret { font-size: 10px; color: var(--muted); }

@@ -1,6 +1,18 @@
 // Gerenciador de janelas: abrir, focar, arrastar, redimensionar, minimizar, maximizar, restaurar.
 import { el, errMsg, overlayHooks } from '../util.js';
-import { APPS } from './registry.js';
+import { APPS, APP_CSS } from './registry.js';
+
+/** Carrega um CSS de app uma vez, ANTES do refinamentos.css (mesma precedência de quando tudo vinha no boot). */
+export function usarCss(nome) {
+  const id = 'css-' + nome.replace(/\W/g, '-');
+  const ja = document.getElementById(id);
+  if (ja) return ja._pronto || Promise.resolve();
+  const l = el('link', { id, rel: 'stylesheet', href: `styles/${nome}.css` });
+  l._pronto = new Promise((ok) => { l.onload = ok; l.onerror = ok; });
+  const ref = document.querySelector('link[href="styles/refinamentos.css"]');
+  if (ref) document.head.insertBefore(l, ref); else document.head.append(l);
+  return l._pronto;
+}
 
 export const bus = new EventTarget();
 const emit = (type, detail) => bus.dispatchEvent(new CustomEvent(type, { detail }));
@@ -126,8 +138,8 @@ export function open(appId, opts = {}) {
   focus(id);
   // `ready` resolve quando o mount termina: fechar a janela antes disso precisa esperar por ele,
   // senão o mount continua depois do fechamento e deixa recursos órfãos (ex.: abas nativas do Browser).
-  win.ready = app.load()
-    .then((mod) => { win.mod = mod; return mod.mount(body, win.ctx); })
+  win.ready = Promise.all([app.load(), ...(APP_CSS[appId] || []).map(usarCss)])
+    .then(([mod]) => { win.mod = mod; return mod.mount(body, win.ctx); })
     .catch((e) => { body.replaceChildren(el('div', { class: 'page', text: 'Falha ao carregar o aplicativo: ' + errMsg(e) })); });
   emit('change');
   return win;

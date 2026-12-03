@@ -1,0 +1,5 @@
+/* reader: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
+/* pdf */
+.pdfv { display: flex; flex-direction: column; height: 100%; } .pdfv .ed-bar { background: var(--panel); }
+.pdfv embed { flex: 1; width: 100%; border: 0; } .pdfv embed.dark { filter: invert(1) hue-rotate(180deg); }
+.win-body > .notes, .win-body > .split, .win-body > .pdfv { height: 100%; }
