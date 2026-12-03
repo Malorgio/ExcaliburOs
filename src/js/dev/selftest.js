@@ -1212,6 +1212,21 @@ export async function runUi() {
     return `pareado pela LAN (porta ${info.porta}), resposta rápida entregue, desvinculado`;
   });
 
+  await step('Atalho global ⌃⌥Espaço: registrado no sistema ao abrir; o toggle dos Ajustes desliga e religa de verdade', async () => {
+    assert(await invoke('atalho_global_estado'), 'atalho não ficou registrado ao abrir (outro app usando ⌃⌥Espaço?)');
+    (await import('../windows/wm.js')).open('settings', { payload: { section: 'geral' } });
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Ajustes' && x.querySelector('input[aria-label="Atalho global ⌃⌥Espaço"]')), 5000, 'toggle do atalho');
+    const chave = w.querySelector('input[aria-label="Atalho global ⌃⌥Espaço"]');
+    assert(chave.checked, 'toggle deveria começar ligado');
+    chave.checked = false; chave.dispatchEvent(new Event('change', { bubbles: true }));
+    let reg = true; for (let i = 0; i < 20 && reg; i++) { await sleep(100); reg = await invoke('atalho_global_estado'); }
+    assert(!reg, 'desligar nos Ajustes não tirou o registro');
+    chave.checked = true; chave.dispatchEvent(new Event('change', { bubbles: true }));
+    for (let i = 0; i < 20 && !reg; i++) { await sleep(100); reg = await invoke('atalho_global_estado'); }
+    assert(reg, 'religar nos Ajustes não registrou de novo');
+    return 'registrado; desligado e religado pelos Ajustes (a tecla em si só é testável à mão)';
+  });
+
   await step('Mesas e visão geral: janela por mesa, ⌃⌥←/→, visão geral sem sobrepor, clicar foca, remover mesa devolve as janelas', async () => {
     const wm = await import('../windows/wm.js');
     const tecla = (key, extra = {}) => document.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, altKey: true, bubbles: true, cancelable: true, ...extra }));

@@ -49,6 +49,7 @@ mod taliesin;
 mod bainha;
 mod xadrez;
 mod elo;
+mod atalho;
 
 use bainha::comandos;
 use state::AppState;
@@ -66,6 +67,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(atalho::plugin())
         .manage(AppState::default())
         .on_window_event(|window, event| {
             if let WindowEvent::Resized(_) = event {
@@ -75,6 +77,9 @@ pub fn run() {
         .setup(|app| {
             agenda::start_alerts(app.handle().clone()); // avisos da Agenda (uma consulta a cada 30 s)
             utils::start(app.handle()); // histórico da área de transferência, só se o usuário ligou
+            if let Err(e) = atalho::aplicar(app.handle(), settings::load(app.handle()).global_shortcut) {
+                eprintln!("{e}"); // segue sem o atalho
+            }
             let mut wb = WindowBuilder::new(app, "main")
                 .title("Excalibur")
                 .inner_size(1280.0, 800.0)
@@ -274,6 +279,7 @@ pub fn run() {
             taliesin::tl_history_clear,
             taliesin::tl_snapshot,
             files::asset_liberar,
+            atalho::atalho_global_estado,
             // Elo (celular)
             elo::elo_info,
             elo::elo_ligar,

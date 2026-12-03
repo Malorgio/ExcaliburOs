@@ -56,6 +56,8 @@ rust_xlsxwriter = "0.92.0"
 quick-xml = "0.37"
 zip = { version = "4", default-features = false, features = ["deflate"] }
 tauri-plugin-notification = "2"
+# atalho global ⌃⌥Espaço (decisão #64); só desktop
+tauri-plugin-global-shortcut = "2"
 chrono = "0.4"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp"] }
 ttf-parser = "0.25"

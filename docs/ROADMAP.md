@@ -56,7 +56,7 @@ Os apps que já existem, integrados e verificados na janela real; troca de conte
 **Integração e atalhos**
 - [x] Atalhos no app: ⌘K busca, ⌥Espaço Nova rápida, ⌃⇧L bloquear, atalhos do Trello no Fluxo e do IINA no Taliesin
 - [x] "Enviar para…" entre apps (Morse, Courier, Nova, Notas, Fluxo) e abrir arquivo pelo app certo a partir do Acervo
-- [ ] Atalhos **globais** (fora do Excalibur) via `tauri-plugin-global-shortcut` — hoje só valem com o app em foco
+- [x] Atalho **global** ⌃⌥Espaço (`tauri-plugin-global-shortcut`, registrado só pelo Rust): traz o Excalibur com a busca aberta; desliga em Ajustes › Geral
 - [x] Medir abrir app em `PERF.md` (`tools/perf.sh --apps`): 15 apps entre 40 e 99 ms a frio e 30–61 ms já carregados — metas de 400/150 ms cumpridas (HOME vazio)
 - [ ] Assinatura e notarização no macOS; instalador `.dmg`
 

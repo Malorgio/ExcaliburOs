@@ -127,6 +127,7 @@ export async function mount(root, ctx) {
     geral: () => [
       group(el('h3', { text: 'Navegador' }),
         field('Hibernar abas inativas após (segundos)', 'hibernate_secs', 'number', 'Abas ativas e com mídia tocando nunca hibernam.'),
+        toggle('Atalho global ⌃⌥Espaço', 'global_shortcut', 'Traz o Excalibur para a frente com a busca aberta, mesmo quando você está em outro app.'),
         toggle('Iniciar com o Modo Limpo ligado', 'clean_mode_default', 'Remove parâmetros de rastreio dos endereços e esconde avisos de cookies.')),
       group(el('h3', { text: 'Uso de recursos (medido)' }),
         sys ? el('div', { class: 'col', style: 'gap:4px' },

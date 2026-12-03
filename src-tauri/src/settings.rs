@@ -39,6 +39,8 @@ pub struct Settings {
     pub weather_city: String,
     /// Servidor STUN das chamadas da Tavola ("stun:host:porta"); vazio = nenhum (só conexões diretas).
     pub call_stun: String,
+    /// Atalho global ⌃⌥Espaço (traz o Excalibur com a busca aberta, mesmo em segundo plano).
+    pub global_shortcut: bool,
 }
 
 impl Default for Settings {
@@ -62,6 +64,7 @@ impl Default for Settings {
             clean_mode_default: false,
             weather_city: String::new(),
             call_stun: String::new(),
+            global_shortcut: true,
         }
     }
 }
@@ -165,6 +168,9 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
     let tmp = path(&app)?.with_extension("tmp");
     std::fs::write(&tmp, serde_json::to_vec_pretty(&s).map_err(es)?).map_err(es)?;
     std::fs::rename(tmp, path(&app)?).map_err(es)?;
+    if patch.get("global_shortcut").is_some() {
+        crate::atalho::aplicar(&app, s.global_shortcut)?; // preferência salva; o erro diz se outro app já usa a combinação
+    }
     Ok(s)
 }
 
