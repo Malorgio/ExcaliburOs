@@ -1,0 +1,189 @@
+/* ==========================================================================
+   Excalibur — camada de refinamentos visuais (auditoria de design, dez/2026)
+
+   Origem: pacote Excalibur_pacote_design_dez26 (css/excalibur-refinamentos.css), decisão #59.
+   Única mudança no Excalibur: glifo das caixas no tema claro com 72% (não 78%) da cor, para o amarelo de
+   Desenvolvimento passar de 3:1 (tests/js/dock-core.test.mjs confere todos os apps nos dois temas).
+
+   COMO USAR: carregue este arquivo DEPOIS de todos os outros estilos.
+   Ele só acrescenta e sobrepõe regras; não depende de apagar nada do CSS
+   existente. Para desfazer tudo, basta não carregá-lo.
+
+   Seções:
+     0. Tokens (escala de tipo, espaço, raio, elevação, linhas)
+     1. Componentes base (botão, campo, card, grupo de Ajustes, títulos)
+     2. Janela
+     3. Dock — "Caixas coloridas" por categoria
+     4. Merlim segue o modo do Dock
+     5. Barra superior (logo, privacidade, sino)
+     6. Ajustes › Sobre — "Nossos compromissos"
+     7. Correções pontuais por app (Notas, Agenda, Livreiro)
+     8. Transição: textos de 11px em estilo inline sobem para 12px
+   ========================================================================== */
+
+/* 0. Tokens ---------------------------------------------------------------- */
+:root {
+  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px; --fs-lg: 16px; --fs-xl: 20px; --fs-2xl: 28px;
+  --lh-tight: 1.2; --lh-ui: 1.4; --lh-text: 1.55;
+  --tr-tight: -0.011em; --tr-caps: 0.06em;
+
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 14px;
+
+  --line: color-mix(in srgb, var(--fg) 9%, transparent);
+  --line-strong: color-mix(in srgb, var(--fg) 14%, transparent);
+  --fill-1: color-mix(in srgb, var(--fg) 5%, transparent);
+  --fill-2: color-mix(in srgb, var(--fg) 9%, transparent);
+  --ring: 0 0 0 3px color-mix(in srgb, var(--ac) 24%, transparent);
+
+  /* Caixas coloridas: mistura do fundo/borda da caixa com a cor da categoria */
+  --tile-bg-mix: 16%; --tile-bd-mix: 22%; --tile-base: var(--s1);
+
+  font-size: var(--fs-md);
+  line-height: var(--lh-ui);
+  -webkit-font-smoothing: antialiased;
+}
+:root[data-theme="light"] { --tile-bg-mix: 13%; --tile-bd-mix: 26%; --tile-base: #fff; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-theme="light"]) { --tile-bg-mix: 13%; --tile-bd-mix: 26%; --tile-base: #fff; }
+}
+
+/* 1. Componentes base ------------------------------------------------------ */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  min-height: 32px; padding: 0 var(--sp-4);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm); font-weight: 500; letter-spacing: -0.005em; line-height: 1;
+  background: var(--fill-1); border: 0; box-shadow: inset 0 0 0 1px var(--line); color: var(--fg);
+  transition: background .15s, box-shadow .15s, color .15s, transform .1s;
+}
+.btn:hover { background: var(--fill-2); border-color: transparent; }
+.btn:active { transform: translateY(.5px); }
+.btn:focus-visible { outline: 0; box-shadow: inset 0 0 0 1px var(--ac), var(--ring); }
+.btn.primary { background: var(--ac); color: var(--ac-ink); box-shadow: none; font-weight: 600; }
+.btn.primary:hover { background: color-mix(in srgb, var(--ac) 86%, var(--fg)); }
+/* Vermelho só no texto: nada de bloco vermelho permanente numa barra */
+.btn.danger { background: transparent; box-shadow: none; color: var(--danger-fg); }
+.btn.danger:hover { background: var(--danger-bg); border-color: transparent; }
+.btn.link { min-height: 0; padding: 0; background: none; box-shadow: none; color: var(--ac); }
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]),
+select, textarea {
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  border: 1px solid var(--line-strong);
+  padding: 7px 12px;
+  font-size: var(--fs-sm);
+  transition: border-color .15s, box-shadow .15s;
+}
+textarea { line-height: var(--lh-text); }
+input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--dim) 75%, transparent); }
+input:focus, select:focus, textarea:focus { border-color: var(--ac); box-shadow: var(--ring); }
+
+.card { padding: var(--sp-5); border-radius: var(--r-lg); border: 1px solid var(--line-strong); }
+
+.st-group { gap: var(--sp-4); padding: var(--sp-6); border-radius: var(--r-lg); border: 1px solid var(--line-strong); }
+.st-group + .st-group { margin-top: var(--sp-1); }
+.st-group h3 { font-size: var(--fs-md); font-weight: 600; letter-spacing: var(--tr-tight); }
+.st-nav-title { font-size: 11px; font-weight: 600; letter-spacing: var(--tr-caps); }
+
+h1, h2 { letter-spacing: var(--tr-tight); }
+h2 { font-size: var(--fs-lg); line-height: var(--lh-tight); }
+
+/* 2. Janela ---------------------------------------------------------------- */
+.win { border-radius: var(--r-xl); border-color: var(--line-strong); }
+.win.max { border-radius: 0; }
+.win-bar { border-bottom-color: var(--line); }
+/* título centralizado e discreto; o recuo à esquerda equilibra os 3 botões da direita */
+.win-title { text-align: center; padding-left: 88px; font-size: var(--fs-sm); font-weight: 500; color: var(--dim); }
+.win.focused .win-title { color: var(--fg); }
+.win-ctl button { height: 28px; border-radius: var(--r-sm); }
+
+/* 3. Dock — Caixas coloridas por categoria ---------------------------------
+   Caixa arredondada tingida na cor da categoria (--tile, definida por app no
+   JS), glifo de contorno na própria cor. Escuro: cor clara sobre fundo
+   profundo; claro: cor mais funda sobre fundo pastel. A caixa é um ::before
+   menor que o botão, para o ponto de "app aberto" ficar fora dela. */
+#dock[data-icons="tiles"] .dk, .merlim-ico { --tile-ink: var(--tile); }
+:root[data-theme="light"] #dock[data-icons="tiles"] .dk,
+:root[data-theme="light"] .merlim-ico { --tile-ink: color-mix(in srgb, var(--tile) 72%, #000); }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-theme="light"]) #dock[data-icons="tiles"] .dk,
+  :root:not([data-theme="dark"]):not([data-theme="light"]) .merlim-ico { --tile-ink: color-mix(in srgb, var(--tile) 72%, #000); }
+}
+#dock[data-icons="tiles"] .dk { color: var(--tile-ink); }
+#dock[data-icons="tiles"] .dk::before {
+  inset: 3px 4px 7px; border-radius: 26%;
+  background: color-mix(in srgb, var(--tile) var(--tile-bg-mix), var(--tile-base));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile) var(--tile-bd-mix), transparent);
+  transition: background .14s, box-shadow .14s;
+}
+#dock[data-icons="tiles"] .dk svg { width: calc(var(--dk, 44px) * .42); height: calc(var(--dk, 44px) * .42); stroke-width: 1.6; }
+#dock[data-icons="tiles"] .dk:hover { background: none; color: var(--tile-ink); }
+#dock[data-icons="tiles"] .dk:hover::before { filter: none; background: color-mix(in srgb, var(--tile) calc(var(--tile-bg-mix) + 8%), var(--tile-base)); }
+#dock[data-icons="tiles"] .dk.active { background: none; color: var(--tile-ink); }
+#dock[data-icons="tiles"] .dk.active::before {
+  background: color-mix(in srgb, var(--tile) calc(var(--tile-bg-mix) + 10%), var(--tile-base));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tile) 70%, transparent);
+}
+#dock[data-icons="tiles"] .dk.run .dot, #dock[data-icons="tiles"] .dk.active .dot { background: var(--tile-ink); }
+body.dock-left #dock[data-icons="tiles"] .dk::before { inset: 4px 4px 4px 7px; }
+body.dock-right #dock[data-icons="tiles"] .dk::before { inset: 4px 7px 4px 4px; }
+body.dock-left #dock[data-icons="tiles"] .dk svg { margin: 0 0 0 3px; }
+body.dock-right #dock[data-icons="tiles"] .dk svg { margin: 0 3px 0 0; }
+@media (prefers-reduced-motion: reduce) { #dock[data-icons="tiles"] .dk::before { transition: none; } }
+
+/* 4. Merlim segue o modo do Dock (o JS põe data-icons no <body>) ----------- */
+body[data-icons="tiles"] .merlim-ico {
+  justify-self: start; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
+  color: var(--tile-ink); background: color-mix(in srgb, var(--tile) var(--tile-bg-mix), var(--tile-base));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile) var(--tile-bd-mix), transparent);
+}
+body[data-icons="tiles"] .merlim-ico svg { width: 24px; height: 24px; stroke-width: 1.6; }
+
+/* 5. Barra superior -------------------------------------------------------- */
+.mb-logo-i { display: none; }                      /* sem a espada ao lado de "Excalibur OS" */
+.mb-btn.strong { padding-left: 9px; }
+.mb-priv .lbl { display: none; }                   /* "Direta"/"Tor" vira só o escudo; o texto fica no tooltip */
+
+/* Sino: sem bolha vermelha. Com não lidas, vira uma pílula suave na cor de
+   destaque com o contador ao lado (nada sobreposto ao glifo). */
+.nt-badge {
+  position: static; top: auto; right: auto;
+  min-width: 16px; height: 16px; padding: 0 5px; border-radius: 8px;
+  background: var(--ac); color: var(--ac-ink); box-shadow: none;
+  font-size: 10.5px; font-weight: 650; line-height: 16px; text-align: center;
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.mb-bell:has(.nt-badge:not([hidden])) {
+  display: inline-flex; align-items: center; gap: 5px; padding: 0 4px 0 8px; border-radius: 999px;
+  color: var(--ac); background: color-mix(in srgb, var(--ac) 15%, transparent);
+}
+.mb-bell:has(.nt-badge:not([hidden])):hover { background: color-mix(in srgb, var(--ac) 23%, transparent); }
+
+/* 6. Ajustes › Sobre — "Nossos compromissos" ------------------------------- */
+.st-pledges { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 10px; }
+.st-pledges li { position: relative; padding-left: 20px; display: grid; gap: 2px; font-size: 12.5px; }
+.st-pledges li::before {
+  content: ""; position: absolute; left: 2px; top: 5px; width: 8px; height: 8px; border-radius: 50%;
+  background: color-mix(in srgb, var(--ac) 30%, transparent); box-shadow: inset 0 0 0 1.5px var(--ac);
+}
+.st-pledges strong { font-weight: 600; color: var(--text); }
+.st-pledges span { color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+/* 7. Correções pontuais ---------------------------------------------------- */
+/* Notas: o título da nota não pode quebrar linha por baixo dos botões */
+.ed-bar .btn { min-height: 28px; padding: 0 var(--sp-3); }
+.ed-bar > .grow.muted { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Agenda: "Dezembro De 2026" → "Dezembro de 2026" (só a primeira letra maiúscula) */
+.ag-mini strong { text-transform: none; display: inline-block; }
+.ag-mini strong::first-letter { text-transform: uppercase; }
+/* Livreiro: capas geradas (sem imagem) em tons mais sóbrios */
+.lv-gen { filter: saturate(.55) brightness(.9); }
+
+/* 8. Transição — texto mínimo de 12px --------------------------------------
+   Vários textos de apoio vêm com style="font-size:11px" direto no JS. Enquanto
+   esses estilos inline não forem trocados por classes, esta regra os sobe para
+   12px. Ao migrar para classes, apague esta seção. */
+[style*="font-size:11px"], [style*="font-size: 11px"] { font-size: var(--fs-xs) !important; }
