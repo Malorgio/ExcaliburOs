@@ -6,7 +6,7 @@
 import { invoke } from '../api.js';
 import { el, clear, toast, confirmBox, errMsg } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
-import { TILE_COLORS } from '../dock/dock-core.js';
+import { TILE_COLORS, TILE_FALLBACK } from '../dock/dock-core.js';
 import { agrupar, porLetra, EXIBICOES } from './merlim-categorias.js';
 import * as lockScreen from '../desktop/lock.js';
 import { APPS, iconSvg } from '../windows/registry.js';
@@ -33,6 +33,7 @@ export async function mount(root, ctx) {
   const cartao = (id, running) => {
     const pinned = dock.isPinned(id);
     const icon = el('div', { class: 'merlim-ico' });
+    icon.style.setProperty('--tile', TILE_COLORS[id] || TILE_FALLBACK);
     icon.innerHTML = iconSvg(id); // SVG estático do registro
     // Só o ícone/nome é arrastável: no WebKit, um botão dentro de um elemento `draggable` pode perder o
     // clique real do mouse (era o "Remover da Dock" que não respondia).
@@ -118,7 +119,7 @@ export async function mount(root, ctx) {
     try {
       const s = await invoke('system_stats');
       const mem = s.rss_kb ? `${(s.rss_kb / 1024).toFixed(0)} MB em uso pelo processo principal` : 'Memória do processo indisponível';
-      foot.textContent = `${mem} · ${s.tabs_live} abas ativas, ${s.tabs_hibernated} hibernadas · ${s.note}`;
+      foot.textContent = [mem, s.tabs_live != null ? `${s.tabs_live} abas ativas, ${s.tabs_hibernated ?? 0} hibernadas` : '', s.note].filter(Boolean).join(' · ');
     } catch { foot.textContent = 'Consumo indisponível.'; }
   };
 

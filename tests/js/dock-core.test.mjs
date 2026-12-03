@@ -13,7 +13,7 @@ test('placed: reordena, fixa num ponto e no fim', () => {
   assert.deepEqual(l, ['a', 'b', 'c', 'd'], 'não altera a lista original');
 });
 
-import { TILE_COLORS, dockLook, contrast, lighten } from '../../src/js/dock/dock-core.js';
+import { TILE_COLORS, CATEGORIAS, APP_CATEGORIA, dockLook, contrast } from '../../src/js/dock/dock-core.js';
 import { APPS } from '../../src/js/windows/registry.js';
 
 test('dockLook: padrão é o visual atual e valores estranhos voltam ao padrão', () => {
@@ -28,11 +28,16 @@ test('dockLook: padrão é o visual atual e valores estranhos voltam ao padrão'
   assert.ok(dockLook({ dock_size: 'small' }).reserve < 84 && t.reserve > 84);
 });
 
-test('caixas coloridas: todo app tem cor e o glifo branco tem contraste ≥ 3:1 (WCAG 1.4.11)', () => {
+test('caixas coloridas por categoria: todo app tem categoria e o glifo tem contraste ≥ 3:1 nos dois temas (WCAG 1.4.11)', () => {
+  // mesmas misturas do excalibur-refinamentos.css (color-mix em sRGB)
+  const mix = (a, b, p) => '#' + [0, 2, 4].map((i) => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * p + parseInt(b.slice(1 + i, 3 + i), 16) * (1 - p)).toString(16).padStart(2, '0')).join('');
   for (const id of Object.keys(APPS)) {
-    const c = TILE_COLORS[id];
-    assert.match(c || '', /^#[0-9a-f]{6}$/, `sem cor: ${id}`);
-    // o topo da caixa é 12% mais claro (gradiente): confere no pior ponto
-    assert.ok(contrast('#ffffff', lighten(c, 0.12)) >= 3, `${id} ${c}: ${contrast('#ffffff', lighten(c, 0.12)).toFixed(2)}`);
+    assert.ok(APP_CATEGORIA[id] && CATEGORIAS[APP_CATEGORIA[id]], `sem categoria: ${id}`);
+    const c = TILE_COLORS[id].toLowerCase();
+    assert.match(c, /^#[0-9a-f]{6}$/, `sem cor: ${id}`);
+    const escuro = contrast(c, mix(c, '#202329', 0.16));
+    const claroGlifo = mix(c, '#000000', 0.72), claro = contrast(claroGlifo, mix(c, '#ffffff', 0.13));
+    assert.ok(escuro >= 3, `${id} escuro ${escuro.toFixed(2)}`);
+    assert.ok(claro >= 3, `${id} claro ${claro.toFixed(2)}`);
   }
 });

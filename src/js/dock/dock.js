@@ -128,6 +128,7 @@ function layout() {
 export function setLook(s) {
   look = dockLook(s);
   dock.dataset.icons = look.icons;
+  document.body.dataset.icons = look.icons; // o Merlim segue o mesmo visual
   dock.dataset.bar = look.bar;
   dock.dataset.size = look.size;
   const root = document.documentElement.style;
