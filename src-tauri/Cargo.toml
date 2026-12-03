@@ -26,6 +26,10 @@ percent-encoding = "2"
 lopdf = { version = "0.34", default-features = false, features = ["nom_parser"] }
 regex = "1"
 futures-util = "0.3"
+# Elo (decisão #58): já vinham como dependências de outras (nostr-sdk); aqui viram diretas. qrcodegen: 1 arquivo, MIT, sem dependências.
+tokio-tungstenite = "0.26"
+sha2 = "0.10"
+qrcodegen = "1.8"
 rusqlite = { version = "0.32", features = ["bundled"] }
 once_cell = "1"
 rand = "0.8"

@@ -48,6 +48,7 @@ mod tor;
 mod taliesin;
 mod bainha;
 mod xadrez;
+mod elo;
 
 use bainha::comandos;
 use state::AppState;
@@ -270,6 +271,16 @@ pub fn run() {
             taliesin::tl_history_remove,
             taliesin::tl_history_clear,
             taliesin::tl_snapshot,
+            // Elo (celular)
+            elo::elo_info,
+            elo::elo_ligar,
+            elo::elo_parear,
+            elo::elo_cancelar,
+            elo::elo_responder,
+            elo::elo_enviar_area,
+            elo::elo_desvincular,
+            elo::elo_desligar,
+            elo::elo_celular_teste,
             // Gambito (xadrez)
             xadrez::xz_estado,
             xadrez::xz_pgn_gerar,

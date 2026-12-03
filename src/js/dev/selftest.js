@@ -1077,6 +1077,35 @@ export async function runUi() {
     return `${v.videoWidth}×${v.videoHeight}, tocou ${tocou.toFixed(1)} s`;
   });
 
+  await step('Elo: QR de pareamento, celular (cliente WebSocket real) pareia, notificação, mensagem, chamada e resposta rápida', async () => {
+    (await import('../windows/wm.js')).open('elo');
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Elo' && focusedWin(), 4000, 'janela do Elo');
+    const btn = await waitFor(() => [...w.querySelectorAll('.elo-inicio .btn')].find((b) => b.textContent === 'Android'), 4000, 'tela inicial do Elo');
+    btn.click();
+    const qr = await waitFor(() => w.querySelector('.elo-qr svg path'), 6000, 'QR na tela').catch(async () => { throw new Error(`sem QR (${w.textContent.slice(0, 120)})`); });
+    assert(!w.innerHTML.includes('elo://'), 'o segredo do QR apareceu em texto na tela');
+    assert(qr.getAttribute('d').length > 200, 'QR vazio');
+    const celular = invoke('elo_celular_teste'); // pareia e manda status, notificação, mensagem e chamada; espera a resposta
+    await waitFor(() => w.querySelector('.elo-cab') && w.textContent.includes('Celular de teste'), 8000, 'tela conectado');
+    await waitFor(() => w.textContent.includes('Pix recebido'), 4000, 'notificação');
+    assert(w.textContent.includes('Bateria 76%'), 'bateria');
+    [...w.querySelectorAll('.elo-aba')].find((b) => b.textContent.startsWith('Chamadas')).click();
+    await waitFor(() => w.querySelector('.elo-cham.perdida') && w.textContent.includes('Bia'), 3000, 'chamada perdida');
+    [...w.querySelectorAll('.elo-aba')].find((b) => b.textContent.startsWith('Mensagens')).click();
+    (await waitFor(() => w.querySelector('.elo-conv'), 3000, 'conversa')).click();
+    const caixa = await waitFor(() => w.querySelector('.elo-resp textarea:not([disabled])'), 3000, 'resposta rápida');
+    caixa.value = 'Chegou sim!';
+    caixa.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const recebido = await celular;
+    assert(recebido === 'Chegou sim!', `o celular recebeu: ${recebido}`);
+    const info = await invoke('elo_info');
+    assert(info.pareado?.nome === 'Celular de teste', 'aparelho não ficou guardado');
+    await invoke('elo_desvincular');
+    assert(!(await invoke('elo_info')).pareado, 'desvincular não apagou o aparelho');
+    await invoke('elo_desligar');
+    return `pareado pela LAN (porta ${info.porta}), resposta rápida entregue, desvinculado`;
+  });
+
   await step('Mesas e visão geral: janela por mesa, ⌃⌥←/→, visão geral sem sobrepor, clicar foca, remover mesa devolve as janelas', async () => {
     const wm = await import('../windows/wm.js');
     const tecla = (key, extra = {}) => document.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, altKey: true, bubbles: true, cancelable: true, ...extra }));

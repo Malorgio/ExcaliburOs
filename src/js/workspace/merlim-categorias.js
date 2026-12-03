@@ -3,7 +3,7 @@
 
 export const CATEGORIAS = [
   { id: 'produtividade', nome: 'Produtividade', apps: ['office', 'notes', 'agenda', 'fluxo', 'editor', 'reader', 'ai', 'ops', 'hub', 'expenses'] },
-  { id: 'internet', nome: 'Internet e Comunicação', apps: ['browser', 'mail', 'chat', 'meet', 'cloud', 'torrents'] },
+  { id: 'internet', nome: 'Internet e Comunicação', apps: ['browser', 'mail', 'chat', 'meet', 'elo', 'cloud', 'torrents'] },
   { id: 'criatividade', nome: 'Criatividade', apps: ['studio', 'mosaic', 'typeface'] },
   { id: 'entretenimento', nome: 'Entretenimento', apps: ['player', 'library', 'chess'] },
   { id: 'desenvolvimento', nome: 'Desenvolvimento', apps: ['code', 'git'] },
