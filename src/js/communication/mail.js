@@ -42,7 +42,7 @@ export async function mount(root, ctx) {
 
   function setup() {
     const email = el('input', { type: 'email', placeholder: 'seu@email.com', style: 'width:100%', 'aria-label': 'E-mail', value: getAccount()?.email || '' }); // vem da Conta
-    const pw = el('input', { type: 'password', placeholder: 'Senha de app (não a senha normal)', style: 'width:100%', 'aria-label': 'Senha de app' });
+    const pw = el('input', { type: 'password', placeholder: 'Senha de app', style: 'width:100%', 'aria-label': 'Senha de app' });
     const sel = el('select', { 'aria-label': 'Provedor' }, ...S.presets.map((p) => el('option', { value: p.id, text: p.name })));
     return el('div', { class: 'page col', style: 'max-width:420px;margin-top:30px' }, el('h2', { text: 'Courier' }), email, sel, pw,
       el('button', { class: 'btn primary', text: 'Conectar', onclick: async () => {
@@ -53,7 +53,7 @@ export async function mount(root, ctx) {
           refresh();
         } catch (e) { toast(errMsg(e), true); }
       } }),
-      el('div', { class: 'muted', text: 'A senha é guardada somente no Cofre (precisa estar desbloqueado). Use uma senha de aplicativo do provedor. A conexão IMAP/SMTP vai direto ao provedor, sem servidor intermediário.' }));
+      el('div', { class: 'muted', text: 'Crie uma senha de app no site do seu e-mail — não use a senha de sempre. Ela fica guardada no Cofre, e a conexão vai direto ao seu provedor.' }));
   }
 
   // ---------- compositor (nova mensagem ou rascunho reaberto)

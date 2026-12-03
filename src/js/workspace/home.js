@@ -217,7 +217,8 @@ export async function mount(root, ctx) {
   const stats = async () => {
     try {
       const s = await invoke('get_stats');
-      foot.textContent = `${s.blocked} rastreadores bloqueados · Rede: ${s.tor ? 'Tor' : 'direta'} · Sem telemetria`;
+      const n = Number(s.blocked) || 0;
+      foot.textContent = [n ? `${n} ${n > 1 ? 'rastreadores bloqueados' : 'rastreador bloqueado'}` : 'Nenhum rastreador bloqueado ainda', s.tor ? 'Via Tor' : 'Conexão direta', 'Sem telemetria'].join(' · ');
     } catch { /* ignora */ }
   };
   stats();

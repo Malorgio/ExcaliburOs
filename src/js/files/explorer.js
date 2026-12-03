@@ -133,7 +133,7 @@ export async function mount(root, ctx) {
     listBox.append(el('table', { class: 'tbl' },
       el('thead', {}, el('tr', {}, th('Nome', 'name'), th('Tipo', 'kind'), th('Tamanho', 'size'), th('Modificado', 'modified'), el('th', { text: 'Local' }))),
       el('tbody', {}, ...rows.map((e) => bind(el('tr', { class: S.sel?.path === e.path ? 'row-sel' : '' },
-        el('td', { class: 'name-cell' }, icon(e, 'fi'), el('span', { text: e.name })), el('td', { class: 'muted', text: fileTypeLabel(e) }), el('td', { class: 'muted', text: e.is_dir ? '' : fmtBytes(e.size) }), el('td', { class: 'muted', text: fmtDate(e.modified) }), el('td', { class: 'muted', text: e.cloud ? 'Nuvem' : 'Este Mac' })), e)))));
+        el('td', { class: 'name-cell' }, icon(e, 'fi'), el('span', { text: e.name })), el('td', { class: 'muted', text: fileTypeLabel(e) }), el('td', { class: 'muted', text: e.is_dir ? '' : fmtBytes(e.size) }), el('td', { class: 'muted', text: fmtDate(e.modified) }), el('td', { class: 'muted', text: e.cloud ? 'Nuvem' : 'Este computador' })), e)))));
   }
 
   async function open(e) {

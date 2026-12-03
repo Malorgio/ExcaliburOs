@@ -118,8 +118,8 @@ export async function mount(root, ctx) {
       if (!u.latest) out.append(el('span', { text: `Você está na versão ${u.current}. Nenhuma versão foi publicada ainda.` }));
       else if (!u.newer) out.append(el('span', { text: `Tudo em dia: ${u.current} é a versão mais recente.` }));
       else out.append(el('strong', { text: `Nova versão disponível: ${u.latest} (você tem ${u.current}).` }),
-        u.notes ? el('pre', { class: 'st-notes', text: u.notes }) : null,
-        u.url ? el('button', { class: 'btn primary', text: 'Abrir a página da versão', onclick: () => ctx?.navigate?.(u.url) }) : null);
+        u.notes ? el('pre', { class: 'st-notes', text: u.notes }) : '',
+        u.url ? el('button', { class: 'btn primary', text: 'Abrir a página da versão', onclick: () => ctx?.navigate?.(u.url) }) : '');
     } catch (e) { clear(out).append(el('span', { class: 'muted', text: errMsg(e) })); }
   }
 
@@ -131,8 +131,8 @@ export async function mount(root, ctx) {
       group(el('h3', { text: 'Uso de recursos (medido)' }),
         sys ? el('div', { class: 'col', style: 'gap:4px' },
           el('div', { text: `Memória do processo principal: ${sys.rss_kb ? fmtBytes(sys.rss_kb * 1024) : 'indisponível'}` }),
-          el('div', { text: `Abas: ${sys.tabs_live} ativas, ${sys.tabs_hibernated} hibernadas` }),
-          note(sys.note)) : note('Indisponível.')),
+          sys.tabs_live != null ? el('div', { text: `Abas: ${sys.tabs_live} ativas, ${sys.tabs_hibernated ?? 0} hibernadas` }) : null,
+          sys.note ? note(sys.note) : null) : note('Indisponível.')),
     ],
     aparencia: () => [
       group(
@@ -213,8 +213,10 @@ export async function mount(root, ctx) {
         group(el('h3', { text: 'Atualização de software' }),
           note('A verificação só acontece quando você pede: consulta a última versão publicada no GitHub.'),
           el('div', {}, el('button', { class: 'btn', text: 'Verificar agora', onclick: () => checkUpdate(out) })), out),
-        group(el('h3', { text: 'Princípios' }),
-          note('Gratuito, sem anúncios e sem telemetria. Seus dados ficam neste computador; segredos só no Cofre (Argon2id + AES-256-GCM).')),
+        group(el('h3', { text: 'Nossos compromissos' }), el('ul', { class: 'st-pledges' },
+          el('li', {}, el('strong', { text: 'Gratuito de verdade' }), el('span', { text: 'Sem anúncios e sem assinatura.' })),
+          el('li', {}, el('strong', { text: 'Seus dados são seus' }), el('span', { text: 'Tudo fica neste computador, e não há telemetria. Só sai daqui o que você mesmo pedir.' })),
+          el('li', {}, el('strong', { text: 'Segredos bem guardados' }), el('span', { text: 'Senhas e chaves ficam no Cofre, protegidas com criptografia forte (Argon2id + AES-256-GCM).' })))),
       ];
     },
   };

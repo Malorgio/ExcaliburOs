@@ -124,8 +124,8 @@ export async function mount(root, ctx) {
       col.append(el('div', { class: 'ai-empty' },
         el('h2', { text: 'Nova' }),
         s && !s.reachable
-          ? el('div', { class: 'col' }, el('div', { text: 'Nenhum modelo de IA disponível no momento.' }),
-              el('div', { class: 'muted', text: `O Excalibur funciona normalmente sem IA. Para conversar, rode um modelo local (por exemplo, Ollama em ${s.endpoint || 'http://127.0.0.1:11434'}) ou configure outro endpoint compatível em Configurações → IA e modelos.` }),
+          ? el('div', { class: 'col' }, el('div', { text: 'A Nova ainda não tem um modelo.' }),
+              el('div', { class: 'muted', text: 'Tudo no Excalibur funciona sem ela. Para conversar, toque em Configurar e conecte um modelo — pode ser um que roda neste computador, como o Ollama.' }),
               s.error ? el('div', { class: 'muted', text: s.error }) : null)
           : el('div', { class: 'muted', text: 'Converse, ou adicione contexto (janela aberta, página do navegador ou arquivo) com “+ Contexto”. Você controla o que é enviado.' })));
     }

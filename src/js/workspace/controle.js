@@ -99,7 +99,7 @@ export async function mount(root, ctx) {
           ? s.plan.map((p) => el('div', { class: 'ctl-row', title: PLAN_HINT[p.name] },
             el('span', { text: p.name }),
             el('div', { class: 'track' + (p.name !== 'Futuro' && p.actual > p.target ? ' over' : '') }, el('i', { style: `width:${Math.min(100, p.target ? (p.actual / p.target) * 100 : 0)}%` })),
-            el('span', { text: `${fmtMoney(p.actual)} de ${fmtMoney(p.target)}` })))
+            el('span', { text: `${fmtMoney(p.actual || 0)} de ${fmtMoney(p.target || 0)}` })))
           : [el('div', { class: 'muted', text: 'Registre as receitas do mês para calcular a referência.' })])));
   }
 

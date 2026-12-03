@@ -276,7 +276,7 @@ export async function mount(root, ctx) {
       clear(bar).append(...Object.keys(HL).map((c) => el('button', { class: 'lv-dot', style: `background:${HL[c]}`, 'aria-label': `Destacar em ${c}`, onclick: () => addHl(c) })),
         el('button', { class: 'btn', text: 'Nota', onclick: async () => { const n = await ask('Nota sobre o trecho'); if (n != null) addHl('amarelo', n); } }),
         el('button', { class: 'btn', text: 'Copiar', onclick: () => { navigator.clipboard.writeText(text); bar.hidden = true; toast('Copiado.'); } }),
-        el('button', { class: 'btn', text: 'Nova', onclick: () => { ctx.openApp('ai', { payload: { context: { label: `${b.title} — trecho`, text } } }); bar.hidden = true; } }));
+        el('button', { class: 'btn', text: 'Perguntar à Nova', onclick: () => { ctx.openApp('ai', { payload: { context: { label: `${b.title} — trecho`, text } } }); bar.hidden = true; } }));
       bar.hidden = false;
       bar.style.left = Math.max(8, rr.left + fr.left - br.left) + 'px';
       bar.style.top = Math.max(8, rr.top + fr.top - br.top - 46) + 'px';
