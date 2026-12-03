@@ -1,6 +1,7 @@
 // Merlim › Utilidades: ferramentas do dia a dia inspiradas no Vorssaint (ideias, não código — ele é GPL-3.0).
 // Tudo roda no Mac (utils.rs); nada usa rede sozinho. Ver docs/DECISIONS.md.
 import { invoke, arquivoSrc } from '../api.js';
+import * as wm from '../windows/wm.js';
 import { el, clear, toast, errMsg, confirmBox, fmtBytes, overlayHooks } from '../util.js';
 import { clipPreview, fmtUptime, sumSizes, filterPkgs } from './merlim-utils-core.js';
 
@@ -174,7 +175,7 @@ export async function mount(root, ctx) {
         el('div', { class: 'mu-grid2' }, plist('Mais processador', s.top_cpu, (p) => `${p.cpu.toFixed(1)}%`), plist('Mais memória', s.top_mem, (p) => fmtBytes(p.mem_kb * 1024))));
     };
     tick();
-    S.timers.push(setInterval(tick, 4000));
+    S.timers.push(setInterval(wm.soVisivel(box, tick), 4000));
     return [head('Monitor do sistema', 'Atualiza a cada 4 segundos enquanto esta tela está aberta.', el('button', { class: 'btn', text: 'Monitor de Atividade', title: 'Abre o app do macOS', onclick: () => invoke('util_open_activity').catch(() => toast('Abra o Monitor de Atividade pelo Launchpad.')) })), box];
   }
 

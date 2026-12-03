@@ -315,6 +315,21 @@ function startResize(e, w, d) {
 
 addEventListener('resize', () => { list().forEach((w) => w.state === 'max' && fit(w)); emit('geometry', {}); });
 
+/** O elemento está mesmo à vista? (Excalibur visível, nada oculto, mesa atual, janela não coberta por inteiro por outra) */
+export function visivel(node) {
+  if (document.hidden || !node?.isConnected || !node.getClientRects().length) return false; // min, outra mesa e display:none
+  const w = list().find((x) => x.el.contains(node));
+  if (!w) return true;
+  const r = w.el.getBoundingClientRect();
+  return !list().some((x) => {
+    if (x === w || x.state === 'min' || x.espaco !== espacoAtual || x.z <= w.z) return false;
+    const a = x.el.getBoundingClientRect();
+    return a.left <= r.left && a.top <= r.top && a.right >= r.right && a.bottom >= r.bottom;
+  });
+}
+/** Para consultas periódicas: `setInterval(soVisivel(node, consulta), ms)` só consulta com a tela à vista (decisão #66). */
+export const soVisivel = (node, fn) => () => { if (visivel(node)) fn(); };
+
 /** Fontes de contexto para a IA: janelas abertas cujo app expõe `ctx.getText`. */
 export function contextSources(excludeApp) {
   return list().filter((w) => w.appId !== excludeApp && typeof w.ctx?.getText === 'function')

@@ -146,7 +146,7 @@ export async function mount(root, ctx) {
   const p = ctx?.payload;
   show(p?.tab === 'utilidades' ? 'utilidades' : 'apps', p?.tool);
   paint(); stats();
-  timer = setInterval(stats, 5000);
+  timer = setInterval(wm.soVisivel(root, stats), 5000);
   // redesenha só se a lista de apps abertos mudou (foco de janela não muda nada aqui)
   let abertos = '';
   const onChange = () => { const a = wm.list().map((w) => w.appId).sort().join(); if (a !== abertos) { abertos = a; paint(); } };

@@ -1227,6 +1227,25 @@ export async function runUi() {
     return 'registrado; desligado e religado pelos Ajustes (a tecla em si só é testável à mão)';
   });
 
+  await step('Consultas periódicas param com a tela coberta, minimizada ou em outra mesa, e voltam depois', async () => {
+    const wm = await import('../windows/wm.js');
+    const t = wm.open('torrents'); await t.ready; wm.focus(t.id);
+    let n = 0; const cons = wm.soVisivel(t.body, () => { n++; });
+    const conta = () => { n = 0; cons(); return n; };
+    assert(conta() === 1, 'à vista deveria consultar');
+    const cima = wm.open('editor'); await cima.ready;
+    if (cima.state !== 'max') wm.toggleMax(cima.id);
+    assert(conta() === 0, 'coberta por janela maximizada deveria parar');
+    wm.minimize(cima.id); assert(conta() === 1, 'descoberta deveria voltar');
+    wm.minimize(t.id); assert(conta() === 0, 'minimizada deveria parar');
+    wm.restore(t.id); wm.focus(t.id); assert(conta() === 1, 'restaurada deveria voltar');
+    const base = wm.espacos().atual, m = wm.novoEspaco(); wm.irParaEspaco(m);
+    assert(conta() === 0, 'em outra mesa deveria parar');
+    wm.irParaEspaco(base); wm.removerEspaco(m); assert(conta() === 1, 'de volta à mesa deveria voltar');
+    await wm.close(cima.id, { force: true }); await wm.close(t.id, { force: true });
+    return 'coberta, minimizada e outra mesa: 0 consultas; à vista: volta';
+  });
+
   await step('Mesas e visão geral: janela por mesa, ⌃⌥←/→, visão geral sem sobrepor, clicar foca, remover mesa devolve as janelas', async () => {
     const wm = await import('../windows/wm.js');
     const tecla = (key, extra = {}) => document.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, altKey: true, bubbles: true, cancelable: true, ...extra }));

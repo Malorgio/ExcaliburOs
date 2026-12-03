@@ -68,7 +68,7 @@ Nada roda sem precisar; RAM em segundo plano perto de zero.
 - [x] Hibernação de abas (padrão 180 s, nunca a aba com mídia) e WebView fechado com a Avalon fechada
 - [x] Rust pesado só no primeiro uso (Tor, torrent, Nostr, IMAP, IA)
 - [ ] **Suspender apps parados**: janela minimizada/oculta por N min → `unmount` + descarregar módulo, guardando o estado para reabrir igual
-- [ ] Timers só com o app visível (hoje Merlim, Segurança e Torrents consultam mesmo atrás de outras janelas)
+- [x] Consultas periódicas só com a tela à vista (`wm.soVisivel`): Segurança, Torrents, Merlim, Monitor do sistema e tela inicial da Avalon. Autoteste confere coberta, minimizada e outra mesa
 - [ ] Build leve oficial (`--no-default-features`) e Monaco como download opcional; comparar tamanhos em `PERF.md`
 - [ ] SQLite em WAL + índices revisados com consultas medidas; paginação nas listas grandes (Hub, Livreiro, Fluxo)
 - [ ] Meta de RAM total com Dock + Avalon ociosos documentada e cumprida em máquina de 4–8 GB

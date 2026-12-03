@@ -1,5 +1,6 @@
 // Privacidade / Escudo Tor. Só afirma "protegido" depois que tor_verify confirmar.
 import { invoke } from '../api.js';
+import * as wm from '../windows/wm.js';
 import { el, clear, toast, errMsg, confirmBox } from '../util.js';
 
 let timer = null;
@@ -43,6 +44,6 @@ export async function mount(root) {
       el('div', { class: 'muted', style: 'font-size:11px', text: 'O Tor protege só as abas da Avalon; os outros apps usam a conexão normal. O bloqueio de rastreadores reduz, mas não impede totalmente, a identificação do navegador.' }));
   }
   await refresh();
-  timer = setInterval(refresh, 5000);
+  timer = setInterval(wm.soVisivel(root, refresh), 5000);
 }
 export function unmount() { clearInterval(timer); timer = null; }

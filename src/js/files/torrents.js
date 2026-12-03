@@ -1,6 +1,7 @@
 // Torrents P2P (librqbit). O Excalibur não indica conteúdo; use apenas material que você tem direito de baixar.
 // Arquivos vão para ~/Downloads/Excalibur. Remover "com arquivos" manda os arquivos para a Lixeira do Excalibur.
 import { invoke, pickFile } from '../api.js';
+import * as wm from '../windows/wm.js';
 import { el, clear, toast, errMsg, fmtBytes, confirmBox } from '../util.js';
 
 let timer = null;
@@ -60,7 +61,7 @@ export async function mount(root, ctx) {
     });
   }
   await refresh();
-  timer = setInterval(refresh, 2000);
+  timer = setInterval(wm.soVisivel(root, refresh), 2000);
   // .torrent aberto pelo Acervo
   if (ctx?.payload?.source) addSource(ctx.payload.source);
 }

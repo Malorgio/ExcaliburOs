@@ -1,5 +1,6 @@
 // Avalon (tela inicial): busca central, páginas favoritas, previsão do tempo da cidade escolhida,
 // downloads do navegador e torrents (em andamento, pausados, concluídos) e status de segurança.
+import * as wm from '../windows/wm.js';
 import { invoke, listen } from '../api.js';
 import { el, clear, debounce, fmtDate, fmtBytes, toast, errMsg } from '../util.js';
 import { groupDownloads } from './home-core.js';
@@ -208,7 +209,7 @@ export async function mount(root, ctx) {
   try { web = await invoke('downloads_list'); } catch { web = []; }
   unlisten = await listen('downloads-changed', (e) => { web = e.payload || []; paintDl(); }).catch(() => null);
   refreshTorrents();
-  timers.push(setInterval(refreshTorrents, 3000));
+  timers.push(setInterval(wm.soVisivel(root, refreshTorrents), 3000));
 
   paintFav();
   paintWx();
@@ -222,7 +223,7 @@ export async function mount(root, ctx) {
     } catch { /* ignora */ }
   };
   stats();
-  timers.push(setInterval(stats, 8000));
+  timers.push(setInterval(wm.soVisivel(root, stats), 8000));
   input.focus();
 }
 
