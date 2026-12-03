@@ -70,7 +70,7 @@ cargo tauri dev        # precisa do tauri-cli v2: cargo install tauri-cli --vers
 cargo tauri build      # release: opt-level z, LTO, strip
 cd ..
 tests/rust/puro.sh                   # núcleo do Cofre só com std (sem crates)
-node --test tests/js                 # testes de funções JS puras
+node --test tests/js/*.test.mjs      # testes de funções JS puras
 node tools/check-invokes.mjs         # invoke() do JS x assinaturas dos comandos Rust
 node tools/contrast.mjs              # contraste AA dos tokens de tema
 node tools/check-append-null.mjs     # nenhum append nativo recebendo null (escreveria "null" na tela)
