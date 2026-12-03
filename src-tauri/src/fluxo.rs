@@ -37,6 +37,10 @@ CREATE TABLE IF NOT EXISTS fluxo_attachments(id INTEGER PRIMARY KEY, card INTEGE
 CREATE TABLE IF NOT EXISTS fluxo_activity(id INTEGER PRIMARY KEY, board INTEGER NOT NULL REFERENCES fluxo_boards(id) ON DELETE CASCADE,
   card INTEGER, author TEXT NOT NULL, text TEXT NOT NULL, ts INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS fluxo_activity_card ON fluxo_activity(card, ts);
+CREATE INDEX IF NOT EXISTS fluxo_comments_card ON fluxo_comments(card);
+CREATE INDEX IF NOT EXISTS fluxo_attachments_card ON fluxo_attachments(card);
+CREATE INDEX IF NOT EXISTS fluxo_checklists_card ON fluxo_checklists(card);
+CREATE INDEX IF NOT EXISTS fluxo_check_items_list ON fluxo_check_items(checklist);
 ";
 
 /// Cores das etiquetas, na ordem do Trello (a interface decide o tom em cada tema).
