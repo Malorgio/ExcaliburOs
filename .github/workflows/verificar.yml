@@ -57,3 +57,36 @@ jobs:
         run: node tools/contrast.mjs
       - name: Sintaxe de todos os módulos
         run: for f in $(find src/js -name '*.js'); do node --input-type=module --check < "$f" || exit 1; done
+
+  # Build de release (opt-level z, LTO, strip) e tamanho do binário: falha se passar do teto.
+  # Só no push para a main (é o job mais demorado); o tamanho aparece no resumo da rodada.
+  release:
+    if: github.event_name == 'push'
+    runs-on: macos-latest
+    env:
+      TETO_MB: 20
+    defaults:
+      run:
+        working-directory: src-tauri
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: release
+      - name: Build de release
+        run: cargo build --release --features custom-protocol
+      - name: Tamanho do binário
+        run: |
+          bytes=$(stat -f %z target/release/excalibur)
+          mb=$(awk -v b="$bytes" 'BEGIN { printf "%.1f", b / 1048576 }')
+          echo "Binário de release: ${mb} MB (teto ${TETO_MB} MB)"
+          echo "### Binário de release: ${mb} MB (teto ${TETO_MB} MB)" >> "$GITHUB_STEP_SUMMARY"
+          awk -v m="$mb" -v t="$TETO_MB" 'BEGIN { exit (m > t) }' || { echo "::error::binário de ${mb} MB passou do teto de ${TETO_MB} MB"; exit 1; }
+      - name: Build leve (sem torrent, Nostr e e-mail)
+        run: |
+          cargo build --release --no-default-features --features custom-protocol
+          bytes=$(stat -f %z target/release/excalibur)
+          mb=$(awk -v b="$bytes" 'BEGIN { printf "%.1f", b / 1048576 }')
+          echo "### Build leve: ${mb} MB" >> "$GITHUB_STEP_SUMMARY"
