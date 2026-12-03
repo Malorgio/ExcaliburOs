@@ -7,6 +7,7 @@ import * as wm from './windows/wm.js';
 import * as dock from './dock/dock.js';
 import * as menubar from './desktop/menubar.js';
 import * as spotlight from './desktop/spotlight.js';
+import * as missao from './desktop/missao.js';
 import * as deskMenu from './desktop/context.js';
 import * as lockScreen from './desktop/lock.js';
 
@@ -55,6 +56,7 @@ function openFile(path) {
   if (/\.(docx|xlsx|xlsm|xls|ods)$/i.test(path)) return wm.open('office', { payload: { path } });
   if (TEXT_EXT.test(path)) return wm.open('editor', { payload: { path } });
   if (/\.torrent$/i.test(path)) return wm.open('torrents', { payload: { source: path } });
+  if (/\.pgn$/i.test(path)) return wm.open('chess', { payload: { path } });
   if (/\.(mp4|m4v|mov|webm|mkv|avi|wmv|flv|mpe?g|ts|m2ts|ogv|3gp|mp3|m4a|aac|wav|flac|aiff?|caf|ogg|oga|opus|wma)$/i.test(path)) return wm.open('player', { payload: { path } });
   toast('Sem aplicativo do Excalibur para este tipo de arquivo.');
 }
@@ -71,6 +73,7 @@ Object.assign(wm.ctxBase, {
 async function boot() {
   try { applySettings(await invoke('settings_get')); } catch { applySettings({ accent: '', theme: 'auto', wallpaper: 'grid', dock_order: [], dock_autohide: false }); }
   dock.init(settings);
+  missao.instalar();
   spotlight.init({ openApp: wm.open, navigate: wm.ctxBase.navigate, openFile });
   deskMenu.init({ settings: () => settings });
   // Nova rápida (estilo Siri): ⌥Espaço em qualquer lugar; o módulo só carrega no primeiro uso
@@ -102,6 +105,8 @@ async function boot() {
   listen('menu', (e) => {
     const id = e.payload;
     if (id === 'search') spotlight.show();
+    else if (id === 'visao') missao.executar({ acao: 'visao' });
+    else if (id === 'mesa-esq' || id === 'mesa-dir') missao.executar({ acao: 'ir', passo: id === 'mesa-esq' ? -1 : 1 });
     else if (id === 'new-tab') wm.open('browser', { payload: { newTab: true } });
     else if (id === 'focus-url') wm.open('browser', { payload: { focusUrl: true } });
     else if (id === 'close-tab') {

@@ -1065,6 +1065,93 @@ export async function runUi() {
     return `${v.videoWidth}×${v.videoHeight}, tocou ${tocou.toFixed(1)} s`;
   });
 
+  await step('Mesas e visão geral: janela por mesa, ⌃⌥←/→, visão geral sem sobrepor, clicar foca, remover mesa devolve as janelas', async () => {
+    const wm = await import('../windows/wm.js');
+    const tecla = (key, extra = {}) => document.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, altKey: true, bubbles: true, cancelable: true, ...extra }));
+    const base = wm.espacos().atual;
+    const notas = wm.open('notes'); const acervo = wm.open('files');
+    await sleep(300);
+    const n = wm.novoEspaco();
+    assert(n, 'nova mesa');
+    tecla('ArrowRight'); await sleep(120);
+    assert(wm.espacos().atual === n, `⌃⌥→ não foi para a mesa nova (${wm.espacos().atual})`);
+    assert(notas.el.classList.contains('outra-mesa') && getComputedStyle(notas.el).display === 'none', 'janela da mesa 1 continua visível');
+    assert(wm.topVisible() === null, 'topVisible deveria estar vazio numa mesa sem janelas');
+    const lixo = wm.open('editor'); await sleep(200); // app de várias janelas: abre uma nova aqui (um app de janela única focaria a existente, na mesa dela)
+    assert(lixo.espaco === n, 'janela nova deveria nascer na mesa atual');
+    await sleep(300);
+    tecla('ArrowLeft'); await sleep(120);
+    assert(wm.espacos().atual === base && !notas.el.classList.contains('outra-mesa') && lixo.el.classList.contains('outra-mesa'), '⌃⌥← não voltou');
+    tecla('ArrowUp'); await sleep(400);
+    const visao = document.getElementById('visao');
+    assert(visao, 'visão geral não abriu');
+    assert(visao.querySelectorAll('.mesa').length === 2, 'faixa deveria mostrar 2 mesas');
+    const alvos = [...visao.querySelectorAll('.visao-alvo')].map((b) => b.getBoundingClientRect());
+    const vis = wm.list().filter((w) => w.state !== 'min' && w.espaco === base).length;
+    assert(alvos.length === vis, `alvos ${alvos.length} ≠ janelas visíveis ${vis}`);
+    for (let i = 0; i < alvos.length; i++) for (let k = i + 1; k < alvos.length; k++) {
+      const a = alvos[i], b = alvos[k];
+      assert(!(a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1), 'miniaturas sobrepostas');
+    }
+    assert(/scale\(0?\.\d+/.test(notas.el.style.transform), `janela não encolheu: ${notas.el.style.transform}`);
+    assert(wm.overlayActive(), 'visão geral deveria esconder as páginas nativas');
+    wm.moverParaEspaco(acervo.id, n); await sleep(100);
+    assert(visao.querySelectorAll('.visao-alvo').length === vis - 1, 'mover para outra mesa não tirou a janela da visão');
+    const alvoNotas = [...visao.querySelectorAll('.visao-alvo')].find((b) => b.textContent.includes('Notas'));
+    alvoNotas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 10, clientY: 10 }));
+    dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, clientX: 10, clientY: 10 }));
+    await sleep(150);
+    assert(!document.getElementById('visao') && !wm.overlayActive(), 'clicar numa janela deveria fechar a visão geral');
+    assert(wm.focusedWin() === notas && notas.el.style.transform === '', 'janela clicada deveria ficar em foco e no tamanho normal');
+    wm.removerEspaco(n); await sleep(100);
+    assert(wm.espacos().lista.length === 1 && acervo.espaco === base && lixo.espaco === base && !lixo.el.classList.contains('outra-mesa'), 'remover a mesa deveria trazer as janelas');
+    for (const w of [notas, acervo, lixo]) await wm.close(w.id, { force: true });
+    return `2 mesas, ${vis} miniaturas sem sobrepor`;
+  });
+
+  await step('Gambito: lances por clique e digitados, navegação, PGN, partida guardada e jogo contra o motor (UCI falso)', async () => {
+    (await import('../windows/wm.js')).open('chess');
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Gambito' && focusedWin(), 4000, 'janela do Gambito');
+    const casa = (n) => w.querySelector(`.gb-c[data-s="${(n.charCodeAt(1) - 49) * 8 + (n.charCodeAt(0) - 97)}"]`);
+    await waitFor(() => casa('e1')?.querySelector('.gb-pc.w'), 3000, 'tabuleiro desenhado');
+    const r = casa('e1').getBoundingClientRect();
+    assert(r.width >= 30, `casa pequena demais: ${r.width}px`);
+    assert(casa('e1').contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)), 'algo cobre o tabuleiro');
+    const clicar = (n) => { const b = casa(n).getBoundingClientRect(); for (const t of ['pointerdown', 'pointerup']) casa(n).dispatchEvent(new PointerEvent(t, { bubbles: true, button: 0, pointerId: 1, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 })); };
+    const lances = () => [...w.querySelectorAll('.gb-l:not(.vazio)')].map((b) => b.textContent);
+    clicar('e2'); await sleep(50);
+    assert(w.querySelectorAll('.gb-c.alvo').length === 2, `e2 deveria mostrar 2 destinos, mostrou ${w.querySelectorAll('.gb-c.alvo').length}`);
+    clicar('e4');
+    await waitFor(() => lances().join(' ') === 'e4', 3000, 'lance e4 por clique');
+    const dig = w.querySelector('.gb-digitar');
+    for (const t of ['e5', 'Nf3']) { dig.value = t; dig.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await waitFor(() => lances().at(-1) === t, 3000, `lance ${t} digitado`); }
+    assert(casa('f3').querySelector('.gb-pc.w'), 'cavalo não está em f3');
+    dig.value = 'Ke3'; dig.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(300);
+    assert(lances().length === 3, 'lance ilegal foi aceito');
+    w.querySelector('.gb').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    assert(w.querySelector('.gb-l.at')?.textContent === 'e5', 'seta ← não voltou um lance');
+    const pgn = await invoke('xz_pgn_gerar', { fenInicial: null, lances: ['e2e4', 'e7e5', 'g1f3'], cab: { evento: 'Autoteste' } });
+    const lido = await invoke('xz_pgn_ler', { texto: pgn });
+    assert(lido[0].san.join(' ') === 'e4 e5 Nf3', `PGN ida e volta: ${lido[0].san}`);
+    const antes = (await invoke('xz_partidas', { soFavoritas: false })).length;
+    // contra o computador: o selftest.sh aponta EXCALIBUR_STOCKFISH para um motor UCI falso (responde e7e5)
+    w.querySelector('.gb-aba[data-aba="jogar"]').click();
+    const nova = await waitFor(() => [...w.querySelectorAll('.gb-config button')].find((b) => b.textContent === 'Nova partida' && !b.disabled), 3000, 'botão Nova partida (motor encontrado)');
+    nova.click();
+    await waitFor(() => lances().length === 0 && w.querySelector('.gb-rel:not([hidden])'), 3000, 'partida nova com relógio');
+    clicar('e2'); await sleep(50); clicar('e4');
+    await waitFor(() => lances().join(' ') === 'e4 e5', 5000, 'resposta do motor');
+    w.querySelector('.gb-acoes .btn').click(); // Abandonar
+    let depois = antes; for (let i = 0; i < 30 && depois !== antes + 1; i++) { await sleep(100); depois = (await invoke('xz_partidas', { soFavoritas: false })).length; }
+    assert(depois === antes + 1, `partida não guardada ao abandonar (${antes} → ${depois})`);
+    const p = (await invoke('xz_partidas', { soFavoritas: false }))[0];
+    assert(p.modo === 'computador' && p.resultado === '0-1' && p.lances === 'e2e4 e7e5', `partida guardada: ${JSON.stringify(p)}`);
+    await invoke('xz_partida_favoritar', { id: p.id, favorita: true });
+    assert((await invoke('xz_partidas', { soFavoritas: true })).some((x) => x.id === p.id), 'favorita');
+    await invoke('xz_partida_apagar', { id: p.id });
+    return `tabuleiro ${Math.round(r.width * 8)} px, ${lances().length} lances, PGN e banco ok`;
+  });
+
   await step('Barra superior: relógio sempre no centro, um menu próprio por app, nada encosta no relógio', async () => {
     const titulos = () => [...document.querySelectorAll('#menubar .mb-left .mb-btn')].map((b) => b.textContent);
     const medir = () => {

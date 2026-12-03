@@ -2,6 +2,7 @@
 // hora, que abrem o calendário; à direita a bandeja com rede/Tor, volume, Bluetooth, Wi‑Fi e bateria lidos do macOS
 // (bandeja.rs). Nada simulado: o que o macOS não informa não aparece.
 import { invoke, listen } from '../api.js';
+import * as missao from './missao.js';
 import { el, clear, confirmBox, toast, errMsg } from '../util.js';
 import { APPS } from '../windows/registry.js';
 import * as wm from '../windows/wm.js';
@@ -188,6 +189,8 @@ export function init({ openSettings, openSearch, lock }) {
           { label: w?.state === 'max' ? 'Restaurar' : 'Maximizar', kbd: '⌃⌘F', disabled: !w, action: () => wm.toggleMax(w.id) },
           { label: 'Encaixar à esquerda', kbd: '⌃⌘←', disabled: !w, action: () => wm.snap(w.id, 'w') },
           { label: 'Encaixar à direita', kbd: '⌃⌘→', disabled: !w, action: () => wm.snap(w.id, 'e') },
+          'sep',
+          ...missao.itensMenu(),
           'sep',
           ...(ws.length ? ws.map((x) => ({ label: (x.state === 'min' ? '(min) ' : '') + x.titleEl.textContent, checked: x.id === w?.id, action: () => { wm.restore(x.id); wm.focus(x.id); } }))
             : [{ label: 'Nenhuma janela aberta', disabled: true }]),

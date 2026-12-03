@@ -47,6 +47,7 @@ mod torrent;
 mod tor;
 mod taliesin;
 mod bainha;
+mod xadrez;
 
 use bainha::comandos;
 use state::AppState;
@@ -132,7 +133,16 @@ pub fn run() {
                     &MenuItem::with_id(h, "search", "Busca universal", true, Some("CmdOrCtrl+K"))?,
                 ],
             )?;
-            app.set_menu(Menu::with_items(h, &[&app_menu, &edit_menu, &nav_menu])?)?;
+            // mesas e visão geral: no menu nativo para valer também com o foco numa página da Avalon (decisão #57)
+            let janela_menu = Submenu::with_items(
+                h, "Janela", true,
+                &[
+                    &MenuItem::with_id(h, "visao", "Visão geral das janelas", true, Some("Ctrl+Alt+Up"))?,
+                    &MenuItem::with_id(h, "mesa-esq", "Mesa à esquerda", true, Some("Ctrl+Alt+Left"))?,
+                    &MenuItem::with_id(h, "mesa-dir", "Mesa à direita", true, Some("Ctrl+Alt+Right"))?,
+                ],
+            )?;
+            app.set_menu(Menu::with_items(h, &[&app_menu, &edit_menu, &nav_menu, &janela_menu])?)?;
             app.on_menu_event(|app, event| {
                 let _ = app.emit_to("ui", "menu", event.id().as_ref());
             });
@@ -260,6 +270,33 @@ pub fn run() {
             taliesin::tl_history_remove,
             taliesin::tl_history_clear,
             taliesin::tl_snapshot,
+            // Gambito (xadrez)
+            xadrez::xz_estado,
+            xadrez::xz_pgn_gerar,
+            xadrez::xz_pgn_ler,
+            xadrez::xz_pgn_abrir,
+            xadrez::xz_pgn_salvar,
+            xadrez::xz_partida_salvar,
+            xadrez::xz_partidas,
+            xadrez::xz_partida,
+            xadrez::xz_partida_favoritar,
+            xadrez::xz_partida_apagar,
+            xadrez::xz_problemas,
+            xadrez::xz_problema_resolvido,
+            xadrez::motor::xz_motor_info,
+            xadrez::motor::xz_motor_analisar,
+            xadrez::lichess::xz_lichess_conta,
+            xadrez::lichess::xz_lichess_entrar,
+            xadrez::lichess::xz_lichess_sair,
+            xadrez::lichess::xz_lichess_diario,
+            xadrez::lichess::xz_lichess_partidas,
+            xadrez::lichess::xz_lichess_seguir,
+            xadrez::lichess::xz_lichess_parar,
+            xadrez::lichess::xz_lichess_lance,
+            xadrez::lichess::xz_lichess_acao,
+            xadrez::lichess::xz_lichess_desafiar_ia,
+            xadrez::lichess::xz_lichess_buscar,
+            xadrez::lichess::xz_lichess_cancelar_busca,
             bandeja::tray_status,
             bandeja::tray_set_volume,
             bandeja::tray_set_muted,

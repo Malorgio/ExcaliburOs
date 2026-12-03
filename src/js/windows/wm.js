@@ -25,11 +25,54 @@ export const overlayActive = () => overlays > 0;
 overlayHooks.push = pushOverlay;
 overlayHooks.pop = popOverlay;
 
-/** Janela visível mais acima (a única em que o WebView nativo pode aparecer sem cobrir outras). */
+/** Janela visível mais acima na mesa atual (a única em que o WebView nativo pode aparecer sem cobrir outras). */
 export function topVisible() {
   let best = null;
-  for (const w of wins.values()) if (w.state !== 'min' && (!best || w.z > best.z)) best = w;
+  for (const w of wins.values()) if (w.state !== 'min' && w.espaco === espacoAtual && (!best || w.z > best.z)) best = w;
   return best;
+}
+
+// ---------- mesas (áreas de trabalho, como os Espaços do macOS; decisão #57)
+// Cada janela pertence a uma mesa; só as da mesa atual aparecem. Ids crescentes, ordem = ordem de criação.
+let espacosIds = [1], espacoAtual = 1, proxEspaco = 2;
+export const espacos = () => ({ lista: espacosIds.slice(), atual: espacoAtual });
+const aplicarEspaco = () => wins.forEach((w) => w.el.classList.toggle('outra-mesa', w.espaco !== espacoAtual));
+function focarTopo() {
+  const next = topVisible();
+  focusedId = next ? next.id : null;
+  wins.forEach((x) => x.el.classList.toggle('focused', x.id === focusedId));
+}
+export function irParaEspaco(n) {
+  if (!espacosIds.includes(n) || n === espacoAtual) return;
+  espacoAtual = n;
+  aplicarEspaco(); focarTopo();
+  emit('espaco', { atual: n }); emit('change');
+}
+export function novoEspaco() {
+  if (espacosIds.length >= 9) return null;
+  const n = proxEspaco++;
+  espacosIds.push(n);
+  emit('espaco', { atual: espacoAtual }); emit('change');
+  return n;
+}
+/** Remove a mesa; as janelas dela vão para a vizinha (nada fecha). */
+export function removerEspaco(n) {
+  const i = espacosIds.indexOf(n);
+  if (i < 0 || espacosIds.length < 2) return;
+  const destino = i > 0 ? espacosIds[i - 1] : espacosIds[1];
+  wins.forEach((w) => { if (w.espaco === n) w.espaco = destino; });
+  espacosIds.splice(i, 1);
+  if (espacoAtual === n) espacoAtual = destino;
+  aplicarEspaco(); focarTopo();
+  emit('espaco', { atual: espacoAtual }); emit('change');
+}
+export function moverParaEspaco(id, n) {
+  const w = wins.get(id);
+  if (!w || !espacosIds.includes(n) || w.espaco === n) return;
+  w.espaco = n;
+  aplicarEspaco();
+  if (focusedId === id && n !== espacoAtual) focarTopo();
+  emit('espaco', { atual: espacoAtual }); emit('change');
 }
 
 const area = () => layer.getBoundingClientRect();
@@ -68,7 +111,7 @@ export function open(appId, opts = {}) {
     titleEl);
   const node = el('div', { class: 'win', role: 'dialog', 'aria-label': app.title, 'data-app': appId, style: `left:${Math.max(10, (a.width - w) / 2 - 60 + off)}px;top:${14 + off}px;width:${w}px;height:${h}px` },
     bar, body, ...['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map((d) => el('div', { class: 'rz ' + d, 'data-d': d })));
-  const win = { id, appId, el: node, body, titleEl, state: 'normal', prev: null, z: ++zTop, mod: null, ctx: null };
+  const win = { id, appId, el: node, body, titleEl, state: 'normal', prev: null, z: ++zTop, mod: null, ctx: null, espaco: espacoAtual };
   wins.set(id, win);
   layer.append(node);
   node.addEventListener('pointerdown', () => focus(id), true);
@@ -90,6 +133,7 @@ export function open(appId, opts = {}) {
 export function focus(id) {
   const w = wins.get(id);
   if (!w) return;
+  if (w.espaco !== espacoAtual) irParaEspaco(w.espaco); // como no macOS: focar uma janela leva à mesa dela
   if (w.state === 'min') restore(id);
   // já em foco: nada muda. Sem isto, todo clique dentro de uma janela emitia 'change' e quem redesenha nesse evento
   // (Merlim, barra superior) trocava os botões entre o mousedown e o mouseup — o clique se perdia.
