@@ -26,7 +26,8 @@ export function selecionadas(doc) { const o = [], an = (l) => l.forEach((c) => {
 export function comVinculos(doc) { const l = selecionadas(doc), e = new Set(l.map((c) => c.elo).filter(Boolean)); if (!e.size) return l; return [...l, ...[...todas(doc.camadas)].filter((c) => e.has(c.elo) && !l.includes(c))]; }
 export function inserir(doc, nova, acimaDe = doc.ativas[doc.ativas.length - 1]) { const r = acimaDe != null && achar(doc, acimaDe); if (!r) doc.camadas.push(nova); else if (r.c.tipo === 'grupo' && r.c.aberto) r.c.filhos.push(nova); else r.lista.splice(r.i + 1, 0, nova); doc.ativas = [nova.id]; return nova; }
 export function remover(doc, id) { const r = achar(doc, id); if (r) r.lista.splice(r.i, 1); return r; }
-const clonarC = (c) => ({ ...c, px: c.px?.clone() || null, mask: c.mask?.clone() || null, trava: { ...c.trava }, ...(c.filhos ? { filhos: c.filhos.map(clonarC) } : {}) });
+const cp = (o) => (o ? JSON.parse(JSON.stringify(o)) : o);
+const clonarC = (c) => ({ ...c, ...(c.txt ? { txt: cp(c.txt) } : {}), ...(c.forma ? { forma: cp(c.forma) } : {}), ...(c.vm ? { vm: { ...c.vm, subs: cp(c.vm.subs) } } : {}), px: c.px?.clone() || null, mask: c.mask?.clone() || null, trava: { ...c.trava }, ...(c.filhos ? { filhos: c.filhos.map(clonarC) } : {}) });
 /** Cópia rasa para o histórico: ladrilhos de pixel são compartilhados até alguém escrever neles. */
 export const clonar = (d) => ({ ...d, camadas: d.camadas.map(clonarC), ativas: [...d.ativas], sel: d.sel?.clone() || null, alfas: d.alfas.map((a) => ({ ...a, p: a.p.clone() })), guias: d.guias.map((g) => ({ ...g })), caminhos: JSON.parse(JSON.stringify(d.caminhos)), contagem: [...d.contagem], notas: d.notas.map((n) => ({ ...n })) });
 export function duplicar(c, sufixo = ' copiar') { const q = clonarC(c), r = (x) => { x.id = novoId(); x.filhos?.forEach(r); }; r(q); q.nome += sufixo; if (q.fundo) { q.fundo = false; } return q; }
@@ -45,14 +46,17 @@ function fonte(c, R, doc) {
   const P = padrao(q.v.pad); if (P) { const e = 100 / (q.v.esc || 100), m = (a, b) => ((a % b) + b) % b; for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i += 4) { const s = (m(Math.floor((y + j * passo) * e), P.h) * P.w + m(Math.floor((x + k * passo) * e), P.w)) * 4; o[i] = P.d[s]; o[i + 1] = P.d[s + 1]; o[i + 2] = P.d[s + 2]; o[i + 3] = P.d[s + 3]; } }
   return o;
 }
-const mascara = (c, R) => (c.mask && c.maskOn ? c.mask.ler(R.x - c.mx, R.y - c.my, R.w, R.h, R.passo) : null);
+function mascara(c, R) {
+  const m = c.mask && c.maskOn ? c.mask.ler(R.x - c.mx, R.y - c.my, R.w, R.h, R.passo) : null, v = c.vm; if (!v?.p || v.on === false) return m;
+  const q = v.p.ler(R.x - c.x - (v.x || 0), R.y - c.y - (v.y || 0), R.w, R.h, R.passo); if (m) for (let i = 0; i < q.length; i++) q[i] = (q[i] * m[i]) / 255; return q;
+}
 
 /** Planos dos efeitos da camada, em cache enquanto pixels, máscara e estilo não mudam. */
 function efeitos(c) {
-  const k = `${c.px.ver}|${c.mask && c.maskOn ? c.mask.ver + ',' + (c.mx - c.x) + ',' + (c.my - c.y) : ''}|${JSON.stringify(c.est)}`;
+  const k = `${c.px.ver}|${c.mask && c.maskOn ? c.mask.ver + ',' + (c.mx - c.x) + ',' + (c.my - c.y) : ''}|${c.vm?.p && c.vm.on !== false ? c.vm.p.ver + ',' + (c.vm.x || 0) + ',' + (c.vm.y || 0) : ''}|${JSON.stringify(c.est)}`;
   if (c._ef?.k === k) return c._ef;
   const l = c.px.limites(); if (!l) return (c._ef = { k, sob: [], sobre: [] });
-  const m = margem(c.est), x = l.x - m, y = l.y - m, w = l.w + 2 * m, h = l.h + 2 * m, d = c.px.ler(x, y, w, h), A = new Uint8ClampedArray(w * h), M = c.mask && c.maskOn ? c.mask.ler(x + c.x - c.mx, y + c.y - c.my, w, h) : null;
+  const m = margem(c.est), x = l.x - m, y = l.y - m, w = l.w + 2 * m, h = l.h + 2 * m, d = c.px.ler(x, y, w, h), A = new Uint8ClampedArray(w * h), M = mascara(c, { x: x + c.x, y: y + c.y, w, h, passo: 1 });
   for (let i = 0; i < A.length; i++) A[i] = M ? (d[i * 4 + 3] * M[i]) / 255 : d[i * 4 + 3];
   const r = calcular(A, w, h, c.est, { x: m, y: m, w: l.w, h: l.h }, padrao), emb = (e) => ({ p: dePixels(w, h, e.d, 4, x, y), modo: e.modo, op: e.op });
   return (c._ef = { k, sob: r.sob.map(emb), sobre: r.sobre.map(emb) });

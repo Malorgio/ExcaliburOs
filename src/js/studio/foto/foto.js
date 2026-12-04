@@ -15,6 +15,7 @@ import { GRUPOS, criarFerramentas, opcoesPadrao } from './ferramentas.js';
 import { COMANDOS, ATALHOS, DINAMICOS } from './comandos.js';
 import { criarPaineis, LAYOUT } from './paineis.js';
 import { lerPsd, gravarPsd } from './psd.js';
+import { refazer, restaurar, devolver } from './inteligente.js';
 
 const B = 256, MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp' };
 export const ext = (p) => (/\.([a-z0-9]+)$/i.exec(p || '')?.[1] || '').toLowerCase();
@@ -88,19 +89,20 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
   const trocou = () => { A.casca.pintarAbas(); vazio.hidden = !!A.s; A.casca.pintarOpcoes(); A.casca.atualizar(); status(); palco.pedir(); titulo?.(A.d?.nome || ''); };
   A.sujo = (s = A.s) => !!s && s.hist.l[s.hist.i] !== s.salvo;
   /** Registra um passo do histórico. */
-  A.registrar = (nome) => { A.s.hist.registrar(A.d, nome); A.casca.pintarAbas(); A.casca.atualizar(); };
+  A.registrar = (nome) => { A.s.hist.registrar(A.d, nome); refazer(A); A.casca.pintarAbas(); A.casca.atualizar(); };
   A.ir = (i) => { F.cancelar(); const d = A.s.hist.ir(i); if (!d) return; A.s.doc = d; if (A.c?.fundo == null && !A.c) d.ativas = []; A.rapida = null; A.mudou(); A.casca.pintarAbas(); A.casca.atualizar(); A.casca.pintarOpcoes(); };
   A.trocarAba = (i) => { if (i === A.i) return; F.cancelar(); A.i = i; A.rapida = null; trocou(); };
   A.fechar = async (i = A.i) => { const s = A.docs[i]; if (!s) return true; if (A.sujo(s)) { A.trocarAba(i); if (!(await confirmBox(`Fechar “${s.doc.nome}” sem salvar as alterações?`, { ok: 'Fechar sem salvar', danger: true }))) return false; } F.cancelar(); A.docs.splice(i, 1); A.i = Math.min(A.i > i ? A.i - 1 : A.i, A.docs.length - 1); trocou(); return true; };
   A.abrir = async (p) => {
     try { p = p || (await pickFile([{ name: 'Imagens', extensions: ['psd', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg'] }])); if (!p) return; const ja = A.docs.findIndex((s) => s.path === p); if (ja >= 0) return A.trocarAba(ja);
-      const e = ext(p), b = await lerBytes(p); let d; if (e === 'psd') { d = lerPsd(b); for (const a of (d.avisos || []).slice(0, 3)) toast(a); } else { const c = await imagemDe(b, MIME[e] || 'image/svg+xml'); d = D.novoDoc({ w: 1, h: 1 }); d.w = c.width; d.h = c.height; const px = deTela(c); let op = true; for (let i = 3; i < px.length; i += 4) if (px[i] < 255) { op = false; break; } d.camadas = [D.camada({ nome: op ? 'Plano de Fundo' : 'Camada 1', fundo: op, px: dePixels(c.width, c.height, px) })]; d.ativas = [d.camadas[0].id]; }
+      const e = ext(p), b = await lerBytes(p); let d; if (e === 'psd') { d = restaurar(lerPsd(b)); for (const a of (d.avisos || []).slice(0, 3)) toast(a); } else { const c = await imagemDe(b, MIME[e] || 'image/svg+xml'); d = D.novoDoc({ w: 1, h: 1 }); d.w = c.width; d.h = c.height; const px = deTela(c); let op = true; for (let i = 3; i < px.length; i += 4) if (px[i] < 255) { op = false; break; } d.camadas = [D.camada({ nome: op ? 'Plano de Fundo' : 'Camada 1', fundo: op, px: dePixels(c.width, c.height, px) })]; d.ativas = [d.camadas[0].id]; }
       d.nome = base(p); d.path = p; A.abrirDoc(d, p); const rec = JSON.parse(localStorage.getItem('studio-foto-recentes') || '[]').filter((x) => x !== p); rec.unshift(p); localStorage.setItem('studio-foto-recentes', JSON.stringify(rec.slice(0, 12)));
     } catch (x) { erro(x); }
   };
   A.imagemFinal = (fundo) => { const d = A.d, c = paraTela(D.compor(d), d.w, d.h); if (!fundo) return c; const q = tela(d.w, d.h), g = q.getContext('2d'); g.fillStyle = fundo; g.fillRect(0, 0, d.w, d.h); g.drawImage(c, 0, 0); return q; };
   A.gravarEm = async (p, { qual = 0.92, escala = 1 } = {}) => { const e = ext(p); let b; if (e === 'psd') b = gravarPsd(A.d); else { let c = A.imagemFinal(e === 'jpg' || e === 'jpeg' ? '#ffffff' : null); if (escala !== 1) { const q = tela(Math.round(c.width * escala), Math.round(c.height * escala)), g = q.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, q.width, q.height); c = q; } b = await bytesDe(c, MIME[e] || 'image/png', qual); } await gravarBytes(p, b); return b.length; };
   A.salvar = async (como) => {
+    if (A.s.pai && !como) return devolver(A);
     try { const s = A.s; let p = s.path; const simples = A.d.camadas.length === 1 && A.c?.tipo === 'px' && !A.c.mask; if (como || !p || (ext(p) !== 'psd' && !simples) || !['psd', 'png', 'jpg', 'jpeg', 'webp'].includes(ext(p))) { const home = p ? p.replace(/\/[^/]*$/, '/') : ''; p = await pickSave(home + A.d.nome.replace(/\.[a-z0-9]+$/i, '') + '.psd', [{ name: 'Documento em camadas', extensions: ['psd'] }, { name: 'PNG', extensions: ['png'] }, { name: 'JPEG', extensions: ['jpg'] }, { name: 'WebP', extensions: ['webp'] }]); if (!p) return false; if (!ext(p)) p += '.psd'; }
       await A.gravarEm(p); s.path = p; A.d.nome = base(p); s.salvo = s.hist.l[s.hist.i]; A.casca.pintarAbas(); titulo?.(A.d.nome); toast('Salvo.'); return true;
     } catch (x) { erro(x); return false; }
@@ -110,7 +112,7 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
   let W = null, seq = 0; const espera = new Map();
   A.processar = (tipo, id, d, w, h, v) => new Promise((ok, no) => {
     if (W === null) { try { W = new Worker(new URL('./trabalho.js', import.meta.url), { type: 'module' }); W.onmessage = ({ data }) => { const p = espera.get(data.n); espera.delete(data.n); data.erro ? p?.no(new Error(data.erro)) : p?.ok(data.d); }; W.onerror = () => { W = false; for (const p of espera.values()) p.local(); espera.clear(); }; } catch { W = false; } }
-    const n = ++seq, local = async () => { try { if (tipo === 'ajuste') { (await import('./ajustes.js')).AJUSTES[id].fn(v)(d); ok(d); } else ok((await import('./filtros.js')).FILTROS[id].fn(d, w, h, v)); } catch (e) { no(e); } };
+    const n = ++seq, local = async () => { try { ok((await import('./tarefas.js')).tarefa({ tipo, id, d, w, h, v })); } catch (e) { no(e); } };
     if (!W) return local(); espera.set(n, { ok, no, local }); W.postMessage({ n, tipo, id, d, w, h, v });
   });
 

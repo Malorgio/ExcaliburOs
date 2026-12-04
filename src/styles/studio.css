@@ -109,3 +109,12 @@
 .es-pgm canvas { width: 54px; display: block; } .es-pgm small { position: absolute; top: 2px; right: 3px; font-size: 9px; line-height: 1; color: #555; }
 .es-pgm.on, .es-pgm.alvo, .es-pgm:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; z-index: 1; }
 .es-info.dados { grid-template-columns: auto 1fr; gap: 5px 12px; }
+.es-impressao { display: none; }
+@media print {
+  body.es-imprimindo > :not(.es-impressao) { display: none !important; }
+  body.es-imprimindo, html:has(body.es-imprimindo) { background: #fff !important; overflow: visible !important; height: auto !important; }
+  body.es-imprimindo .es-impressao { display: block; position: static; visibility: visible; } body.es-imprimindo .es-impressao * { visibility: visible; }
+  .es-impressao .fl { display: flex; align-items: center; justify-content: center; height: calc(100vh - 1px); break-after: page; overflow: hidden; }
+  .es-impressao .fl:last-child { break-after: auto; }
+  .es-impressao img { max-width: 100%; max-height: 100%; object-fit: contain; }
+}
