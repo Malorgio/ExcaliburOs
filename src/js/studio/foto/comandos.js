@@ -10,13 +10,12 @@ import { AJUSTES, valoresPadrao, automatico, equalizar, corresponder, lerCube } 
 import { FILTROS, padraoFiltro } from './filtros.js';
 import { EFEITOS, padraoEfeito } from './estilos.js';
 import { MODOS, misturar } from './mistura.js';
-import { aplicar as misturarTraco, corFonte, preencherConteudo } from './pintura.js';
-import { EDICAO, ap } from './transformar.js';
+import { corFonte, preencherConteudo } from './pintura.js';
+import { EDICAO } from './transformar.js';
 import { redesenhar, mascaraCaminho, mascaraDe } from './texto.js';
 import { tela, deTela, bytesDe, paraTela, gravarBytes, lerBytes, imagemDe, ext } from './foto.js';
 import * as C from '../caminho.js';
 import { editorNiveis, editorCurvas } from './editores.js';
-void misturarTraco; void ap;
 
 const doc = (A) => !!A.s, cam = (A) => !!A.c, pxl = (A) => A.c?.tipo === 'px', sel = (A) => !!A.d?.sel, naoF = (A) => !!A.c && !A.c.fundo, masc = (A) => !!A.c?.mask;
 const C0 = {}, reg = (o, on) => { for (const [k, v] of Object.entries(o)) C0[k] = typeof v === 'function' ? { run: v, on } : { on, ...v }; };
@@ -227,7 +226,6 @@ Object.assign(C0, {
   'x.fg': pinta('fg'), 'x.bg': pinta('bg'), 'x.fgT': pinta('fg', true), 'x.bgT': pinta('bg', true), 'x.apagar': { run: (A) => apagar(A), on: cam }, 'x.padrao': { run: (A) => { A.cor('fg', '#000000'); A.cor('bg', '#ffffff'); } }, 'x.alternar': { run: (A) => { const f = A.fg; A.cor('fg', A.bg); A.cor('bg', f); } },
   'x.acima': { run: (A) => nav(A, 1), on: cam }, 'x.abaixo': { run: (A) => nav(A, -1), on: cam }, 'x.tela': { run: (A) => { const h = A.host.classList, e = h.contains('es-tela-cheia') ? (h.contains('sem-paineis') ? 'standard' : 'fullScreen') : 'fullScreenWithMenuBar'; C0['view.screenMode.' + e].run(A); }, on: doc }, 'x.carimbar': { run: (A) => { mesclar(A, A.d.camadas.filter((c) => c.vis), { manter: true, nome: nomeNovo(A) }); const c = A.c; c.fundo = false; D.remover(A.d, c.id); A.d.camadas.push(c); A.mudou(); A.registrar('Carimbar visíveis'); }, on: doc }, 'x.novaDireta': { run: (A) => novaCamada(A, { direto: true }), on: doc }, 'x.ttCopia': { run: (A) => A.F.ttr.iniciar('livre', { copia: true }), on: naoF },
   'x.lum': { run: (A) => { const b = D.compor(A.d), m = new Uint8ClampedArray(A.d.w * A.d.h); for (let i = 0; i < m.length; i++) m[i] = luma(b[i * 4], b[i * 4 + 1], b[i * 4 + 2]); S.combinar(A.d, m); A.palco.sobrepor(); A.registrar('Carregar luminosidade'); }, on: doc }, 'x.camSel': { run: (A) => { S.combinar(A.d, mascaraCaminho(A.d, A.camAtivo().subs.map((s) => ({ ...s, f: true })))); A.palco.sobrepor(); A.registrar('Demarcador em seleção'); }, on: (A) => !!A.d && !!A.camAtivo?.() }, 'x.aba': { run: (A) => A.trocarAba((A.i + 1) % A.docs.length), on: (A) => A.docs.length > 1 }, 'x.mascara': { run: (A) => { A.alvo = A.alvo === 'mask' ? 'px' : 'mask'; A.casca.atualizar(); }, on: masc },
-  'x.selCam': { run: selAlfa },
 });
 const nav = (A, s) => { const l = [...D.todas(A.d.camadas)], i = l.indexOf(A.c), n = l[i + s]; if (n) { A.d.ativas = [n.id]; A.alvo = 'px'; A.casca.atualizar(); A.casca.pintarOpcoes(); A.palco.sobrepor(); } };
 export const COMANDOS = C0;
