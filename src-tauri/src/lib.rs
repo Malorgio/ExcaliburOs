@@ -4,6 +4,7 @@
 mod adblock;
 mod bandeja;
 mod ai;
+mod modelos;
 mod browser;
 mod chat;
 mod controle;
@@ -29,6 +30,7 @@ mod operador;
 mod operador_verbas;
 mod utils;
 mod files;
+mod foto;
 mod fluxo;
 mod hub;
 mod fonte;
@@ -150,7 +152,9 @@ pub fn run() {
             )?;
             app.set_menu(Menu::with_items(h, &[&app_menu, &edit_menu, &nav_menu, &janela_menu])?)?;
             app.on_menu_event(|app, event| {
-                let _ = app.emit_to("ui", "menu", event.id().as_ref());
+                if !mosaico::on_menu(app, event.id().as_ref()) {
+                    let _ = app.emit_to("ui", "menu", event.id().as_ref());
+                }
             });
 
             browser::spawn_hibernator(app.handle().clone());
@@ -159,6 +163,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             // navegador
             browser::browser_set_rect,
+            foto::browser_foto,
             browser::browser_suspend,
             browser::tab_new,
             browser::tab_activate,
@@ -181,6 +186,12 @@ pub fn run() {
             db::bookmark_toggle,
             // AI Star
             ai::ai_status,
+            modelos::ai_local,
+            modelos::ai_local_ligar,
+            modelos::ai_local_baixar,
+            modelos::ai_local_cancelar,
+            modelos::ai_local_remover,
+            modelos::ai_provedor,
             ai::ai_send,
             ai::ai_cancel,
             ai::ai_complete,
@@ -378,6 +389,7 @@ pub fn run() {
             mosaico::mosaic_add_url,
             mosaico::mosaic_add_file,
             mosaico::mosaic_pick_mode,
+            mosaico::mosaic_pin_pendente,
             mosaico::mosaic_download,
             organizer::org_plan,
             organizer::org_apply,
@@ -606,6 +618,7 @@ pub fn run() {
             selftest::selftest_report,
             selftest::selftest_probe_tab,
             selftest::selftest_pin_click,
+            selftest::selftest_image_button,
             selftest::selftest_download_in_tab,
             selftest::selftest_tab_state,
             selftest::selftest_make_wav,

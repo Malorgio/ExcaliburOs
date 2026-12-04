@@ -219,8 +219,9 @@ export async function run() {
   await step('Nova agente com modelo real: pedidos em português viram ações nos apps', async () => {
     const st = await invoke('ai_status');
     if (!st.reachable) throw new Error(`Ollama inacessível: ${st.error}`);
-    const model = st.models.find((m) => /qwen2\.5:(7|14|32)b|llama3\.[1-3]/.test(m));
-    if (!model) return 'pulado: sem modelo com ferramentas (7B+) instalado';
+    const { escolher, bilhoes } = await import('../ai/nova-modelos.js');
+    const model = escolher(st.models, 'marque uma reunião');
+    if (bilhoes(model) < 3) return 'pulado: sem modelo com ferramentas (4B ou mais) instalado';
     const { runAgent } = await import('../ai/nova-agent.js');
     await invoke('person_save', { person: { id: 0, name: 'Carlos Real', phone: '+5531966665555', email: 'carlos@exemplo.com', npub: '', notes: '' } });
     const asked = [];
@@ -239,6 +240,21 @@ export async function run() {
     assert(asked.includes('call_contact'), `ligação sem pedir confirmação: ${JSON.stringify(c.steps.map((x) => [x.name, x.status]))} | ${c.reply}`);
     const trail = [a, b, c].map((r) => r.steps.map((x) => `${x.name}:${x.status}`).join('+')).join(' | ');
     return `${model} em ${Math.round((Date.now() - t0) / 1000)}s: compromisso às 15h, nota criada, ligação só com confirmação (negada) [${trail}] — “${c.reply.slice(0, 60)}”`;
+  });
+
+  await step('Avalon: favorito com o logo do site; botão com hidden some de verdade (QR do Elo)', async () => {
+    await invoke('bookmark_toggle', { url: 'https://www.youtube.com/', title: 'YouTube' });
+    const wm = await import('../windows/wm.js');
+    wm.byApp('browser').forEach((x) => wm.close(x.id)); await sleep(300); // a tela inicial lê os favoritos ao abrir
+    const w = wm.open('browser'); await w.ready;
+    const selo = () => [...w.el.querySelectorAll('.hm-badge svg')].length;
+    await waitFor(() => selo() > 0, 5000, 'logo do favorito');
+    const n = selo();
+    await invoke('bookmark_toggle', { url: 'https://www.youtube.com/', title: 'YouTube' });
+    const b = document.createElement('button'); b.className = 'btn primary elo-novo'; b.hidden = true; document.body.append(b);
+    const d = getComputedStyle(b).display; b.remove();
+    assert(d === 'none', `botão oculto com display ${d}`);
+    return `${n} logo(s); botão oculto não aparece`;
   });
 
   await step('Browser: abrir aba, carregar página, fechar', async () => {
@@ -263,6 +279,20 @@ export async function run() {
     return `${p.result}: ${decodeURIComponent(p.detail || '')}`.slice(0, 160);
   });
 
+  await step('Avalon: foto da página fica no lugar dela quando um painel abre', async () => {
+    const wm = await import('../windows/wm.js');
+    const w = wm.byApp('browser')[0] || wm.open('browser'); await w.ready;
+    wm.restore(w.id); wm.focus(w.id); // o passo anterior clica na Dock, que pode ter minimizado a janela
+    const c = await waitFor(() => { const x = w.el.querySelector('.bw-content')?.getBoundingClientRect(); return x?.width > 200 && x; }, 4000, 'Avalon à vista');
+    await sleep(800);
+    const t = performance.now(), b = await invoke('browser_foto'), ms = Math.round(performance.now() - t);
+    const u = new Uint8Array(b);
+    assert(u[0] === 0xff && u[1] === 0xd8, `não é JPEG: ${u.length} bytes, ${[...u.slice(0, 8)]}, ${Object.prototype.toString.call(b)}`);
+    const i = await createImageBitmap(new Blob([b], { type: 'image/jpeg' }));
+    assert(i.width >= c.width / 2, `foto de ${i.width}×${i.height} para uma página de ${c.width}×${c.height}`);
+    return `${i.width}×${i.height}, ${Math.round(u.length / 1024)} KB em ${ms} ms`;
+  });
+
   await step('Mosaico: Fixar no Mosaico a partir de uma aba da Avalon', async () => {
     const id = results.__tab;
     assert(id, 'sem aba');
@@ -277,6 +307,27 @@ export async function run() {
     await rejects(invoke('mosaic_add_url', { collection: col, src: 'http://127.0.0.1:8080/x.png', page: null, title: null }), /rede local/);
     await rejects(invoke('mosaic_add_url', { collection: col, src: 'http://192.168.0.1/x.png', page: null, title: null }), /rede local/);
     return 'clique na imagem da página virou pin com miniatura local; rede local recusada';
+  });
+
+  await step('Avalon: botões sobre a imagem baixam e fixam na coleção escolhida', async () => {
+    const id = results.__tab;
+    assert(id, 'sem aba');
+    const baixou = waitEvent('downloads-changed', (l) => l.some((d) => d.name.startsWith('Foto de teste') && d.status === 'concluído'), 15000);
+    await invoke('selftest_image_button', { id, botao: 0 });
+    const d = (await baixou).find((x) => x.name.startsWith('Foto de teste'));
+    const menu = waitEvent('selftest-colecoes', () => true, 15000);
+    await invoke('selftest_image_button', { id, botao: 1 });
+    const n = await menu;
+    assert(n >= 1, 'menu sem coleções');
+    const col = await invoke('mosaic_collection_save', { id: null, name: 'Pelo botão' });
+    const pinned = waitEvent('mosaico-pinned', (p) => p.ok !== undefined, 15000);
+    await invoke('mosaic_pin_pendente', { collection: col });
+    const r = await pinned;
+    assert(r.ok, 'falhou: ' + r.error);
+    const pins = await invoke('mosaic_pins', { collection: col, query: '' });
+    assert(pins.length === 1 && pins[0].title === 'Foto de teste', JSON.stringify(pins.map((p) => p.title)));
+    await rejects(invoke('mosaic_pin_pendente', { collection: col }), /Nenhuma imagem/);
+    return `${d.name} baixada; imagem fixada na coleção escolhida entre ${n}`;
   });
 
   // Pedidos reais de câmera não entram aqui: no autoteste o getUserMedia nunca chegou ao tratador
@@ -297,10 +348,10 @@ export async function run() {
   await step('Browser: download vai para ~/Downloads/Excalibur', async () => {
     const id = results.__tab;
     assert(id, 'sem aba');
-    const done = waitEvent('downloads-changed', (l) => l.some((d) => d.status !== 'baixando'), 20000);
+    const done = waitEvent('downloads-changed', (l) => l.some((d) => d.name.startsWith('teste') && d.status !== 'baixando'), 20000);
     await invoke('selftest_download_in_tab', { id });
     const list = await done;
-    const d = list.find((x) => x.status !== 'baixando');
+    const d = list.find((x) => x.name.startsWith('teste') && x.status !== 'baixando');
     assert(d.status === 'concluído', `status ${d.status}: ${JSON.stringify(d)}`);
     assert(d.path.startsWith(`${home}/Downloads/Excalibur/`), d.path);
     const txt = await invoke('fs_read_text', { path: d.path });
@@ -1006,7 +1057,8 @@ export async function runUi() {
     inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     // sem modelo com ferramentas: cartão do leitor offline; com modelo: o agente cria direto (com Desfazer)
     const st = await invoke('ai_status').catch(() => ({ reachable: false, models: [] }));
-    const agentOn = st.reachable && st.models.some((m) => /qwen2\.5:(7|14|32)b|llama3\.[1-3]/.test(m)) && /qwen2\.5:(7|14|32)b|llama3/.test(w.querySelector('select[aria-label="Modelo"]')?.value || '');
+    const { escolher, bilhoes } = await import('../ai/nova-modelos.js');
+    const agentOn = st.reachable && bilhoes(w.querySelector('select[aria-label="Modelo"]')?.value || escolher(st.models, inp.value)) >= 3;
     if (!agentOn) {
       const card = await waitFor(() => w.querySelector('.nv-intent'), 3000, 'cartão de confirmação');
       [...card.querySelectorAll('button')].find((b) => b.textContent === 'Criar').click();
@@ -1257,7 +1309,7 @@ export async function runUi() {
     const t = wm.open('torrents'); await t.ready; wm.focus(t.id);
     let n = 0; const cons = wm.soVisivel(t.body, () => { n++; });
     const conta = () => { n = 0; cons(); return n; };
-    assert(conta() === 1, 'à vista deveria consultar');
+    assert(conta() === 1, `à vista deveria consultar (app escondido: ${document.hidden})`);
     const cima = wm.open('editor'); await cima.ready;
     if (cima.state !== 'max') wm.toggleMax(cima.id);
     assert(conta() === 0, 'coberta por janela maximizada deveria parar');
@@ -1374,24 +1426,28 @@ export async function runUi() {
     return `legenda “${[...trilha.cues][0].text}”; captura ${fotos[0].name}`;
   });
 
-  await step('Barra superior: relógio sempre no centro, um menu próprio por app, nada encosta no relógio', async () => {
-    const titulos = () => [...document.querySelectorAll('#menubar .mb-left .mb-btn')].map((b) => b.textContent);
-    const medir = () => {
-      const c = document.querySelector('.mb-clock').getBoundingClientRect(), bs = [...document.querySelectorAll('#menubar .mb-left .mb-btn')];
-      return { centro: c.left + c.width / 2, meio: innerWidth / 2, folga: c.left - bs.at(-1).getBoundingClientRect().right };
-    };
-    const out = [];
-    for (const [app, proprio] of [['Avalon', 'Navegação'], ['Taliesin', 'Reprodução'], ['Fluxo', 'Quadro']]) {
-      await focusApp(app); await sleep(250);
-      const t = titulos(), m = medir();
-      assert(Math.abs(m.centro - m.meio) < 2, `${app}: relógio fora do centro (${m.centro} × ${m.meio})`);
-      assert(m.folga >= 8, `${app}: menus encostam no relógio (folga ${m.folga})`);
-      assert(t.includes(proprio) || t.includes('»'), `${app}: menu próprio "${proprio}" sumiu: ${t}`);
-      const extras = t.filter((x) => !['Excalibur OS', app, 'Arquivo', 'Editar', 'Visualizar', 'Janela', 'Ajuda', '»'].includes(x));
-      assert(extras.length <= 1, `${app}: mais de um menu próprio: ${extras}`);
-      out.push(`${app}: ${t.join(' · ')}`);
-    }
-    return out.join(' | ');
+  await step('Notch: hora no centro, abre com o mouse, cinco abas reais, anotar vira compromisso e Esc fecha', async () => {
+    const toca = document.querySelector('.mb-notch'), r = toca.getBoundingClientRect();
+    assert(Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2, `fora do centro: ${r.left + r.width / 2}`);
+    await focusApp('Taliesin'); await sleep(200);
+    document.querySelector('.mb-clock').click();
+    const n = await waitFor(() => document.getElementById('notch'), 4000, 'painel da notch');
+    const abrir = async (a) => { n.querySelector(`[data-aba=${a}]`).click(); await sleep(350); };
+    await abrir('menus');
+    const nomes = [...n.querySelectorAll('.nt-nomes button')].map((b) => b.textContent);
+    for (const x of ['Excalibur OS', 'Taliesin', 'Arquivo', 'Editar', 'Reprodução', 'Janela', 'Ajuda']) assert(nomes.includes(x), `menu "${x}" sumiu: ${nomes}`);
+    assert(n.querySelector('.nt-mi'), 'menu sem itens');
+    await abrir('controles');
+    await waitFor(() => n.querySelectorAll('.nt-bloco').length >= 3, 8000, 'controles');
+    await abrir('arquivos'); assert(n.textContent.includes('Estante'), 'estante');
+    await abrir('copiados');
+    await abrir('hoje');
+    setInput(n.querySelector('.nt-dia input:not([type=checkbox])'), 'reunião da notch amanhã às 11h');
+    n.querySelector('.nt-dia form').requestSubmit();
+    await waitFor(() => /notch/i.test(n.querySelector('.nt-lista').textContent), 5000, 'compromisso na lista do dia');
+    n.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    assert(!document.getElementById('notch'), 'Esc não fechou');
+    return nomes.join(' · ');
   });
 
   await step('UI: Cofre — novo login pelo formulário', async () => {

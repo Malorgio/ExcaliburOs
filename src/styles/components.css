@@ -77,7 +77,6 @@ input[type="checkbox"] { accent-color: var(--ac); }
 kbd { display: inline-block; min-width: 54px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border); background: var(--s2); font: 12px var(--mono); text-align: center; }
 .ag-c-azul { --ag: #579dff; } .ag-c-verde { --ag: #4bce97; } .ag-c-amarelo { --ag: #e2b203; } .ag-c-laranja { --ag: #fea362; } .ag-c-vermelho { --ag: #f87168; }
 .ag-c-roxo { --ag: #9f8fef; } .ag-c-celeste { --ag: #6cc3e0; } .ag-c-rosa { --ag: #e774bb; }
-.mb-clock { font-variant-numeric: tabular-nums; }
 @keyframes tvring { 50% { box-shadow: 0 14px 40px rgba(0,0,0,.35), 0 0 0 4px color-mix(in srgb, var(--ac) 35%, transparent); } }
 
 /* ---------- controles do protótipo: segmentado, ordenar, chave deslizante */

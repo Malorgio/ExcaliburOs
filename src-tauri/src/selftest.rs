@@ -83,6 +83,31 @@ pub fn selftest_pin_click(app: AppHandle, id: String) -> Result<(), String> {
     }
 }
 
+/// Avalon: passa o mouse numa imagem de teste e clica num dos botões dela (0 = baixar, 1 = fixar). Só no build de autoteste.
+#[tauri::command]
+pub fn selftest_image_button(app: AppHandle, id: String, botao: u8) -> Result<(), String> {
+    #[cfg(feature = "selftest")]
+    {
+        let wv = app.get_webview(&format!("tab-{id}")).ok_or("aba sem WebView")?;
+        let js = r#"(function(n){
+  window.__excPick = null; // sobra do passo anterior (clique para fixar)
+  var i = document.createElement('img'); i.alt = 'Foto de teste'; i.style.cssText = 'position:fixed;left:20px;top:20px;width:200px;height:200px;z-index:99';
+  i.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8AARAwQCgAf7gP9i18U1AAAAABJRU5ErkJggg==';
+  document.body.appendChild(i);
+  setTimeout(function(){
+    i.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: 120, clientY: 120 }));
+    window.__excImagemHost.shadowRoot.querySelectorAll('button')[n].click(); i.remove();
+  }, 300);
+})"#;
+        wv.eval(format!("{js}({botao});")).map_err(|e| e.to_string())
+    }
+    #[cfg(not(feature = "selftest"))]
+    {
+        let _ = (app, id, botao);
+        Err("Autoteste indisponível neste build.".into())
+    }
+}
+
 /// Dispara, DENTRO de uma aba web, um download de um arquivo gerado na página (link `download` + blob).
 #[tauri::command]
 pub fn selftest_download_in_tab(app: AppHandle, id: String) -> Result<(), String> {

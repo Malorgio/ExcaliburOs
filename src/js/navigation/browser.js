@@ -238,9 +238,19 @@ export async function mount(root, ctx) {
   // ---------- posição do WebView nativo = área de conteúdo desta janela (recortada pela Dock)
   // setTimeout (e não requestAnimationFrame): o WebKit pausa o rAF com a janela do app coberta,
   // e aí a aba nativa ficaria com a visibilidade antiga.
+  async function fotografar() {
+    const limite = new Promise((r) => setTimeout(r, 350));
+    const foto = await Promise.race([invoke('browser_foto').catch(() => null), limite]);
+    if (!foto?.byteLength) return;
+    tirarFoto();
+    S.foto = URL.createObjectURL(new Blob([foto], { type: 'image/jpeg' }));
+    await Promise.race([new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = S.foto; }), limite]);
+    content.style.background = `url(${S.foto}) 0 0 / 100% auto no-repeat`;
+  }
+  function tirarFoto() { if (!S.foto) return; content.style.background = ''; URL.revokeObjectURL(S.foto); S.foto = null; }
   function sync() {
     clearTimeout(S.raf);
-    S.raf = setTimeout(() => {
+    S.raf = setTimeout(async () => {
       const w = wm.topVisible();
       const r = content.getBoundingClientRect();
       let x1 = Math.max(r.left, 0), y1 = Math.max(r.top, 28), x2 = Math.min(r.right, innerWidth), y2 = Math.min(r.bottom, innerHeight);
@@ -255,6 +265,10 @@ export async function mount(root, ctx) {
       const key = [x1, y1, x2 - x1, y2 - y1, ok].join();
       if (key === S.last) return;
       S.last = key;
+      // um menu ou painel vai abrir por cima: deixa uma foto da página no lugar, para a tela não piscar
+      if (!ok && S.avista && w?.ctx === ctx && wm.overlayActive()) { await fotografar(); if (S.last !== key) return; }
+      S.avista = ok;
+      if (ok) setTimeout(() => { if (S.avista) tirarFoto(); }, 250);
       invoke('browser_set_rect', { x: x1, y: y1, w: Math.max(0, x2 - x1), h: Math.max(0, y2 - y1), visible: ok }).catch(() => {});
     }, 0);
   }
@@ -305,12 +319,20 @@ export async function mount(root, ctx) {
     paintPerm();
   });
 
+  // botões sobre a imagem (src-tauri/src/imagem.js): erro ou "Nova coleção…" no menu de coleções
+  const un4 = await listen('avalon-imagem', async (e) => {
+    if (e.payload.tipo === 'erro') return toast(e.payload.texto, true);
+    const n = await ask('Nome da coleção');
+    if (!n?.trim()) return;
+    try { await invoke('mosaic_pin_pendente', { collection: await invoke('mosaic_collection_save', { id: null, name: n }) }); } catch (err) { toast(errMsg(err), true); }
+  });
+
   inst = {
     ctx, newTab, go, focusUrl: () => { url.focus(); },
     dbg: () => S.dbg,
     closeActiveTab: () => { const t = active(); if (t) call('tab_close', { id: t.id }); else ctx.win.close(); },
     cleanup: async () => {
-      un1(); un2(); un3(); ro.disconnect(); clearTimeout(S.raf);
+      un1(); un2(); un3(); un4(); ro.disconnect(); clearTimeout(S.raf);
       wm.bus.removeEventListener('geometry', onGeo); wm.bus.removeEventListener('change', onGeo);
       if (S.home) await unmountHome();
       await invoke('browser_suspend').catch(() => {}); // fecha os WebViews; as abas ficam salvas como hibernadas

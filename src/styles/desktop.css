@@ -6,32 +6,13 @@
 #windows > * { pointer-events: auto; }
 
 /* barra superior */
-#menubar { position: fixed; top: 0; left: 0; right: 0; height: var(--menubar-h); z-index: 100000; display: flex; align-items: center; gap: 2px; padding: 0 8px 0 78px; background: color-mix(in srgb, var(--s1) 88%, transparent); backdrop-filter: blur(16px) saturate(120%); -webkit-backdrop-filter: blur(16px) saturate(120%); border-bottom: 1px solid var(--border); font-size: 13px; }
-@media (prefers-reduced-transparency: reduce) { #menubar { background: var(--s1); backdrop-filter: none; -webkit-backdrop-filter: none; } }
-.mb-lado, .mb-left { display: flex; align-items: center; gap: 2px; min-width: 0; flex-wrap: nowrap; overflow: hidden; } .mb-btn { flex: none; }
-.mb-marca { width: 26px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 5px; color: var(--text); flex: none; }
-.mb-marca:hover, .mb-marca:focus-visible { background: var(--s2); }
-.mb-marca-img { width: 15px; height: 15px; background: currentColor; -webkit-mask: url(../assets/excalibur-os-marca.svg) center / contain no-repeat; mask: url(../assets/excalibur-os-marca.svg) center / contain no-repeat; }
-.mb-btn { height: 22px; padding: 0 9px; border-radius: 5px; color: var(--text); white-space: nowrap; }
-.mb-btn:hover, .mb-btn.open { background: var(--s2); } .mb-btn.strong { font-weight: 600; }
-.mb-spacer { flex: 1; height: 100%; }
-/* data e hora sempre no centro exato da janela, como na referência */
-.mb-centro { position: absolute; left: 50%; top: 0; height: 100%; transform: translateX(-50%); display: flex; align-items: center; }
-.mb-clock { font-variant-numeric: tabular-nums; font-weight: 500; position: relative; }
-.mb-clock.open::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -3px; height: 2px; border-radius: 2px; background: var(--accent); }
-.mb-tray { display: flex; align-items: center; gap: 1px; color: var(--text); flex: none; }
-.mb-ti { height: 22px; min-width: 26px; padding: 0 5px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: inherit; }
-.mb-ti:hover, .mb-ti.open { background: var(--s2); } .mb-ti.ok { color: var(--accent); } .mb-ti[hidden] { display: none; }
-.mb-ti svg, .mb-painel .mb-ib svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.mb-bat .pct { font-size: 12px; font-variant-numeric: tabular-nums; } .mb-bat.baixa { color: var(--danger, #e5484d); }
-/* painéis da barra (calendário e bandeja) */
-.mb-painel { position: fixed; z-index: 100002; min-width: 280px; max-width: calc(100vw - 12px); background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 10px; padding: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 8px; color: var(--text); font-size: 13px; }
-.mb-p-titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .mb-p-titulo strong { font-size: 14px; }
-.mb-p-linha { line-height: 1.4; } .mb-p-linha.muted { color: var(--muted); font-size: 12px; }
-.mb-p-ajustes { align-self: flex-start; margin-top: 2px; }
-.mb-p-faixa { display: flex; align-items: center; gap: 8px; } .mb-p-faixa input[type=range] { flex: 1; accent-color: var(--accent); } .mb-p-faixa .pct { width: 38px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
-.mb-p-medidor { height: 6px; border-radius: 3px; background: var(--s2); overflow: hidden; } .mb-p-medidor span { display: block; height: 100%; background: var(--accent); }
-.mb-ib { height: 26px; min-width: 26px; padding: 0 8px; border-radius: 6px; color: var(--text); display: inline-flex; align-items: center; justify-content: center; } .mb-ib:hover { background: var(--s2); }
+#menubar { position: fixed; top: 0; left: 0; right: 0; height: var(--menubar-h); z-index: 100000; font-size: 13px; }
+#menubar.cheia { background: var(--s1); }
+/* notch: mesma superfície da Dock, presa à borda de cima */
+.mb-notch { position: absolute; left: 50%; top: 0; height: 100%; transform: translateX(-50%); display: flex; align-items: center; padding: 0 6px; border-radius: 0 0 12px 12px; background: var(--dock-bg); color: var(--text); }
+.mb-clock { height: 100%; padding: 0 10px; font-variant-numeric: tabular-nums; font-weight: 400; white-space: pre; } .mb-clock b { font-weight: 700; }
+.mb-sinais { display: flex; gap: 4px; } .mb-sinais:not(:empty) { padding-left: 8px; } .mb-sinal { display: grid; color: var(--muted); } .mb-sinal.bateria { color: var(--danger); } .mb-sinal.tor { color: var(--accent); }
+.mb-sinal svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .menu { position: fixed; z-index: 100001; min-width: 210px; background: var(--glass); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 8px; padding: 4px; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
 .menu .it { display: flex; justify-content: space-between; gap: 18px; padding: 5px 10px; border-radius: 5px; cursor: default; } .menu .it:hover { background: var(--accent); color: var(--ac-ink); }
 .menu .it.dis { color: var(--muted); pointer-events: none; } .menu .sep { height: 1px; background: var(--border); margin: 4px 6px; } .menu .kbd { color: var(--muted); } .menu .it:hover .kbd { color: var(--ac-ink); }
