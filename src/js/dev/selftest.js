@@ -1695,9 +1695,9 @@ export async function runLeakScenarios() {
     const sys = fams().filter((f) => f.sources.includes('sistema'));
     assert(sys.length > 10 && sys.some((f) => f.faces.length > 1), `fontes do sistema no índice: ${sys.length}`);
     // filtro por origem pela gaveta
-    w.querySelector('.gf-chip[data-src="sistema"]').click();
+    w.querySelector('.gf-tile[data-src="sistema"]').click();
     await waitFor(() => w.querySelectorAll('.gf-card').length > 0 && [...w.querySelectorAll('.gf-card')].every((c) => fams().find((f) => f.key === c.dataset.family)?.sources.includes('sistema')), 6000, 'filtro Sistema');
-    byText(w, 'button', 'Limpar filtros').click();
+    w.querySelector('button[aria-label="Limpar filtros"]').click();
     // catálogo pelo clique (faixa "Baixar catálogo" ou ícone de atualizar)
     await sleep(1100);
     (byText(w, 'button', 'Baixar catálogo') || w.querySelector('button[aria-label="Atualizar catálogo do Google Fonts"]')).click();
