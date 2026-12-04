@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { Fonte } from './ttf.js'; import { limites } from './caminho.js';
+import { Fonte } from '../../src/js/studio/ttf.js'; import { limites } from '../../src/js/studio/caminho.js';
 const abrir = (l, ps) => { const p = l.find((x) => fs.existsSync(x)); return p && new Fonte(fs.readFileSync(p), ps); };
 test('TrueType: H, e, ç (composto) e larguras', (t) => { const f = abrir(['/System/Library/Fonts/Supplemental/Arial.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf']); if (!f) return t.skip(); const H = f.glifo(f.gid(72)); assert.equal(H.length, 1); assert.equal(H[0].p.length, 12); assert.equal(f.glifo(f.gid(101)).length, 2); assert.ok(f.glifo(f.gid(0xe7)).length >= 1); const b = limites(f.glifo(f.gid(111))); assert.ok(b.w > f.upm * 0.4 && b.w < f.upm * 0.7); assert.ok(f.larg(f.gid(72)) > f.upm * 0.6); });
 test('coleção: escolhe a face pelo nome PostScript', (t) => { const f = abrir(['/System/Library/Fonts/HelveticaNeue.ttc'], 'HelveticaNeue-Bold'); if (!f) return t.skip(); assert.equal(f.ps, 'HelveticaNeue-Bold'); assert.ok(f.glifo(f.gid(65)).length >= 2); });

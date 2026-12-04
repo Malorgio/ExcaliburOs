@@ -191,7 +191,8 @@ export function criarCasca(root, cfg, app) {
   const obs = new MutationObserver(() => { ajustarNativo(); if (ativa()) focar(); });
   if (janelaApp) obs.observe(janelaApp, { attributes: true, attributeFilter: ['class'] });
   addEventListener('focus', ajustarNativo); addEventListener('blur', ajustarNativo);
-  const ro = new ResizeObserver(() => cfg.redimensionou?.()); ro.observe(palco);
+  const colunas = () => { ferr.classList.remove('duas'); ferr.classList.toggle('duas', ferr.scrollHeight > ferr.clientHeight + 1); }; // sem altura para uma coluna, usa duas
+  const ro = new ResizeObserver(() => { requestAnimationFrame(colunas); cfg.redimensionou?.(); }); ro.observe(palco);
 
   pintarFerramentas(); pintarDock(); pintarAbas(); ajustarNativo(); setTimeout(focar, 60);
 

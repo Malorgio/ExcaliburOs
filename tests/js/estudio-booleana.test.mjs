@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { retangulo, elipse, achatar, area, limites, linha } from './caminho.js';
-import { pathfinder, contornar, deslocar, ilhas } from './booleana.js';
+import { retangulo, elipse, achatar, area, limites, linha } from '../../src/js/studio/caminho.js';
+import { pathfinder, contornar, deslocar, ilhas } from '../../src/js/studio/booleana.js';
 const A = (subs) => Math.abs(subs.reduce((s, q) => s + area(achatar(q, 0.01)), 0)), f = (subs) => ({ subs, regra: 'nonzero' }), perto = (a, b, t) => assert.ok(Math.abs(a - b) < t, `${a} ≠ ${b}`);
 const r1 = f(retangulo(0, 0, 100, 100)), r2 = f(retangulo(50, 50, 100, 100)), c = f(elipse(60, 60, 80, 80));
 test('retângulos: unir, subtrair, interseção, excluir', () => { perto(A(pathfinder('unite', [r1, r2])[0].subs), 17500, 0.1); perto(A(pathfinder('minusFront', [r1, r2])[0].subs), 7500, 0.1); perto(A(pathfinder('intersect', [r1, r2])[0].subs), 2500, 0.1); perto(A(pathfinder('exclude', [r1, r2])[0].subs), 15000, 0.1); });

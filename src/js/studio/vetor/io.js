@@ -5,6 +5,7 @@ import { hex2rgb, rgb2hex } from '../cor.js';
 import { abrirFonte } from '../fontes.js';
 import { Pdf } from '../pdf.js';
 import { contornar } from '../booleana.js';
+import { EF } from './efeitos.js';
 
 const n = (v) => +v.toFixed(3), esc = (s) => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), MIX = Object.fromEntries(Object.entries(D.BL).map(([k, v]) => [v, k]));
 const some = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length; };
@@ -53,8 +54,22 @@ export function deSvg(txt) {
   const L = anda(r, [1, 0, 0, 1, 0, 0], {}, 0); // grupos de topo viram camadas quando o arquivo é todo em grupos
   if (L.length && L.every((o) => o.tipo === 'grupo' && !o.recorte && o.op === 1 && o.modo === 'normal')) d.camadas = L.map((o, i) => D.camada(i + 1, { nome: o.nome || `Camada ${i + 1}`, vis: o.vis, filhos: o.filhos })); else d.camadas[0].filhos = L; d.ca = d.camadas[d.camadas.length - 1].id; return d;
 }
-/** Confere a estrutura do documento guardado no arquivo (ids novos, só campos conhecidos). */
-function revive(d) { const v = D.novoDoc(), limpa = (o, pf = 0) => { if (pf > 60) return null; const q = { ...o, id: D.novoId(), ef: Array.isArray(o.ef) ? o.ef : [] }; if (o.filhos) { q.filhos = o.filhos.map((f) => limpa(f, pf + 1)).filter(Boolean); return q; } if (o.tipo === 'cam') return Array.isArray(o.subs) ? q : null; if (o.tipo === 'img') return /^data:image\//.test(o.src) ? q : null; return o.tipo === 'texto' && typeof o.t === 'string' ? q : null; }; const ids = d.camadas.findIndex((c) => c.id === d.ca), o = { ...v, ...d, camadas: d.camadas.map((c) => limpa(c)), sel: [], sv: [], path: null }; o.ca = (o.camadas[ids] || o.camadas[o.camadas.length - 1]).id; return o; }
+// Documento guardado no arquivo: ids novos e só campos conhecidos, com o tipo certo. O resto do arquivo não é confiável.
+const nu = (v, p = 0, a = -1e6, b = 1e6) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : p), um = (v, l) => (l.includes(v) ? v : l[0]), str = (v, p = '') => (typeof v === 'string' ? v : p), hx = (v) => (/^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null), par = (v) => [nu(v?.[0]), nu(v?.[1])];
+const pintura = (p) => (!p ? null : typeof p === 'string' ? hx(p) : Array.isArray(p.ps) && p.ps.length ? { t: um(p.t, ['linear', 'radial']), ps: p.ps.map((x) => ({ p: nu(x.p, 0, 0, 1), c: hx(x.c) || '#000000', ...(x.a != null ? { a: nu(x.a, 1, 0, 1) } : {}) })), a: par(p.a), b: par(p.b) } : null);
+const subsOk = (l) => (Array.isArray(l) ? l.filter((q) => Array.isArray(q?.p)).map((q) => ({ f: !!q.f, p: q.p.map((z) => C.pt(nu(z.x), nu(z.y), nu(z.ix), nu(z.iy), nu(z.ox), nu(z.oy))) })) : []), efOk = (l) => (Array.isArray(l) ? l.filter((e) => Object.hasOwn(EF, e?.id)).map((e) => ({ id: e.id, on: e.on !== false, v: Object.fromEntries(EF[e.id].campos.map((c) => [c.k, c.tipo === 'cor' ? hx(e.v?.[c.k]) || c.padrao : c.tipo === 'lista' ? um(e.v?.[c.k], c.opcoes.map((q) => q[0])) : nu(e.v?.[c.k], c.padrao, c.min, c.max)])) })) : []);
+export function revive(d) {
+  const limpa = (o, pf = 0) => {
+    if (!o || pf > 60) return null; const q = { id: D.novoId(), tipo: o.tipo, nome: str(o.nome), vis: o.vis !== false, trava: !!o.trava, op: nu(o.op, 1, 0, 1), modo: um(o.modo, Object.keys(D.BL)), ef: efOk(o.ef) }, fs = (l) => (Array.isArray(l) ? l.map((f) => limpa(f, pf + 1)).filter((f) => f && f.tipo !== 'camada') : []);
+    if (o.tipo === 'grupo' || o.tipo === 'camada') { q.filhos = fs(o.filhos); q.aberto = !!o.aberto; if (o.recorte && q.filhos.length) q.recorte = true; if (o.tipo === 'camada') q.cor = hx(o.cor) || D.CORES[0]; if (Number.isFinite(o.mist) && q.filhos.length > 1) q.mist = nu(o.mist, 8, 1, 1000); if (o.rep && ['radial', 'grade', 'espelho'].includes(o.rep.tipo)) q.rep = { tipo: o.rep.tipo, b: fs(o.rep.b), v: Object.fromEntries(Object.entries(o.rep.v || {}).map(([k, v]) => [k, nu(v)])) }; return q; }
+    Object.assign(q, { fill: pintura(o.fill), stroke: pintura(o.stroke), sw: nu(o.sw, 1, 0, 1e4), cap: um(o.cap, ['butt', 'round', 'square']), join: um(o.join, ['miter', 'round', 'bevel']), mit: nu(o.mit, 10, 1, 500), dash: Array.isArray(o.dash) ? o.dash.map((v) => nu(v, 0, 0)) : [], al: um(o.al, ['c', 'i', 'e']) });
+    if (o.tipo === 'cam') return { ...q, subs: subsOk(o.subs), regra: um(o.regra, ['nonzero', 'evenodd']), ...(o.bolha ? { bolha: true } : {}) }; q.m = Array.isArray(o.m) && o.m.length === 6 ? o.m.map((v) => nu(v)) : [1, 0, 0, 1, 0, 0];
+    if (o.tipo === 'img') return /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(o.src) ? { ...q, src: o.src, w: nu(o.w, 1, 0), h: nu(o.h, 1, 0) } : null; if (o.tipo !== 'texto') return null;
+    return { ...q, t: str(o.t), fonte: str(o.fonte, 'Helvetica Neue').replace(/["\\<>;{}]/g, ''), peso: /^[1-9]00$/.test(o.peso) ? o.peso : '400', it: !!o.it, tam: nu(o.tam, 12, 0.1, 1e4), ent: o.ent ? nu(o.ent, 0, 0) : null, trk: nu(o.trk), eh: nu(o.eh, 100, 1, 1e4), ev: nu(o.ev, 100, 1, 1e4), base: nu(o.base), al: um(o.al, ['left', 'center', 'right', 'justify']), sub: !!o.sub, tac: !!o.tac, ...(o.larg ? { larg: nu(o.larg, 1, 1), alt: nu(o.alt, 0, 0) } : {}), ...(o.cam ? { cam: subsOk(o.cam) } : {}) };
+  };
+  const v = D.novoDoc(), cs = d.camadas.map((c) => (c?.tipo === 'camada' ? limpa(c) : null)).filter(Boolean), pr = (Array.isArray(d.pr) ? d.pr : []).map((p) => ({ id: D.novoId(), nome: str(p.nome, 'Prancheta'), x: nu(p.x), y: nu(p.y), w: nu(p.w, 100, 1, 2e4), h: nu(p.h, 100, 1, 2e4) })), i = d.camadas.findIndex((c) => c.id === d.ca);
+  return { ...v, nome: str(d.nome), unid: um(d.unid, ['pt', 'px', 'mm', 'cm', 'in', 'p']), pr: pr.length ? pr : v.pr, pa: nu(d.pa, 0, 0, Math.max(0, pr.length - 1)) | 0, camadas: cs.length ? cs : v.camadas, ca: (cs[i] || cs[cs.length - 1] || v.camadas[0]).id, guias: (Array.isArray(d.guias) ? d.guias : []).map((g) => ({ v: !!g.v, p: nu(g.p) })), sv: (Array.isArray(d.sv) ? d.sv : []).filter((x) => x.v).map((x) => ({ n: str(x.n), v: { z: nu(x.v.z, 1, 0.01, 64), x: nu(x.v.x), y: nu(x.v.y), rot: nu(x.v.rot) } })) };
+}
 
 // ---------- texto em contornos
 const med2 = () => document.createElement('canvas').getContext('2d');

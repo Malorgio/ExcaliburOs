@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as C from './caminho.js';
+import * as C from '../../src/js/studio/caminho.js';
 const perto = (a, b, e = 0.01) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 test('limites, d de ida e volta e divisão sem mudar o desenho', () => {
   const e = C.elipse(10, 20, 100, 60), l = C.limites(e); perto(l.x, 10); perto(l.w, 100); perto(l.h, 60);

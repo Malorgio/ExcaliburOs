@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Plano, dePixels } from './plano.js';
-import { misturar } from './mistura.js';
-import * as D from './doc.js';
-import * as S from './selecao.js';
-import { Traco, aplicar, corFonte, curar, preencherConteudo } from './pintura.js';
+import { Plano, dePixels } from '../../src/js/studio/foto/plano.js';
+import { misturar } from '../../src/js/studio/foto/mistura.js';
+import * as D from '../../src/js/studio/foto/doc.js';
+import * as S from '../../src/js/studio/foto/selecao.js';
+import { Traco, aplicar, corFonte, curar, preencherConteudo } from '../../src/js/studio/foto/pintura.js';
 const px = (b, w, x, y) => [...b.slice((y * w + x) * 4, (y * w + x) * 4 + 4)];
 
 test('plano: lê, grava, amostra e copia só o que muda', () => {
@@ -50,7 +50,7 @@ test('pincel: opacidade não acumula no mesmo traço; recuperação e conteúdo'
   let s = 1; const r = preencherConteudo(d, m, w, w, () => (s = (s * 16807) % 2147483647) / 2147483647); let e = 0; for (let y = 18; y < 28; y++) for (let x = 18; x < 28; x++) e += Math.abs(r[(y * w + x) * 4] - (((x >> 2) & 1) ? 200 : 60)) / 100; assert.ok(e < 45, 'erro médio ' + e);
   const c = curar(new Uint8ClampedArray(w * w * 4).fill(100), new Uint8ClampedArray(w * w * 4).fill(50), m, w, w); assert.ok(Math.abs(c[(20 * w + 20) * 4] - 100) < 3);
 });
-import { gravarPsd, lerPsd, empacotar, desempacotar } from './psd.js';
+import { gravarPsd, lerPsd, empacotar, desempacotar } from '../../src/js/studio/foto/psd.js';
 test('psd: PackBits e ida e volta com grupo, máscara, corte e estilo', () => {
   for (const l of [[1, 1, 1, 1, 2, 3, 3, 4, 4, 4], [...Array(400)].map((_, i) => (i * 7) % 5), Array(300).fill(9)]) { const q = Uint8Array.from(empacotar(l)), o = new Uint8Array(l.length); desempacotar(q, 0, q.length, o, 0, o.length); assert.deepEqual([...o], l); }
   const d = D.novoDoc({ w: 64, h: 48, res: 300 }), g = D.inserir(d, D.camada({ tipo: 'grupo', nome: 'Grupo é', filhos: [] }));

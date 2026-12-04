@@ -40,8 +40,8 @@ export async function mount(root, ctx) {
     box.excEditor = editor;
   }
   async function openVetor(path) {
-    espera(); const { createVetor } = await import('./vetor.js'); clear(box);
-    editor?.destruir?.(); editor = createVetor(box, { path, onTitle: (t) => ctx.win.setTitle(t) });
+    espera(); const { criarVetor } = await import('./vetor/vetor.js'); clear(box);
+    editor?.destruir?.(); editor = criarVetor(box, { path, novo: !path, titulo: (t) => ctx.win.setTitle(t) });
     box.excEditor = editor; // usado pelo autoteste
   }
 

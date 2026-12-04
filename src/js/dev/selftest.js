@@ -746,40 +746,45 @@ export async function runUi() {
     return `${back.sheets[0].cells.length} células de volta do .xlsx; =SOMA guardada como SUM; reaberta pelo Acervo`;
   });
 
-  await step('Estúdio › Vetor: desenhar, salvar .svg e PNG, reabrir', async () => {
+  await step('Estúdio › Vetor: desenhar, desfazer, Pathfinder, salvar .svg e PDF, reabrir', async () => {
     const w = await focusApp('Estúdio');
     (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova ilustração'), 4000, 'botão Nova ilustração')).click();
-    const art = await waitFor(() => w.querySelector('.vt-art'), 4000, 'prancheta');
-    await sleep(300);
-    const r = art.getBoundingClientRect();
-    const ev = (t, x, y) => art.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: r.left + x, clientY: r.top + y, button: 0, pointerId: 1 }));
-    const drag = (tool, x1, y1, x2, y2) => { w.querySelector(`[data-tool=${tool}]`).click(); ev('pointerdown', x1, y1); ev('pointermove', x2, y2); ev('pointerup', x2, y2); };
-    drag('rect', r.width * 0.1, r.height * 0.1, r.width * 0.4, r.height * 0.3);
-    drag('ellipse', r.width * 0.5, r.height * 0.1, r.width * 0.8, r.height * 0.4);
-    drag('line', r.width * 0.1, r.height * 0.6, r.width * 0.9, r.height * 0.7);
-    const layers = [...w.querySelectorAll('.vt-layer-list .nm')].map((x) => x.textContent);
-    assert(layers.join() === 'Linha,Elipse,Retângulo', `camadas: ${layers}`);
-    const ed = w.querySelector('.studio').excEditor;
-    const { toSvg } = await import('../studio/vetor-core.js');
-    const { renderPng } = await import('../studio/vetor.js');
-    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
-    const svgPath = `${home}/Documents/ilustracao.svg`, pngPath = `${home}/Documents/ilustracao.png`;
-    await invoke('fs_write_text', { path: svgPath, content: toSvg(ed.getDoc()) });
-    await invoke('studio_write_bytes', { path: pngPath, data: await renderPng(ed.getDoc(), 0.5) });
-    const png = await invoke('studio_read_bytes', { path: pngPath });
-    assert(png.mime === 'image/png' && atob(png.data.slice(0, 8)).slice(1, 4) === 'PNG', 'PNG inválido');
-    await rejects(invoke('studio_write_bytes', { path: `${home}/Documents/x.sh`, data: 'AA==' }), /não permitido/);
-    // reabre pelo Acervo (openFile) numa nova janela do Estúdio
-    const { open } = await import('../windows/wm.js');
-    const w2 = open('studio', { payload: { path: svgPath } }).el;
-    await waitFor(() => w2.querySelectorAll('.vt-layer-list .nm').length === 3, 4000, 'camadas reabertas');
-    for (const x of [w2, w]) {
-      x.querySelector('.win-ctl .c').click();
-      const d = await waitFor(() => !document.body.contains(x) || [...document.querySelectorAll('button')].find((b) => b.textContent === 'Fechar sem salvar'), 3000, 'fechar');
-      if (d !== true && d.click) d.click();
-      await waitFor(() => !document.body.contains(x), 3000, 'janela fechada');
-    }
-    return `3 formas desenhadas; .svg e PNG (${Math.round(png.data.length * 0.75 / 1024)} KB) gravados e reabertos`;
+    const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor do Vetor');
+    await waitFor(() => A.s?.vista.pronta, 4000, 'prancheta na tela');
+    const { COMANDOS, pf } = await import('../studio/vetor/comandos.js');
+    const { paraPdf } = await import('../studio/vetor/io.js');
+    const P = A.casca.palco, r = P.getBoundingClientRect(); P.setPointerCapture = () => {};
+    const arrasta = (t, ...p) => { A.casca.usar(t); [['pointerdown', 0], ['pointermove', 2], ['pointerup', 2]].forEach(([n, i]) => { const [x, y] = A.palco.paraTela(p[i], p[i + 1]); P.dispatchEvent(new PointerEvent(n, { bubbles: true, clientX: r.left + x, clientY: r.top + y, button: 0, pointerId: 1 })); }); };
+    arrasta('rectangle', 100, 100, 250, 220); arrasta('ellipse', 180, 140, 330, 260); arrasta('lineSegment', 100, 400, 400, 420);
+    const f = () => A.d.camadas[0].filhos;
+    assert(f().length === 3 && f()[0].subs[0].p.length === 4, `formas: ${f().length}`);
+    COMANDOS['edit.undo'].run(A); assert(f().length === 2, 'desfazer'); COMANDOS['edit.redo'].run(A); assert(f().length === 3, 'refazer');
+    A.d.sel = f().slice(0, 2).map((o) => o.id); await pf(A, 'unite'); assert(f().length === 2 && f()[0].subs[0].p.some((q) => q.ox !== q.x), 'a união perdeu a curva');
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, '')), svg = `${home}/Documents/ilustracao.svg`;
+    A.s.path = svg; assert(await A.salvar(), 'salvar'); assert(!A.sujo(), 'continua marcado como não salvo');
+    const pdf = await paraPdf(A.d); assert(new TextDecoder().decode(pdf.slice(0, 5)) === '%PDF-', 'PDF inválido'); await A.gravar(`${home}/Documents/ilustracao.pdf`, pdf);
+    await rejects(A.gravar(`${home}/Documents/x.sh`, 'a'), /não/);
+    const { open } = await import('../windows/wm.js'), w2 = open('studio', { payload: { path: svg } }).el;
+    await waitFor(() => w2.querySelector('.studio')?.excEditor?.A.d?.camadas[0].filhos.length === 2, 6000, 'ilustração reaberta');
+    for (const x of [w2, w]) { x.querySelector('.win-ctl .c').click(); await waitFor(() => !document.body.contains(x), 3000, 'janela fechada'); }
+    return `3 formas; união com curvas; .svg reaberto; PDF de ${Math.round(pdf.length / 1024)} KB`;
+  });
+
+  await step('Estúdio › Foto: pincel, camada, ajuste, filtro, desfazer e .psd de ida e volta', async () => {
+    const w = await focusApp('Estúdio');
+    (await waitFor(() => w.querySelector('[aria-label="Novo Foto"]'), 4000, 'bloco Foto')).click();
+    const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor da Foto');
+    const D = await import('../studio/foto/doc.js'), { COMANDOS } = await import('../studio/foto/comandos.js'), { filtrar } = { filtrar: (id, d, v) => A.processar('filtro', id, d, A.d.w, A.d.h, v) };
+    A.abrirDoc(D.novoDoc({ w: 320, h: 200 })); await waitFor(() => A.s.vista.pronta, 4000, 'imagem na tela'); COMANDOS['x.novaDireta'].run(A); A.cor('fg', '#ff0000');
+    const P = A.casca.palco, r = P.getBoundingClientRect(); P.setPointerCapture = () => {}; A.casca.usar('brush'); A.op.brush.r = 15;
+    for (const [n, x, y] of [['pointerdown', 60, 100], ['pointermove', 160, 100], ['pointerup', 160, 100]]) { const [a, b] = A.palco.paraTela(x, y); P.dispatchEvent(new PointerEvent(n, { bubbles: true, clientX: r.left + a, clientY: r.top + b, button: 0, pointerId: 1, pressure: 0.5 })); }
+    const cor = () => [...D.compor(A.d, 100, 100, 1, 1)].join(); await waitFor(() => cor() === '255,0,0,255', 3000, `traço vermelho (${cor()})`);
+    const n = A.s.hist.i; COMANDOS['edit.undo'].run(A); assert(cor() === '255,255,255,255', `desfazer: ${cor()}`); A.ir(n);
+    const { FILTROS, padraoFiltro } = await import('../studio/foto/filtros.js'), id = Object.keys(FILTROS).find((k) => /gauss/i.test(k)), borrado = await filtrar(id, D.compor(A.d), padraoFiltro(id)); assert(borrado.length === 320 * 200 * 4, 'filtro no Worker');
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, '')); A.s.path = `${home}/Documents/foto.psd`; assert(await A.salvar(), 'salvar .psd');
+    const c = A.d.camadas.length; A.docs.length = 0; A.i = -1; await A.abrir(`${home}/Documents/foto.psd`); assert(A.d?.camadas.length === c && cor() === '255,0,0,255', `reaberto: ${A.d?.camadas.length} camadas, ${cor()}`);
+    w.querySelector('.win-ctl .c').click(); await waitFor(() => !document.body.contains(w), 3000, 'janela fechada');
+    return `${c} camadas no .psd; pincel, desfazer e filtro conferidos`;
   });
 
   await step('Conta, PIN e tela de bloqueio', async () => {
@@ -1710,12 +1715,11 @@ export async function runLeakScenarios() {
     await rejects(invoke('font_face_bytes', { id: '../../etc/passwd' }), /não encontrada/);
     await rejects(invoke('font_file', { family: 'Lora', file: '../../settings.json' }), /fora da família/);
     // Estúdio › Vetor e Escritório › Documento enxergam a família baixada
-    const { renderPng } = await import('../studio/vetor.js');
-    const { fontList, newDoc } = await import('../studio/vetor-core.js');
-    const { libraryFonts } = await import('../fonts/fonts-load.js');
-    assert(fontList((await libraryFonts(true)).map((f) => f.family)).includes('Lora'), 'Lora fora do seletor do Vetor');
-    const txt = (font) => ({ ...newDoc(), w: 400, h: 120, bg: '#ffffff', items: [{ id: 't', type: 'text', x: 10, y: 10, w: 380, h: 80, text: 'Agora Lora', size: 64, font, weight: 'normal', fill: '#000000', stroke: 'none', sw: 0, opacity: 1 }] });
-    assert((await renderPng(txt('Lora'))) !== (await renderPng(txt('Helvetica'))), 'PNG com a Lora igual ao da Helvetica');
+    const { familias } = await import('../studio/fontes.js');
+    const V = await import('../studio/vetor/doc.js');
+    assert((await familias(true)).includes('Lora'), 'Lora fora do seletor do Vetor');
+    const txt = (fonte) => V.caixa(V.obj({ ...V.AP, ...V.TXT, tipo: 'texto', t: 'Agora Lora', tam: 64, fonte, m: [1, 0, 0, 1, 0, 0] })).w;
+    assert(Math.abs(txt('Lora') - txt('Helvetica')) > 1, 'texto em Lora com a largura da Helvetica');
     const { createDocumento } = await import('../office/documento.js');
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;height:600px'; document.body.append(host);
     try { createDocumento(host); await waitFor(() => [...host.querySelectorAll('select[aria-label="Fonte"] option')].some((o) => o.value === 'Lora'), 4000, 'Lora no Documento'); } finally { host.remove(); }

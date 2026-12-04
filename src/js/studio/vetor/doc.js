@@ -24,13 +24,14 @@ export const clonar = (d) => ({ ...d, pr: d.pr.map((p) => ({ ...p })), camadas: 
 export function duplicar(o) { const c = clonaO(o); for (const x of todos([c])) x.id = novoId(); return c; }
 
 // ---------- geometria
+let vf = 0; /** Fontes novas no documento: as medidas em cache não valem mais. */ export const fontesMudaram = () => { vf++; };
 const med = { g: null }; const ctx = () => (med.g = med.g || document.createElement('canvas').getContext('2d'));
 export const css = (o) => `${o.it ? 'italic ' : ''}${o.peso} ${o.tam}px "${o.fonte}", sans-serif`;
 export const ent = (o) => o.ent || o.tam * 1.2;
 const larg = (o, s) => (ctx().measureText(s).width * o.eh) / 100 + ([...s].length * o.trk * o.tam) / 1000;
 /** Linhas do texto: [{ t, x, y, w }], com quebra automática no texto de área. */
 export function linhas(o) {
-  const k = [o.t, css(o), o.ent, o.trk, o.eh, o.al, o.larg].join('|'); if (o._l?.k === k) return o._l.r; ctx().font = css(o); const r = [], e = ent(o); let y = o.larg ? o.tam * 0.8 : 0;
+  const k = [vf, o.t, css(o), o.ent, o.trk, o.eh, o.al, o.larg].join('|'); if (o._l?.k === k) return o._l.r; ctx().font = css(o); const r = [], e = ent(o); let y = o.larg ? o.tam * 0.8 : 0;
   for (const par of o.t.split('\n')) { const l = []; if (!o.larg) l.push(par); else { let at = ''; for (const p of par.split(/(?<=\s)/)) { if (at && larg(o, (at + p).trimEnd()) > o.larg) { l.push(at); at = p; } else at += p; } l.push(at); } l.forEach((t, i) => { const w = larg(o, t.trimEnd()), L = o.larg || 0, j = o.al === 'justify' && i < l.length - 1 && o.larg; r.push({ t: j ? t.trimEnd() : t, w, y, x: o.al === 'center' ? (L - w) / 2 : o.al === 'right' ? L - w : 0, just: j ? (L - w) / Math.max(1, t.trimEnd().split(' ').length - 1) : 0 }); y += e; }); }
   Object.defineProperty(o, '_l', { value: { k, r }, writable: true, configurable: true, enumerable: false }); return r;
 }
