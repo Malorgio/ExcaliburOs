@@ -5,7 +5,7 @@
 .dk svg { width: calc(var(--dk, 44px) * .545); height: calc(var(--dk, 44px) * .545); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .dk:hover { background: var(--s2); color: var(--text); transform: scale(1.08); }
 .dk.active { color: var(--accent-2); background: var(--accent-soft); }
-.dk.drag-over { outline: 1px dashed var(--accent); }
+.dk.drag-over { outline: 1px solid var(--accent); }
 .dk.dragging { opacity: .45; }
 .dk .dot { position: absolute; bottom: 1px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--muted); display: none; }
 .dk.run .dot { display: block; } .dk.active .dot { background: var(--accent); } .dk.mini .dot { background: transparent; border: 1px solid var(--muted); }

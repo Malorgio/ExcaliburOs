@@ -3,6 +3,7 @@
 // Limite: protege o acesso à interface; os dados em disco são protegidos pelo Cofre e pelo FileVault.
 import { invoke, listen } from '../api.js';
 import { el, overlayHooks, usarCss } from '../util.js';
+import { icon } from '../icons.js';
 import { applyWallpaper } from './wallpapers.js';
 
 let account = null, node = null, lastActive = Date.now(), timer = null;
@@ -64,7 +65,7 @@ export function lock() {
   };
   input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 8); paintDots(); });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
-  const key = (k, label) => el('button', { class: 'lk-key' + (k === 'ok' ? ' ok' : ''), type: 'button', text: label ?? k, 'aria-label': k === '⌫' ? 'Apagar' : k === 'ok' ? 'Desbloquear' : k, onclick: () => press(k) });
+  const key = (k, ic) => el('button', { class: 'lk-key' + (k === 'ok' ? ' ok' : ''), type: 'button', 'aria-label': k === '⌫' ? 'Apagar' : k === 'ok' ? 'Desbloquear' : k, onclick: () => press(k) }, ic ? icon(ic, { size: 24 }) : k);
   node = el('div', { id: 'lock', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Excalibur bloqueado' },
     el('div', { class: 'lk-top' }, clock, date),
     el('div', { class: 'lk-card' },
@@ -72,8 +73,7 @@ export function lock() {
       el('div', { class: 'lk-name', text: account.name || 'Excalibur' }),
       el('label', { class: 'lk-label', text: 'Digite seu PIN' }),
       dots, input, msg,
-      el('div', { class: 'lk-pad' }, ...['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((k) => key(k)), key('⌫'), key('0'), key('ok', '→'))),
-    el('div', { class: 'lk-foot', text: 'Bloqueio do Excalibur — seus arquivos em disco são protegidos pelo Cofre e pelo FileVault.' }));
+      el('div', { class: 'lk-pad' }, ...['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((k) => key(k)), key('⌫', 'apagar'), key('0'), key('ok', 'entrar'))));
   node._stop = () => clearInterval(clockTimer);
   // nada por trás recebe teclado enquanto bloqueado
   node._trap = (e) => { if (node && !node.contains(e.target)) { e.stopPropagation(); e.preventDefault(); input.focus(); } };
