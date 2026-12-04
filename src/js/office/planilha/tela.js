@@ -8,6 +8,7 @@ import { abrirMotor } from '../motor.js';
 import { criarFaixa, abrirCaixa, flutuante, paleta, janela, resposta } from '../faixa-ui.js';
 import { FAIXA } from './faixa.js';
 import { MENUS, CAIXAS, parametros } from './menus.js';
+import { formatarCelulas } from './formatar.js';
 import { criarGrade, a1, faixaA1 } from './grade.js';
 import { paraPt, paraMotor, entrada, nomePt, erroPt } from './formula.js';
 
@@ -205,22 +206,27 @@ export async function criarPlanilha(root, opts = {}) {
     const [x, y] = grade.ponto(e), [a, b, w, h] = S.e.caixas[0], t = 3 / grade.z();
     return x > a - t && x < a + w + t && y > b - t && y < b + h + t && (Math.abs(x - a) < t || Math.abs(x - a - w) < t || Math.abs(y - b) < t || Math.abs(y - b - h) < t);
   }
+  // a resposta pode chegar depois de soltar o mouse: sem isso, a moldura ficaria na tela
+  async function puxar(area) {
+    const n = (S.puxando = (S.puxando || 0) + 1), b = area && (await m.chamar('lugar', { areas: [area] }).catch(() => []))[0];
+    if (n === S.puxando) { S.puxa = b || null; grade.selecao(); }
+  }
   function preencher(e) {
     const [l0, c0, l1, c1] = S.e.selecao.areas[0]; let alvo = null;
-    grade.arrastar(e, async (v) => {
+    grade.arrastar(e, (v) => {
       const [l, c] = grade.em(v), dl = l > l1 ? l - l1 : l < l0 ? l - l0 : 0, dc = c > c1 ? c - c1 : c < c0 ? c - c0 : 0;
       alvo = !dl && !dc ? null : Math.abs(dl) >= Math.abs(dc) ? faixaA1([Math.min(l0, l), c0], [Math.max(l1, l), c1]) : faixaA1([l0, Math.min(c0, c)], [l1, Math.max(c1, c)]);
-      S.puxa = alvo ? (await m.chamar('lugar', { areas: [alvo] }).catch(() => []))[0] : null; grade.selecao();
-    }, async (v) => { S.puxa = null; if (alvo) { await agir('edit.autoFill', { source: faixaA1([l0, c0], [l1, c1]), target: alvo, mode: v.metaKey || v.altKey ? 'copy' : 'series' }); selecionar(alvo, a1(l0, c0)); } else grade.selecao(); });
+      puxar(alvo);
+    }, async (v) => { puxar(null); if (alvo) { await agir('edit.autoFill', { source: faixaA1([l0, c0], [l1, c1]), target: alvo, mode: v.metaKey || v.altKey ? 'copy' : 'series' }); selecionar(alvo, a1(l0, c0)); } else grade.selecao(); });
   }
   function moverArea(e) {
     const [l0, c0, l1, c1] = S.e.selecao.areas[0], [li, ci] = grade.em(e); let para = null;
-    grade.arrastar(e, async (v) => {
+    grade.arrastar(e, (v) => {
       const [l, c] = grade.em(v), a = Math.max(0, l0 + l - li), b = Math.max(0, c0 + c - ci);
       para = a === l0 && b === c0 ? null : [a, b];
-      S.puxa = para ? (await m.chamar('lugar', { areas: [faixaA1(para, [a + l1 - l0, b + c1 - c0])] }).catch(() => []))[0] : null; grade.selecao();
+      puxar(para && faixaA1(para, [a + l1 - l0, b + c1 - c0]));
     }, async () => {
-      S.puxa = null; if (!para) return grade.selecao();
+      puxar(null); if (!para) return grade.selecao();
       const p = { to: a1(...para) };
       try { await m.chamar('range.move', p); } catch (er) { if (/replac|overwrit|data/i.test(String(er.message)) || /recusou/.test(er.message)) { if (await confirmBox('Já há dados nesse lugar. Substituir?', { ok: 'Substituir' })) await m.chamar('range.move', { ...p, overwrite: true }).catch((x) => toast(errMsg(x), true)); } else toast(errMsg(er), true); }
       grade.atualizar();
@@ -346,11 +352,12 @@ export async function criarPlanilha(root, opts = {}) {
   };
   function caixa(nomeC, p) {
     if (nomeC === 'funcao') return caixaFuncao();
+    if (nomeC === 'formatar') return S.cel && formatarCelulas({ ...ctxCaixa, estilo: S.cel.estilo, area: S.e.selecao.nome, fontes: [...NOMES_FONTES].sort((a, b) => a.localeCompare(b)) }, p?.aba);
     if (nomeC === 'grafico') return null;
     const d = CAIXAS[nomeC];
     if (!d) return toast('Ainda não disponível.');
     const o = S.obj, mais = o && /^(chart|shape)\./.test(d.c) ? { chart: o.id } : o && /^control\./.test(d.c) ? { id: o.id } : {};
-    return abrirCaixa(d, ctxCaixa, { ...mais, ...p });
+    return abrirCaixa(d, nomeC === 'dinamica' ? { ...ctxCaixa, depois: async () => { await grade.atualizar(true); painelDinamica({ refaz: true }); } } : ctxCaixa, { ...mais, ...p });
   }
   function caixaFuncao(cat) {
     const busca = el('input', { type: 'search', placeholder: 'Procurar função ou o que ela faz', 'aria-label': 'Procurar função' }), sel = el('select', { 'aria-label': 'Categoria' }, el('option', { value: '', text: 'Todas' }), [...new Set(S.funcoes.map((f) => f.cat))].map((c) => el('option', { value: c, text: CAT_PT[c] || { DateTime: 'Data e hora', LookupReference: 'Pesquisa e referência' }[c] || c, selected: c === cat })));
@@ -418,10 +425,18 @@ export async function criarPlanilha(root, opts = {}) {
   async function painelDinamica(p) {
     if (!p?.refaz && !lado.hidden && lado.dataset.tipo === 'pivot') { lado.hidden = true; return faixa.marcar(); }
     const r = await m.chamar('pivot.fields').catch((e) => { toast(errMsg(e), true); return null; }); if (!r) return;
-    const campos = r.fields || r.source || [], areas = [['rows', 'Linhas'], ['columns', 'Colunas'], ['values', 'Valores'], ['filters', 'Filtros']], refaz = async (cmd, q) => { await agir(cmd, q); painelDinamica({ refaz: true }); };
-    const de = (a) => { const x = r.layout?.[a] ?? r[a] ?? []; return x.map((v) => (typeof v === 'string' ? v : v.caption || v.name || v.field)); };
-    abrirLado('pivot', 'Campos da tabela dinâmica', el('div', {}, el('p', { class: 'muted', text: 'Escolha onde cada campo aparece.' }), campos.map((f) => { const n = f.name || f; return el('label', { class: 'esc-campo' }, el('span', { text: n }), el('select', { onchange: (e) => e.target.value && refaz('pivot.addField', { field: n, area: e.target.value }) }, el('option', { value: '', text: 'Adicionar a…' }), areas.map(([v, t]) => el('option', { value: v, text: t })))); }),
-      areas.map(([a, t]) => el('section', {}, el('strong', { text: t }), de(a).map((n) => el('div', { class: 'row' }, el('span', { text: n }), iconBtn('close', `Tirar ${n}`, () => refaz('pivot.removeField', { field: n, area: a }), { size: 13 })))))));
+    const AREAS = [['filters', 'Filtros'], ['columns', 'Colunas'], ['rows', 'Linhas'], ['values', 'Valores']], campo = (x) => x.field || x.name || x;
+    const refaz = async (cmd, q) => { await agir(cmd, q); painelDinamica({ refaz: true }); };
+    const solta = (area) => ({ ondragover: (e) => { e.preventDefault(); e.currentTarget.classList.add('alvo'); }, ondragleave: (e) => e.currentTarget.classList.remove('alvo'), ondrop: (e) => {
+      e.preventDefault(); e.currentTarget.classList.remove('alvo'); const [field, from] = e.dataTransfer.getData('text/plain').split('\n');
+      if (!field || from === area) return;
+      if (from && area) refaz('pivot.moveField', { field, from, to: area }); else if (area) refaz('pivot.addField', { field, area }); else if (from) refaz('pivot.removeField', { field, area: from });
+    } });
+    const puxavel = (f, de = '') => ({ draggable: 'true', ondragstart: (e) => e.dataTransfer.setData('text/plain', `${f}\n${de}`) });
+    const ficha = (x, a) => { const f = campo(x), n = (a === 'values' && x.name) || x.caption || f; return el('button', { type: 'button', class: 'pl-ficha', text: n, ...puxavel(a === 'values' ? n : f, a), onclick: (e) => popMenu(e.clientX, e.clientY, [...AREAS.filter(([v]) => v !== a).map(([v, t]) => ({ label: `Mover para ${t}`, action: () => refaz('pivot.moveField', { field: a === 'values' ? n : f, from: a, to: v }) })), { label: 'Remover campo', action: () => refaz('pivot.removeField', { field: a === 'values' ? n : f, area: a }) }, ...(a === 'values' ? [{ label: 'Configurações do campo de valor…', action: () => caixa('campo', { field: n }) }] : [])]) }); };
+    abrirLado('pivot', 'Campos da tabela dinâmica', el('div', { class: 'pl-din' }, el('p', { class: 'muted', text: 'Marque os campos ou arraste-os para as áreas.' }),
+      el('div', solta(''), r.fields.map((f) => el('label', { class: 'esc-sim', ...puxavel(f.name) }, el('input', { type: 'checkbox', checked: f.areas.length > 0, onchange: async (e) => { if (e.target.checked) refaz('pivot.addField', { field: f.name, area: f.numeric ? 'values' : 'rows' }); else { for (const a of f.areas) await agir('pivot.removeField', { field: f.name, area: a }); painelDinamica({ refaz: true }); } } }), f.name))),
+      el('div', { class: 'pl-zonas' }, AREAS.map(([a, t]) => el('section', solta(a), el('strong', { text: t }), (r[a] || []).map((x) => ficha(x, a)))))));
   }
 
   // ---------- faixa
@@ -454,7 +469,7 @@ export async function criarPlanilha(root, opts = {}) {
   const faixa = criarFaixa(FAIXA, {
     agir: async (c, p) => { if (c === 'view.zoom100') p = {}; await agir(c, p); foco(); }, caixa, menu, especial, ligado: (id) => (LIGA[id] ? LIGA[id]() : S.ligados?.[id]),
     campo: (n, i) => ({ fonte: fontes, tamanho, formato: i.id === 'home.numberFormat' ? formato : null })[n] || null,
-    depoisDeMarcar: () => { if (!st()) return; pintaFontes(st().font.name); tamanho.value = String(st().font.size).replace('.', ','); const f = String(st().num_fmt || 'General'); formato.value = FORMATOS.some(([v]) => v === f) ? f : /[dy]/.test(f.replace(/"[^"]*"/g, '')) ? FORMATOS[4][0] : /%/.test(f) ? '0.00%' : f === 'General' ? f : '*'; },
+    depoisDeMarcar: () => { if (!st()) return; pintaFontes(st().font.name); tamanho.value = String(st().font.size).replace('.', ','); const f = String(st().num_fmt || 'General').replace('m/d/yyyy', 'dd/mm/yyyy'); formato.value = FORMATOS.some(([v]) => v === f) ? f : /[dy]/.test(f.replace(/"[^"]*"/g, '')) ? FORMATOS[4][0] : /%/.test(f) ? '0.00%' : f === 'General' ? f : '*'; },
   }, () => [['Nova planilha', () => abrir(null)], ['Modelos', [['Orçamento', () => abrir(null, 'orcamento')], ['Vendas', () => abrir(null, 'vendas')]]], ['Abrir…', escolherArquivo], 'sep', ['Salvar', () => salvar()], ['Salvar como…', () => salvar(true)], 'sep', ['Exportar', [['PDF…', () => exportar('pdf', 'file.exportPdf')], ['CSV…', () => exportar('csv', 'file.exportCsv')], ['Página da Web…', () => exportar('html', 'file.exportHtml')]]], ['Imprimir…', imprimir], 'sep', ['Propriedades…', () => abrirCaixa({ t: 'Propriedades', c: 'file.properties', f: [['title', 'Título', 'txt'], ['subject', 'Assunto', 'txt'], ['author', 'Autor', 'txt'], ['company', 'Empresa', 'txt'], ['keywords', 'Palavras-chave', 'txt'], ['description', 'Descrição', 'longo']] }, ctxCaixa)], ['Fechar', () => opts.sair?.()]]);
 
   // ---------- rodapé

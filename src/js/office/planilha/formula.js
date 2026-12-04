@@ -76,7 +76,8 @@ export function entrada(t) {
   m = /^(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}|\d{2}))?(\s+\d{1,2}:\d{2}(?::\d{2})?)?$/.exec(s);
   if (m && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12) {
     const ano = m[3] ? (m[3].length === 2 ? (+m[3] < 30 ? '20' : '19') + m[3] : m[3]) : new Date().getFullYear();
-    return `${ano}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}${m[4] || ''}`;
+    if (+m[1] > new Date(ano, +m[2], 0).getDate()) return t;
+    return `${+m[2]}/${+m[1]}/${ano}${m[4] || ''}`; // o motor lê mês/dia e guarda o formato de data abreviada
   }
   if (/^verdadeiro$/i.test(s)) return 'TRUE';
   if (/^falso$/i.test(s)) return 'FALSE';

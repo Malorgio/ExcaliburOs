@@ -19,7 +19,7 @@ test('Planilha: números, datas e lógicos digitados em português', () => {
   assert.equal(entrada('R$ 10,50'), '$10.50');
   assert.equal(entrada('12,5%'), '12.5%');
   assert.equal(entrada('-3,2'), '-3.2');
-  assert.equal(entrada('31/12/2026'), '2026-12-31');
+  assert.equal(entrada('31/12/2026'), '12/31/2026');
   assert.equal(entrada('verdadeiro'), 'TRUE');
   assert.equal(entrada('Rua 7, casa 2'), 'Rua 7, casa 2');
 });

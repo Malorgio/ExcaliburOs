@@ -2,7 +2,7 @@
 use gridcraft_engine::{
     Selection, Session, cf::CfCache, display, numfmt,
     core::{CellRef, MAX_COLS, MAX_ROWS, RangeRef, Value},
-    model::{BorderLine, BorderStyle, Color, HAlign, PatternType, ShapeKind, Sheet, Style, Underline, VAlign, VertAlign, Workbook},
+    model::{BorderLine, BorderStyle, Color, HAlign, NumFmt, PatternType, PivotFunc, PivotTable, ShapeKind, Sheet, Style, Underline, VAlign, VertAlign, Workbook},
 };
 use serde_json::{Value as Json, json};
 use std::{collections::HashMap, fmt::Write as _};
@@ -44,8 +44,48 @@ impl Planilha {
                 let sh = d.wb.sheet(d.wb.active_sheet.get()).ok_or("sem planilha")?;
                 Ok(sh.comments.iter().map(|(c, n)| json!({ "celula": RangeRef::cell(*c).to_string(), "autor": n.author, "texto": n.text, "respostas": n.replies, "conversa": n.threaded, "resolvido": n.resolved })).collect())
             }
-            _ => self.s.execute(metodo, p.clone()).map_err(|e| e.to_string()),
+            // como um valor fica num formato, para a caixa Formatar células
+            "amostra" => {
+                let d = self.s.doc().map_err(|e| e.to_string())?;
+                let sh = d.wb.sheet(d.wb.active_sheet.get()).ok_or("sem planilha")?;
+                let v = p["valor"].as_f64().map_or_else(|| sh.value(d.selection.active).clone(), Value::Number);
+                let mut st = d.wb.styles.get(sh.style_id(d.selection.active)).clone();
+                st.num_fmt = NumFmt::new(p["codigo"].as_str().unwrap_or("General"));
+                Ok(texto(&d.wb, sh, CellRef { row: MAX_ROWS - 1, col: MAX_COLS - 1 }, &v, &st, 400.0).0.into())
+            }
+            _ => {
+                // "seg, ter, qua" e "janeiro, fevereiro" também continuam ao arrastar a alça
+                if metodo == "edit.autoFill" || metodo.contains("ill") && !metodo.starts_with("home") {
+                    let wb = std::sync::Arc::make_mut(&mut self.s.doc_mut().map_err(|e| e.to_string())?.wb);
+                    if wb.custom_lists.is_empty() { wb.custom_lists = LISTAS.iter().map(|l| l.split(' ').map(String::from).collect()).collect(); }
+                }
+                if metodo == "home.insertSheet" || metodo == "insert.pivotTable" || metodo.starts_with("pivot.") { return self.em_portugues(metodo, p); }
+                self.s.execute(metodo, p.clone()).map_err(|e| e.to_string())
+            }
         }
+    }
+
+    /// Planilhas novas e tabelas dinâmicas saem com nomes em português, num passo só do Desfazer.
+    fn em_portugues(&mut self, metodo: &str, p: &Json) -> Result<Json, String> {
+        if matches!(metodo, "pivot.fields" | "pivot.fieldList" | "pivot.list") { return self.s.execute(metodo, p.clone()).map_err(|e| e.to_string()); }
+        let havia: Vec<String> = self.s.doc().map_err(|e| e.to_string())?.wb.sheets.iter().map(|s| s.name.clone()).collect();
+        self.s.grouped(metodo, |s| {
+            let r = s.execute(metodo, p.clone())?;
+            let novas: Vec<(usize, String)> = s.doc()?.wb.sheets.iter().enumerate().filter(|(_, x)| !havia.contains(&x.name) && x.name.starts_with("Sheet")).map(|(i, x)| (i, x.name.clone())).collect();
+            for (i, _) in novas {
+                let nome = (1..).map(|n| format!("Planilha{n}")).find(|n| s.doc().is_ok_and(|d| d.wb.sheet_index(n).is_none())).unwrap_or_default();
+                s.execute("sheet.rename", json!({ "sheet": i, "name": nome }))?;
+            }
+            let wb = std::sync::Arc::make_mut(&mut s.doc_mut()?.wb);
+            let mut refazer = Vec::new();
+            for i in 0..wb.sheets.len() {
+                if wb.sheets[i].pivots.is_empty() { continue; }
+                let Some(sh) = wb.sheet_mut(i) else { continue };
+                for t in &mut sh.pivots { if rotulos(t) { refazer.push(t.id); } }
+            }
+            for id in refazer { s.execute("pivot.refresh", json!({ "pivot": id, "replace": true }))?; }
+            Ok(r)
+        }).map_err(|e| e.to_string())
     }
 
     fn estado(&self) -> Result<Json, String> {
@@ -361,9 +401,33 @@ fn texto(wb: &Workbook, sh: &Sheet, c: CellRef, v: &Value, st: &Style, larg: f32
     if let Value::Bool(b) = v { return (if *b { "VERDADEIRO" } else { "FALSO" }.into(), None, false); }
     let codigo = st.num_fmt.as_str();
     let f = display::format(v, data_br(codigo), wb);
+    if let Some(n) = f.text.strip_suffix(" — choose fields") { return (format!("{n}: escolha os campos ao lado"), None, false); }
     let t = if !matches!(v, Value::Number(_)) { f.text } else if tem_data(codigo) { meses_br(f.text) } else { numero_br(&f.text) };
     (t, f.color.and_then(|c| c.rgb()).map(hex), f.numeric)
 }
+
+/// Rótulos que o motor deixaria em inglês. Devolve se algo mudou.
+fn rotulos(t: &mut PivotTable) -> bool {
+    let mut mudou = false;
+    for (c, pt) in [(&mut t.row_header_caption, "Rótulos de Linha"), (&mut t.col_header_caption, "Rótulos de Coluna"), (&mut t.grand_total_caption, "Total Geral"), (&mut t.data_caption, "Valores")] {
+        if c.is_none() { *c = Some(pt.into()); mudou = true; }
+    }
+    for v in &mut t.values {
+        let (en, pt) = match v.func {
+            PivotFunc::Sum => ("Sum", "Soma"), PivotFunc::Count | PivotFunc::CountNumbers => ("Count", "Contagem"), PivotFunc::Average => ("Average", "Média"), PivotFunc::Max => ("Max", "Máx."), PivotFunc::Min => ("Min", "Mín."),
+            PivotFunc::Product => ("Product", "Produto"), PivotFunc::DistinctCount => ("Distinct Count", "Contagem Distinta"), PivotFunc::StdDev => ("StdDev", "DesvPad"), PivotFunc::StdDevP => ("StdDevp", "DesvPadP"), PivotFunc::Var => ("Var", "Var"), PivotFunc::VarP => ("Varp", "VarP"),
+        };
+        let resto = v.name.strip_suffix(&format!(" de {}", v.source_col)).is_some_and(|x| ["Soma", "Contagem", "Média", "Máx.", "Mín.", "Produto", "Contagem Distinta", "DesvPad", "DesvPadP", "Var", "VarP"].contains(&x));
+        let novo = format!("{pt} de {}", v.source_col);
+        if v.name != novo && (resto || v.name == format!("{en} of {}", v.source_col)) { v.name = novo; mudou = true; }
+    }
+    mudou
+}
+
+const LISTAS: [&str; 4] = [
+    "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro", "jan fev mar abr mai jun jul ago set out nov dez",
+    "domingo segunda-feira terça-feira quarta-feira quinta-feira sexta-feira sábado", "dom seg ter qua qui sex sáb",
+];
 
 fn tem_data(codigo: &str) -> bool {
     display::number_format(codigo).is_date()
