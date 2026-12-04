@@ -24,16 +24,30 @@ impl Planilha {
             "estado" => self.estado(),
             "janela" => self.janela(p),
             "celula" => self.celula(p),
+            "objetos" => self.objetos(),
+            "funcoes" => Ok(gridcraft_engine::functions::all().iter().map(|f| json!([f.name, format!("{:?}", f.category), f.signature, f.description])).collect()),
             _ => self.s.execute(metodo, p.clone()).map_err(|e| e.to_string()),
         }
     }
 
     fn estado(&self) -> Result<Json, String> {
         let d = self.s.doc().map_err(|e| e.to_string())?;
-        let atual = d.wb.active_sheet;
+        let atual = d.wb.active_sheet.get();
         let sh = d.wb.sheet(atual).ok_or("a pasta não tem planilhas")?;
         let usado = sh.used_range();
+        let caixa = |r: &RangeRef| {
+            let (x, y) = (sh.col_left(r.start.col), sh.row_top(r.start.row));
+            [x, y, sh.col_left(r.end.col + 1) - x, sh.row_top(r.end.row + 1) - y]
+        };
+        let ativa = sh.merge_at(d.selection.active).unwrap_or(RangeRef::cell(d.selection.active));
+        let (fl, fc) = sh.freeze.unwrap_or((0, 0));
+        let (ul, uc) = usado.map_or((0, 0), |r| (r.end.row, r.end.col));
         Ok(json!({
+            "caixas": d.selection.ranges.iter().map(caixa).collect::<Vec<_>>(), "caixaAtiva": caixa(&ativa),
+            "congeladoPx": [sh.row_top(fl), sh.col_left(fc)],
+            "fim": [sh.row_top((ul + 60).min(MAX_ROWS)), sh.col_left((uc + 16).min(MAX_COLS))],
+            "tabela": sh.table_at(d.selection.active).map(|t| &t.name),
+            "dinamica": !sh.pivots.is_empty(),
             "titulo": d.title, "caminho": d.path, "revisao": d.revision,
             "alterado": !std::sync::Arc::ptr_eq(&d.wb, &d.saved),
             "abas": d.wb.sheets.iter().map(|s| json!({
@@ -48,19 +62,39 @@ impl Planilha {
         }))
     }
 
+    /// Gráficos (SVG), imagens e formas da planilha atual, com a posição em pixels.
+    fn objetos(&self) -> Result<Json, String> {
+        use base64::Engine as _;
+        let d = self.s.doc().map_err(|e| e.to_string())?;
+        let si = d.wb.active_sheet.get();
+        let sh = d.wb.sheet(si).ok_or("sem planilha")?;
+        let lugar = |a: &gridcraft_engine::model::Anchor| json!([sh.col_left(a.cell.col) + f64::from(a.dx), sh.row_top(a.cell.row) + f64::from(a.dy), a.width, a.height]);
+        let cor = |c: Color| c.hex(&d.wb.theme);
+        let mut v: Vec<Json> = sh.images.iter().map(|i| json!({
+            "tipo": "image", "id": i.id, "lugar": lugar(&i.anchor), "alt": i.alt, "mime": i.mime,
+            "dados": base64::engine::general_purpose::STANDARD.encode(i.data.as_slice()),
+        })).collect();
+        v.extend(sh.shapes.iter().map(|f| json!({
+            "tipo": "shape", "id": f.id, "lugar": lugar(&f.anchor), "forma": format!("{:?}", f.kind), "texto": f.text,
+            "fundo": cor(f.fill), "linha": cor(f.line), "giro": f.rotation,
+        })));
+        v.extend(sh.charts.iter().filter_map(|c| Some(json!({ "tipo": "chart", "id": c.id, "lugar": lugar(&c.anchor), "svg": crate::grafico::svg(&d.wb, si, c)? }))));
+        Ok(Json::Array(v))
+    }
+
     fn celula(&self, p: &Json) -> Result<Json, String> {
         let d = self.s.doc().map_err(|e| e.to_string())?;
-        let sh = d.wb.sheet(d.wb.active_sheet).ok_or("sem planilha")?;
+        let sh = d.wb.sheet(d.wb.active_sheet.get()).ok_or("sem planilha")?;
         let n = |k: &str, pad: u32| p[k].as_u64().and_then(|v| u32::try_from(v).ok()).unwrap_or(pad);
         let c = CellRef { row: n("l", d.selection.active.row).min(MAX_ROWS - 1), col: n("c", d.selection.active.col).min(MAX_COLS - 1) };
         let st = d.wb.styles.get(sh.style_id(c));
-        Ok(json!({ "l": c.row, "c": c.col, "editar": display::edit_text(&d.wb, sh, c), "texto": display::cell_text(&d.wb, sh, c), "estilo": st }))
+        Ok(json!({ "l": c.row, "c": c.col, "editar": editar(&d.wb, sh, c, st), "texto": display::cell_text(&d.wb, sh, c), "estilo": st }))
     }
 
     /// As células visíveis de um retângulo em pixels (96 dpi, sem zoom). Estilos iguais viram um índice só.
     fn janela(&self, p: &Json) -> Result<Json, String> {
         let d = self.s.doc().map_err(|e| e.to_string())?;
-        let si = p["aba"].as_u64().map_or(d.wb.active_sheet, |v| v as usize);
+        let si = p["aba"].as_u64().map_or(d.wb.active_sheet.get(), |v| v as usize);
         let wb: &Workbook = &d.wb;
         let sh = wb.sheet(si).ok_or("essa planilha não existe")?;
         let f = |k: &str| p[k].as_f64().filter(|v| v.is_finite()).unwrap_or(0.0).max(0.0);
@@ -208,8 +242,98 @@ fn texto(wb: &Workbook, sh: &Sheet, c: CellRef, v: &Value, st: &Style, larg: f32
     if !sh.show_zeros && v.as_f64() == Some(0.0) { return Default::default(); }
     if st.num_fmt.as_str() == "General" && let Value::Number(n) = v {
         let cabe = ((larg - 4.0) / (st.font.size * 0.66)).floor().max(1.0) as usize;
-        return (numfmt::format_general_fit(*n, cabe.min(11)).unwrap_or_else(|| "#".repeat(cabe)), None, true);
+        return (numfmt::format_general_fit(*n, cabe.min(11)).map_or_else(|| "#".repeat(cabe), |t| numero_br(&t)), None, true);
     }
-    let f = display::format(v, st.num_fmt.as_str(), wb);
-    (f.text, f.color.and_then(|c| c.rgb()).map(hex), f.numeric)
+    if let Value::Bool(b) = v { return (if *b { "VERDADEIRO" } else { "FALSO" }.into(), None, false); }
+    let codigo = st.num_fmt.as_str();
+    let f = display::format(v, data_br(codigo), wb);
+    let t = if !matches!(v, Value::Number(_)) { f.text } else if tem_data(codigo) { meses_br(f.text) } else { numero_br(&f.text) };
+    (t, f.color.and_then(|c| c.rgb()).map(hex), f.numeric)
+}
+
+fn tem_data(codigo: &str) -> bool {
+    display::number_format(codigo).is_date()
+}
+
+/// As datas curtas do Excel seguem o idioma do computador; o motor só conhece a ordem americana.
+fn data_br(codigo: &str) -> &str {
+    match codigo {
+        "m/d/yyyy" | "m/d/yy" | "mm-dd-yy" | "mm/dd/yyyy" => "dd/mm/yyyy",
+        "m/d/yyyy h:mm" | "m/d/yy h:mm" => "dd/mm/yyyy hh:mm",
+        c => c,
+    }
+}
+
+/// Troca ponto e vírgula só entre algarismos: o texto do formato fica como está.
+fn numero_br(t: &str) -> String {
+    let c: Vec<char> = t.chars().collect();
+    let alg = |i: Option<usize>| i.and_then(|i| c.get(i)).is_some_and(char::is_ascii_digit);
+    c.iter().enumerate().map(|(i, &x)| match x {
+        '.' if alg(i.checked_sub(1)) || alg(Some(i + 1)) => ',',
+        ',' if alg(i.checked_sub(1)) && alg(Some(i + 1)) => '.',
+        _ => x,
+    }).collect()
+}
+
+fn meses_br(t: String) -> String {
+    const N: [(&str, &str); 38] = [
+        ("January", "janeiro"), ("February", "fevereiro"), ("March", "março"), ("April", "abril"), ("June", "junho"), ("July", "julho"), ("August", "agosto"),
+        ("September", "setembro"), ("October", "outubro"), ("November", "novembro"), ("December", "dezembro"), ("Jan", "jan"), ("Feb", "fev"), ("Mar", "mar"),
+        ("Apr", "abr"), ("May", "mai"), ("Jun", "jun"), ("Jul", "jul"), ("Aug", "ago"), ("Sep", "set"), ("Oct", "out"), ("Nov", "nov"), ("Dec", "dez"),
+        ("Monday", "segunda-feira"), ("Tuesday", "terça-feira"), ("Wednesday", "quarta-feira"), ("Thursday", "quinta-feira"), ("Friday", "sexta-feira"),
+        ("Saturday", "sábado"), ("Sunday", "domingo"), ("Mon", "seg"), ("Tue", "ter"), ("Wed", "qua"), ("Thu", "qui"), ("Fri", "sex"), ("Sat", "sáb"), ("Sun", "dom"), ("AM", "AM"),
+    ];
+    if !t.contains(|c: char| c.is_ascii_alphabetic()) { return t; }
+    N.iter().fold(t, |t, (a, b)| t.replace(a, b))
+}
+
+/// O texto da barra de fórmulas; constantes saem como se digita no Brasil, fórmulas a tela traduz.
+fn editar(wb: &Workbook, sh: &Sheet, c: CellRef, st: &Style) -> String {
+    let t = display::edit_text(wb, sh, c);
+    if t.starts_with('=') { return t; }
+    match sh.value(c) {
+        Value::Number(n) if tem_data(st.num_fmt.as_str()) => {
+            let code = if n < 1.0 { "hh:mm:ss" } else if n.fract() == 0.0 { "dd/mm/yyyy" } else { "dd/mm/yyyy hh:mm:ss" };
+            display::format(&Value::Number(n), code, wb).text
+        }
+        Value::Number(_) => t.replace('.', ","),
+        Value::Bool(b) => if b { "VERDADEIRO" } else { "FALSO" }.into(),
+        _ => t,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn p() -> Planilha {
+        let mut p = Planilha::nova();
+        p.chamar("file.new", &json!({})).unwrap();
+        p
+    }
+    fn texto_de(p: &Planilha, l: u64, c: u64) -> String {
+        let j = p.janela(&json!({ "x": 0, "y": 0, "w": 900, "a": 400 })).unwrap();
+        j["celulas"].as_array().unwrap().iter().find(|o| o["l"] == l && o["c"] == c).map(|o| o["t"].as_str().unwrap().to_string()).unwrap_or_default()
+    }
+
+    #[test]
+    fn mostra_numeros_e_datas_do_brasil() {
+        let mut p = p();
+        for (c, v, f) in [("A1", "1234.5", "#,##0.00"), ("A2", "2026-12-31", "m/d/yyyy"), ("A3", "TRUE", "General"), ("A4", "0.5", "General"), ("A5", "2026-03-02", "mmmm")] {
+            p.chamar("cell.set", &json!({ "cell": c, "input": v })).unwrap();
+            p.chamar("home.numberFormat", &json!({ "range": c, "format": f })).unwrap();
+        }
+        assert_eq!([0, 1, 2, 3, 4].map(|l| texto_de(&p, l, 0)), ["1.234,50", "31/12/2026", "VERDADEIRO", "0,5", "março"]);
+        assert_eq!(p.chamar("celula", &json!({ "l": 1, "c": 0 })).unwrap()["editar"], "31/12/2026");
+        assert_eq!(p.chamar("celula", &json!({ "l": 0, "c": 0 })).unwrap()["editar"], "1234,5");
+    }
+
+    #[test]
+    fn grafico_vira_svg() {
+        let mut p = p();
+        p.chamar("range.setValues", &json!({ "range": "A1", "values": [["Mês", "Valor"], ["Jan", 10], ["Fev", 20]] })).unwrap();
+        p.chamar("insert.chart", &json!({ "range": "A1:B3", "type": "column" })).unwrap();
+        let o = p.chamar("objetos", &Json::Null).unwrap();
+        assert!(o[0]["svg"].as_str().unwrap().starts_with("<svg"), "{o}");
+    }
 }

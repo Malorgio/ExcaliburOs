@@ -1,5 +1,6 @@
 //! Motor do Escritório: um processo por janela, aberto só com o app. Uma linha JSON entra, uma linha JSON sai.
 //! Uso: excalibur-escritorio planilha|documento|apresentacao
+mod grafico;
 mod planilha;
 use serde_json::{Value as Json, json};
 use std::io::{BufRead, Write};
@@ -23,7 +24,7 @@ impl App {
 fn main() {
     let mut app = match std::env::args().nth(1).as_deref() {
         Some("planilha") => App::Planilha(Box::new(planilha::Planilha::nova())),
-        Some("documento") => App::Documento(Box::default()),
+        Some("documento") => App::Documento(Box::new(wordcraft_engine::Session::new(wordcraft_engine::doc::Document::new()))),
         Some("apresentacao") => App::Apresentacao(Box::default()),
         _ => {
             eprintln!("uso: excalibur-escritorio planilha|documento|apresentacao");

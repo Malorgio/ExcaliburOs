@@ -10,6 +10,7 @@ mod chat;
 mod controle;
 mod db;
 mod documento;
+mod escritorio;
 mod estudio;
 mod conta;
 mod morse;
@@ -71,6 +72,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(atalho::plugin())
         .manage(AppState::default())
+        .manage(escritorio::Motores::default())
         .on_window_event(|window, event| {
             if let WindowEvent::Resized(_) = event {
                 let _ = browser::apply_layout(window.app_handle());
@@ -423,6 +425,12 @@ pub fn run() {
             conta::pin_clear,
             estudio::studio_write_bytes,
             estudio::studio_read_bytes,
+            escritorio::office_engine,
+            escritorio::office_start,
+            escritorio::office_call,
+            escritorio::office_close,
+            escritorio::office_import,
+            escritorio::office_export,
             planilha::sheet_open,
             planilha::sheet_save,
             // Controle (finanças)
