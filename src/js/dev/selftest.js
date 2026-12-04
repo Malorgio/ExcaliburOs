@@ -1428,22 +1428,26 @@ export async function runUi() {
 
   await step('Notch: hora no centro, abre com o mouse, cinco abas reais, anotar vira compromisso e Esc fecha', async () => {
     const toca = document.querySelector('.mb-notch'), r = toca.getBoundingClientRect();
-    assert(Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2, `fora do centro: ${r.left + r.width / 2}`);
+    const h = document.querySelector('.mb-clock').getBoundingClientRect();
+    assert(Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && Math.abs(h.left + h.width / 2 - innerWidth / 2) < 2, `fora do centro: ${r.left + r.width / 2} / ${h.left + h.width / 2}`);
     await focusApp('Taliesin'); await sleep(200);
     document.querySelector('.mb-clock').click();
     const n = await waitFor(() => document.getElementById('notch'), 4000, 'painel da notch');
     const abrir = async (a) => { n.querySelector(`[data-aba=${a}]`).click(); await sleep(350); };
     await abrir('menus');
+    assert(n.querySelectorAll('.nt-acao').length >= 4, 'poucas ações do app');
+    n.querySelector('.nt-todos').click();
     const nomes = [...n.querySelectorAll('.nt-nomes button')].map((b) => b.textContent);
     for (const x of ['Excalibur OS', 'Taliesin', 'Arquivo', 'Editar', 'Reprodução', 'Janela', 'Ajuda']) assert(nomes.includes(x), `menu "${x}" sumiu: ${nomes}`);
     assert(n.querySelector('.nt-mi'), 'menu sem itens');
     await abrir('controles');
-    await waitFor(() => n.querySelectorAll('.nt-bloco').length >= 3, 8000, 'controles');
-    await abrir('arquivos'); assert(n.textContent.includes('Estante'), 'estante');
+    await waitFor(() => n.querySelectorAll('.nt-bola').length >= 3, 8000, 'controles');
+    await abrir('arquivos'); assert(n.querySelector('.nt-cartoes[aria-label="Estante"] .extra'), 'estante');
     await abrir('copiados');
     await abrir('hoje');
-    setInput(n.querySelector('.nt-dia input:not([type=checkbox])'), 'reunião da notch amanhã às 11h');
-    n.querySelector('.nt-dia form').requestSubmit();
+    n.querySelector('.nt-mais').click();
+    setInput(n.querySelector('.nt-novo input'), 'reunião da notch amanhã às 11h');
+    n.querySelector('form.nt-novo').requestSubmit();
     await waitFor(() => /notch/i.test(n.querySelector('.nt-lista').textContent), 5000, 'compromisso na lista do dia');
     n.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     assert(!document.getElementById('notch'), 'Esc não fechou');
@@ -1598,7 +1602,7 @@ export async function runLeakScenarios() {
     const wait = async (cond) => { let st; for (let i = 0; i < 40; i++) { st = await invoke('messenger_state'); if (cond(st)) return st; await sleep(250); } return st; };
     tab('WhatsApp').click();
     let st = await wait((x) => x.active === 'whatsapp' && x.visible && x.open.includes('whatsapp'));
-    assert(st.visible && /^https:\/\/web\.whatsapp\.com/.test(st.url || ''), JSON.stringify(st));
+    assert(st.visible && /^https:\/\/web\.whatsapp\.com/.test(st.url || ''), `${JSON.stringify(st)} notch:${!!document.getElementById('notch')} menu:${!!document.querySelector('.menu')} janela no topo:${focusedWin()?.getAttribute('aria-label')} ponto central:${document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('[id], .win')?.id}`);
     tab('Telegram').click();
     st = await wait((x) => x.active === 'telegram' && x.open.includes('telegram'));
     assert(st.visible && /^https:\/\/web\.telegram\.org/.test(st.url || '') && st.open.length === 2, JSON.stringify(st));

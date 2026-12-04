@@ -1,22 +1,25 @@
-// Barra superior (decisão #73): uma notch no centro com data e hora. Passar o mouse (ou clicar) abre o painel com as
+// Barra superior (decisões #73 e #75): uma notch no centro só com a hora. Passar o mouse (ou clicar) abre o painel com as
 // abas Hoje, Menus, Controles, Arquivos e Copiados, que só carrega no primeiro uso (notch.js). Aqui ficam a notch
-// fechada, os menus do sistema e do app em foco (como dados) e os atalhos de janela.
+// fechada com no máximo um sinal de cada lado, os menus do sistema e do app em foco (como dados) e os atalhos de janela.
 import { invoke, listen } from '../api.js';
 import * as missao from './missao.js';
 import { el, confirmBox, toast, errMsg, usarCss } from '../util.js';
 import { APPS } from '../windows/registry.js';
 import * as wm from '../windows/wm.js';
 import * as dock from '../dock/dock.js';
-import { rotuloBarra } from './calendario-core.js';
+import { rotuloBarra, ymd } from './calendario-core.js';
+import { proximo, anel } from './notch-core.js';
 
 const bar = document.getElementById('menubar');
 
-// sinais ao lado do relógio (SVG estático, grade 24): só aparecem quando há algo a dizer
+// sinais ao lado do relógio (SVG estático, grade 24), por prioridade: só o primeiro aparece. [nome, aba que abre, desenho]
 const SVG = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const SINAIS = {
-  tor: ['Navegação pela rede Tor', SVG('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>')],
-  baixando: ['Baixando arquivos', SVG('<path d="M12 4.5v10M7.5 10.5l4.5 4.5 4.5-4.5M5.5 19.5h13"/>')],
-  bateria: ['Bateria fraca', SVG('<rect x="2.5" y="7.5" width="17" height="9" rx="2"/><path d="M21.5 10.5v3M6 10.5v3"/>')],
+  erro: ['Um download falhou', 'arquivos', SVG('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.2v.1"/>')],
+  baixando: ['Baixando arquivos', 'arquivos', SVG('<circle class="gira" cx="12" cy="12" r="8.5" pathLength="100" stroke-dasharray="30 70"/>')],
+  pronto: ['Download concluído', 'arquivos', SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>')],
+  bateria: ['Bateria fraca', 'controles', SVG('<rect x="2.5" y="7.5" width="17" height="9" rx="2"/><path d="M21.5 10.5v3M6 10.5v3"/>')],
+  tor: ['Navegação pela rede Tor', 'controles', SVG('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>')],
 };
 
 export function init({ openSettings, openSearch, lock }) {
@@ -43,8 +46,8 @@ export function init({ openSettings, openSearch, lock }) {
   };
   const settingsAt = (section, check = false) => wm.open('settings', { payload: { section, check } });
   const clock = el('button', { class: 'mb-clock', 'aria-label': 'Data e hora: abrir o painel', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' });
-  const sinais = el('span', { class: 'mb-sinais' });
-  const toca = el('div', { class: 'mb-notch' }, sinais, clock);
+  const esq = el('span', { class: 'mb-lado' }), dir = el('span', { class: 'mb-lado' });
+  const toca = el('div', { class: 'mb-notch' }, esq, clock, dir);
   bar.replaceChildren(toca);
   bar.setAttribute('data-tauri-drag-region', '');
 
@@ -198,32 +201,72 @@ export function init({ openSettings, openSearch, lock }) {
   wm.bus.addEventListener('change', faixa); wm.bus.addEventListener('geometry', faixa); faixa();
 
   // ====================== notch ======================
-  const tick = () => { const t = rotuloBarra(new Date()); clock.replaceChildren(t.slice(0, -5), el('b', { text: t.slice(-5) })); }; // só a hora em negrito
+  let eventos = []; // compromissos de hoje e amanhã, para o aviso dos últimos 30 minutos
+  const tick = () => {
+    const t = rotuloBarra(new Date()), hora = t.slice(-5);
+    clock.replaceChildren(el('b', { text: hora }));
+    clock.title = t.slice(0, -8);
+    clock.setAttribute('aria-label', `${t.slice(0, -8)}, ${hora}: abrir o painel`);
+    const p = proximo(eventos, new Date());
+    esq.replaceChildren();
+    if (p && p.min >= 0 && p.min <= 30) {
+      const b = el('button', { class: 'mb-sinal evento', 'data-vai': 'hoje', title: p.ev.title, 'aria-label': `${p.ev.title}, em ${p.min} min` });
+      b.innerHTML = anel(p.min / 30); // SVG estático
+      b.append(el('span', { text: String(p.min) })); esq.append(b);
+    }
+  };
+  const agenda = async () => {
+    const d = new Date(), k = (n) => ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+    eventos = (await invoke('agenda_range', { from: k(0) + 'T00:00', to: k(2) + 'T00:00' }).catch(() => [])) || [];
+    tick();
+  };
   tick();
   setTimeout(() => { tick(); setInterval(tick, 60000); }, (60 - new Date().getSeconds()) * 1000);
 
-  const vivos = new Map();
-  const sinal = (k, on, texto = '') => {
-    if (!!vivos.get(k) === !!on) return;
-    vivos.set(k, on);
-    sinais.replaceChildren(...[...vivos].filter(([, v]) => v).map(([n]) => { const s = el('span', { class: 'mb-sinal ' + n, role: 'img', 'aria-label': texto || SINAIS[n][0], title: SINAIS[n][0] }); s.innerHTML = SINAIS[n][1]; return s; })); // SVG estático
+  const vivos = new Set();
+  let mostrado = '';
+  const sinal = (k, on) => {
+    if (on) vivos.add(k); else vivos.delete(k);
+    const n = Object.keys(SINAIS).find((x) => vivos.has(x)) || '';
+    if (n === mostrado) return;
+    mostrado = n; dir.replaceChildren();
+    if (!n) return;
+    const [nome, vai, desenho] = SINAIS[n], b = el('button', { class: 'mb-sinal ' + n, 'data-vai': vai, title: nome, 'aria-label': nome });
+    b.innerHTML = desenho; dir.append(b); // SVG estático
   };
   listen('tabs-changed', (e) => sinal('tor', e.payload.tor));
-  listen('downloads-changed', (e) => sinal('baixando', e.payload.some((d) => d.status === 'baixando')));
+  // um download que estava em curso avisa quando acaba: "✓" por 2 s, ou "!" até a aba Arquivos ser vista
+  let emCurso = new Set();
+  listen('downloads-changed', (e) => {
+    const fim = e.payload.filter((d) => emCurso.has(d.id) && d.status !== 'baixando');
+    emCurso = new Set(e.payload.filter((d) => d.status === 'baixando').map((d) => d.id));
+    sinal('baixando', emCurso.size);
+    if (fim.some((d) => d.status === 'falhou')) sinal('erro', true);
+    if (fim.some((d) => d.status === 'concluído')) { sinal('pronto', true); setTimeout(() => sinal('pronto', false), 2000); }
+    document.dispatchEvent(new Event('exc-downloads'));
+  });
   invoke('get_stats').then((s) => sinal('tor', s?.tor)).catch(() => {});
-  // Baixo consumo: com a notch fechada só interessa saber se a bateria está acabando (uma leitura a cada 5 min, com foco)
-  const bateria = async () => { if (document.hidden || !document.hasFocus()) return; try { const b = (await invoke('tray_status', { completo: false }))?.bateria; sinal('bateria', b && b.percentual <= 15 && !b.na_tomada); } catch { /* sem leitura */ } };
-  setTimeout(bateria, 8000); setInterval(bateria, 300000);
+  // Baixo consumo: com a notch fechada, uma leitura da bateria e da Agenda a cada 5 min, e só com o Excalibur em foco
+  const ler = async () => {
+    if (document.hidden || !document.hasFocus()) return;
+    agenda();
+    try { const b = (await invoke('tray_status', { completo: false }))?.bateria; sinal('bateria', b && b.percentual <= 15 && !b.na_tomada); } catch { /* sem leitura */ }
+  };
+  setTimeout(ler, 8000); setInterval(ler, 300000);
+  let ultima = 0;
+  addEventListener('focus', () => { if (Date.now() - ultima > 60000) { ultima = Date.now(); agenda(); } });
 
-  const api = { toca, clock, menus, cfg, aplicar, abrirArquivo, openSettings, openSearch, lock };
+  const api = { toca, clock, menus, cfg, aplicar, abrirArquivo, openSettings, openSearch, lock, reler: agenda, visto: () => sinal('erro', false) };
   const painel = () => Promise.all([import('./notch.js'), usarCss('sob-demanda/notch')]).then(([m]) => m);
+  const alvo = () => toca.querySelector('[data-vai]:hover, [data-vai]:focus')?.dataset.vai; // parar num sinal abre a aba dele
   let espera = 0;
   toca.addEventListener('pointerenter', (e) => {
     if (e.buttons) return; // arrastando uma janela por baixo
     clearTimeout(espera);
     const m = painel(); // já vai carregando; abre só se o ponteiro parar aqui
-    espera = setTimeout(() => m.then((x) => { if (toca.matches(':hover')) x.abrir(api); }), 160);
+    espera = setTimeout(() => m.then((x) => { if (toca.matches(':hover')) x.abrir(api, false, alvo()); }), 90);
   });
   toca.addEventListener('pointerleave', () => clearTimeout(espera));
-  clock.onclick = () => { clearTimeout(espera); painel().then((m) => m.alternar(api)); };
+  toca.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); painel().then((m) => m.volume(e)); } }, { passive: false });
+  toca.addEventListener('click', (e) => { clearTimeout(espera); const vai = e.target.closest('[data-vai]')?.dataset.vai; painel().then((m) => m.alternar(api, vai)); });
 }
