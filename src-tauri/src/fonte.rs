@@ -449,7 +449,7 @@ pub fn font_remove(app: AppHandle, family: String) -> Result<(), String> {
 
 /// CSS @font-face para as famílias (arquivos ao lado do CSS, em `fonts/`).
 pub fn css_for(fams: &[LibFamily]) -> String {
-    let mut out = String::from("/* Gerado pelo Fonte (Excalibur). Licenças nas pastas de cada família. */\n");
+    let mut out = String::from("/* Gerado pelo Typo (Excalibur). Licenças nas pastas de cada família. */\n");
     for f in fams {
         for x in &f.files {
             let w = if x.wmin != x.wmax { format!("{} {}", x.wmin, x.wmax) } else { x.weight.to_string() };

@@ -202,7 +202,7 @@ export async function mount(root, ctx) {
   async function migrarCofre() {
     const m = el('input', { type: 'password', placeholder: 'Senha mestra do Cofre antigo', 'aria-label': 'Senha mestra do Cofre antigo', autocomplete: 'off' });
     const ok = await dialogo('Trazer o Cofre antigo', [
-      el('div', { class: 'muted', text: 'O Cofre foi reconstruído. Digite a senha mestra do Cofre antigo para trazer as senhas dele (viram logins no primeiro cofre) e as chaves que o Morse, o Courier, os Repositórios, a Nuvem, a Nova e a Fonte guardavam lá.' }),
+      el('div', { class: 'muted', text: 'O Cofre foi reconstruído. Digite a senha mestra do Cofre antigo para trazer as senhas dele (viram logins no primeiro cofre) e as chaves que o Morse, o Courier, os Repositórios, a Nuvem, a Nova e o Typo guardavam lá.' }),
       m,
       el('div', { class: 'muted', style: 'font-size:12px', text: 'O arquivo antigo não é apagado: fica renomeado como “.vault.enc.migrado” na pasta de dados do Excalibur.' }),
     ], 'Trazer', () => (m.value ? true : (m.focus(), false)));

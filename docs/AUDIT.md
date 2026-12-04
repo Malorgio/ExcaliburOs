@@ -49,7 +49,7 @@ que nunca foi exercitado de verdade · **D** = previsto, não existe.
 | Notas | vault Markdown com links e etiquetas | A |
 | Leitor · Livreiro | PDF/HTML/imagens; biblioteca EPUB/PDF estilo Kindle com leitor paginado | Leitor A · Livreiro A (abre) / B (estante nova) |
 | Escritório · Editor de Texto | .docx/.xlsx de verdade (docx-rs, calamine, rust_xlsxwriter); texto/código | A |
-| Estúdio · Fonte · Mosaico | vetor/foto; gerenciador de fontes; painel de inspirações | A |
+| Estúdio · Typo · Mosaico | vetor/foto; gerenciador de fontes; painel de inspirações | A |
 | Código · Repositórios | editor Monaco; git do sistema com hooks desligados | A (sem rede) · publicar/clonar privado: C |
 | Fluxo | quadros estilo Trello (modelos, fundos, checklists, desfazer, atalhos) | A |
 | Agenda · Controle · Operador · Hub | agenda com .ics; finanças pessoais; ERP leve (folha 2026); CRM | Agenda/Controle/Operador A · Hub B (10 testes Rust, sem passo no autoteste) |

@@ -45,7 +45,7 @@ O ExcaliburOs junta **29 apps num único app Tauri v2**:
 | **Fluxo** | Quadros estilo Trello: modelos, fundos, etiquetas, checklists, desfazer, atalhos | 🟢 |
 | **Agenda** · **Controle** · **Operador** | Agenda com .ics e lembretes; finanças pessoais; ERP leve com folha de pagamento 2026 | 🟢 |
 | **Hub** | CRM: contas, contatos, leads, funil de oportunidades | 🟡 |
-| **Estúdio** · **Fonte** · **Mosaico** | Vetor e foto; gerenciador de fontes; painel de inspirações | 🟢 |
+| **Estúdio** · **Typo** · **Mosaico** | Vetor e foto; gerenciador de fontes; painel de inspirações | 🟢 |
 | **Código** · **Repositórios** | Editor Monaco; git do sistema (GitHub, GitLab, Bitbucket, Codeberg) | 🟢 local · 🟡 publicar |
 | **Elo** | O celular no computador: notificações, mensagens com resposta rápida, chamadas e área de transferência, pela rede local (pareamento por QR) | 🟡 falta o app do celular |
 | **Gambito** | Xadrez: contra o Stockfish (níveis 1–20, relógio), análise com 3 linhas, problema do dia e jogo online pelo Lichess, PGN | 🟢 regras/PGN · 🟡 Lichess online |

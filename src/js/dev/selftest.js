@@ -1623,7 +1623,7 @@ export async function runLeakScenarios() {
     w.querySelector('.win-ctl .c').click();
     return `13º R$ ${(d13.net / 100).toFixed(2)} líquido na 2ª parcela; férias com abono; rescisão R$ ${(entry.amount / 100).toFixed(2)} lançada a pagar; Ana inativa`;
   });
-  await step('Fonte (estilo Google Fonts): catálogo sob clique, sistema e pastas no índice, baixar pela tela, Amostra/Testar/Glifos/Sobre, favorito, coleção por arrastar, ativar sem sobrescrever, CSS e outros apps', async () => {
+  await step('Typo (estilo Google Fonts): catálogo sob clique, sistema e pastas no índice, baixar pela tela, Amostra/Testar/Glifos/Sobre, favorito, coleção por arrastar, ativar sem sobrescrever, CSS e outros apps', async () => {
     const home = (await invoke('vault_path')).replace(/\/Documents\/ExcaliburVault$/, '');
     // a janela do autoteste é um app real: começa de um estado conhecido
     for (const f of await invoke('font_library')) await invoke('font_remove', { family: f.family });
@@ -1631,7 +1631,7 @@ export async function runLeakScenarios() {
     const wm = await import('../windows/wm.js');
     const fonte = await import('../fonts/fonte.js');
     wm.open('typeface');
-    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Fonte' && focusedWin()?.querySelector('.gf') && focusedWin(), 8000, 'janela do Fonte');
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Typo' && focusedWin()?.querySelector('.gf') && focusedWin(), 8000, 'janela do Typo');
     await waitFor(() => !/Lendo as fontes/.test(w.querySelector('.gf-count')?.textContent || 'Lendo as fontes'), 60000, 'índice das fontes do computador');
     await sleep(1200);
     assert((await invoke('font_catalog')).ts === ts0, 'o catálogo foi baixado sem clique');

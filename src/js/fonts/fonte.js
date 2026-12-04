@@ -156,7 +156,7 @@ export async function mount(root, ctx) {
       sec('Origem', el('div', { class: 'gf-chips' }, ...Object.entries(SOURCES).map(([k, n]) => chip(`${n} · ${counts(k)}`, S.f.sources.includes(k), () => { S.f.sources = toggleIn(S.f.sources, k); S.shown = PAGE; paint(); }, { 'data-src': k })))),
       sec('Pastas de fontes',
         ...S.folders.map((p) => el('div', { class: 'gf-folder' }, icon('folder', { size: 16 }), el('span', { class: 'gf-folder-n', title: p, text: p.split('/').pop() }),
-          iconBtn('close', `Tirar a pasta ${p.split('/').pop()} da lista`, async () => { if (await confirmBox(`Tirar “${p}” da Fonte? Os arquivos continuam na pasta.`, { ok: 'Tirar' })) { await call('font_folder_remove', { path: p }).catch(() => {}); await load(); paint(); } }, { cls: 'sm' }))),
+          iconBtn('close', `Tirar a pasta ${p.split('/').pop()} da lista`, async () => { if (await confirmBox(`Tirar “${p}” do Typo? Os arquivos continuam na pasta.`, { ok: 'Tirar' })) { await call('font_folder_remove', { path: p }).catch(() => {}); await load(); paint(); } }, { cls: 'sm' }))),
         el('div', { class: 'row', style: 'gap:4px' },
           el('button', { class: 'gf-link', onclick: addFolder }, icon('folderPlus', { size: 16 }), el('span', { text: 'Adicionar pasta' })),
           iconBtn('refresh', 'Reler as fontes do computador', async () => { S.loading = true; paint(); await load(true); paint(); }, { cls: 'sm' }))),

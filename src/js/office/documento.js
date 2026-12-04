@@ -131,7 +131,7 @@ export function createDocumento(root, opts = {}) {
   // famílias baixadas no Fonte entram no fim da lista (e ficam registradas para aparecer na folha)
   libraryFonts().then((lib) => {
     const extra = lib.map((f) => f.family).filter((f) => !FONTS.includes(f));
-    if (extra.length) fontSel.append(el('optgroup', { label: 'Baixadas no Fonte' }, ...extra.map((f) => el('option', { value: f, text: f }))));
+    if (extra.length) fontSel.append(el('optgroup', { label: 'Baixadas no Typo' }, ...extra.map((f) => el('option', { value: f, text: f }))));
   });
   const b = (text, label, fn, cls = '') => el('button', { class: 'ib ' + cls, text, title: label, 'aria-label': label, onmousedown: (e) => e.preventDefault(), onclick: fn });
   const color = el('input', { type: 'color', value: '#c00000', title: 'Cor do texto', 'aria-label': 'Cor do texto', oninput: (e) => exec('foreColor', e.target.value) });

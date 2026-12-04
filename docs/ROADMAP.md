@@ -43,7 +43,7 @@ Os apps que já existem, integrados e verificados na janela real; troca de conte
 - [x] Avalon (abas, hibernação, downloads, permissões por site, bloqueio de rastreadores)
 - [x] Acervo, Lixeira, Nuvem · Notas · Leitor · Escritório (.docx/.xlsx) · Editor
 - [x] Cofre (senhas + segredos internos) · Ajustes · Conta
-- [x] Fluxo · Agenda · Controle · Operador · Estúdio · Fonte · Mosaico · Código · Repositórios (sem rede)
+- [x] Fluxo · Agenda · Controle · Operador · Estúdio · Typo · Mosaico · Código · Repositórios (sem rede)
 - [x] Nova com Ollama (chat e agente) — instável com modelo 7B, ver `STATUS.md`
 - [x] Taliesin (áudio) · Livreiro (abre)
 - [x] Hub com passo no autoteste: lead pelo formulário → conta, contato e oportunidade → etapa no Funil pelo teclado
