@@ -1,7 +1,8 @@
 // Comandos da Foto, segunda parte: máscara vetorial, texto em contorno, seleções automáticas, scripts, impressão e prova de cores.
 import { pickFolder, pickFiles } from '../../api.js';
 import { el } from '../../util.js';
-import { dialogo, janela } from '../ui.js';
+import { dialogo, janela, formulario, btnIcone } from '../ui.js';
+import { I } from '../icones.js';
 import * as D from './doc.js';
 import * as S from './selecao.js';
 import * as C from '../caminho.js';
@@ -18,6 +19,8 @@ import { abrirFonte } from '../fontes.js';
 import { buscarComandos } from '../paleta.js';
 import { PERS, guardarForma } from './ferramentas.js';
 import { tela, deTela, paraTela, gravarBytes, bytesDe, ext } from './foto.js';
+import { FILTROS as FG } from './filtros.js';
+import { GALERIA, padraoG } from './galeria.js';
 
 const doc = (A) => !!A.s, px = (A) => A.c?.tipo === 'px', txt = (A) => !!A.c?.txt, vm = (A) => !!A.c?.vm, X = {};
 const reg = (on, o) => { for (const [k, v] of Object.entries(o)) X[k] = typeof v === 'function' ? { run: v, on } : { on, ...v }; };
@@ -164,3 +167,16 @@ X['help.about'] = { on: () => true, run: (A) => texto(A, 'Sobre', [['App', 'Foto
 X['help.systemInfo'] = { on: () => true, run: (A) => texto(A, 'Informações do sistema', [['Sistema', navigator.platform], ['Processadores', navigator.hardwareConcurrency || '—'], ['Tela', `${screen.width} × ${screen.height} @${devicePixelRatio}x`], ['Documentos abertos', A.docs.length], ['Limite de tamanho', '120 megapixels']]) };
 export const COMANDOS2 = X;
 export { EDICAO, ext };
+
+// ---------- Galeria de filtros: lista por grupo, controles do efeito escolhido e pilha de efeitos
+FG.filterGallery.larg = 420;
+FG.filterGallery.campos[0].montar = ({ valor, por, host }) => {
+  let l = valor.map((e) => ({ ...e, v: { ...e.v } })), s = l.length - 1; const no = el('div', { class: 'es-galeria' }), grupos = new Map(); for (const [id, f] of Object.entries(GALERIA)) if (f.grupo) grupos.set(f.grupo, [...(grupos.get(f.grupo) || []), [id, f.nome]]);
+  const avisa = () => por(l.map((e) => ({ ...e, v: { ...e.v } }))), muda = (n) => { l = n; s = Math.max(0, Math.min(s, l.length - 1)); pinta(); avisa(); };
+  function pinta() {
+    const e = l[s], sel = el('select', { class: 'es-lista-f', size: 12, 'aria-label': 'Efeito', onchange: () => muda(l.map((x, i) => (i === s ? { ...x, id: sel.value, v: padraoG(sel.value) } : x))) }, ...[...grupos].map(([g, f]) => el('optgroup', { label: g }, ...f.map(([id, n]) => el('option', { value: id, text: n, selected: id === e.id })))));
+    const pilha = el('div', { class: 'es-lista' }, ...l.map((x, i) => el('div', { class: 'es-li' + (i === s ? ' on' : '') }, btnIcone(x.on === false ? I.olhoF : I.olho, 'Mostrar ou ocultar o efeito', () => muda(l.map((y, k) => (k === i ? { ...y, on: y.on === false } : y)))), el('button', { type: 'button', class: 'nm es-link', text: GALERIA[x.id].nome, onclick: () => { s = i; pinta(); } }))).reverse());
+    no.replaceChildren(sel, el('div', { class: 'es-gal-c' }, formulario(host, GALERIA[e.id].campos.filter((c) => c.k !== 'fg' && c.k !== 'bg'), e.v, () => avisa()).no || '', pilha, el('div', { class: 'es-pe' }, btnIcone(I.mais, 'Nova camada de efeito', () => { l = [...l, { ...l[s], v: { ...l[s].v } }]; s = l.length - 1; pinta(); avisa(); }), btnIcone(I.lixo, 'Excluir camada de efeito', () => l.length > 1 && muda(l.filter((_, i) => i !== s))))));
+  }
+  pinta(); return no;
+};

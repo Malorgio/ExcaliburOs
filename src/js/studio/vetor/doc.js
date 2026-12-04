@@ -2,6 +2,7 @@
 // `subs` nunca é mudado no lugar depois de gravado no histórico: quem edita põe uma lista nova.
 import * as C from '../caminho.js';
 import { aplicarEfeitos } from './efeitos.js';
+import { viva, visual } from './visual.js';
 let N = 1; export const novoId = () => 'o' + (N++).toString(36) + Math.random().toString(36).slice(2, 6);
 export const CORES = ['#4f80ff', '#ff4f4f', '#4fff4f', '#4f4fff', '#ffff4f', '#ff4fff', '#4fffff', '#808080'];
 export const AP = { fill: '#ffffff', stroke: '#000000', sw: 1, cap: 'butt', join: 'miter', mit: 10, dash: [], al: 'c' };
@@ -29,19 +30,22 @@ const med = { g: null }; const ctx = () => (med.g = med.g || document.createElem
 export const css = (o) => `${o.it ? 'italic ' : ''}${o.peso} ${o.tam}px "${o.fonte}", sans-serif`;
 export const ent = (o) => o.ent || o.tam * 1.2;
 const larg = (o, s) => (ctx().measureText(s).width * o.eh) / 100 + ([...s].length * o.trk * o.tam) / 1000;
+/** Texto vertical: cada caractere é uma "linha"; as colunas vão da direita para a esquerda. */
+function colunas(o, r, e) { const st = o.tam * (1 + o.trk / 1000), N = o.larg ? Math.max(1, Math.floor((o.alt || 1e9) / st)) : Infinity; let c = 0; for (const par of o.t.split('\n')) { const l = [...par]; for (let i = 0; i < Math.max(1, l.length); i += N) { const q = l.slice(i, i + N), H = q.length * st, y0 = o.larg ? o.tam * 0.85 + (o.al === 'center' ? (o.alt - H) / 2 : o.al === 'right' ? o.alt - H : 0) : (o.al === 'center' ? -H / 2 : o.al === 'right' ? -H : 0) + o.tam * 0.85; q.forEach((t, j) => { const w = larg(o, t); r.push({ t, w, just: 0, x: (o.larg ? o.larg - e / 2 : 0) - c * e - w / 2, y: y0 + j * st }); }); c++; } } if (!r.length) r.push({ t: '', w: 1, just: 0, x: 0, y: 0 }); }
 /** Linhas do texto: [{ t, x, y, w }], com quebra automática no texto de área. */
 export function linhas(o) {
-  const k = [vf, o.t, css(o), o.ent, o.trk, o.eh, o.al, o.larg].join('|'); if (o._l?.k === k) return o._l.r; ctx().font = css(o); const r = [], e = ent(o); let y = o.larg ? o.tam * 0.8 : 0;
+  const k = [vf, o.t, css(o), o.ent, o.trk, o.eh, o.al, o.larg, o.vert, o.alt].join('|'); if (o._l?.k === k) return o._l.r; ctx().font = css(o); const r = [], e = ent(o); if (o.vert) { colunas(o, r, e); Object.defineProperty(o, '_l', { value: { k, r }, writable: true, configurable: true, enumerable: false }); return r; } let y = o.larg ? o.tam * 0.8 : 0;
   for (const par of o.t.split('\n')) { const l = []; if (!o.larg) l.push(par); else { let at = ''; for (const p of par.split(/(?<=\s)/)) { if (at && larg(o, (at + p).trimEnd()) > o.larg) { l.push(at); at = p; } else at += p; } l.push(at); } l.forEach((t, i) => { const w = larg(o, t.trimEnd()), L = o.larg || 0, j = o.al === 'justify' && i < l.length - 1 && o.larg; r.push({ t: j ? t.trimEnd() : t, w, y, x: o.al === 'center' ? (L - w) / 2 : o.al === 'right' ? L - w : 0, just: j ? (L - w) / Math.max(1, t.trimEnd().split(' ').length - 1) : 0 }); y += e; }); }
   Object.defineProperty(o, '_l', { value: { k, r }, writable: true, configurable: true, enumerable: false }); return r;
 }
 const cx = (b, m) => { const p = [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]].map((q) => C.aplicar(m, ...q)), X = p.map((q) => q[0]), Y = p.map((q) => q[1]), x = Math.min(...X), y = Math.min(...Y); return { x, y, w: Math.max(...X) - x, h: Math.max(...Y) - y }; };
 export const uniao = (a, b) => { if (!a) return b; if (!b) return a; const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y }; };
-export function caixaLocal(o) { if (o.tipo === 'img') return { x: 0, y: 0, w: o.w, h: o.h }; if (o.cam) { const b = C.limites(o.cam), t = o.tam * 0.8; return { x: b.x - t, y: b.y - t, w: b.w + 2 * t, h: b.h + 2 * t }; } const l = linhas(o), e = ent(o), x = Math.min(...l.map((q) => q.x)), w = o.larg || Math.max(1, ...l.map((q) => q.w)); return o.larg ? { x: 0, y: 0, w: o.larg, h: Math.max(o.alt || 0, l.length * e) } : { x, y: -o.tam * 0.8, w, h: (l.length - 1) * e + o.tam }; }
+export function caixaLocal(o) { if (o.tipo === 'img') return { x: 0, y: 0, w: o.w, h: o.h }; if (o.cam) { const b = C.limites(o.cam), t = o.tam * 0.8; return { x: b.x - t, y: b.y - t, w: b.w + 2 * t, h: b.h + 2 * t }; } const l = linhas(o), e = ent(o); if (o.vert && !o.larg) { const X = Math.min(...l.map((q) => q.x)), Y = Math.min(...l.map((q) => q.y)) - o.tam * 0.85; return { x: X, y: Y, w: Math.max(...l.map((q) => q.x + q.w)) - X, h: Math.max(...l.map((q) => q.y)) + o.tam * 0.2 - Y }; } const x = Math.min(...l.map((q) => q.x)), w = o.larg || Math.max(1, ...l.map((q) => q.w)); return o.larg ? { x: 0, y: 0, w: o.larg, h: Math.max(o.alt || 0, l.length * e) } : { x, y: -o.tam * 0.8, w, h: (l.length - 1) * e + o.tam }; }
 /** Caminho com os efeitos ao vivo aplicados. */
 export const geo = (o) => (o.ef?.some((e) => e.on !== false) ? aplicarEfeitos(o) : o.subs);
 /** Caixa geométrica; com `vis` inclui a espessura do traçado. */
 export function caixa(o, vis = false) {
+  if (vis && viva(o)) return caixas(visual(o), true);
   if (o.filhos) { if (o.recorte && o.filhos.length) return caixa(o.filhos[o.filhos.length - 1]); return o.filhos.reduce((r, f) => uniao(r, caixa(f, vis)), null); }
   if (o.tipo !== 'cam') return cx(caixaLocal(o), o.m); const b = C.limites(vis ? geo(o) : o.subs); if (!b || !vis || !o.stroke) return b; const k = o.al === 'i' ? 0 : o.al === 'e' ? o.sw : o.sw / 2; return { x: b.x - k, y: b.y - k, w: b.w + 2 * k, h: b.h + 2 * k };
 }
@@ -53,7 +57,7 @@ function moverQuadro(o, m, noGrupo) {
   if (o.q === 'texto' && mexe && !desloca) { const t = C.mult([...m.slice(0, 4), 0, 0], [...(o.t || [1, 0, 0, 1]), 0, 0]), a = Math.atan2(t[1], t[0]), s = t[0] * t[3] - t[1] * t[2] < 0 ? -1 : 1, k = quadros.escala || noGrupo ? Math.sqrt(Math.abs(t[0] * t[3] - t[1] * t[2])) : Math.hypot(...(o.t || [1, 0]).slice(0, 2)); o.t = [Math.cos(a) * k, Math.sin(a) * k, -Math.sin(a) * k * s, Math.cos(a) * k * s]; }
 }
 export function transformar(o, m, escTraco = true) {
-  for (const x of todos([o])) { if (x.filhos) continue; if (x.q) moverQuadro(x, m, x !== o); if (x.tipo === 'cam') { x.subs = C.transformar(x.subs, m); if (escTraco) x.sw = x.sw * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || x.sw; } else x.m = C.mult(m, x.m); }
+  for (const x of todos([o])) { if (x.sim) x.sim = { ...x.sim, m: C.mult(m, x.sim.m) }; if (x.filhos) continue; if (x.q) moverQuadro(x, m, x !== o); if (x.tipo === 'cam') { x.subs = C.transformar(x.subs, m); if (escTraco) x.sw = x.sw * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || x.sw; } else x.m = C.mult(m, x.m); }
 }
 /** Degradê em coordenadas do documento (a, b são guardados de 0 a 1 na caixa do objeto). */
 export const tinta = (p, b) => (p && typeof p === 'object' ? { ...p, a: [b.x + p.a[0] * b.w, b.y + p.a[1] * b.h], b: [b.x + p.b[0] * b.w, b.y + p.b[1] * b.h] } : p);
@@ -65,15 +69,17 @@ const cam2d = new WeakMap(); export const caminho = (subs) => { let p = cam2d.ge
 export function estilo(g, p, b) { if (!p || typeof p === 'string') return p; const q = tinta(p, b), r = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]), d = q.t === 'radial' ? g.createRadialGradient(...q.a, 0, ...q.a, Math.max(r, 1e-6)) : g.createLinearGradient(...q.a, ...q.b); for (const s of q.ps) { const n = parseInt(s.c.slice(1), 16); d.addColorStop(Math.min(1, Math.max(0, s.p)), `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${s.a ?? 1})`); } return d; }
 function traco(g, o) { g.lineWidth = o.sw; g.lineCap = o.cap; g.lineJoin = o.join; g.miterLimit = o.mit; g.setLineDash(o.dash || []); }
 const imgs = new Map(); export function imagem(src, pronto) { let i = imgs.get(src); if (!i) { i = new Image(); i.src = src; imgs.set(src, i); } if (!i.complete) i.addEventListener('load', pronto, { once: true }); return i; }
+/** Posição de um caractere no caminho, conforme o efeito do texto. */
+export function noCaminho(o, x, y, t) { const c = Math.cos(t), s = Math.sin(t); switch (o.ec) { case 'skew': return [c, s, 0, 1, x, y]; case '3dRibbon': return [1, 0, -s, c, x, y]; case 'stairStep': return [1, 0, 0, 1, x, y]; case 'gravity': { const b = C.limites(o.cam), X = x - b.x - b.w / 2, Y = y - b.y - b.h / 2, L = Math.hypot(X, Y) || 1; return [c, s, -X / L, -Y / L, x, y]; } default: return [c, s, -s, c, x, y]; } }
 function umTexto(g, o) {
   g.font = css(o); g.textBaseline = 'alphabetic'; const pinta = (s, x, y) => { if (o.fill) g.fillText(s, x, y); if (o.stroke) g.strokeText(s, x, y); }; const b = caixaLocal(o); if (o.fill) g.fillStyle = estilo(g, o.fill, b); if (o.stroke) { g.strokeStyle = estilo(g, o.stroke, b); traco(g, o); }
-  if (o.cam) { let d = 0; const P = []; for (const s of o.cam) C.achatar(s).forEach((q, i, l) => { if (i) d += Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]); P.push([q[0], q[1], d]); }); let x = o.al === 'center' ? (d - larg(o, o.t)) / 2 : o.al === 'right' ? d - larg(o, o.t) : 0; for (const c of o.t.replace(/\n/g, ' ')) { const w = larg(o, c), m = x + w / 2, i = P.findIndex((q) => q[2] >= m); if (i > 0) { const a = P[i - 1], q = P[i], k = (m - a[2]) / (q[2] - a[2] || 1); g.save(); g.translate(a[0] + (q[0] - a[0]) * k, a[1] + (q[1] - a[1]) * k); g.rotate(Math.atan2(q[1] - a[1], q[0] - a[0])); pinta(c, -w / 2, -o.base); g.restore(); } x += w; } return; }
+  if (o.cam) { ctx().font = css(o); let d = 0; const P = []; for (const s of o.cam) C.achatar(s).forEach((q, i, l) => { if (i) d += Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]); P.push([q[0], q[1], d]); }); let x = o.al === 'center' ? (d - larg(o, o.t)) / 2 : o.al === 'right' ? d - larg(o, o.t) : 0; for (const c of o.t.replace(/\n/g, ' ')) { const w = larg(o, c), m = x + w / 2, i = P.findIndex((q) => q[2] >= m); if (i > 0) { const a = P[i - 1], q = P[i], k = (m - a[2]) / (q[2] - a[2] || 1); g.save(); g.transform(...noCaminho(o, a[0] + (q[0] - a[0]) * k, a[1] + (q[1] - a[1]) * k, Math.atan2(q[1] - a[1], q[0] - a[0]))); pinta(c, -w / 2, -o.base); g.restore(); } x += w; } return; }
   for (const l of linhas(o)) { g.save(); g.translate(l.x, l.y - o.base); g.scale(o.eh / 100, o.ev / 100); const k = o.eh / 100; if (o.trk || l.just) { let x = 0; for (const c of l.t) { pinta(c, x, 0); x += g.measureText(c).width + (o.trk * o.tam) / 1000 / k + (c === ' ' ? l.just / k : 0); } } else pinta(l.t, 0, 0); if ((o.sub || o.tac) && o.fill) { const e = o.tam * 0.06; if (o.sub) g.fillRect(0, o.tam * 0.1, l.w / k, e); if (o.tac) g.fillRect(0, -o.tam * 0.28, l.w / k, e); } g.restore(); }
 }
 /** op: { vis: retângulo visível, z: escala, contorno: modo contorno, pronto(): pede novo desenho } */
 export function desenhar(g, l, op) {
   for (const o of l) {
-    if (!o.vis) continue; if (o.filhos) {
+    if (!o.vis) continue; if (!op.contorno && viva(o)) { desenhar(g, visual(o, op), op); continue; } if (o.filhos) {
       if (op.contorno) { desenhar(g, o.filhos, op); continue; } const iso = (o.op ?? 1) < 1 || (o.modo && o.modo !== 'normal'), F = o.recorte ? o.filhos.slice(0, -1) : o.filhos, R = o.recorte && o.filhos[o.filhos.length - 1]; let G = g, c = null;
       if (iso) { c = document.createElement('canvas'); c.width = g.canvas.width; c.height = g.canvas.height; G = c.getContext('2d'); G.setTransform(g.getTransform()); } G.save(); if (R?.subs) G.clip(caminho(geo(R)), R.regra || 'nonzero'); desenhar(G, F, op); G.restore();
       if (R?.subs && (R.fill || R.stroke)) desenhar(G, [{ ...R, vis: true }], op); if (iso) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = o.op ?? 1; g.globalCompositeOperation = BL[o.modo] || 'source-over'; g.drawImage(c, 0, 0); g.restore(); } continue;
@@ -81,7 +87,7 @@ export function desenhar(g, l, op) {
     const b = caixa(o, true), v = op.vis; if (!b) continue; if (v && (b.x > v.x + v.w || b.y > v.y + v.h || b.x + b.w < v.x || b.y + b.h < v.y) && !o.ef?.length && !o.cam) continue;
     g.save(); if (op.contorno) { g.lineWidth = 1 / op.z; g.strokeStyle = op.contorno; g.fillStyle = op.contorno; if (o.tipo === 'cam') g.stroke(caminho(o.subs)); else { g.transform(...o.m); if (o.tipo === 'texto') umTexto(g, { ...o, fill: op.contorno, stroke: null }); else g.strokeRect(0, 0, o.w, o.h); } g.restore(); continue; }
     g.globalAlpha = o.op; g.globalCompositeOperation = BL[o.modo] || 'source-over'; const so = o.ef?.find((e) => (e.id === 'sombra' || e.id === 'brilho') && e.on !== false); if (so) { const t = g.getTransform(), k = Math.hypot(t.a, t.b); const n = parseInt(so.v.cor.slice(1), 16); g.shadowColor = `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${so.v.op / 100})`; g.shadowBlur = so.v.desf * 2 * k; g.shadowOffsetX = (so.v.x || 0) * k; g.shadowOffsetY = (so.v.y || 0) * k; }
-    if (o.tipo === 'img') { g.transform(...o.m); const i = imagem(o.src, op.pronto); if (i.complete && i.naturalWidth) g.drawImage(i, 0, 0, o.w, o.h); } else if (o.tipo === 'texto') { g.transform(...o.m); umTexto(g, o); }
+    if (o.tipo === 'img') { g.transform(...o.m); const i = o.bmp || imagem(o.src, op.pronto); if (o.bmp || (i.complete && i.naturalWidth)) g.drawImage(i, 0, 0, o.w, o.h); } else if (o.tipo === 'texto') { g.transform(...o.m); umTexto(g, o); }
     else { const s = geo(o), p = caminho(s), bb = C.limites(o.subs); if (o.fill) { g.fillStyle = estilo(g, o.fill, bb); g.fill(p, o.regra || 'nonzero'); if (so && o.stroke) g.shadowColor = 'transparent'; }
       if (o.q) op.quadro?.(g, o, p);
       if (o.stroke && o.sw > 0) { traco(g, o); g.strokeStyle = estilo(g, o.stroke, bb); if (o.al === 'c' || !o.al || !o.subs.some((q) => q.f)) g.stroke(p); else { g.lineWidth = o.sw * 2; if (o.al === 'e') { const q = new Path2D(); q.rect(b.x - 1e4, b.y - 1e4, b.w + 2e4, b.h + 2e4); q.addPath(p); g.clip(q, 'evenodd'); } else g.clip(p, o.regra || 'nonzero'); g.stroke(p); } } }

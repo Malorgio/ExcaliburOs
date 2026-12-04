@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 678 itens: 416 feitos, 25 parciais, 237 faltam.
+- Menus: 678 itens: 418 feitos, 28 parciais, 232 faltam.
 - Ferramentas: 63 de 70.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -575,8 +575,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | --- | --- | --- | --- |
 | ✓ | Último filtro | ⌥⌘F |  |
 | ✓ | Converter para filtros inteligentes |  |  |
-| · | Galeria de filtros… |  |  |
-| · | Revelação RAW… | ⇧⌘A |  |
+| ✓ | Galeria de filtros… |  |  |
+| ◐ | Revelação RAW… | ⇧⌘A | Ajustes básicos, detalhe e efeitos; sem curvas, cores por faixa e abertura de arquivos RAW. |
 | · | Grande angular adaptável… | ⌥⇧⌘A |  |
 | ◐ | Correção de lente… | ⇧⌘R | Só correção manual, sem perfis de lente. |
 | ✓ | Liquefazer… | ⇧⌘X |  |
@@ -619,13 +619,13 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Pixelização › Mosaico… |  |  |
 | ✓ | Pixelização › Pontilhar… |  |  |
 | · | Renderizar › Chama… |  |  |
-| · | Renderizar › Moldura… |  |  |
+| ◐ | Renderizar › Moldura… |  | Três molduras. |
 | · | Renderizar › Árvore… |  |  |
 | ✓ | Renderizar › Nuvens |  |  |
 | ✓ | Renderizar › Nuvens por diferença |  |  |
 | ✓ | Renderizar › Fibras… |  |  |
 | ◐ | Renderizar › Reflexo de lente… |  | Um tipo de lente. |
-| · | Renderizar › Efeitos de iluminação… |  |  |
+| ◐ | Renderizar › Efeitos de iluminação… |  | Uma luz pontual. |
 | · | Renderizar › Reiluminar… |  |  |
 | ✓ | Nitidez › Aplicar nitidez |  |  |
 | ✓ | Nitidez › Tornar as bordas nítidas |  |  |
@@ -634,7 +634,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Nitidez › Máscara de nitidez… |  |  |
 | ✓ | Estilização › Difundir… |  |  |
 | ✓ | Estilização › Entalhe… |  |  |
-| · | Estilização › Extrusão… |  |  |
+| ✓ | Estilização › Extrusão… |  |  |
 | ✓ | Estilização › Indicação de arestas |  |  |
 | ✓ | Estilização › Pintura a óleo… |  |  |
 | ✓ | Estilização › Solarizar |  |  |

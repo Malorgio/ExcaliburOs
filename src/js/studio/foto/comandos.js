@@ -198,13 +198,13 @@ async function filtrar(A, id, repetir) {
   const f = FILTROS[id], c = A.c, d = A.d, b0 = c.px.clone(), orig = ler(A), ex = { fg: A.fg, bg: A.bg, semente: (Date.now() % 1e6) | 0 }; let n = 0, v = repetir || { ...padraoFiltro(id), ...(A.fUlt?.[id] || {}) };
   const roda = async (x) => { const m = ++n; if (!x) { c.px = b0.clone(); return A.mudou(); } const o = await A.processar('filtro', id, orig.slice(), d.w, d.h, { ...x, ...ex }); if (m !== n) return; c.px = b0.clone(); let q = comSel(A, orig, o); if (c.fundo || c.trava?.t) for (let i = 3; i < q.length; i += 4) q[i] = orig[i]; grava(A, q); A.mudou(); };
   let oc = false, prox; const vivo = (x) => { prox = x ? { ...x } : null; if (!x) n++; if (oc) return; oc = true; (async () => { while (prox !== undefined) { const y = prox; prox = undefined; await roda(y); } oc = false; })().catch((e) => { oc = false; A.erro(e); }); };
-  if (f.campos?.length && !repetir) { v = await dialogo(A.host, { titulo: f.nome, campos: f.campos, valores: v, vivo }); if (!v) { n++; prox = undefined; c.px = b0; return A.mudou(); } }
+  if (f.campos?.length && !repetir) { v = await dialogo(A.host, { titulo: f.nome, larg: f.larg, campos: f.campos, valores: v, vivo }); if (!v) { n++; prox = undefined; c.px = b0; return A.mudou(); } }
   try { prox = undefined; await roda(v); (A.fUlt = A.fUlt || {})[id] = v; A.ultimoFiltro = { id, v }; if (c.so) anexar(A, c, { tipo: 'filtro', id, v: { ...v, ...ex } }); A.registrar(f.nome); } catch (e) { c.px = b0; A.mudou(); A.erro(e); }
 }
 /** Reabre os controles de um filtro inteligente; a prévia roda a pilha inteira. */
 export async function editarFiltro(A, c, j) {
   const f = c.so.filtros[j], a = (f.tipo === 'ajuste' ? AJUSTES : FILTROS)[f.id], so0 = c.so, px0 = c.px; if (!a?.campos?.length && !a?.editor) return; const v0 = JSON.parse(JSON.stringify(f.v)), muda = (v) => so0.filtros.map((q, k) => (k === j ? { ...q, v: JSON.parse(JSON.stringify(v)) } : q));
-  const v = await dialogo(A.host, { titulo: a.nome, larg: a.editor ? 330 : 320, campos: f.tipo === 'ajuste' ? camposAjuste(A, f.id, v0) : a.campos, valores: v0, vivo: (x) => { if (!x) { c.so = so0; c.px = px0; return A.mudou(); } clearTimeout(A.tSo); A.tSo = setTimeout(() => { const tenta = () => { if (c.so !== so0 && c.so.rodando) { A.tSo = setTimeout(tenta, 60); return; } c.so = { ...so0, filtros: muda(x), pend: true }; refazer(A); }; tenta(); }, 60); } });
+  const v = await dialogo(A.host, { titulo: a.nome, larg: a.larg || (a.editor ? 330 : 320), campos: f.tipo === 'ajuste' ? camposAjuste(A, f.id, v0) : a.campos, valores: v0, vivo: (x) => { if (!x) { c.so = so0; c.px = px0; return A.mudou(); } clearTimeout(A.tSo); A.tSo = setTimeout(() => { const tenta = () => { if (c.so !== so0 && c.so.rodando) { A.tSo = setTimeout(tenta, 60); return; } c.so = { ...so0, filtros: muda(x), pend: true }; refazer(A); }; tenta(); }, 60); } });
   clearTimeout(A.tSo); if (v) mudarFiltros(A, c, muda(v), a.nome); else { c.so = so0; c.px = px0; A.mudou(); }
 }
 for (const id of Object.keys(FILTROS)) C0['filter.' + id] = { run: (A) => filtrar(A, id), on: pxf };

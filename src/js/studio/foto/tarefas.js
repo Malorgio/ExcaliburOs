@@ -1,5 +1,6 @@
 // Trabalhos pesados: rodam no Worker (trabalho.js) e, se ele não existir, na própria página.
 import { FILTROS } from './filtros.js';
+import './galeria.js';
 import { AJUSTES } from './ajustes.js';
 import { segmentar } from './segmentar.js';
 import { escalar } from './costura.js';

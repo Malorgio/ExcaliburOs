@@ -2,8 +2,8 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 719 itens: 307 feitos, 13 parciais, 399 faltam.
-- Ferramentas: 45 de 61.
+- Menus: 719 itens: 533 feitos, 14 parciais, 172 faltam.
+- Ferramentas: 55 de 61.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
 
@@ -16,7 +16,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Seleção de grupo |  |
 | ✓ | Varinha mágica | Y |
 | ✓ | Laço | Q |
-| · | Laço poligonal |  |
+| ✓ | Laço poligonal |  |
 | ✓ | Caneta | P |
 | ✓ | Adicionar ponto de ancoragem | + |
 | ✓ | Excluir ponto de ancoragem | - |
@@ -25,7 +25,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Texto | T |
 | ✓ | Texto de área |  |
 | ✓ | Texto em um caminho |  |
-| · | Texto vertical |  |
+| ✓ | Texto vertical |  |
 | · | Texto de toque | ⇧T |
 | ✓ | Segmento de linha | \ |
 | ✓ | Arco |  |
@@ -37,14 +37,14 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Elipse | L |
 | ✓ | Polígono |  |
 | ✓ | Estrela |  |
-| · | Reflexo |  |
+| ✓ | Reflexo |  |
 | ✓ | Pincel | B |
 | ✓ | Pincel irregular | ⇧B |
 | · | Moldador | ⇧N |
 | ✓ | Lápis | N |
 | ✓ | Suavizar |  |
 | ✓ | Borracha de caminho |  |
-| · | Unir |  |
+| ✓ | Unir |  |
 | ✓ | Borracha | ⇧E |
 | ✓ | Tesoura | C |
 | ✓ | Faca |  |
@@ -52,21 +52,21 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Refletir | O |
 | ✓ | Escala | S |
 | ✓ | Inclinação |  |
-| · | Remodelar |  |
-| · | Largura | ⇧W |
-| · | Distorcer | ⇧R |
+| ✓ | Remodelar |  |
+| ✓ | Largura | ⇧W |
+| ✓ | Distorcer | ⇧R |
 | ✓ | Transformação livre | E |
 | · | Distorção de marionete |  |
 | ✓ | Construtor de formas | ⇧M |
-| · | Balde de pintura ao vivo | K |
+| ✓ | Balde de pintura ao vivo | K |
 | · | Grade de perspectiva | ⇧P |
 | · | Malha | U |
 | ✓ | Gradiente | G |
 | ✓ | Conta-gotas | I |
 | ✓ | Medição |  |
 | ✓ | Mistura | W |
-| · | Pulverizador de símbolos | ⇧S |
-| · | Gráfico de colunas | J |
+| ✓ | Pulverizador de símbolos | ⇧S |
+| ✓ | Gráfico de colunas | J |
 | ✓ | Prancheta | ⇧O |
 | · | Fatia | ⇧K |
 | ✓ | Mão | H |
@@ -88,7 +88,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Salvar | ⌘S |  |
 | ✓ | Salvar Como… | ⇧⌘S |  |
 | ✓ | Salvar uma Cópia… | ⌥⌘S |  |
-| · | Salvar como Modelo… |  |  |
+| ✓ | Salvar como Modelo… |  |  |
 | ✓ | Salvar como PDF… |  |  |
 | ✓ | Reverter | F12 |  |
 | ✓ | Inserir… | ⇧⌘P |  |
@@ -96,7 +96,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Exportar › Exportar Como… |  |  |
 | ✓ | Exportar › Exportar Como SVG… |  |  |
 | ✓ | Exportar › Exportar Como PNG… |  |  |
-| · | Exportar › Salvar para a Web (Legado)… | ⌥⇧⌘S |  |
+| ✓ | Exportar › Salvar para a Web (Legado)… | ⌥⇧⌘S |  |
 | ✓ | Exportar Seleção… |  |  |
 | · | Empacotar… | ⌥⇧⌘P |  |
 | ✓ | Scripts › (lista do documento) | | |
@@ -106,7 +106,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Modo de Cor do Documento › Cor CMYK |  |  |
 | ✓ | Modo de Cor do Documento › Cor RGB |  |  |
 | ✓ | Informações do Arquivo… | ⌥⇧⌘I |  |
-| · | Imprimir… | ⌘P |  |
+| ✓ | Imprimir… | ⌘P |  |
 
 ## Editar
 
@@ -124,15 +124,15 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ◐ | Colar sem Formatação | ⌥⌘V | Usa o texto da área de transferência do sistema. |
 | ✓ | Limpar | ⌫ |  |
 | ✓ | Localizar e Substituir… |  |  |
-| · | Localizar Próximo |  |  |
+| ✓ | Localizar Próximo |  |  |
 | · | Ortografia › Verificação Ortográfica Automática |  |  |
 | · | Ortografia › Verificar Ortografia… | ⌘I |  |
 | · | Editar Dicionário Personalizado… |  |  |
-| ◐ | Editar Cores › Recolorir Arte… |  | Troca cor por cor; sem regras de harmonia. |
-| · | Editar Cores › Recolorir com Predefinição › Trabalho de 1 cor… |  |  |
-| · | Editar Cores › Recolorir com Predefinição › Trabalho de 2 cores… |  |  |
-| · | Editar Cores › Recolorir com Predefinição › Trabalho de 3 cores… |  |  |
-| · | Editar Cores › Recolorir com Predefinição › Biblioteca de Cores… |  |  |
+| ✓ | Editar Cores › Recolorir Arte… |  |  |
+| ✓ | Editar Cores › Recolorir com Predefinição › Trabalho de 1 cor… |  |  |
+| ✓ | Editar Cores › Recolorir com Predefinição › Trabalho de 2 cores… |  |  |
+| ✓ | Editar Cores › Recolorir com Predefinição › Trabalho de 3 cores… |  |  |
+| ✓ | Editar Cores › Recolorir com Predefinição › Biblioteca de Cores… |  |  |
 | ✓ | Editar Cores › Ajustar Equilíbrio de Cores… |  |  |
 | ✓ | Editar Cores › Mesclar da Frente para Trás |  |  |
 | ✓ | Editar Cores › Mesclar Horizontalmente |  |  |
@@ -236,10 +236,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Caminho › Dividir Objetos Abaixo |  |  |
 | ✓ | Caminho › Dividir em Grade… |  |  |
 | ✓ | Caminho › Limpar… |  |  |
-| · | Forma › Converter em Forma |  |  |
-| · | Forma › Expandir Forma |  |  |
-| · | Padrão › Criar |  |  |
-| · | Padrão › Editar Padrão | ⇧⌘F8 |  |
+| ✓ | Forma › Converter em Forma |  |  |
+| ✓ | Forma › Expandir Forma |  |  |
+| ✓ | Padrão › Criar |  |  |
+| ✓ | Padrão › Editar Padrão | ⇧⌘F8 |  |
 | · | Padrão › Cor da Borda do Bloco… |  |  |
 | ✓ | Repetir › Radial |  |  |
 | ✓ | Repetir › Grade |  |  |
@@ -271,11 +271,11 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Perspectiva › Liberar com Perspectiva |  |  |
 | · | Perspectiva › Mover Plano para Corresponder ao Objeto |  |  |
 | · | Perspectiva › Editar Texto |  |  |
-| · | Pintura ao Vivo › Criar | ⌥⌘X |  |
-| · | Pintura ao Vivo › Mesclar |  |  |
-| · | Pintura ao Vivo › Liberar |  |  |
+| ◐ | Pintura ao Vivo › Criar | ⌥⌘X | As áreas são calculadas na criação e em “Mesclar”; mover um traçado depois não refaz as áreas. |
+| ✓ | Pintura ao Vivo › Mesclar |  |  |
+| ✓ | Pintura ao Vivo › Liberar |  |  |
 | · | Pintura ao Vivo › Opções de Lacuna… |  |  |
-| · | Pintura ao Vivo › Expandir |  |  |
+| ✓ | Pintura ao Vivo › Expandir |  |  |
 | ◐ | Rastreamento de Imagem › Criar |  | O resultado são caminhos comuns, sem voltar a ajustar depois. |
 | ✓ | Rastreamento de Imagem › Criar e Expandir |  |  |
 | · | Rastreamento de Imagem › Liberar |  |  |
@@ -293,8 +293,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Pranchetas › Reorganizar Todas as Pranchetas… |  |  |
 | ✓ | Pranchetas › Ajustar aos Limites da Arte |  |  |
 | ✓ | Pranchetas › Ajustar à Arte Selecionada |  |  |
-| · | Gráfico › Tipo… |  |  |
-| · | Gráfico › Dados… |  |  |
+| ✓ | Gráfico › Tipo… |  |  |
+| ✓ | Gráfico › Dados… |  |  |
 | · | Gráfico › Projeto… |  |  |
 | · | Gráfico › Coluna… |  |  |
 | · | Gráfico › Marcador… |  |  |
@@ -355,13 +355,13 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Converter Em Texto de Área |  |  |
 | ✓ | Converter Em Texto de Ponto |  |  |
 | ◐ | Opções de Texto de Área… |  | Largura e altura; sem colunas. |
-| · | Texto em um Caminho › Arco-íris |  |  |
-| · | Texto em um Caminho › Inclinar |  |  |
-| · | Texto em um Caminho › Fita 3D |  |  |
-| · | Texto em um Caminho › Degrau |  |  |
-| · | Texto em um Caminho › Gravidade |  |  |
-| · | Texto em um Caminho › Centralizar em Cima |  |  |
-| · | Texto em um Caminho › Centralizar em Baixo |  |  |
+| ✓ | Texto em um Caminho › Arco-íris |  |  |
+| ✓ | Texto em um Caminho › Inclinar |  |  |
+| ✓ | Texto em um Caminho › Fita 3D |  |  |
+| ✓ | Texto em um Caminho › Degrau |  |  |
+| ✓ | Texto em um Caminho › Gravidade |  |  |
+| ✓ | Texto em um Caminho › Centralizar em Cima |  |  |
+| ✓ | Texto em um Caminho › Centralizar em Baixo |  |  |
 | · | Texto em um Caminho › Opções de Texto em um Caminho… |  |  |
 | · | Texto Dinâmico |  |  |
 | · | Predefinições de Texto Dinâmico › Círculo |  |  |
@@ -388,9 +388,9 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Alinhamento de Margem Óptica |  |  |
 | ✓ | Preencher com Texto de Placeholder |  |  |
 | · | Inserir Símbolo no Texto |  |  |
-| · | Mostrar Caracteres Ocultos | ⌥⌘I |  |
-| · | Orientação do Texto › Horizontal |  |  |
-| · | Orientação do Texto › Vertical |  |  |
+| ✓ | Mostrar Caracteres Ocultos | ⌥⌘I |  |
+| ✓ | Orientação do Texto › Horizontal |  |  |
+| ✓ | Orientação do Texto › Vertical |  |  |
 
 ## Selecionar
 
@@ -404,16 +404,16 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Próximo Objeto Acima | ⌥⌘] |  |
 | ✓ | Próximo Objeto Abaixo | ⌥⌘[ |  |
 | ✓ | Igual › Aparência |  |  |
-| · | Igual › Atributo de Aparência |  |  |
+| ◐ | Igual › Atributo de Aparência |  | Usa o atributo em foco: preenchimento ou traçado. |
 | ✓ | Igual › Modo de Mesclagem |  |  |
 | ✓ | Igual › Preenchimento e Traçado |  |  |
 | ✓ | Igual › Cor de Preenchimento |  |  |
 | ✓ | Igual › Opacidade |  |  |
 | ✓ | Igual › Cor do Traçado |  |  |
 | ✓ | Igual › Peso do Traçado |  |  |
-| · | Igual › Estilo Gráfico |  |  |
-| · | Igual › Forma |  |  |
-| · | Igual › Instância de Símbolo |  |  |
+| ✓ | Igual › Estilo Gráfico |  |  |
+| ✓ | Igual › Forma |  |  |
+| ✓ | Igual › Instância de Símbolo |  |  |
 | · | Igual › Série de Blocos Vinculados |  |  |
 | ✓ | Igual › Família de Fonte |  |  |
 | ✓ | Igual › Família e Estilo da Fonte |  |  |
@@ -424,8 +424,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Igual › Cor de Preenchimento e Traçado do Texto |  |  |
 | ✓ | Objeto › Tudo nas Mesmas Camadas |  |  |
 | ✓ | Objeto › Alças de Direção |  |  |
-| · | Objeto › Traços de Pincel |  |  |
-| · | Objeto › Traços de Pincel de Cerdas |  |  |
+| ✓ | Objeto › Traços de Pincel |  |  |
+| ✓ | Objeto › Traços de Pincel de Cerdas |  |  |
 | ✓ | Objeto › Máscaras de Recorte |  |  |
 | · | Objeto › Fatias |  |  |
 | ✓ | Objeto › Pontos Soltos |  |  |
@@ -437,7 +437,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Objeto › Objetos de Texto de Área |  |  |
 | · | Iniciar Edição Global |  |  |
 | ✓ | Salvar Seleção… |  |  |
-| · | Atualizar Seleção |  |  |
+| ✓ | Atualizar Seleção |  |  |
 | ✓ | Editar Seleção… |  |  |
 | ✓ | (lista do documento) | | |
 
@@ -447,27 +447,27 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | --- | --- | --- | --- |
 | ✓ | Aplicar Último Efeito | ⇧⌘E |  |
 | ✓ | Último Efeito… | ⌥⇧⌘E |  |
-| · | Configurações de Efeitos de Raster do Documento… |  |  |
-| · | Atualizar Efeitos Adiados |  |  |
+| ✓ | Configurações de Efeitos de Raster do Documento… |  |  |
+| ✓ | Atualizar Efeitos Adiados |  |  |
 | ✓ | (lista do documento) | | |
-| · | 3D e Materiais › Extrusão e Bisel… |  |  |
-| · | 3D e Materiais › Revolver… |  |  |
+| ✓ | 3D e Materiais › Extrusão e Bisel… |  |  |
+| ✓ | 3D e Materiais › Revolver… |  |  |
 | · | 3D e Materiais › Inflar… |  |  |
-| · | 3D e Materiais › Girar… |  |  |
-| · | 3D e Materiais › 3D (Clássico) › Extrusão e Bisel (Clássico)… |  |  |
-| · | 3D e Materiais › 3D (Clássico) › Revolver (Clássico)… |  |  |
-| · | 3D e Materiais › 3D (Clássico) › Girar (Clássico)… |  |  |
-| · | Ajustes de Cor › Brilho/Contraste… |  |  |
-| · | Ajustes de Cor › Curvas… |  |  |
-| · | Ajustes de Cor › Matiz/Saturação… |  |  |
-| · | Ajustes de Cor › Níveis… |  |  |
-| · | Ajustes de Cor › Mudar para Cor… |  |  |
-| · | Ajustes de Cor › Temperatura/Tom… |  |  |
+| ✓ | 3D e Materiais › Girar… |  |  |
+| ✓ | 3D e Materiais › 3D (Clássico) › Extrusão e Bisel (Clássico)… |  |  |
+| ✓ | 3D e Materiais › 3D (Clássico) › Revolver (Clássico)… |  |  |
+| ✓ | 3D e Materiais › 3D (Clássico) › Girar (Clássico)… |  |  |
+| ✓ | Ajustes de Cor › Brilho/Contraste… |  |  |
+| ✓ | Ajustes de Cor › Curvas… |  |  |
+| ✓ | Ajustes de Cor › Matiz/Saturação… |  |  |
+| ✓ | Ajustes de Cor › Níveis… |  |  |
+| ✓ | Ajustes de Cor › Mudar para Cor… |  |  |
+| ✓ | Ajustes de Cor › Temperatura/Tom… |  |  |
 | ✓ | Converter em Forma › Retângulo… |  |  |
 | ✓ | Converter em Forma › Retângulo Arredondado… |  |  |
 | ✓ | Converter em Forma › Elipse… |  |  |
-| · | Marcas de Corte |  |  |
-| · | Distorcer e Transformar › Distorção Livre… |  |  |
+| ✓ | Marcas de Corte |  |  |
+| ✓ | Distorcer e Transformar › Distorção Livre… |  |  |
 | ✓ | Distorcer e Transformar › Encolher e Inchar… |  |  |
 | ✓ | Distorcer e Transformar › Enrugar… |  |  |
 | ✓ | Distorcer e Transformar › Transformar… |  |  |
@@ -477,42 +477,42 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Caminho › Deslocar Caminho… |  |  |
 | · | Caminho › Contornar Objeto |  |  |
 | ✓ | Caminho › Contornar Traçado |  |  |
-| · | Pathfinder › Unir |  |  |
-| · | Pathfinder › Interseção |  |  |
-| · | Pathfinder › Excluir |  |  |
-| · | Pathfinder › Subtrair |  |  |
-| · | Pathfinder › Menos Atrás |  |  |
-| · | Pathfinder › Dividir |  |  |
-| · | Pathfinder › Aparar |  |  |
-| · | Pathfinder › Mesclar |  |  |
-| · | Pathfinder › Recortar |  |  |
-| · | Pathfinder › Contorno |  |  |
+| ✓ | Pathfinder › Unir |  |  |
+| ✓ | Pathfinder › Interseção |  |  |
+| ✓ | Pathfinder › Excluir |  |  |
+| ✓ | Pathfinder › Subtrair |  |  |
+| ✓ | Pathfinder › Menos Atrás |  |  |
+| ✓ | Pathfinder › Dividir |  |  |
+| ✓ | Pathfinder › Aparar |  |  |
+| ✓ | Pathfinder › Mesclar |  |  |
+| ✓ | Pathfinder › Recortar |  |  |
+| ✓ | Pathfinder › Contorno |  |  |
 | · | Pathfinder › Mistura sólida |  |  |
 | · | Pathfinder › Mistura suave |  |  |
 | · | Pathfinder › Armadilha… |  |  |
-| · | Rasterizar… |  |  |
+| ✓ | Rasterizar… |  |  |
 | ✓ | Estilizar › Cantos Arredondados… |  |  |
-| · | Estilizar › Rabisco… |  |  |
+| ✓ | Estilizar › Rabisco… |  |  |
 | ✓ | Estilizar › Sombra projetada… |  |  |
-| · | Estilizar › Brilho Interno… |  |  |
+| ✓ | Estilizar › Brilho Interno… |  |  |
 | ✓ | Estilizar › Brilho Externo… |  |  |
-| · | Estilizar › Penugem… |  |  |
+| ✓ | Estilizar › Penugem… |  |  |
 | · | Filtros SVG › Aplicar Filtro SVG… |  |  |
 | · | Filtros SVG › Importar filtro SVG… |  |  |
-| · | Filtros SVG › Desfoque suave |  |  |
-| · | Filtros SVG › Desfoque forte |  |  |
-| · | Filtros SVG › Sombra suave |  |  |
-| · | Filtros SVG › Sombra dura |  |  |
-| · | Filtros SVG › Brilho |  |  |
-| · | Filtros SVG › Chanfro |  |  |
-| · | Filtros SVG › Entalhe |  |  |
-| · | Filtros SVG › Engrossar |  |  |
-| · | Filtros SVG › Afinar |  |  |
-| · | Filtros SVG › Bordas irregulares |  |  |
-| · | Filtros SVG › Granulação |  |  |
-| · | Filtros SVG › Tons de cinza |  |  |
-| · | Filtros SVG › Inverter |  |  |
-| · | Filtros SVG › Girar matiz |  |  |
+| ✓ | Filtros SVG › Desfoque suave |  |  |
+| ✓ | Filtros SVG › Desfoque forte |  |  |
+| ✓ | Filtros SVG › Sombra suave |  |  |
+| ✓ | Filtros SVG › Sombra dura |  |  |
+| ✓ | Filtros SVG › Brilho |  |  |
+| ✓ | Filtros SVG › Chanfro |  |  |
+| ✓ | Filtros SVG › Entalhe |  |  |
+| ✓ | Filtros SVG › Engrossar |  |  |
+| ✓ | Filtros SVG › Afinar |  |  |
+| ✓ | Filtros SVG › Bordas irregulares |  |  |
+| ✓ | Filtros SVG › Granulação |  |  |
+| ✓ | Filtros SVG › Tons de cinza |  |  |
+| ✓ | Filtros SVG › Inverter |  |  |
+| ✓ | Filtros SVG › Girar matiz |  |  |
 | ✓ | Filtros SVG › (lista do documento) | | |
 | ✓ | Distorcer › Arco… |  |  |
 | ✓ | Distorcer › Arco Inferior… |  |  |
@@ -531,64 +531,64 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Distorcer › Torcer… |  |  |
 | ✓ | (lista do documento) | | |
 | ✓ | (lista do documento) | | |
-| · | Galeria de Efeitos… |  |  |
-| · | Artístico › Lápis de cor… |  |  |
-| · | Artístico › Recorte… |  |  |
-| · | Artístico › Pincel seco… |  |  |
-| · | Artístico › Granulação de filme… |  |  |
-| · | Artístico › Afresco… |  |  |
-| · | Artístico › Brilho neon… |  |  |
-| · | Artístico › Manchas de tinta… |  |  |
-| · | Artístico › Espátula… |  |  |
-| · | Artístico › Envoltório plástico… |  |  |
-| · | Artístico › Bordas de pôster… |  |  |
-| · | Artístico › Pastéis ásperos… |  |  |
-| · | Artístico › Esfuminho… |  |  |
-| · | Artístico › Esponja… |  |  |
-| · | Artístico › Subpintura… |  |  |
-| · | Artístico › Aquarela… |  |  |
-| · | Desfoque › Desfoque Gaussiano… |  |  |
-| · | Desfoque › Desfoque Radial… |  |  |
-| · | Desfoque › Desfoque Inteligente… |  |  |
-| · | Traços de Pincel › Bordas Acentuadas… |  |  |
-| · | Traços de Pincel › Traços Angulares… |  |  |
-| · | Traços de Pincel › Hachura Cruzada… |  |  |
-| · | Traços de Pincel › Traços Escuros… |  |  |
-| · | Traços de Pincel › Contornos a Tinta… |  |  |
-| · | Traços de Pincel › Respingo… |  |  |
-| · | Traços de Pincel › Traços Borrifados… |  |  |
-| · | Traços de Pincel › Sumi-e… |  |  |
-| · | Distorcer › Brilho difuso… |  |  |
-| · | Distorcer › Vidro… |  |  |
-| · | Distorcer › Ondulação oceânica… |  |  |
-| · | Pixelizar › Meio-Tom Colorido… |  |  |
-| · | Pixelizar › Cristalizar… |  |  |
-| · | Pixelizar › Meia-Tinta… |  |  |
-| · | Pixelizar › Pontilhar… |  |  |
-| · | Nitidez › Máscara de Nitidez… |  |  |
-| · | Esboço › Baixo-relevo… |  |  |
-| · | Esboço › Giz e carvão… |  |  |
-| · | Esboço › Carvão… |  |  |
-| · | Esboço › Cromo… |  |  |
-| · | Esboço › Lápis Conté… |  |  |
-| · | Esboço › Caneta gráfica… |  |  |
-| · | Esboço › Padrão de meio-tom… |  |  |
-| · | Esboço › Papel de carta… |  |  |
-| · | Esboço › Fotocópia… |  |  |
-| · | Esboço › Gesso… |  |  |
-| · | Esboço › Reticulação… |  |  |
-| · | Esboço › Carimbo… |  |  |
-| · | Esboço › Bordas rasgadas… |  |  |
-| · | Esboço › Papel molhado… |  |  |
-| · | Estilizar › Bordas brilhantes… |  |  |
-| · | Textura › Craquelê… |  |  |
-| · | Textura › Granulação… |  |  |
-| · | Textura › Ladrilhos de mosaico… |  |  |
-| · | Textura › Colcha de retalhos… |  |  |
-| · | Textura › Vitral… |  |  |
-| · | Textura › Texturizador… |  |  |
-| · | Vídeo › Desentrelaçar… |  |  |
-| · | Vídeo › Cores NTSC |  |  |
+| ✓ | Galeria de Efeitos… |  |  |
+| ✓ | Artístico › Lápis de cor… |  |  |
+| ✓ | Artístico › Recorte… |  |  |
+| ✓ | Artístico › Pincel seco… |  |  |
+| ✓ | Artístico › Granulação de filme… |  |  |
+| ✓ | Artístico › Afresco… |  |  |
+| ✓ | Artístico › Brilho neon… |  |  |
+| ✓ | Artístico › Manchas de tinta… |  |  |
+| ✓ | Artístico › Espátula… |  |  |
+| ✓ | Artístico › Envoltório plástico… |  |  |
+| ✓ | Artístico › Bordas de pôster… |  |  |
+| ✓ | Artístico › Pastéis ásperos… |  |  |
+| ✓ | Artístico › Esfuminho… |  |  |
+| ✓ | Artístico › Esponja… |  |  |
+| ✓ | Artístico › Subpintura… |  |  |
+| ✓ | Artístico › Aquarela… |  |  |
+| ✓ | Desfoque › Desfoque Gaussiano… |  |  |
+| ✓ | Desfoque › Desfoque Radial… |  |  |
+| ✓ | Desfoque › Desfoque Inteligente… |  |  |
+| ✓ | Traços de Pincel › Bordas Acentuadas… |  |  |
+| ✓ | Traços de Pincel › Traços Angulares… |  |  |
+| ✓ | Traços de Pincel › Hachura Cruzada… |  |  |
+| ✓ | Traços de Pincel › Traços Escuros… |  |  |
+| ✓ | Traços de Pincel › Contornos a Tinta… |  |  |
+| ✓ | Traços de Pincel › Respingo… |  |  |
+| ✓ | Traços de Pincel › Traços Borrifados… |  |  |
+| ✓ | Traços de Pincel › Sumi-e… |  |  |
+| ✓ | Distorcer › Brilho difuso… |  |  |
+| ✓ | Distorcer › Vidro… |  |  |
+| ✓ | Distorcer › Ondulação oceânica… |  |  |
+| ✓ | Pixelizar › Meio-Tom Colorido… |  |  |
+| ✓ | Pixelizar › Cristalizar… |  |  |
+| ✓ | Pixelizar › Meia-Tinta… |  |  |
+| ✓ | Pixelizar › Pontilhar… |  |  |
+| ✓ | Nitidez › Máscara de Nitidez… |  |  |
+| ✓ | Esboço › Baixo-relevo… |  |  |
+| ✓ | Esboço › Giz e carvão… |  |  |
+| ✓ | Esboço › Carvão… |  |  |
+| ✓ | Esboço › Cromo… |  |  |
+| ✓ | Esboço › Lápis Conté… |  |  |
+| ✓ | Esboço › Caneta gráfica… |  |  |
+| ✓ | Esboço › Padrão de meio-tom… |  |  |
+| ✓ | Esboço › Papel de carta… |  |  |
+| ✓ | Esboço › Fotocópia… |  |  |
+| ✓ | Esboço › Gesso… |  |  |
+| ✓ | Esboço › Reticulação… |  |  |
+| ✓ | Esboço › Carimbo… |  |  |
+| ✓ | Esboço › Bordas rasgadas… |  |  |
+| ✓ | Esboço › Papel molhado… |  |  |
+| ✓ | Estilizar › Bordas brilhantes… |  |  |
+| ✓ | Textura › Craquelê… |  |  |
+| ✓ | Textura › Granulação… |  |  |
+| ✓ | Textura › Ladrilhos de mosaico… |  |  |
+| ✓ | Textura › Colcha de retalhos… |  |  |
+| ✓ | Textura › Vitral… |  |  |
+| ✓ | Textura › Texturizador… |  |  |
+| ✓ | Vídeo › Desentrelaçar… |  |  |
+| ✓ | Vídeo › Cores NTSC |  |  |
 
 ## Exibir
 
@@ -596,22 +596,22 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | --- | --- | --- | --- |
 | ✓ | Contorno | ⌘Y |  |
 | · | Visualização de Sobreimpressão | ⌥⇧⌘Y |  |
-| · | Visualização de Pixels | ⌥⌘Y |  |
+| ✓ | Visualização de Pixels | ⌥⌘Y |  |
 | ✓ | Modo de Aparar |  |  |
 | ◐ | Modo de Apresentação | ⇧F | Dentro da janela do app. |
 | ◐ | Modo de Tela › Modo de Tela Normal |  | Dentro da janela do app. |
 | ◐ | Modo de Tela › Modo Tela Cheia com Barra de Menus |  | Dentro da janela do app. |
 | ◐ | Modo de Tela › Modo Tela Cheia |  | Dentro da janela do app. |
 | · | Configuração de Prova › CMYK de Trabalho |  |  |
-| · | Configuração de Prova › Macintosh RGB Legado (Gama 1.8) |  |  |
-| · | Configuração de Prova › RGB Padrão da Internet (sRGB) |  |  |
-| · | Configuração de Prova › Monitor RGB |  |  |
-| · | Configuração de Prova › Daltonismo – tipo protanopia |  |  |
-| · | Configuração de Prova › Daltonismo – tipo deuteranopia |  |  |
-| · | Configuração de Prova › Daltonismo – tipo tritanopia |  |  |
+| ✓ | Configuração de Prova › Macintosh RGB Legado (Gama 1.8) |  |  |
+| ✓ | Configuração de Prova › RGB Padrão da Internet (sRGB) |  |  |
+| ✓ | Configuração de Prova › Monitor RGB |  |  |
+| ✓ | Configuração de Prova › Daltonismo – tipo protanopia |  |  |
+| ✓ | Configuração de Prova › Daltonismo – tipo deuteranopia |  |  |
+| ✓ | Configuração de Prova › Daltonismo – tipo tritanopia |  |  |
 | · | Configuração de Prova › Personalizar… |  |  |
 | ✓ | Configuração de Prova › (lista do documento) | | |
-| · | Provar Cores |  |  |
+| ✓ | Provar Cores |  |  |
 | ✓ | Ampliar | ⌘= |  |
 | ✓ | Reduzir | ⌘- |  |
 | ✓ | Ajustar Prancheta na Janela | ⌘0 |  |
@@ -629,7 +629,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Girar Visualização › -45° |  |  |
 | ✓ | Girar Visualização › -60° |  |  |
 | ✓ | Girar Visualização › -90° |  |  |
-| · | Girar Visualização para a Seleção |  |  |
+| ✓ | Girar Visualização para a Seleção |  |  |
 | ✓ | Redefinir Visualização Girada | ⇧⌘1 |  |
 | ✓ | Ocultar Bordas | ⌘H |  |
 | ✓ | Ocultar Pranchetas | ⇧⌘H |  |
@@ -649,7 +649,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Guias › Ocultar Guias | ⌘; |  |
 | ✓ | Guias › Bloquear Guias | ⌥⌘; |  |
 | ◐ | Guias › Criar Guias | ⌘5 | Formas viram guias retas nos limites. |
-| · | Guias › Liberar Guias | ⌥⌘5 |  |
+| ✓ | Guias › Liberar Guias | ⌥⌘5 |  |
 | ✓ | Guias › Limpar Guias |  |  |
 | ✓ | Guias Inteligentes | ⌘U |  |
 | · | Grade de Perspectiva › Mostrar Grade | ⇧⌘I |  |
@@ -701,16 +701,16 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Organizar › Flutuar na Janela |  |  |
 | · | Organizar › Flutuar Tudo em Janelas |  |  |
 | · | Organizar › Consolidar Todas as Janelas |  |  |
-| · | Espaço de Trabalho › Essentials |  |  |
-| · | Espaço de Trabalho › Essentials Classic |  |  |
+| ✓ | Espaço de Trabalho › Essentials |  |  |
+| ✓ | Espaço de Trabalho › Essentials Classic |  |  |
 | · | Espaço de Trabalho › Automation |  |  |
-| · | Espaço de Trabalho › Layout |  |  |
-| · | Espaço de Trabalho › Pintura |  |  |
-| · | Espaço de Trabalho › Printing and Proofing |  |  |
-| · | Espaço de Trabalho › Tracing |  |  |
-| · | Espaço de Trabalho › Typography |  |  |
-| · | Espaço de Trabalho › Web |  |  |
-| · | Espaço de Trabalho › Touch |  |  |
+| ✓ | Espaço de Trabalho › Layout |  |  |
+| ✓ | Espaço de Trabalho › Pintura |  |  |
+| ✓ | Espaço de Trabalho › Printing and Proofing |  |  |
+| ✓ | Espaço de Trabalho › Tracing |  |  |
+| ✓ | Espaço de Trabalho › Typography |  |  |
+| ✓ | Espaço de Trabalho › Web |  |  |
+| ✓ | Espaço de Trabalho › Touch |  |  |
 | ✓ | Espaço de Trabalho › (lista do documento) | | |
 | ✓ | Espaço de Trabalho › Redefinir Espaço de Trabalho |  |  |
 | · | Espaço de Trabalho › Novo Espaço de Trabalho… |  |  |
@@ -737,13 +737,13 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Camadas | F7 |  |
 | · | Console de scripts |  |  |
 | ✓ | Cor | F6 |  |
-| · | Estilos Gráficos | ⇧F5 |  |
+| ✓ | Estilos Gráficos | ⇧F5 |  |
 | · | Exportação de Ativos |  |  |
 | ✓ | Gradiente | ⌘F9 |  |
-| · | Guia de Cores | ⇧F3 |  |
+| ✓ | Guia de Cores | ⇧F3 |  |
 | ✓ | Histórico |  |  |
 | ✓ | Informações | ⌘F8 |  |
-| · | Informações do Documento |  |  |
+| ✓ | Informações do Documento |  |  |
 | · | Interatividade SVG |  |  |
 | · | Links |  |  |
 | ✓ | Pathfinder | ⇧⌘F9 |  |
@@ -751,18 +751,18 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Mesclar |  |  |
 | ✓ | Navegador |  |  |
 | · | Opções de Padrão |  |  |
-| · | Pincéis | F5 |  |
+| ✓ | Pincéis | F5 |  |
 | · | Production Preflight |  |  |
 | ✓ | Propriedades |  |  |
-| · | Propriedades CSS |  |  |
+| ✓ | Propriedades CSS |  |  |
 | · | Rastreamento de Imagem |  |  |
 | · | Redigitar |  |  |
 | · | Roda de Cores |  |  |
-| · | Símbolos | ⇧⌘F11 |  |
+| ✓ | Símbolos | ⇧⌘F11 |  |
 | · | Temas de Cores |  |  |
 | ✓ | Texto › Caractere | ⌘T |  |
-| · | Texto › Estilos de Caractere |  |  |
-| · | Texto › Estilos de Parágrafo |  |  |
+| ✓ | Texto › Estilos de Caractere |  |  |
+| ✓ | Texto › Estilos de Parágrafo |  |  |
 | ✓ | Texto › Glifos |  |  |
 | · | Texto › Guias | ⇧⌘T |  |
 | · | Texto › OpenType | ⌥⇧⌘T |  |
@@ -781,74 +781,74 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Bibliotecas de Amostras › Rampas de Tom de Pele |  |  |
 | ✓ | Bibliotecas de Amostras › Pastéis |  |  |
 | ✓ | Bibliotecas de Amostras › Realces |  |  |
-| · | Bibliotecas de Amostras › Gradientes Metálicos |  |  |
-| · | Bibliotecas de Amostras › Escalas Perceptuais |  |  |
-| · | Bibliotecas de Amostras › Conjuntos de Harmonia |  |  |
-| · | Bibliotecas de Amostras › Gradientes › Gradientes de Espectro |  |  |
-| · | Bibliotecas de Amostras › Gradientes › Gradientes de Céu |  |  |
-| · | Bibliotecas de Amostras › Gradientes › Gradientes Neutros |  |  |
-| · | Bibliotecas de Amostras › Gradientes › Esmaecimentos Orgânicos |  |  |
-| · | Bibliotecas de Amostras › Gradientes › Holográficos |  |  |
-| · | Bibliotecas de Amostras › Gradientes › Gradientes Duotônicos |  |  |
-| · | Bibliotecas de Amostras › Gradientes › Brilhos Radiais |  |  |
-| · | Bibliotecas de Amostras › Padrões › Padrões geométricos |  |  |
-| · | Bibliotecas de Amostras › Padrões › Texturas granuladas |  |  |
-| · | Bibliotecas de Amostras › Padrões › Efeitos ópticos |  |  |
+| ✓ | Bibliotecas de Amostras › Gradientes Metálicos |  |  |
+| ✓ | Bibliotecas de Amostras › Escalas Perceptuais |  |  |
+| ✓ | Bibliotecas de Amostras › Conjuntos de Harmonia |  |  |
+| ✓ | Bibliotecas de Amostras › Gradientes › Gradientes de Espectro |  |  |
+| ✓ | Bibliotecas de Amostras › Gradientes › Gradientes de Céu |  |  |
+| ✓ | Bibliotecas de Amostras › Gradientes › Gradientes Neutros |  |  |
+| ✓ | Bibliotecas de Amostras › Gradientes › Esmaecimentos Orgânicos |  |  |
+| ✓ | Bibliotecas de Amostras › Gradientes › Holográficos |  |  |
+| ✓ | Bibliotecas de Amostras › Gradientes › Gradientes Duotônicos |  |  |
+| ✓ | Bibliotecas de Amostras › Gradientes › Brilhos Radiais |  |  |
+| ✓ | Bibliotecas de Amostras › Padrões › Padrões geométricos |  |  |
+| ✓ | Bibliotecas de Amostras › Padrões › Texturas granuladas |  |  |
+| ✓ | Bibliotecas de Amostras › Padrões › Efeitos ópticos |  |  |
 | ✓ | Bibliotecas de Amostras › Definido pelo Usuário › (lista do documento) | | |
-| · | Bibliotecas de Amostras › Outra Biblioteca… |  |  |
-| · | Bibliotecas de Amostras › Salvar Biblioteca de Amostras… |  |  |
-| · | Bibliotecas de Estilos Gráficos › Sombras e Brilhos |  |  |
-| · | Bibliotecas de Estilos Gráficos › Contornos e Regras |  |  |
-| · | Bibliotecas de Estilos Gráficos › Desenhado à Mão |  |  |
-| · | Bibliotecas de Estilos Gráficos › Texturas |  |  |
-| · | Bibliotecas de Estilos Gráficos › Pintado e Esboçado |  |  |
-| · | Bibliotecas de Estilos Gráficos › Recortes de papel |  |  |
-| · | Bibliotecas de Estilos Gráficos › Finalizações de Gradiente |  |  |
-| · | Bibliotecas de Estilos Gráficos › Efeitos de Forma |  |  |
-| · | Bibliotecas de Estilos Gráficos › Mesclagens e Transparência |  |  |
-| · | Bibliotecas de Estilos Gráficos › HUD de jogo |  |  |
-| · | Bibliotecas de Estilos Gráficos › Efeitos de status |  |  |
-| · | Bibliotecas de Estilos Gráficos › Neon & Glow |  |  |
+| ✓ | Bibliotecas de Amostras › Outra Biblioteca… |  |  |
+| ✓ | Bibliotecas de Amostras › Salvar Biblioteca de Amostras… |  |  |
+| ✓ | Bibliotecas de Estilos Gráficos › Sombras e Brilhos |  |  |
+| ✓ | Bibliotecas de Estilos Gráficos › Contornos e Regras |  |  |
+| ✓ | Bibliotecas de Estilos Gráficos › Desenhado à Mão |  |  |
+| ✓ | Bibliotecas de Estilos Gráficos › Texturas |  |  |
+| ✓ | Bibliotecas de Estilos Gráficos › Pintado e Esboçado |  |  |
+| ✓ | Bibliotecas de Estilos Gráficos › Recortes de papel |  |  |
+| ✓ | Bibliotecas de Estilos Gráficos › Finalizações de Gradiente |  |  |
+| ✓ | Bibliotecas de Estilos Gráficos › Efeitos de Forma |  |  |
+| ✓ | Bibliotecas de Estilos Gráficos › Mesclagens e Transparência |  |  |
+| ✓ | Bibliotecas de Estilos Gráficos › HUD de jogo |  |  |
+| ✓ | Bibliotecas de Estilos Gráficos › Efeitos de status |  |  |
+| ✓ | Bibliotecas de Estilos Gráficos › Neon & Glow |  |  |
 | ✓ | Bibliotecas de Estilos Gráficos › Definido pelo Usuário › (lista do documento) | | |
-| · | Bibliotecas de Estilos Gráficos › Outra Biblioteca… |  |  |
-| · | Bibliotecas de Estilos Gráficos › Salvar Biblioteca de Estilos Gráficos… |  |  |
-| · | Bibliotecas de Pincéis › Fitas de Arte |  |  |
-| · | Bibliotecas de Pincéis › Nanquim e Aguada |  |  |
-| · | Bibliotecas de Pincéis › Penas Caligráficas |  |  |
-| · | Bibliotecas de Pincéis › Sensível à pressão |  |  |
-| · | Bibliotecas de Pincéis › Pincéis de Cerdas |  |  |
-| · | Bibliotecas de Pincéis › Pintura |  |  |
-| · | Bibliotecas de Pincéis › Bordas de Padrão |  |  |
-| · | Bibliotecas de Pincéis › Decorativo |  |  |
-| · | Bibliotecas de Pincéis › Ornamental |  |  |
-| · | Bibliotecas de Pincéis › Formas de Dispersão |  |  |
-| · | Bibliotecas de Pincéis › Pontilhado |  |  |
-| · | Bibliotecas de Pincéis › Rastros de jogo |  |  |
-| · | Bibliotecas de Pincéis › Feixes de energia |  |  |
-| · | Bibliotecas de Pincéis › Técnicas Secas |  |  |
-| · | Bibliotecas de Pincéis › Circuitos tecnológicos |  |  |
-| · | Bibliotecas de Pincéis › Gravura |  |  |
-| · | Bibliotecas de Pincéis › Setas |  |  |
+| ✓ | Bibliotecas de Estilos Gráficos › Outra Biblioteca… |  |  |
+| ✓ | Bibliotecas de Estilos Gráficos › Salvar Biblioteca de Estilos Gráficos… |  |  |
+| ✓ | Bibliotecas de Pincéis › Fitas de Arte |  |  |
+| ✓ | Bibliotecas de Pincéis › Nanquim e Aguada |  |  |
+| ✓ | Bibliotecas de Pincéis › Penas Caligráficas |  |  |
+| ✓ | Bibliotecas de Pincéis › Sensível à pressão |  |  |
+| ✓ | Bibliotecas de Pincéis › Pincéis de Cerdas |  |  |
+| ✓ | Bibliotecas de Pincéis › Pintura |  |  |
+| ✓ | Bibliotecas de Pincéis › Bordas de Padrão |  |  |
+| ✓ | Bibliotecas de Pincéis › Decorativo |  |  |
+| ✓ | Bibliotecas de Pincéis › Ornamental |  |  |
+| ✓ | Bibliotecas de Pincéis › Formas de Dispersão |  |  |
+| ✓ | Bibliotecas de Pincéis › Pontilhado |  |  |
+| ✓ | Bibliotecas de Pincéis › Rastros de jogo |  |  |
+| ✓ | Bibliotecas de Pincéis › Feixes de energia |  |  |
+| ✓ | Bibliotecas de Pincéis › Técnicas Secas |  |  |
+| ✓ | Bibliotecas de Pincéis › Circuitos tecnológicos |  |  |
+| ✓ | Bibliotecas de Pincéis › Gravura |  |  |
+| ✓ | Bibliotecas de Pincéis › Setas |  |  |
 | · | Bibliotecas de Pincéis › Pincéis de imagem |  |  |
-| · | Bibliotecas de Pincéis › Pincéis artísticos |  |  |
-| · | Bibliotecas de Pincéis › Pacotes vetoriais |  |  |
-| · | Bibliotecas de Pincéis › Caneta Pincel |  |  |
-| · | Bibliotecas de Pincéis › Pena de Pressão |  |  |
-| · | Bibliotecas de Pincéis › Brilho |  |  |
+| ✓ | Bibliotecas de Pincéis › Pincéis artísticos |  |  |
+| ✓ | Bibliotecas de Pincéis › Pacotes vetoriais |  |  |
+| ✓ | Bibliotecas de Pincéis › Caneta Pincel |  |  |
+| ✓ | Bibliotecas de Pincéis › Pena de Pressão |  |  |
+| ✓ | Bibliotecas de Pincéis › Brilho |  |  |
 | ✓ | Bibliotecas de Pincéis › Definido pelo Usuário › (lista do documento) | | |
-| · | Bibliotecas de Pincéis › Outra Biblioteca… |  |  |
-| · | Bibliotecas de Pincéis › Salvar Pincéis… |  |  |
-| · | Bibliotecas de Símbolos › Formas Básicas |  |  |
-| · | Bibliotecas de Símbolos › Molduras de IU |  |  |
-| · | Bibliotecas de Símbolos › Marcadores de mapa |  |  |
-| · | Bibliotecas de Símbolos › Ícones de inventário |  |  |
-| · | Bibliotecas de Símbolos › Ícones de habilidade |  |  |
-| · | Bibliotecas de Símbolos › Ícones de clima |  |  |
-| · | Bibliotecas de Símbolos › Ícones da natureza |  |  |
-| · | Bibliotecas de Símbolos › Controles de mídia |  |  |
+| ✓ | Bibliotecas de Pincéis › Outra Biblioteca… |  |  |
+| ✓ | Bibliotecas de Pincéis › Salvar Pincéis… |  |  |
+| ✓ | Bibliotecas de Símbolos › Formas Básicas |  |  |
+| ✓ | Bibliotecas de Símbolos › Molduras de IU |  |  |
+| ✓ | Bibliotecas de Símbolos › Marcadores de mapa |  |  |
+| ✓ | Bibliotecas de Símbolos › Ícones de inventário |  |  |
+| ✓ | Bibliotecas de Símbolos › Ícones de habilidade |  |  |
+| ✓ | Bibliotecas de Símbolos › Ícones de clima |  |  |
+| ✓ | Bibliotecas de Símbolos › Ícones da natureza |  |  |
+| ✓ | Bibliotecas de Símbolos › Controles de mídia |  |  |
 | ✓ | Bibliotecas de Símbolos › Definido pelo Usuário › (lista do documento) | | |
-| · | Bibliotecas de Símbolos › Outra Biblioteca… |  |  |
-| · | Bibliotecas de Símbolos › Salvar Símbolos… |  |  |
+| ✓ | Bibliotecas de Símbolos › Outra Biblioteca… |  |  |
+| ✓ | Bibliotecas de Símbolos › Salvar Símbolos… |  |  |
 
 ## Ajuda
 
