@@ -3,6 +3,7 @@ import { invoke, pickFile, pickSave } from '../../api.js';
 import { el, clear, toast, errMsg, confirmBox, usarCss } from '../../util.js';
 import { icon, iconBtn } from '../../icons.js';
 import { popMenu } from '../../desktop/menu.js';
+import { getAccount } from '../../desktop/lock.js';
 import { colName } from '../sheet-core.js';
 import { abrirMotor } from '../motor.js';
 import { criarFaixa, abrirCaixa, flutuante, paleta, janela, resposta } from '../faixa-ui.js';
@@ -33,7 +34,7 @@ const ATALHOS = [['m', 'b', 'home.bold'], ['m', 'i', 'home.italic'], ['m', 'u', 
 
 export async function criarPlanilha(root, opts = {}) {
   await usarCss('apps/escritorio');
-  const m = await abrirMotor('planilha');
+  const m = await abrirMotor('planilha'); m.chamar('usuario', { nome: getAccount()?.name || '' }).catch(() => {});
   const S = { e: null, cel: null, paineis: [], ed: null, obj: null, caminho: null, refs: [], setas: [], funcoes: [], recentes: [], pos: null, tab: null };
 
   // ---------- motor
@@ -517,7 +518,7 @@ export async function criarPlanilha(root, opts = {}) {
     } catch (e) { toast(errMsg(e), true); if (!S.e) { await m.chamar('file.new', {}); await grade.atualizar(); } return false; }
   }
   async function montar([nomeAba, values, corpo, valores, dados]) {
-    for (const [c, p] of [['sheet.rename', { name: nomeAba }], ['range.setValues', { range: 'A1', values }], ['home.cellStyle', { range: 'A1', name: 'Title' }], ['home.formatAsTable', { range: corpo.replace(/\d+$/, (n) => n - 1), style: 'TableStyleMedium2' }], ['home.numberFormat', { range: valores, format: FORMATOS[2][0] }], ['home.cellStyle', { range: corpo.replace(/^A\d+/, 'A' + /\d+$/.exec(corpo)[0]), name: 'Total' }], ['home.columnWidth', { range: 'A:D', chars: 15 }], ['insert.chart', { range: dados, type: 'column', title: nomeAba, at: 'F3' }], ['selection.set', { range: 'A1' }]]) await m.chamar(c, p);
+    for (const [c, p] of [['sheet.rename', { name: nomeAba }], ['range.setValues', { range: 'A1', values }], ['home.cellStyle', { range: 'A1', name: 'Title' }], ['home.formatAsTable', { range: corpo.replace(/\d+$/, (n) => n - 1), style: 'TableStyleMedium2' }], ['home.numberFormat', { range: valores, format: FORMATOS[2][0] }], ['home.cellStyle', { range: corpo.replace(/^A\d+/, 'A' + /\d+$/.exec(corpo)[0]), name: 'Total' }], ['home.columnWidth', { range: 'A:D', chars: 17 }], ['insert.chart', { range: dados, type: 'column', title: nomeAba, at: 'F3' }], ['selection.set', { range: 'A1' }]]) await m.chamar(c, p);
   }
   const pedirSenha = (path) => new Promise((ok) => { let v = null; const i = el('input', { type: 'password', 'aria-label': 'Senha' }); janela(`Senha de ${path.split('/').pop()}`, i, [{ t: 'Abrir', principal: true, f: (f) => { v = i.value; f(); } }], { aoFechar: () => ok(v) }); });
   async function escolherArquivo() { const p = await pickFile([{ name: 'Planilhas', extensions: ABRE }]).catch(() => null); if (p) abrir(p); }

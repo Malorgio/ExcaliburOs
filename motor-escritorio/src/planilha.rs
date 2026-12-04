@@ -15,7 +15,9 @@ pub struct Planilha {
 
 impl Planilha {
     pub fn nova() -> Self {
-        Planilha { s: Session::new() }
+        let mut s = Session::new();
+        s.prefs.user_name = "Você".into();
+        Planilha { s }
     }
 
     pub fn chamar(&mut self, metodo: &str, p: &Json) -> Result<Json, String> {
@@ -39,6 +41,8 @@ impl Planilha {
                 d.undo.clear();
                 Ok(Json::Null)
             }
+            // quem assina os comentários
+            "usuario" => { self.s.prefs.user_name = p["nome"].as_str().filter(|n| !n.trim().is_empty()).unwrap_or("Você").into(); Ok(Json::Null) }
             "notas" => {
                 let d = self.s.doc().map_err(|e| e.to_string())?;
                 let sh = d.wb.sheet(d.wb.active_sheet.get()).ok_or("sem planilha")?;
@@ -59,7 +63,7 @@ impl Planilha {
                     let wb = std::sync::Arc::make_mut(&mut self.s.doc_mut().map_err(|e| e.to_string())?.wb);
                     if wb.custom_lists.is_empty() { wb.custom_lists = LISTAS.iter().map(|l| l.split(' ').map(String::from).collect()).collect(); }
                 }
-                if metodo == "home.insertSheet" || metodo == "insert.pivotTable" || metodo.starts_with("pivot.") { return self.em_portugues(metodo, p); }
+                if metodo == "home.insertSheet" || metodo == "insert.pivotTable" || metodo.starts_with("insert.") && metodo.ends_with("hart") || metodo.starts_with("pivot.") { return self.em_portugues(metodo, p); }
                 self.s.execute(metodo, p.clone()).map_err(|e| e.to_string())
             }
         }
@@ -77,6 +81,9 @@ impl Planilha {
                 s.execute("sheet.rename", json!({ "sheet": i, "name": nome }))?;
             }
             let wb = std::sync::Arc::make_mut(&mut s.doc_mut()?.wb);
+            // o estilo 1 do Excel é em tons de cinza; gráfico novo usa as cores do tema
+            let (aba, novo) = (wb.active_sheet.get(), r["chart"].as_u64());
+            if let Some(g) = wb.sheet_mut(aba).filter(|_| metodo.starts_with("insert.")).and_then(|s| s.charts.iter_mut().find(|g| Some(u64::from(g.id)) == novo)) && g.style == 1 { g.style = 2; }
             let mut refazer = Vec::new();
             for i in 0..wb.sheets.len() {
                 if wb.sheets[i].pivots.is_empty() { continue; }

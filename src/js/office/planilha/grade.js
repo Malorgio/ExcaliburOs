@@ -13,6 +13,7 @@ const ICONES = { Arrows: ['↓', '→', '↑'], Flags: ['⚑', '⚑', '⚑'], Sy
 const CORES = ['#d14b4b', '#d9a02b', '#3f9a5c'];
 
 /** c: { buscar(paineis) → dados, pos(S) avisos de mouse, objeto... } — ver tela.js */
+const escura = (c) => { const n = /^#[0-9a-f]{6}$/i.test(c || '') ? parseInt(c.slice(1), 16) : null; return n != null && (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 < 140; };
 export function criarGrade(S, c) {
   const telas = el('div'), vista = el('div', { class: 'pl-vista' }, telas), espaco = el('div', { class: 'pl-espaco' }, vista);
   const corpo = el('div', { class: 'pl-corpo', tabindex: '-1' }, espaco);
@@ -206,7 +207,7 @@ const ro = [S.e.aba, S.e.revisao, S.e.caminho].join();
       if (o.forma === 'Icon') { const i = icon({ lock: 'license', comment: 'note', picture: 'image', chart: 'graph', sum: 'plus', book: 'bookmark', calc: 'grid' }[o.texto] || o.texto, { size: Math.min(w, h) }); i.style.color = o.fundo || '#20242b'; m = i; }
       else {
         m = el('div', { class: 'pl-forma' }); m.append(s);
-        if (o.texto && o.forma !== 'Ink') m.append(el('span', { class: (o.forma === 'TextBox' ? 'cx' : '') + (o.forma === 'WordArt' ? ' arte' : ''), text: o.texto, style: [l.tamanho && `font-size:${l.tamanho}pt`, l.negrito && 'font-weight:700', l.italico && 'font-style:italic', l.cor && `color:${l.cor}`, l.contorno && `-webkit-text-stroke:${l.contorno[1]}px ${l.contorno[0]}`, l.sombra && `text-shadow:2px 2px 3px ${l.sombra}`, l.h && `text-align:${l.h.toLowerCase()}`, l.v && `align-items:${{ Top: 'flex-start', Middle: 'center', Bottom: 'flex-end' }[l.v]}`].filter(Boolean).join(';') }));
+        if (o.texto && o.forma !== 'Ink') m.append(el('span', { class: (o.forma === 'TextBox' ? 'cx' : '') + (o.forma === 'WordArt' ? ' arte' : ''), text: o.texto, style: [l.tamanho && `font-size:${l.tamanho}pt`, l.negrito && 'font-weight:700', l.italico && 'font-style:italic', `color:${l.cor && l.cor !== '#000000' ? l.cor : escura(o.fundo) ? '#fff' : l.cor || 'inherit'}`, l.contorno && `-webkit-text-stroke:${l.contorno[1]}px ${l.contorno[0]}`, l.sombra && `text-shadow:2px 2px 3px ${l.sombra}`, l.h && `text-align:${l.h.toLowerCase()}`, l.v && `align-items:${{ Top: 'flex-start', Middle: 'center', Bottom: 'flex-end' }[l.v]}`].filter(Boolean).join(';') }));
       }
     }
     const n = el('div', { class: 'pl-obj ' + o.tipo, 'data-tipo': o.tipo, 'data-id': o.id }, m);
