@@ -27,6 +27,8 @@ function waitEvent(name, pred, ms) {
 }
 
 export async function run() {
+  // o mouse de quem está no Mac não participa: parado na hora, ele abriria a Albion por cima dos passos
+  addEventListener('pointerenter', (e) => { if (e.isTrusted) e.stopImmediatePropagation(); }, true);
   const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
 
   await step('HOME é temporário (não toca dados reais)', async () => {
