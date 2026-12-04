@@ -1,4 +1,4 @@
-// Merlim › Utilidades: ferramentas do dia a dia inspiradas no Vorssaint (ideias, não código — ele é GPL-3.0).
+// Merlim › Utilidades: ferramentas do dia a dia.
 // Tudo roda no Mac (utils.rs); nada usa rede sozinho. Ver docs/DECISIONS.md.
 import { invoke, arquivoSrc } from '../api.js';
 import * as wm from '../windows/wm.js';
@@ -17,7 +17,6 @@ const TOOLS = [
   ['uninstall', 'Desinstalar apps', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12h6"/>'],
   ['clean', 'Limpar caches', '<path d="M4 20l7-7M12 4l8 8-5 5-8-8z"/><path d="M4 20h6"/>'],
   ['brew', 'Homebrew', '<path d="M7 9h10l-1 10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z"/><path d="M17 11h1.5a2 2 0 0 1 0 4H16.6M9 6c0-1 .7-2 1.5-2M13 6c0-1 .7-2 1.5-2"/>'],
-  ['more', 'O que não está aqui', '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/>'],
 ];
 const svg = (d) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.innerHTML = d; return v; }; // SVG estático
 const when = (s) => { const d = new Date(s * 1000), t = new Date(); return d.toDateString() === t.toDateString() ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
@@ -305,13 +304,7 @@ export async function mount(root, ctx) {
     return [head('Homebrew', 'Gerencie os pacotes do Homebrew sem abrir o Terminal. Só usa a internet quando você atualiza, busca ou instala.'), busy, box];
   }
 
-  function pageMore() {
-    return [head('O que não está aqui', 'Algumas funções do Vorssaint mexem no hardware ou no sistema e exigem permissões de Acessibilidade ou um ajudante com privilégios. Para não fingir, elas não foram incluídas:'),
-      el('ul', { class: 'mu-ul' }, ...['Controle de ventoinha e temperatura', 'Mixer de volume por app, mudo do microfone e prioridade de saída de áudio', 'Brilho e volume de monitores externos (DDC)', 'Alternador de janelas e encaixe de janelas pelo mouse (o Excalibur já tem magnetismo nas próprias janelas)', 'Dynamic Island, botões extras do mouse e Super Key', 'Gravação de tela em vídeo/GIF e captura com rolagem', 'Custos de agentes de IA'].map((t) => el('li', { text: t }))),
-      el('p', { class: 'muted', text: 'As ideias vieram do Vorssaint (vorssaint-utils, GPL-3.0); nenhum código foi copiado.' })];
-  }
-
-  const PAGES = { clip: pageClip, snippets: pageSnippets, capture: pageCapture, url: pageUrl, monitor: pageMonitor, shelf: pageShelf, awake: pageAwake, uninstall: pageUninstall, clean: pageClean, brew: pageBrew, more: pageMore };
+  const PAGES = { clip: pageClip, snippets: pageSnippets, capture: pageCapture, url: pageUrl, monitor: pageMonitor, shelf: pageShelf, awake: pageAwake, uninstall: pageUninstall, clean: pageClean, brew: pageBrew };
   async function render() {
     stopTimers(); S.unlisten?.(); S.unlisten = null;
     clear(nav).append(...TOOLS.map(([k, n, d]) => el('button', { class: 'mu-nav-btn' + (S.tool === k ? ' on' : ''), 'aria-current': S.tool === k ? 'page' : null, onclick: () => { S.tool = k; render(); } }, svg(d), el('span', { text: n }))));
