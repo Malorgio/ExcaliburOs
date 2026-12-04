@@ -27,7 +27,7 @@ const SECTIONS = [
   ['sobre', 'Sobre', '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.5h.01"/>'],
 ];
 let current = null;
-const openApp = (id) => import('../windows/wm.js').then((wm) => { if (APPS[id]) wm.open(id); });
+const openApp = (id, opts) => import('../windows/wm.js').then((wm) => { if (APPS[id]) wm.open(id, opts); });
 
 export async function mount(root, ctx) {
   let s = await invoke('settings_get');
@@ -191,8 +191,7 @@ export async function mount(root, ctx) {
     conta: () => [group(...accountSection())],
     rede: () => [
       group(el('h3', { text: 'Nova (IA)' }),
-        field('Endpoint compatível com OpenAI', 'ai_endpoint', 'text', 'Padrão: Ollama local. Endereços fora do seu computador são marcados como externos no chat.'),
-        field('Modelo', 'ai_model')),
+        el('button', { class: 'btn', text: 'Modelos e APIs', onclick: () => openApp('ai', { payload: { configurar: true } }) })),
       group(el('h3', { text: 'Tavola' }),
         field('Servidor STUN das chamadas', 'call_stun', 'text', 'Opcional. Sem ele, as chamadas conectam só na mesma rede (ou com IPv6). O STUN vê apenas os endereços IP.')),
       group(el('h3', { text: 'Previsão do tempo (Avalon)' }),

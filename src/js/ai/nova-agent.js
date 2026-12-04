@@ -4,6 +4,7 @@ import { invoke } from '../api.js';
 import * as wm from '../windows/wm.js';
 import { getAccount } from '../desktop/lock.js';
 import { byName, toolSchemas } from './nova-tools.js';
+import { ferramentas } from './nova-modelos.js';
 import { agentPrompt, parseArgs, clip } from './nova-core.js';
 
 const MAX_ROUNDS = 8;
@@ -26,7 +27,8 @@ export function systemMessage() {
  */
 export async function runAgent({ history = [], text, model, onStep = () => {}, confirm = async () => false, complete, signal } = {}) {
   const call = complete || ((messages, tools) => invoke('ai_complete', { messages, tools, model: model || null }));
-  const tools = toolSchemas();
+  const nomes = ferramentas(text, history.filter((m) => m.role === 'user').map((m) => m.content));
+  const tools = toolSchemas().filter((t) => nomes.has(t.function.name));
   const msgs = [systemMessage(), ...history.slice(-16).map((m) => ({ role: m.role, content: m.content })), { role: 'user', content: text }];
   const steps = [];
   for (let round = 0; round < MAX_ROUNDS; round++) {

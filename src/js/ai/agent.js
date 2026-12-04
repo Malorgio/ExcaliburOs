@@ -2,6 +2,7 @@
 // Regra de ouro: a Nova PROPÕE; nada é movido, apagado ou agendado sem o usuário conferir e confirmar.
 // Movimentos podem ser desfeitos; cópias vão para a Lixeira do Excalibur (restauráveis). Ver src-tauri/src/organizer.rs.
 import { invoke } from '../api.js';
+import { criarPedido } from './nova-criar.js';
 import { el, clear, toast, errMsg, confirmBox, fmtBytes } from '../util.js';
 import { parseIntent } from './nova-intent.js';
 import * as wm from '../windows/wm.js';
@@ -24,12 +25,10 @@ export function intentCard(parsed, onDone = () => {}) {
     try {
       if (kind.value === 'event') {
         if (!at.value) return toast('Escolha a data do compromisso.', true);
-        const start = at.value.length === 10 ? at.value : at.value.slice(0, 16);
-        const end = start.length === 10 ? start : (() => { const d = new Date(start); d.setHours(d.getHours() + 1); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; })();
-        await invoke('agenda_event_save', { event: { id: 0, title: title.value, start, end, all_day: start.length === 10, location: '', notes: '', color: '', remind: start.length === 10 ? -1 : 15, freq: parsed.freq || '', until: '' } });
+        await criarPedido({ kind: 'event', title: title.value, at: at.value, freq: parsed.freq || '' });
         toast(`Compromisso criado na Agenda${parsed.freq ? ` (${FREQ_TXT[parsed.freq]})` : ''}.`);
       } else {
-        await invoke('reminder_save', { reminder: { id: 0, title: title.value, at: at.value ? at.value.slice(0, at.value.length === 10 ? 10 : 16) : '', done: false, notes: '' } });
+        await criarPedido({ kind: 'reminder', title: title.value, at: at.value });
         toast('Lembrete criado. Você recebe um aviso na hora.');
       }
       card.remove(); onDone(true);

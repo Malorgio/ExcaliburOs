@@ -5,10 +5,18 @@
 .m .bubble.md { line-height: 1.65; -webkit-user-select: text; user-select: text; } .m .bubble.md p { margin: 0 0 8px; } .m .bubble.md pre { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; overflow: auto; font-family: var(--mono); font-size: 12px; position: relative; } .m .bubble.md table { border-collapse: collapse; margin: 6px 0; } .m .bubble.md th, .m .bubble.md td { border: 1px solid var(--border); padding: 4px 9px; }
 .m .acts { display: flex; gap: 4px; opacity: 0; } .m:hover .acts { opacity: 1; } .m .acts button { color: var(--muted); font-size: 11px; padding: 2px 6px; border-radius: 5px; } .m .acts button:hover { background: var(--card); color: var(--text); }
 .refs { display: flex; gap: 6px; flex-wrap: wrap; }
-.ai-in { border-top: 1px solid var(--border); padding: 10px 0 14px; } .ai-in .box { max-width: 760px; margin: 0 auto; padding: 0 18px; display: flex; flex-direction: column; gap: 6px; }
-.ai-in textarea { width: 100%; min-height: 46px; max-height: 180px; resize: none; border-radius: 12px; padding: 10px 14px; } .ai-in .row { justify-content: space-between; }
-.ai-empty { margin: auto; text-align: center; color: var(--muted); max-width: 420px; padding: 24px; } .typing::after { content: "▍"; color: var(--accent); animation: blink 1s steps(2) infinite; }
-.ai-in .row { flex-wrap: wrap; row-gap: 6px; }
+.ai-in { padding: 8px 0 14px; } .ai-in .box { max-width: 760px; margin: 0 auto; padding: 0 18px; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; width: 100%; }
+.ai-caixa { border: 1px solid var(--border); border-radius: 18px; background: var(--s1); padding: 10px 10px 8px; transition: border-color .12s; } .ai-caixa:focus-within { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+.ai-caixa textarea { display: block; width: 100%; box-sizing: border-box; min-height: 40px; max-height: 180px; resize: none; border: 0; background: none; box-shadow: none; outline: none; padding: 6px 8px; font-size: 15px; line-height: 1.5; }
+.ai-linha { display: flex; align-items: center; gap: 6px; } .ai-linha select { max-width: 190px; border: 0; background-color: transparent; color: var(--muted); font-size: 12px; }
+.ai-b { width: 32px; height: 32px; padding: 0; border-radius: 10px; flex: none; justify-content: center; } .ai-b:not(.primary):not(.on) { background: none; border-color: transparent; color: var(--muted); } .ai-b:not(.primary):hover { background: var(--s2); }
+.ai-ico { display: grid; } .ai-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ai-selo { font-size: 11px; text-align: center; } .ai-selo.externo { color: var(--warn, #b7791f); font-weight: 600; }
+.ai-pensando { animation: ai-resp 1.6s ease-in-out infinite; } @keyframes ai-resp { 50% { opacity: .45; } } @media (prefers-reduced-motion: reduce) { .ai-pensando { animation: none; } }
+/* conversa nova: saudação e caixa no meio da janela */
+.ai-main.vazia .ai-msgs { flex: 0 1 auto; margin-top: auto; padding: 0 0 18px; } .ai-main.vazia .ai-in { margin-bottom: auto; padding-bottom: 9vh; } .ai-main.vazia .ai-in .box { max-width: 680px; }
+.ai-ola { text-align: center; } .ai-ola h2 { margin: 0; font-size: 26px; font-weight: 500; letter-spacing: -.01em; text-wrap: balance; } .ai-ola p { margin: 8px auto 0; max-width: 460px; font-size: 13px; }
+.typing::after { content: "▍"; color: var(--accent); animation: blink 1s steps(2) infinite; }
 @container (max-width: 520px) { .split { grid-template-columns: minmax(120px, 38%) 1fr; } .ai { grid-template-columns: 1fr; } .ai-side { display: none; } .kv { grid-template-columns: 1fr; } }
 .ai-top { flex-wrap: wrap; row-gap: 6px; } .ai-top > * { min-width: 0; }
 /* ---------- Nova › Agente */
@@ -31,3 +39,12 @@ details.nv-group summary { cursor: pointer; list-style: revert; }
 @container (max-width: 560px) { .nv-intent-row { grid-template-columns: 1fr; } }
 .nv-slot:empty { display: none; }
 .ai-top .seg { margin-right: 4px; }
+/* ---------- Nova › Configurar (modelos e APIs) */
+.ai-conf { flex: 1; min-height: 0; overflow: auto; }
+.nc { max-width: 620px; margin: 0 auto; padding: 24px 18px; display: flex; flex-direction: column; gap: 16px; } .nc h2 { margin: 0; font-size: 20px; font-weight: 500; } .nc > .seg { align-self: flex-start; }
+.nc-corpo { display: flex; flex-direction: column; } .nc-corpo > p { margin: 0 0 12px; } .nc-corpo > .btn { align-self: flex-start; }
+.nc-linha, .nc-aviso { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); } .nc-linha .muted { font-size: 12px; margin-top: 2px; } .nc-linha strong { font-weight: 500; }
+.nc-linha progress { width: 100%; height: 4px; margin-top: 8px; accent-color: var(--accent); }
+.nc-outro { display: flex; gap: 8px; padding-top: 14px; } .nc-outro input { flex: 1; min-width: 0; }
+.nc-form { display: flex; flex-direction: column; gap: 12px; } .nc-form .btn { align-self: flex-start; } .nc-form p { margin: 0; font-size: 12px; }
+.nc-campo { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 10px; } .nc-campo[hidden] { display: none; }
