@@ -1,13 +1,12 @@
-// Estúdio: suíte criativa local (motor próprio). Hoje: Vetor (.svg). Foto, Página, Som, Filme e Efeitos
-// ainda não existem e aparecem como "em breve", sem fingir que funcionam.
+// Estúdio: suíte criativa local (motor próprio). Cada editor é carregado só quando aberto. O que ainda não existe
+// (ready: false) não aparece na tela inicial.
 import { pickFile } from '../api.js';
 import { el, clear, confirmBox } from '../util.js';
-import { createVetor } from './vetor.js';
 
 const MODULES = [
   { id: 'vetor', name: 'Vetor', ext: '.svg', desc: 'Ilustração vetorial: formas, caneta, texto, camadas.', ready: true,
     icon: '<path d="M12 20l-5.5-9.5L9 4h6l2.5 6.5z"/><circle cx="12" cy="11" r="1.4"/><path d="M12 12.5V20"/>' },
-  { id: 'foto', name: 'Foto', ext: '.png · .jpg', desc: 'Edição de imagens com camadas, ajustes e pincéis.', ready: false,
+  { id: 'foto', name: 'Foto', ext: '.psd · .png · .jpg', desc: 'Edição de imagens com camadas, ajustes e pincéis.', ready: true,
     icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/>' },
   { id: 'pagina', name: 'Página', ext: '.pdf', desc: 'Diagramação de revistas, livros e folhetos.', ready: false,
     icon: '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M7.5 7h4v4h-4zM14 7.5h2.5M14 10.5h2.5M7.5 14.5h9M7.5 17.5h6"/>' },
@@ -30,12 +29,19 @@ export async function mount(root, ctx) {
   const box = el('div', { class: 'studio' });
   root.append(box);
   let editor = null;
+  ctx.destruirEditor = () => editor?.destruir?.();
 
   ctx.beforeClose = async () => !editor?.isDirty() || confirmBox('Fechar sem salvar as alterações?', { ok: 'Fechar sem salvar', danger: true });
 
-  function openVetor(path) {
-    clear(box);
-    editor = createVetor(box, { path, onTitle: (t) => ctx.win.setTitle(t) });
+  const espera = () => { clear(box).append(el('p', { class: 'muted', style: 'margin:auto', text: 'Abrindo…' })); };
+  async function openFoto(path) {
+    espera(); const { criarFoto } = await import('./foto/foto.js'); clear(box);
+    editor?.destruir?.(); editor = criarFoto(box, { path, titulo: (t) => ctx.win.setTitle(t) });
+    box.excEditor = editor;
+  }
+  async function openVetor(path) {
+    espera(); const { createVetor } = await import('./vetor.js'); clear(box);
+    editor?.destruir?.(); editor = createVetor(box, { path, onTitle: (t) => ctx.win.setTitle(t) });
     box.excEditor = editor; // usado pelo autoteste
   }
 
@@ -48,7 +54,7 @@ export async function mount(root, ctx) {
       el('div', { class: 'office-grid' }, ...MODULES.filter((m) => m.ready).map((m) => el('button', {
         class: 'office-tile' + (m.ready ? '' : ' soon'), disabled: !m.ready,
         'aria-label': m.ready ? `Novo ${m.name}` : `${m.name}: em breve`,
-        onclick: () => m.id === 'vetor' && openVetor(null),
+        onclick: () => ({ vetor: openVetor, foto: openFoto })[m.id]?.(null),
       }, svg(m.icon), el('strong', { text: m.name }), el('span', { class: 'muted', text: m.desc }),
       el('small', { class: 'tag', text: m.ready ? m.ext : 'em breve' })))),
       el('div', { class: 'row', style: 'gap:8px;margin-top:18px' },
@@ -60,8 +66,10 @@ export async function mount(root, ctx) {
   }
 
   const p = ctx.payload?.path;
-  if (p && /\.svg$/i.test(p)) openVetor(p); else home();
+  if (p && /\.svg$/i.test(p)) await openVetor(p); else if (p && /\.(psd|png|jpe?g|webp|gif|bmp)$/i.test(p)) await openFoto(p); else home();
 }
 
+/** ⌘W fecha a aba do documento antes da janela. */
+export const closeActiveTab = () => !!document.querySelector('.win.focused .studio')?.excEditor?.fecharAba?.();
 export function onOpen() {}
-export function unmount() {}
+export function unmount(ctx) { ctx?.destruirEditor?.(); }

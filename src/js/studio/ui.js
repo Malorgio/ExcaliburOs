@@ -102,6 +102,32 @@ export function janela(host, titulo, corpo, { botoes = [], larg, aoFechar, modal
   return { dlg, veu, fechar };
 }
 
+/** Campos → controles. Muda `v` no lugar e chama `avisar(chave)`. Usado pelo diálogo e pelos painéis. */
+export function formulario(host, campos, v, avisar, colunas) {
+  for (const c of campos) if (c.k && v[c.k] === undefined) v[c.k] = c.padrao ?? (c.tipo === 'caixa' ? false : c.tipo === 'num' || c.tipo === 'faixa' ? c.min ?? 0 : c.tipo === 'lista' ? (Array.isArray(c.opcoes[0]) ? c.opcoes[0][0] : c.opcoes[0]) : '');
+  const nos = {}, corpo = el('div', { class: 'es-form' + (colunas ? ' col2' : '') });
+  const rever = () => { for (const n of corpo.children) if (n._c?.se) n.hidden = !n._c.se(v); };
+  const por = (k, x) => { v[k] = x; campos.find((d) => d.k === k)?.mudou?.(v, nos); rever(); avisar(k); };
+  const mk = (c) => {
+    const b = { ...c, valor: v[c.k], host };
+    if (c.tipo === 'sep') return el('hr');
+    if (c.tipo === 'nota') return el('p', { class: 'muted es-nota', text: c.rotulo });
+    if (c.tipo === 'faixa') return faixa({ ...b, on: (x) => por(c.k, x) });
+    if (c.tipo === 'num') return num({ ...b, on: (x) => por(c.k, x) });
+    if (c.tipo === 'lista') return lista({ ...b, on: (x) => por(c.k, typeof v[c.k] === 'number' ? +x : x) });
+    if (c.tipo === 'caixa') return caixa({ ...b, on: (x) => por(c.k, x) });
+    if (c.tipo === 'cor') return amostra({ ...b, on: (x) => por(c.k, x) });
+    if (c.tipo === 'custom') return c.montar({ valor: v[c.k], por: (x) => por(c.k, x), valores: v, host });
+    const i = el(c.tipo === 'area' ? 'textarea' : 'input', { value: v[c.k] ?? '', 'aria-label': c.rotulo, oninput: () => por(c.k, i.value), rows: c.tipo === 'area' ? 5 : null });
+    const n = el('label', { class: 'es-campo largo' }, el('span', { class: 'es-lb', text: c.rotulo }), i);
+    n.definir = (x) => { i.value = x; };
+    return n;
+  };
+  for (const c of campos) { const n = mk(c); if (c.k) nos[c.k] = n; n._c = c; corpo.append(n); }
+  rever();
+  return { no: corpo, nos, rever };
+}
+
 /**
  * Diálogo por campos. campos: { k, tipo: num|faixa|lista|caixa|cor|texto|area|custom|nota|sep, rotulo, … }.
  * `vivo(valores)` roda a cada mudança (prévia); devolve os valores ou null se cancelar.
@@ -109,34 +135,13 @@ export function janela(host, titulo, corpo, { botoes = [], larg, aoFechar, modal
 export function dialogo(host, { titulo, campos, valores = {}, ok = 'OK', vivo, previa = !!vivo, extra = [], larg, colunas }) {
   return new Promise((resolve) => {
     const v = { ...valores };
-    for (const c of campos) if (c.k && v[c.k] === undefined) v[c.k] = c.padrao ?? (c.tipo === 'caixa' ? false : c.tipo === 'num' || c.tipo === 'faixa' ? c.min ?? 0 : c.tipo === 'lista' ? (Array.isArray(c.opcoes[0]) ? c.opcoes[0][0] : c.opcoes[0]) : '');
     let ver = previa, agendado = 0;
-    const nos = {};
-    const avisar = () => { atualizarVisiveis(); if (!vivo) return; cancelAnimationFrame(agendado); agendado = requestAnimationFrame(() => vivo(ver ? v : null)); };
-    const por = (k, x) => { v[k] = x; const c = campos.find((d) => d.k === k); c?.mudou?.(v, nos); avisar(); };
-    const mk = (c) => {
-      const b = { ...c, valor: v[c.k], host };
-      if (c.tipo === 'sep') return el('hr');
-      if (c.tipo === 'nota') return el('p', { class: 'muted es-nota', text: c.rotulo });
-      if (c.tipo === 'faixa') return faixa({ ...b, on: (x) => por(c.k, x) });
-      if (c.tipo === 'num') return num({ ...b, on: (x) => por(c.k, x) });
-      if (c.tipo === 'lista') return lista({ ...b, on: (x) => por(c.k, typeof v[c.k] === 'number' ? +x : x) });
-      if (c.tipo === 'caixa') return caixa({ ...b, on: (x) => por(c.k, x) });
-      if (c.tipo === 'cor') return amostra({ ...b, on: (x) => por(c.k, x) });
-      if (c.tipo === 'custom') return c.montar({ valor: v[c.k], por: (x) => por(c.k, x), valores: v, host });
-      const i = el(c.tipo === 'area' ? 'textarea' : 'input', { value: v[c.k] ?? '', 'aria-label': c.rotulo, oninput: () => por(c.k, i.value), rows: c.tipo === 'area' ? 5 : null });
-      const n = el('label', { class: 'es-campo largo' }, el('span', { class: 'es-lb', text: c.rotulo }), i);
-      n.definir = (x) => { i.value = x; };
-      return n;
-    };
-    const corpo = el('div', { class: 'es-form' + (colunas ? ' col2' : '') });
-    for (const c of campos) { const n = mk(c); if (c.k) nos[c.k] = n; n._c = c; corpo.append(n); }
-    const atualizarVisiveis = () => { for (const n of corpo.children) if (n._c?.se) n.hidden = !n._c.se(v); };
-    atualizarVisiveis();
+    const avisar = () => { if (!vivo) return; cancelAnimationFrame(agendado); agendado = requestAnimationFrame(() => vivo(ver ? v : null)); };
+    const { no: corpo, nos, rever } = formulario(host, campos, v, avisar, colunas);
     const fim = (r) => { cancelAnimationFrame(agendado); removeEventListener('keydown', tecla, true); j.fechar(); if (r === null && vivo) vivo(null); resolve(r); };
     const botoes = [
       vivo ? caixa({ rotulo: 'Visualizar', valor: ver, on: (x) => { ver = x; avisar(); } }) : null, el('span', { class: 'grow' }),
-      ...extra.map((x) => el('button', { class: 'btn', text: x.rotulo, onclick: () => { x.run(v, (k, y) => { v[k] = y; nos[k]?.definir?.(y); avisar(); }, fim); } })),
+      ...extra.map((x) => el('button', { class: 'btn', text: x.rotulo, onclick: () => { x.run(v, (k, y) => { v[k] = y; nos[k]?.definir?.(y); rever(); avisar(); }, fim); } })),
       el('button', { class: 'btn', text: 'Cancelar', onclick: () => fim(null) }),
       el('button', { class: 'btn primary', text: ok, onclick: () => fim(v) })].filter(Boolean);
     const j = janela(host, titulo, corpo, { botoes, larg });

@@ -50,7 +50,7 @@ export function criarCasca(root, cfg, app) {
   });
 
   // ---------- ferramentas
-  const achar = (id) => cfg.grupos.flat().find((t) => t.id === id);
+  const achar = (id) => id && cfg.grupos.flat().find((t) => t.id === id);
   function pintarFerramentas() {
     clear(ferr);
     cfg.grupos.forEach((g, i) => {
