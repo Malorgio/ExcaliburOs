@@ -46,8 +46,14 @@ export function caixa(o, vis = false) {
   if (o.tipo !== 'cam') return cx(caixaLocal(o), o.m); const b = C.limites(vis ? geo(o) : o.subs); if (!b || !vis || !o.stroke) return b; const k = o.al === 'i' ? 0 : o.al === 'e' ? o.sw : o.sw / 2; return { x: b.x - k, y: b.y - k, w: b.w + 2 * k, h: b.h + 2 * k };
 }
 export const caixas = (l, vis) => l.reduce((r, o) => uniao(r, caixa(o, vis)), null);
+/** Quadros da Página: redimensionar não estica o conteúdo; girar, espelhar e mover levam o conteúdo junto. */
+export const quadros = { escala: false };
+function moverQuadro(o, m, noGrupo) {
+  const so = !m[1] && !m[2] && m[0] > 0 && m[3] > 0, mexe = !so || quadros.escala || noGrupo, desloca = m[0] === 1 && m[3] === 1; if (o.im && (mexe || desloca)) o.im = { ...o.im, m: C.mult(m, o.im.m) };
+  if (o.q === 'texto' && mexe && !desloca) { const t = C.mult([...m.slice(0, 4), 0, 0], [...(o.t || [1, 0, 0, 1]), 0, 0]), a = Math.atan2(t[1], t[0]), s = t[0] * t[3] - t[1] * t[2] < 0 ? -1 : 1, k = quadros.escala || noGrupo ? Math.sqrt(Math.abs(t[0] * t[3] - t[1] * t[2])) : Math.hypot(...(o.t || [1, 0]).slice(0, 2)); o.t = [Math.cos(a) * k, Math.sin(a) * k, -Math.sin(a) * k * s, Math.cos(a) * k * s]; }
+}
 export function transformar(o, m, escTraco = true) {
-  for (const x of todos([o])) { if (x.filhos) continue; if (x.tipo === 'cam') { x.subs = C.transformar(x.subs, m); if (escTraco) x.sw = x.sw * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || x.sw; } else x.m = C.mult(m, x.m); }
+  for (const x of todos([o])) { if (x.filhos) continue; if (x.q) moverQuadro(x, m, x !== o); if (x.tipo === 'cam') { x.subs = C.transformar(x.subs, m); if (escTraco) x.sw = x.sw * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || x.sw; } else x.m = C.mult(m, x.m); }
 }
 /** Degradê em coordenadas do documento (a, b são guardados de 0 a 1 na caixa do objeto). */
 export const tinta = (p, b) => (p && typeof p === 'object' ? { ...p, a: [b.x + p.a[0] * b.w, b.y + p.a[1] * b.h], b: [b.x + p.b[0] * b.w, b.y + p.b[1] * b.h] } : p);
@@ -77,6 +83,7 @@ export function desenhar(g, l, op) {
     g.globalAlpha = o.op; g.globalCompositeOperation = BL[o.modo] || 'source-over'; const so = o.ef?.find((e) => (e.id === 'sombra' || e.id === 'brilho') && e.on !== false); if (so) { const t = g.getTransform(), k = Math.hypot(t.a, t.b); const n = parseInt(so.v.cor.slice(1), 16); g.shadowColor = `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${so.v.op / 100})`; g.shadowBlur = so.v.desf * 2 * k; g.shadowOffsetX = (so.v.x || 0) * k; g.shadowOffsetY = (so.v.y || 0) * k; }
     if (o.tipo === 'img') { g.transform(...o.m); const i = imagem(o.src, op.pronto); if (i.complete && i.naturalWidth) g.drawImage(i, 0, 0, o.w, o.h); } else if (o.tipo === 'texto') { g.transform(...o.m); umTexto(g, o); }
     else { const s = geo(o), p = caminho(s), bb = C.limites(o.subs); if (o.fill) { g.fillStyle = estilo(g, o.fill, bb); g.fill(p, o.regra || 'nonzero'); if (so && o.stroke) g.shadowColor = 'transparent'; }
+      if (o.q) op.quadro?.(g, o, p);
       if (o.stroke && o.sw > 0) { traco(g, o); g.strokeStyle = estilo(g, o.stroke, bb); if (o.al === 'c' || !o.al || !o.subs.some((q) => q.f)) g.stroke(p); else { g.lineWidth = o.sw * 2; if (o.al === 'e') { const q = new Path2D(); q.rect(b.x - 1e4, b.y - 1e4, b.w + 2e4, b.h + 2e4); q.addPath(p); g.clip(q, 'evenodd'); } else g.clip(p, o.regra || 'nonzero'); g.stroke(p); } } }
     g.restore();
   }
@@ -86,7 +93,7 @@ export function acertar(d, x, y, tol, fundo = false, l = d.camadas, contorno = f
   const g = ctx(); for (let i = l.length - 1; i >= 0; i--) {
     const o = l[i]; if (!o.vis || o.trava) continue;
     if (o.filhos) { if (o.recorte) { const R = o.filhos[o.filhos.length - 1]; if (R?.subs && !g.isPointInPath(caminho(R.subs), x, y, R.regra || 'nonzero')) continue; } const r = acertar(d, x, y, tol, fundo, o.filhos, contorno); if (r) return o.tipo === 'camada' || fundo ? r : o; continue; }
-    if (o.tipo === 'cam') { const p = caminho(geo(o)); g.lineWidth = Math.max(tol * 2, o.stroke ? o.sw : 0); g.lineCap = 'butt'; g.lineJoin = 'miter'; g.setLineDash([]); if ((o.fill && !contorno && g.isPointInPath(p, x, y, o.regra || 'nonzero')) || g.isPointInStroke(p, x, y)) return o; continue; }
+    if (o.tipo === 'cam') { const p = caminho(geo(o)); g.lineWidth = Math.max(tol * 2, o.stroke ? o.sw : 0); g.lineCap = 'butt'; g.lineJoin = 'miter'; g.setLineDash([]); if (((o.fill || o.q) && !contorno && g.isPointInPath(p, x, y, o.regra || 'nonzero')) || g.isPointInStroke(p, x, y)) return o; continue; }
     if (o.cam) { g.lineWidth = o.tam * 2; if (g.isPointInStroke(caminho(C.transformar(o.cam, o.m)), x, y)) return o; continue; }
     const [a, b] = C.aplicar(C.inversa(o.m), x, y), q = caixaLocal(o); if (a >= q.x - tol && a <= q.x + q.w + tol && b >= q.y - tol && b <= q.y + q.h + tol) return o;
   } return null;

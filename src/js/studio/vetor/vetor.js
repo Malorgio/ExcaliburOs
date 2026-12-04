@@ -20,21 +20,23 @@ const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'i
 const AM = ['#ffffff', '#000000', '#e5262a', '#f26a1b', '#f7a51c', '#fbe122', '#a6ce39', '#3bb54a', '#00a99d', '#27aae1', '#1c75bc', '#2b3990', '#662d91', '#92278f', '#ec1c8c', '#8c6239', '#c69c6d', '#404040', '#808080', '#bfbfbf', D.DEG(), D.DEG([{ p: 0, c: '#f7a51c' }, { p: 1, c: '#e5262a' }]), D.DEG([{ p: 0, c: '#27aae1' }, { p: 1, c: '#2b3990' }])];
 const url64 = (b, mime) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(new Blob([b], { type: mime })); });
 
-export function criarVetor(root, { path, titulo, novo } = {}) {
-  let am; try { am = JSON.parse(localStorage.getItem('studio-vetor-amostras')); } catch { /* padrão */ }
+/** `X`: o que outro editor troca (a Página usa o mesmo motor de objetos com páginas, matérias e estilos). */
+export function criarVetor(root, { path, titulo, novo } = {}, X = {}) {
+  const CM = X.comandos || COMANDOS, clonar = X.clonar || D.clonar, K = X.id || 'vetor';
+  let am; try { am = JSON.parse(localStorage.getItem(`studio-${K}-amostras`)); } catch { /* padrão */ }
   const A = { docs: [], i: -1, escTraco: true, grade: 12, ver: { smart: true, guias: true, caixa: true, arestas: true, pranchetas: true }, amostras: am || AM, modo: 'normal' };
   Object.defineProperties(A, { s: { get: () => A.docs[A.i] }, d: { get: () => A.docs[A.i]?.doc }, v: { get: () => A.docs[A.i]?.vista || novaVista() }, host: { get: () => A.casca.no } });
-  const erro = (A.erro = (e) => toast(String(e?.message || e), 'error')); A.aviso = (t) => toast(t); A.rodar = (id, a) => { const c = COMANDOS[id]; if (c && (!c.on || c.on(A, a))) c.run(A, a); }; A.alinhar = (x) => A.rodar('object.align', x);
-  A.guardaAm = () => localStorage.setItem('studio-vetor-amostras', JSON.stringify(A.amostras)); A.amostrasPadrao = () => { A.amostras = AM; A.guardaAm(); A.casca.atualizar(); };
+  const erro = (A.erro = (e) => toast(String(e?.message || e), 'error')); A.aviso = (t) => toast(t); A.rodar = (id, a) => { const c = CM[id]; if (c && (!c.on || c.on(A, a))) c.run(A, a); }; A.alinhar = (x) => COMANDOS['object.align'].run(A, x);
+  A.guardaAm = () => localStorage.setItem(`studio-${K}-amostras`, JSON.stringify(A.amostras)); A.amostrasPadrao = () => { A.amostras = AM; A.guardaAm(); A.casca.atualizar(); };
   A.fator = () => UN[A.d?.unid] || 1; A.un = (v) => `${+(v / A.fator()).toFixed(2)} ${A.d.unid}`.replace('.', ','); A.tudoPr = () => A.d.pr.reduce((r, p) => D.uniao(r, p), null) && (({ x, y, w, h }) => ({ x, y, w, h }))(A.d.pr.reduce((r, p) => D.uniao(r, { x: p.x, y: p.y, w: p.w, h: p.h }), null));
-  A.mudou = () => palco.pedir(); A.mudouSel = () => { A.casca.atualizar(); A.casca.pintarOpcoes(); A.rodape(); palco.sobrepor(); cursor(); };
+  A.mudou = () => { A.ger = (A.ger || 0) + 1; palco.pedir(); }; A.mudouSel = () => { A.casca.atualizar(); A.casca.pintarOpcoes(); A.rodape(); palco.sobrepor(); cursor(); };
 
   // ---------- histórico
-  A.registrar = (nome) => { const h = A.s.hist; h.l.length = h.i + 1; h.l.push({ nome, doc: D.clonar(A.d) }); if (h.l.length > MAXH) h.l.shift(); h.i = h.l.length - 1; A.casca.pintarAbas(); A.casca.atualizar(); };
-  A.ir = (i) => { const h = A.s.hist; if (!h.l[i]) return; F.cancelar(); h.i = i; const sel = A.d.sel; A.s.doc = D.clonar(h.l[i].doc); A.d.sel = sel.filter((x) => D.achar(A.d, x)); A.pts = null; A.pena = null; palco.pedir(); A.casca.pintarAbas(); A.mudouSel(); };
+  A.registrar = (nome) => { const h = A.s.hist; h.l.length = h.i + 1; A.antesRegistrar?.(); h.l.push({ nome, doc: clonar(A.d) }); if (h.l.length > MAXH) h.l.shift(); h.i = h.l.length - 1; A.casca.pintarAbas(); A.casca.atualizar(); };
+  A.ir = (i) => { const h = A.s.hist; if (!h.l[i]) return; F.cancelar(); h.i = i; const sel = A.d.sel; A.s.doc = clonar(h.l[i].doc); A.d.sel = sel.filter((x) => D.achar(A.d, x)); A.pts = null; A.pena = null; A.mudou(); A.casca.pintarAbas(); A.mudouSel(); };
   A.sujo = (s = A.s) => !!s && s.hist.l[s.hist.i] !== s.salvo;
-  A.abrirDoc = (doc, arq = null) => { const s = { doc, hist: { l: [{ nome: arq ? 'Abrir' : 'Novo', doc: D.clonar(doc) }], i: 0 }, vista: novaVista(), path: arq }; s.salvo = s.hist.l[0]; A.docs.push(s); A.i = A.docs.length - 1; trocou(); return s; };
-  const trocou = () => { A.pts = A.pena = A.ori = A.med = null; A.casca.pintarAbas(); vazio.hidden = !!A.s; A.mudouSel(); status(); palco.pedir(); titulo?.(A.d?.nome || ''); };
+  A.abrirDoc = (doc, arq = null) => { const s = { doc, hist: { l: [{ nome: arq ? 'Abrir' : 'Novo', doc: clonar(doc) }], i: 0 }, vista: novaVista(), path: arq }; s.salvo = s.hist.l[0]; A.docs.push(s); A.i = A.docs.length - 1; trocou(); return s; };
+  const trocou = () => { A.ger = (A.ger || 0) + 1; A.pts = A.pena = A.ori = A.med = null; A.casca.pintarAbas(); vazio.hidden = !!A.s; A.mudouSel(); status(); palco.pedir(); titulo?.(A.d?.nome || ''); };
   A.trocarAba = (i) => { if (i === A.i) return; F.cancelar(); A.i = i; trocou(); };
   A.fechar = async (i = A.i) => { const s = A.docs[i]; if (!s) return true; F.cancelar(); if (A.sujo(s)) { A.trocarAba(i); if (!(await confirmBox(`Fechar “${s.doc.nome}” sem salvar as alterações?`, { ok: 'Fechar sem salvar', danger: true }))) return false; } A.docs.splice(i, 1); A.i = Math.min(A.i > i ? A.i - 1 : A.i, A.docs.length - 1); trocou(); return true; };
 
@@ -66,6 +68,8 @@ export function criarVetor(root, { path, titulo, novo } = {}) {
     sobre(g, p) { const m = p.m(); if (A.ver.grade) { let s = A.grade; while (s * A.v.z < 6) s *= 4; const v = p.visivel(); g.save(); for (let t = 0; t < 2; t++) { g.strokeStyle = t ? 'rgba(110,130,160,.4)' : 'rgba(110,130,160,.18)'; g.beginPath(); for (let x = Math.ceil(v.x / s); x * s < v.x + v.w; x++) if ((x % 6 === 0) === !!t) { g.moveTo(...p.paraTela(x * s, v.y, m)); g.lineTo(...p.paraTela(x * s, v.y + v.h, m)); } for (let y = Math.ceil(v.y / s); y * s < v.y + v.h; y++) if ((y % 6 === 0) === !!t) { g.moveTo(...p.paraTela(v.x, y * s, m)); g.lineTo(...p.paraTela(v.x + v.w, y * s, m)); } g.stroke(); } g.restore(); } if (A.ver.guias) desenharGuias(g, p, A.d.guias); F.sobre(g, p, m); },
   };
 
+  X.preparar?.(A, palcoCfg, { ler: lerBytes, url64, status: () => status(), titulo });
+
   // ---------- rodapé da barra de ferramentas: preenchimento e traçado
   const rodape = el('div', { class: 'es-rodape' }), fb = el('button', { type: 'button', class: 'fg', 'aria-label': 'Preenchimento' }), sb = el('button', { type: 'button', class: 'bg', 'aria-label': 'Traçado' }), vaziaBg = 'linear-gradient(to top right,#fff 46%,#e5262a 46% 54%,#fff 54%)';
   for (const [b, k, r] of [[fb, 'fill', 'Preenchimento'], [sb, 'stroke', 'Traçado']]) { b.title = `${r} (X)`; b.addEventListener('click', () => { A.foco = k; A.rodape(); A.casca.atualizar(); palco.sobrepor(); }); b.addEventListener('dblclick', async () => { if (!A.s) return; const p = A.aparencia()[k], c = await seletorCor({ host: A.host, titulo: r, valor: (typeof p === 'string' ? p : p?.ps[0].c) || '#000000' }); if (c) A.pintar({ [k]: c }, r); }); }
@@ -74,16 +78,16 @@ export function criarVetor(root, { path, titulo, novo } = {}) {
   A.rodape = () => { const a = A.aparencia(); for (const [b, k] of [[fb, 'fill'], [sb, 'stroke']]) { const p = a[k]; b.style.background = !p ? vaziaBg : typeof p === 'string' ? p : cssDegrade(p.ps); b.style.zIndex = A.foco === k ? 2 : 1; } bModo.classList.toggle('on', A.modo === 'atras'); bModo.title = A.modo === 'atras' ? 'Desenhar atrás (⇧D)' : 'Desenho normal (⇧D)'; };
 
   // ---------- casca
-  const vazio = el('div', { class: 'es-inicio' }, el('div', { class: 'es-vazio' }, icone(I.caneta), el('span', { text: 'Nenhuma ilustração aberta' }), el('div', { class: 'row', style: 'gap:8px' }, el('button', { class: 'btn primary', text: 'Nova ilustração', onclick: () => A.rodar('file.newDialog') }), el('button', { class: 'btn', text: 'Abrir…', onclick: () => A.abrir() }))));
+  const vazio = el('div', { class: 'es-inicio' }, el('div', { class: 'es-vazio' }, icone(X.icone || I.caneta), el('span', { text: X.vazio || 'Nenhuma ilustração aberta' }), el('div', { class: 'row', style: 'gap:8px' }, el('button', { class: 'btn primary', text: X.nova || 'Nova ilustração', onclick: () => A.rodar(X.cmdNovo || 'file.newDialog') }), el('button', { class: 'btn', text: 'Abrir…', onclick: () => A.abrir() }))));
   A.casca = criarCasca(root, {
-    id: 'vetor', menus: MENUS, comandos: COMANDOS, dinamicos: DINAMICOS, atalhos: ATALHOS, grupos: GRUPOS, paineis: criarPaineis(A), layout: LAYOUT, inicial: 'selection', rodape,
-    opcoes: (t) => (A.s ? F.opcoes(t) : []), aoTrocar: (id, antes) => { F.trocar(id, antes); if (palco) { palco.pedir(); cursor(); } }, duplo: (id) => { const c = { zoom: () => palco.zoom(1), hand: () => palco.ajustar(A.d.pr[A.d.pa]), rotate: () => A.rodar('object.rotate'), scale: () => A.rodar('object.scale'), reflect: () => A.rodar('object.reflect'), shear: () => A.rodar('object.shear'), blend: () => A.rodar('object.blend.options'), selection: () => A.rodar('object.move'), rotateView: () => A.rodar('view.rotateReset') }[id]; if (A.s) c?.(); },
-    abas: () => A.docs.map((s, i) => ({ nome: s.doc.nome, ativa: i === A.i, sujo: A.sujo(s) })), trocarAba: (i) => A.trocarAba(i), fecharAba: (i) => A.fechar(i), redimensionou: () => palco?.medir(), teclas: (e, campo) => !!A.s && F.tecla(e, campo), soltou: (e) => F.soltou(e), colar: (e) => aoColar(e), aoDestruir: () => { clearTimeout(A.tSeta); clearTimeout(A.tPainel); },
+    id: K, menus: X.menus || MENUS, comandos: CM, dinamicos: X.dinamicos || DINAMICOS, atalhos: X.atalhos || ATALHOS, grupos: X.grupos || GRUPOS, paineis: (X.paineis || criarPaineis)(A), layout: X.layout || LAYOUT, inicial: 'selection', rodape,
+    opcoes: (t) => (A.s ? (X.opcoes || F.opcoes)(t, A) : []), aoTrocar: (id, antes) => { F.trocar(id, antes); if (palco) { palco.pedir(); cursor(); } }, duplo: (id) => { if (X.duplo?.(A, id)) return; const c = { zoom: () => palco.zoom(1), hand: () => palco.ajustar(A.d.pr[A.d.pa]), rotate: () => A.rodar('object.rotate'), scale: () => A.rodar('object.scale'), reflect: () => A.rodar('object.reflect'), shear: () => A.rodar('object.shear'), blend: () => A.rodar('object.blend.options'), selection: () => A.rodar('object.move'), rotateView: () => A.rodar('view.rotateReset') }[id]; if (A.s) c?.(); },
+    abas: () => A.docs.map((s, i) => ({ nome: s.doc.nome, ativa: i === A.i, sujo: A.sujo(s) })), trocarAba: (i) => A.trocarAba(i), fecharAba: (i) => A.fechar(i), redimensionou: () => palco?.medir(), teclas: (e, campo) => !!A.s && (X.teclas?.(A, e, campo) || F.tecla(e, campo)), soltou: (e) => F.soltou(e), colar: (e) => aoColar(e), aoDestruir: () => { clearTimeout(A.tSeta); clearTimeout(A.tPainel); },
   }, A);
   const P = A.casca.palco, palco = (A.palco = new Palco(P, palcoCfg)); P.append(vazio); ligarRoda(palco);
   const cursor = (A.cursor = () => { P.style.cursor = A.s ? F.cursor() : 'default'; });
   const zi = el('input', { 'aria-label': 'Zoom', onchange: () => { const z = parseFloat(zi.value.replace(',', '.')); if (z) palco.zoom(z / 100); } }), inf = el('span'); A.casca.status.append(zi, inf);
-  function status() { zi.value = A.d ? (A.v.z * 100).toFixed(A.v.z < 0.1 ? 2 : 1).replace(/\.?0+$/, '').replace('.', ',') + '%' : ''; inf.textContent = A.d ? A.d.pr[A.d.pa].nome : ''; }
+  function status() { zi.value = A.d ? (A.v.z * 100).toFixed(A.v.z < 0.1 ? 2 : 1).replace(/\.?0+$/, '').replace('.', ',') + '%' : ''; inf.textContent = A.d ? (X.status ? X.status(A) : A.d.pr[A.d.pa].nome) : ''; }
 
   // ---------- ponteiro
   let arr = null;
@@ -96,11 +100,11 @@ export function criarVetor(root, { path, titulo, novo } = {}) {
   const solta = (e) => { if (!arr || !A.s) return; const a = arr, p = palco.ponto(e); arr = null; if (a.guia) { const g = a.guia, fora = g.v ? p.sx < 18 || p.sx > palco.w : p.sy < 18 || p.sy > palco.h; if (fora) A.d.guias = A.d.guias.filter((x) => x !== g); const n = g.nova; delete g.nova; A.registrar(fora ? 'Excluir guia' : n ? 'Nova guia' : 'Mover guia'); palco.pedir(); } else if (a.f) F.up(p); cursor(); };
   P.addEventListener('pointerup', solta); P.addEventListener('pointercancel', solta); P.addEventListener('pointerleave', () => { palco.mouse = null; }); P.addEventListener('dblclick', (e) => A.s && F.dbl(palco.ponto(e)));
   const CTX = [['Desfazer', 'edit.undo'], ['Refazer', 'edit.redo'], 'sep', ['Recortar', 'edit.cut'], ['Copiar', 'edit.copy'], ['Colar', 'edit.paste'], 'sep', ['Agrupar', 'object.group'], ['Desagrupar', 'object.ungroup'], ['Unir', 'path.join'], ['Criar máscara de recorte', 'object.clippingMask.make'], ['Liberar máscara de recorte', 'object.clippingMask.release'], ['Criar caminho composto', 'object.compoundPath.make'], ['Criar contornos', 'type.createOutlines'], 'sep', ['Transformar novamente', 'object.transformAgain'], ['Mover…', 'object.move'], ['Girar…', 'object.rotate'], ['Escala…', 'object.scale'], 'sep', ['Trazer para a frente', 'object.arrange.bringToFront'], ['Avançar', 'object.arrange.bringForward'], ['Recuar', 'object.arrange.sendBackward'], ['Enviar para o fundo', 'object.arrange.sendToBack']];
-  P.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!A.s) return; const p = palco.ponto(e), o = D.acertar(A.d, p.x, p.y, 4 / A.v.z); if (o && !A.d.sel.includes(o.id)) { A.d.sel = [o.id]; A.mudouSel(); } popMenu(e.clientX, e.clientY, CTX.map((x) => (x === 'sep' ? x : { label: x[0], disabled: !COMANDOS[x[1]].on(A), action: () => A.rodar(x[1]) })), { onClose: () => A.casca.focar() }); });
+  P.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!A.s) return; const p = palco.ponto(e), o = D.acertar(A.d, p.x, p.y, 4 / A.v.z); if (o && !A.d.sel.includes(o.id)) { A.d.sel = [o.id]; A.mudouSel(); } popMenu(e.clientX, e.clientY, (X.contexto?.(A, p) || CTX).map((x) => (x === 'sep' ? x : { label: x[0], disabled: !CM[x[1]] || !!CM[x[1]].on && !CM[x[1]].on(A, x[2]), action: () => A.rodar(x[1], x[2]) })), { onClose: () => A.casca.focar() }); });
   P.addEventListener('dragover', (e) => e.preventDefault()); P.addEventListener('drop', async (e) => { e.preventDefault(); if (!A.s) return; const p = palco.ponto(e); for (const f of e.dataTransfer.files) try { const b = new Uint8Array(await f.arrayBuffer()); if (/svg/.test(f.type)) porSvg(new TextDecoder().decode(b), f.name); else if (/^image\/(png|jpeg|webp|gif)$/.test(f.type)) await porImagem(b, f.type, f.name, p); } catch (x) { erro(x); } });
   async function aoColar(e) { if (!A.s) return; const f = [...(e.clipboardData?.items || [])].find((i) => /^image\/(png|jpeg|webp|gif)$/.test(i.type))?.getAsFile(), t = e.clipboardData?.getData('text/plain') || ''; try { if (A.area && (!t || t.trim() === A.area.marca) && !f) return colar(A); if (/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/.test(t)) return porSvg(t); if (f) return await porImagem(new Uint8Array(await f.arrayBuffer()), f.type, 'Imagem'); if (t.trim()) A.colarTexto(t); } catch (x) { erro(x); } }
 
   familias().then((l) => { A.fontes = l; D.fontesMudaram(); palco.pedir(); A.casca.atualizar(); A.casca.pintarOpcoes(); }).catch(() => { A.fontes = []; });
-  trocou(); if (path) A.abrir(path); else if (novo) A.abrirDoc(D.novoDoc());
+  trocou(); if (path) A.abrir(path); else if (novo) A.abrirDoc((X.novoDoc || D.novoDoc)());
   return { A, isDirty: () => A.docs.some((s) => A.sujo(s)), destruir: () => A.casca.destruir(), fecharAba: () => (A.s ? (A.fechar(), true) : false), getDoc: () => A.d };
 }

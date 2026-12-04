@@ -29,7 +29,8 @@ export function criarFerramentas(A) {
   const usavel = (o) => D.editavel(d(), o), alvo = (x, y, fundo) => D.acertar(d(), x, y, tol(), fundo, d().camadas, A.ver.contorno);
   const sel = (l) => { d().sel = l.map((o) => o.id); A.pts = null; const c = l[0] && D.camadaDe(d(), l[0].id); if (c) d().ca = c.id; A.mudouSel(); };
   const inserir = (o, nome) => { const c = D.ativa(d()); if (c.trava || !c.vis) { A.aviso('A camada ativa está bloqueada ou oculta.'); return null; } A.modo === 'atras' ? c.filhos.unshift(o) : c.filhos.push(o); sel([o]); A.mudou(); if (nome) A.registrar(nome); return o; }; A.inserir = inserir;
-  const novo = (subs, x = {}) => D.obj({ ...D.AP, ...A.ap, tipo: 'cam', subs, ...x });
+  const novo = (subs, x = {}) => { const o = D.obj({ ...D.AP, ...A.ap, tipo: 'cam', subs, ...x }); A.aoNovo?.(o, id()); return o; };
+  A.T = T; A.fer = { alvo, sel, snap: (f) => alvosSnap(f), encaixa };
 
   // ---------- encaixe (guias inteligentes)
   function alvosSnap(fora = []) { const X = [], Y = [], ad = (b) => { X.push(b.x, b.x + b.w / 2, b.x + b.w); Y.push(b.y, b.y + b.h / 2, b.y + b.h); }; if (A.ver.smart) { for (const p of d().pr) ad(p); for (const c of d().camadas) if (c.vis) for (const o of c.filhos.slice(-200)) if (o.vis && !fora.includes(o)) { const b = D.caixa(o); if (b) ad(b); } } if (A.ver.guias) for (const q of d().guias) (q.v ? X : Y).push(q.p); if (A.ver.encGrade || A.ver.encPixel) return { X, Y, gr: A.ver.encGrade ? A.grade : 1 }; return { X, Y }; }
@@ -176,8 +177,8 @@ export function criarFerramentas(A) {
 
   const P0 = { fill: 'Preenchimento', stroke: 'Traçado' };
   return {
-    atual: () => id(), cancelar() { fecharTexto(); if (g?.o && Array.isArray(g.o) && g.o[0]) { voltar(g.o); A.mudou(); } g = null; linhasS = []; A.dica = null; }, editar, pontos: () => camSel(),
-    trocar(n, a) { fecharTexto(); at = n; tmp = null; g = null; A.reg = null; A.hov = null; if (n !== a && !['pen', 'curvature', 'hand', 'zoom'].includes(n)) A.pena = null; if (!TR[n]) A.ori = null; if (n !== 'measure') A.med = null; if (!['directSelection', 'pen', 'anchorPoint', 'addAnchor', 'deleteAnchor', 'lasso', 'hand', 'zoom'].includes(n)) A.pts = null; },
+    atual: () => id(), cancelar() { fecharTexto(); A.aoCancelar?.(); if (g?.o && Array.isArray(g.o) && g.o[0]) { voltar(g.o); A.mudou(); } g = null; linhasS = []; A.dica = null; }, editar, pontos: () => camSel(),
+    trocar(n, a) { fecharTexto(); A.aoCancelar?.(); at = n; tmp = null; g = null; A.reg = null; A.hov = null; if (n !== a && !['pen', 'curvature', 'hand', 'zoom'].includes(n)) A.pena = null; if (!TR[n]) A.ori = null; if (n !== 'measure') A.med = null; if (!['directSelection', 'pen', 'anchorPoint', 'addAnchor', 'deleteAnchor', 'lasso', 'hand', 'zoom'].includes(n)) A.pts = null; },
     down: (p) => T[id()]?.down?.(p), move: (p) => T[id()]?.move?.(p), up: (p) => T[id()]?.up?.(p), hover: (p) => T[id()]?.hover?.(p), dbl: (p) => T[id()]?.dbl?.(p),
     cursor() { const t = id(); if (t === 'hand') return g ? 'grabbing' : 'grab'; if (['selection', 'freeTransform'].includes(t) && A.mouseDoc) { const h = alca(A.mouseDoc); if (h?.r) return 'alias'; if (h) return ['nwse-resize', 'ns-resize', 'nesw-resize', 'ew-resize'][h.i % 4]; return 'default'; } return t === 'zoom' ? 'zoom-in' : /[tT]ype/.test(t) ? 'text' : ['directSelection', 'groupSelection'].includes(t) ? 'default' : 'crosshair'; },
     tecla(e, campo) {
