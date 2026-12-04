@@ -838,6 +838,26 @@ export async function runUi() {
     return `${c} camadas no .psd; pincel, desfazer e filtro conferidos`;
   });
 
+  await step('Estúdio › Página: texto encadeado, mestre com número, PDF e .pagina de ida e volta', async () => {
+    const w = await focusApp('Estúdio');
+    (await waitFor(() => w.querySelector('[aria-label="Novo Página"]'), 4000, 'bloco Página')).click();
+    const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor da Página');
+    await waitFor(() => A.s?.vista.pronta, 4000, 'página na tela');
+    const D = await import('../studio/pagina/doc.js'), T = await import('../studio/pagina/texto.js'), { paraPdf } = await import('../studio/pagina/io.js');
+    const P = A.casca.palco, r = P.getBoundingClientRect(); P.setPointerCapture = () => {};
+    const gesto = (...p) => [['pointerdown', 0], ['pointermove', 2], ['pointerup', 2]].forEach(([n, i]) => { const [x, y] = A.palco.paraTela(p[i], p[i + 1]); P.dispatchEvent(new PointerEvent(n, { bubbles: true, clientX: r.left + x, clientY: r.top + y, button: 0, pointerId: 1 })); });
+    A.casca.usar('type'); gesto(60, 60, 260, 160); const ta = await waitFor(() => P.querySelector('.es-foco-txt'), 2000, 'cursor de texto');
+    ta.value = 'Texto que corre de um quadro para o outro. '.repeat(20); ta.dispatchEvent(new InputEvent('input', { bubbles: true })); const mt = A.te.mt; assert(D.compor(A.d, mt, A.ger).sobra, 'devia sobrar texto');
+    A.E.fechar(); A.casca.usar('selection'); const s = A.portas(D.indice(A.d, A.ger).get(A.d.mat[mt].qs[0])).s; gesto(...s, ...s); assert(A.carga(), 'a porta de saída não carregou o cursor'); gesto(60, 300, 60, 300);
+    assert(A.d.mat[mt].qs.length === 2 && !D.compor(A.d, mt, A.ger).sobra, 'encadeamento'); A.rodar('edit.undo'); assert(A.d.mat[mt].qs.length === 1, 'desfazer'); A.rodar('edit.redo'); assert(A.d.mat[mt].qs.length === 2, 'refazer');
+    D.entrarMestre(A.d, A.d.mestres[0].id); const q = D.quadroDe(A.d, { x: A.d.pr[A.d.pr.length - 1].x + 40, y: 800, w: 100, h: 20 }); A.d.mat[q.mt].ps = [T.P(T.X.pagina)]; A.d.camadas[0].filhos.push(q); D.sairMestre(A.d); A.mudou(); A.rodar('layout.pages.add'); A.rodar('layout.pages.add');
+    assert(A.d.pr.length === 3 && D.compor(A.d, q.mt, A.ger, 2).areas[0].l[0].pc[0].t === '3', 'número da página pela mestre');
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, '')), arq = `${home}/Documents/revista.pagina`; const pdf = await paraPdf(A.d); assert(new TextDecoder().decode(pdf.slice(0, 5)) === '%PDF-' && !pdf.semFonte.length, `PDF sem a fonte ${pdf.semFonte}`); await A.gravar(`${home}/Documents/revista.pdf`, pdf);
+    A.s.path = arq; assert(await A.salvar() && !A.sujo(), 'salvar .pagina'); A.docs.length = 0; A.i = -1; await A.abrir(arq); assert(A.d?.pr.length === 3 && Object.values(A.d.mat).some((m) => m.qs.length === 2), 'reaberto');
+    w.querySelector('.win-ctl .c').click(); await waitFor(() => !document.body.contains(w), 3000, 'janela fechada');
+    return `3 páginas, 2 quadros encadeados; PDF de ${Math.round(pdf.length / 1024)} KB com texto`;
+  });
+
   await step('Conta, PIN e tela de bloqueio', async () => {
     const a = await invoke('account_set', { patch: { name: 'Teste Excalibur', email: 'Teste@Exemplo.com', phone: '(11) 98765-4321', lockMin: 5 } });
     assert(a.phone === '+5511987654321' && a.email === 'teste@exemplo.com' && a.lock_min === 5, JSON.stringify(a));
