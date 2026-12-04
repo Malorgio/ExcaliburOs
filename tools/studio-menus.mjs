@@ -47,7 +47,7 @@ export function lerMenus(md, app) {
     if (fora(id[1], app)) continue;
     const args = /`(\{[^`]*\})`/.exec(c[3]);
     if (args) { try { it.args = JSON.parse(args[1]); } catch { it.args = args[1]; } }
-    if (!it.args && /^(effect\.|window\.(swatch|graphicStyle|brush|symbol)Library$)/.test(it.id)) it.args = { en: limpo(c[1]).replace('…', '') };
+    if ((!it.args || typeof it.args === 'string' || !Object.keys(it.args).length) && /^(effect\.|window\.(swatch|graphicStyle|brush|symbol)Library$)/.test(it.id)) it.args = { q: limpo(c[1]).replace('…', '') };
     const k = limpo(c[2]).replace(/`/g, '').replace(/^⌦ .*/, '⌫'); if (k) it.kbd = k === '' ? '`' : k;
     lista.push(it);
   }

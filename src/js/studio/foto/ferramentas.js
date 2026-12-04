@@ -292,7 +292,7 @@ export function criarFerramentas(A) {
       return out;
     },
   };
-  import('../../fonts/fonts-load.js').then((m) => m.libraryFonts()).then((l) => { A.fontes = [...new Set(l.map((x) => x.family))]; A.casca?.atualizar(); }).catch(() => {});
+  import('../fontes.js').then((m) => m.familias()).then((l) => { A.fontes = l; A.casca?.atualizar(); }).catch(() => {});
   return F;
 }
 export const PESOS = [['300', 'Leve'], ['400', 'Regular'], ['500', 'Médio'], ['600', 'Seminegrito'], ['700', 'Negrito'], ['800', 'Extranegrito'], ['900', 'Preto']];
