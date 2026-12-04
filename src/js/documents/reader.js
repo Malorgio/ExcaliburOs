@@ -3,6 +3,7 @@
 import { invoke, arquivoSrc, pickFile } from '../api.js';
 import { el, clear, toast, errMsg, ask } from '../util.js';
 import { renderMarkdown } from '../md.js';
+import { iconBtn } from '../icons.js';
 
 let inst = null;
 const kindOf = (p) => /\.pdf$/i.test(p) ? 'pdf' : /\.(md|markdown)$/i.test(p) ? 'md' : /\.html?$/i.test(p) ? 'html' : /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(p) ? 'img' : 'txt';
@@ -12,12 +13,11 @@ export async function mount(root, ctx) {
   const body = el('div', { style: 'flex:1;min-height:0;position:relative;overflow:auto' });
   const side = el('div', { style: 'width:210px;flex:none;border-left:1px solid var(--border);overflow:auto;padding:8px;display:none' });
   const find = el('input', { placeholder: 'Buscar no texto…', style: 'width:140px', 'aria-label': 'Buscar no documento' });
-  const btn = (t, title, fn) => el('button', { class: 'btn', title, text: t, onclick: fn, style: 'padding:3px 9px' });
-  const bDark = btn('Tema escuro', 'Inverter cores (PDF) / tema escuro', () => { S.dark = !S.dark; render(); });
-  const bar = el('div', { class: 'ed-bar' }, btn('Abrir…', '', pick), el('span', { class: 'grow muted', text: 'Nenhum documento' }),
-    find, btn('−', 'Diminuir texto', () => zoom(-10)), btn('+', 'Aumentar texto', () => zoom(10)), bDark,
-    btn('Anotar', 'Anota a seleção atual (ou digite uma anotação)', annotate), btn('Painel', 'Sumário e anotações', () => { side.style.display = side.style.display === 'none' ? 'block' : 'none'; }),
-    btn('✨ Nova', '', toAi));
+  const bDark = iconBtn('contrast', 'Páginas escuras', () => { S.dark = !S.dark; render(); });
+  const bar = el('div', { class: 'ed-bar' }, iconBtn('folder', 'Abrir documento', pick), el('span', { class: 'grow muted', text: 'Nenhum documento' }),
+    find, iconBtn('minus', 'Diminuir', () => zoom(-10)), iconBtn('plus', 'Aumentar', () => zoom(10)), bDark,
+    iconBtn('note', 'Anotar a seleção', annotate), iconBtn('sidebar', 'Sumário e anotações', () => { side.style.display = side.style.display === 'none' ? 'block' : 'none'; }),
+    iconBtn('nova', 'Perguntar à Nova sobre este documento', toAi));
   root.append(el('div', { class: 'pdfv', style: 'display:flex;flex-direction:column;height:100%' }, bar, el('div', { style: 'flex:1;display:flex;min-height:0' }, body, side)));
   const title = bar.querySelector('.grow');
 
@@ -45,7 +45,7 @@ export async function mount(root, ctx) {
 
   function render() {
     clear(body); clear(side);
-    bDark.style.borderColor = S.dark ? 'var(--accent)' : '';
+    bDark.classList.toggle('on', S.dark);
     if (!S.kind) return body.append(el('div', { class: 'empty', style: 'padding:30px;text-align:center', text: 'Abra um PDF, Markdown, TXT, HTML ou imagem.' }));
     if (S.kind === 'pdf') {
       const e = el('embed', { type: 'application/pdf', style: 'width:100%;height:100%;border:0' });

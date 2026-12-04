@@ -11,8 +11,14 @@ import { isIntent, parseIntent } from './nova-intent.js';
 import { intentCard, mountAgent } from './agent.js';
 import { runAgent } from './nova-agent.js';
 import { stepEl, askConfirm, dictation } from './nova-ui.js';
+import { saudacao } from './nova-core.js';
+import { escolher, simples } from './nova-modelos.js';
+import { getAccount } from '../desktop/lock.js';
 
 let inst = null;
+
+// ícone de traço (grade 24), SVG estático deste arquivo
+const ico = (d) => { const s = el('span', { class: 'ai-ico', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24">${d}</svg>`; return s; };
 
 export async function mount(root, ctx) {
   if (!document.getElementById('nova-css')) document.head.append(el('link', { id: 'nova-css', rel: 'stylesheet', href: 'styles/nova.css' }));
@@ -21,41 +27,60 @@ export async function mount(root, ctx) {
 
   const list = el('div', { class: 'list' });
   const model = el('select', { title: 'Modelo', 'aria-label': 'Modelo' });
-  const badge = el('span', { class: 'pill' });
+  const badge = el('div', { class: 'ai-selo muted' });
   const msgs = el('div', { class: 'ai-msgs' });
   const col = el('div', { class: 'ai-col' });
   const chips = el('div', { class: 'refs' });
-  const input = el('textarea', { rows: '2', placeholder: 'Peça algo à Nova: “marque dentista amanhã às 10”, “ligue para a Ana”, “revise o arquivo…” (Enter envia)', 'aria-label': 'Mensagem' });
-  const sendBtn = el('button', { class: 'btn primary', text: 'Enviar', onclick: () => send() });
-  const stopBtn = el('button', { class: 'btn', text: 'Parar', hidden: true, onclick: () => { S.abort?.abort(); invoke('ai_cancel', { conv: S.conv }); } });
+  const input = el('textarea', { rows: '1', placeholder: 'Como posso ajudar?', 'aria-label': 'Mensagem' });
+  const sendBtn = el('button', { class: 'btn primary ai-b', title: 'Enviar (Enter)', 'aria-label': 'Enviar', onclick: () => send() }, ico('<path d="M12 19V5M6 11l6-6 6 6"/>'));
+  const stopBtn = el('button', { class: 'btn ai-b', title: 'Parar', 'aria-label': 'Parar', hidden: true, onclick: () => { S.abort?.abort(); invoke('ai_cancel', { conv: S.conv }); } }, ico('<rect x="7" y="7" width="10" height="10" rx="2"/>'));
   let dict = null;
-  const micBtn = el('button', { class: 'btn', text: '🎙', title: 'Falar com a Nova (ditado do macOS)', 'aria-label': 'Ditado', onclick: () => {
+  const micBtn = el('button', { class: 'btn ai-b', title: 'Falar com a Nova (ditado do macOS)', 'aria-label': 'Ditado', onclick: () => {
     if (dict) { dict.stop(); return; }
     dict = dictation((t, fin) => { input.value = t; if (fin) { dict = null; micBtn.classList.remove('on'); send(); } }, () => { dict = null; micBtn.classList.remove('on'); });
     if (!dict) return toast('Ditado indisponível aqui. Use o ditado do macOS (tecla Fn duas vezes) no campo de texto.', true);
     micBtn.classList.add('on'); dict.start();
-  } });
-  const ctxBtn = el('button', { class: 'btn', text: '+ Contexto', title: 'Adicionar conteúdo autorizado por você', onclick: (e) => contextMenu(e) });
+  } }, ico('<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>'));
+  const ctxBtn = el('button', { class: 'btn ai-b', title: 'Adicionar contexto: janela, página ou arquivo', 'aria-label': 'Adicionar contexto', onclick: (e) => contextMenu(e) }, ico('<path d="M12 5.5v13M5.5 12h13"/>'));
   msgs.append(col);
   const intentSlot = el('div', { class: 'nv-slot' });
   const agentBox = el('div', { class: 'ai-agent', hidden: true });
   let agentReady = false;
   const modeBtns = el('div', { class: 'seg', role: 'tablist', 'aria-label': 'Modo da Nova' });
   function setMode(m) {
+    modo = m;
+    if (!conf.hidden) { configurar(false); return; }
     const agent = m === 'agent';
     msgs.hidden = agent; aiIn.hidden = agent; agentBox.hidden = !agent;
     modeBtns.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
     if (agent && !agentReady) { agentReady = true; mountAgent(agentBox); }
   }
   modeBtns.append(el('button', { 'data-m': 'chat', class: 'on', text: 'Conversa', onclick: () => setMode('chat') }), el('button', { 'data-m': 'agent', text: 'Agente', onclick: () => setMode('agent') }));
-  const aiIn = el('div', { class: 'ai-in' }, el('div', { class: 'box' }, intentSlot, chips, input, el('div', { class: 'row' }, ctxBtn, el('div', { class: 'row' }, micBtn, stopBtn, sendBtn))));
+  const aiIn = el('div', { class: 'ai-in' }, el('div', { class: 'box' }, intentSlot, chips,
+    el('div', { class: 'ai-caixa' }, input, el('div', { class: 'ai-linha' }, ctxBtn, model, el('span', { class: 'grow' }), micBtn, stopBtn, sendBtn)), badge));
 
+  // Configurar: tela própria, no lugar da conversa
+  const conf = el('div', { class: 'ai-conf', hidden: true });
+  const confBtn = el('button', { class: 'btn ai-b', title: 'Modelos e APIs', 'aria-label': 'Configurar modelos e APIs', 'aria-pressed': 'false', onclick: () => configurar(conf.hidden) },
+    ico('<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>'));
+  let modo = 'chat', fecharConf = null;
+  async function configurar(abrir) {
+    if (abrir === !conf.hidden) return;
+    conf.hidden = !abrir; confBtn.classList.toggle('on', abrir); confBtn.setAttribute('aria-pressed', String(abrir));
+    if (!abrir) { fecharConf?.(); fecharConf = null; clear(conf); setMode(modo); return; }
+    msgs.hidden = aiIn.hidden = agentBox.hidden = true;
+    modeBtns.querySelectorAll('button').forEach((b) => b.classList.remove('on'));
+    const limpar = await (await import('./nova-config.js')).montar(conf, { aoMudar: loadStatus, abrirSite: (u) => wm.ctxBase.navigate(u) });
+    if (conf.hidden) limpar(); else fecharConf = limpar;
+  }
+
+  const main = el('div', { class: 'ai-main vazia' },
+    el('div', { class: 'ai-top' }, modeBtns, el('div', { class: 'grow' }), confBtn),
+    msgs, agentBox, conf, aiIn);
   root.append(el('div', { class: 'ai' },
     el('div', { class: 'ai-side' },
       el('div', { style: 'padding:10px' }, el('button', { class: 'btn primary', style: 'width:100%', text: '+ Nova conversa', onclick: () => newConv() })), list),
-    el('div', { class: 'ai-main' },
-      el('div', { class: 'ai-top' }, modeBtns, model, badge, el('div', { class: 'grow' }), el('button', { class: 'btn', text: 'Configurar', onclick: () => ctx.openApp('settings', { query: 'tab=ai' }) })),
-      msgs, agentBox, aiIn)));
+    main));
 
   ctx.getText = () => S.msgs.map((m) => `${m.role === 'user' ? 'Você' : 'Nova'}: ${m.content}`).join('\n\n');
 
@@ -65,14 +90,18 @@ export async function mount(root, ctx) {
     const s = S.status;
     clear(model);
     const opts = s.models.length ? s.models : (s.model ? [s.model] : []);
-    if (!opts.length) model.append(el('option', { value: '', text: 'Sem modelo' }));
+    if (!opts.length || !s.local) model.append(el('option', { value: '', text: opts.length ? 'Escolha o modelo' : 'Sem modelo' }));
+    else model.append(el('option', { value: '', text: 'Automático' })); // conversa curta no menor; o resto no que age nos apps
     opts.forEach((m) => model.append(el('option', { value: m, text: m, selected: m === s.model })));
     if (s.model && !opts.includes(s.model)) model.append(el('option', { value: s.model, text: s.model + ' (indisponível)', selected: true }));
-    badge.textContent = !s.reachable ? 'Offline' : s.local ? 'Local · dados não saem do computador' : 'Provedor externo · dados saem do computador';
-    badge.style.color = !s.reachable ? '#fca5a5' : s.local ? 'var(--accent-2)' : '#fcd34d';
+    badge.textContent = !s.reachable ? 'Offline' : s.local ? '' : 'Provedor externo: suas mensagens saem do computador';
+    badge.classList.toggle('externo', s.reachable && !s.local); // sair do computador merece destaque; o resto é discreto
     sendBtn.disabled = false; // offline: pedidos de lembrete ainda funcionam; o resto explica o motivo
     paint();
   }
+
+  /** Modelo do pedido: o escolhido na lista ou, no automático, o que serve para ele. */
+  const usar = (texto, contexto = false) => model.value || (S.status?.local ? escolher(S.status.models, texto, { contexto }) : '');
 
   // ---------- conversas
   async function loadList() {
@@ -84,8 +113,8 @@ export async function mount(root, ctx) {
       el('button', { class: 'btn', title: 'Excluir', text: '×', onclick: async (e) => { e.stopPropagation(); if (await confirmBox(`Excluir a conversa “${c.title}”?`, { ok: 'Excluir' })) { await call('conv_delete', { id: c.id }); if (S.conv === c.id) { S.conv = null; S.msgs = []; } await loadList(); paint(); } } }))));
   }
 
-  async function openConv(id) { S.conv = id; S.editing = null; S.msgs = await call('conv_messages', { id }); await loadList(); paint(true); }
-  async function newConv() { S.conv = null; S.msgs = []; S.editing = null; await loadList(); paint(); input.focus(); }
+  async function openConv(id) { if (!conf.hidden) { modo = 'chat'; configurar(false); } S.conv = id; S.editing = null; S.msgs = await call('conv_messages', { id }); await loadList(); paint(true); }
+  async function newConv() { if (!conf.hidden) { modo = 'chat'; configurar(false); } S.conv = null; S.msgs = []; S.editing = null; await loadList(); paint(); input.focus(); }
 
   // ---------- render
   function bubble(m) {
@@ -121,20 +150,17 @@ export async function mount(root, ctx) {
     clear(col);
     if (!S.msgs.length && !S.streaming) {
       const s = S.status;
-      col.append(el('div', { class: 'ai-empty' },
-        el('h2', { text: 'Nova' }),
-        s && !s.reachable
-          ? el('div', { class: 'col' }, el('div', { text: 'A Nova ainda não tem um modelo.' }),
-              el('div', { class: 'muted', text: 'Tudo no Excalibur funciona sem ela. Para conversar, toque em Configurar e conecte um modelo — pode ser um que roda neste computador, como o Ollama.' }),
-              s.error ? el('div', { class: 'muted', text: s.error }) : null)
-          : el('div', { class: 'muted', text: 'Converse, ou adicione contexto (janela aberta, página do navegador ou arquivo) com “+ Contexto”. Você controla o que é enviado.' })));
+      col.append(el('div', { class: 'ai-ola' },
+        el('h2', { text: saudacao(new Date(), getAccount()?.name) }),
+        s && !s.reachable ? el('p', { class: 'muted', title: s.error || '', text: 'Estou sem um modelo de IA agora. Toque em Configurar para conectar um. Lembretes e compromissos funcionam mesmo assim.' }) : null));
     }
     S.msgs.forEach((m) => col.append(bubble(m)));
-    if (S.streaming) {
+    if (S.streaming && !S.agindo) { // o agente desenha a própria resposta em andamento
       const b = el('div', { class: 'bubble md typing' });
       b.innerHTML = renderMarkdown(S.stream);
       col.append(el('div', { class: 'm assistant', id: 'live' }, el('div', { class: 'who', text: 'Nova' }), b));
     }
+    main.classList.toggle('vazia', !S.msgs.length && !S.streaming);
     sendBtn.hidden = S.streaming; stopBtn.hidden = !S.streaming;
     sendBtn.disabled = false;
     clear(chips);
@@ -187,9 +213,10 @@ export async function mount(root, ctx) {
 
   // ---------- enviar / regenerar
   async function start(content, context) {
+    const texto = content ?? S.msgs.findLast((m) => m.role === 'user')?.content ?? '';
     try {
       S.streaming = true; S.stream = ''; paint(true);
-      await invoke('ai_send', { conv: S.conv, content, context, model: model.value });
+      await invoke('ai_send', { conv: S.conv, content, context, model: usar(texto, !!context?.length) });
     } catch (e) {
       S.streaming = false; toast(errMsg(e), true);
       S.msgs = await invoke('conv_messages', { id: S.conv }).catch(() => S.msgs); paint(true);
@@ -208,10 +235,11 @@ export async function mount(root, ctx) {
         return;
       }
     }
-    if (!S.status?.reachable || !model.value) { toast('A Nova está offline: inicie o Ollama ou configure um modelo em Ajustes.', true); return; }
+    if (!S.status?.reachable || !usar(text)) { toast('A Nova está sem modelo: escolha um em Configurar.', true); configurar(true); return; }
     if (!S.conv) S.conv = await call('conv_new', {});
     // sem contexto anexado e sem edição: a Nova age (ferramentas); com contexto, conversa em streaming como antes
-    if (!S.context.length && !S.editing && !S.noTools) { input.value = ''; return agent(text); }
+    const conversa = !model.value && S.status.local && simples(text);
+    if (!S.context.length && !S.editing && !S.noTools && !conversa) { input.value = ''; return agent(text); }
     if (S.editing) { await call('msgs_truncate', { conv: S.conv, fromId: S.editing.id }); S.msgs = await invoke('conv_messages', { id: S.conv }); S.editing = null; }
     const context = S.context.slice(); S.context = []; input.value = '';
     S.msgs.push({ id: -1, role: 'user', content: text, refs: context.length ? JSON.stringify(context) : null });
@@ -220,10 +248,10 @@ export async function mount(root, ctx) {
 
   // ---------- agente: a Nova usa as ferramentas dos apps
   async function agent(text) {
-    S.streaming = true; S.msgs.push({ id: -1, role: 'user', content: text }); paint(true);
+    S.streaming = true; S.agindo = true; S.msgs.push({ id: -1, role: 'user', content: text }); paint(true);
     const live = el('div', { class: 'm assistant', id: 'live' }, el('div', { class: 'who', text: 'Nova' }));
     const stepsBox = el('div', { class: 'nv-steps' });
-    const thinking = el('div', { class: 'bubble muted typing', text: 'Pensando…' });
+    const thinking = el('div', { class: 'bubble muted ai-pensando', role: 'status', text: 'Pensando…' });
     live.append(stepsBox, thinking); col.append(live); msgs.scrollTop = msgs.scrollHeight;
     const nodes = new Map();
     const ctrl = new AbortController(); S.abort = ctrl;
@@ -231,7 +259,7 @@ export async function mount(root, ctx) {
       await call('ai_msg_add', { conv: S.conv, role: 'user', content: text });
       const history = S.msgs.slice(0, -1).filter((m) => m.role === 'user' || m.role === 'assistant');
       const { reply, steps } = await runAgent({
-        history, text, model: model.value, signal: ctrl.signal,
+        history, text, model: usar(text), signal: ctrl.signal,
         onStep: (st) => { const n = stepEl(st); const old = nodes.get(st.id); if (old) old.replaceWith(n); else stepsBox.append(n); nodes.set(st.id, n); msgs.scrollTop = msgs.scrollHeight; },
         confirm: (c) => askConfirm(stepsBox, c),
       });
@@ -243,7 +271,7 @@ export async function mount(root, ctx) {
       S.msgs = await invoke('conv_messages', { id: S.conv }).catch(() => S.msgs);
       await loadList();
     } catch (e) {
-      S.streaming = false; thinking.remove();
+      S.streaming = false; S.agindo = false; thinking.remove();
       const m = errMsg(e);
       if (m.startsWith('NO_TOOLS')) {
         toast(m.replace(/^NO_TOOLS: /, ''), true);
@@ -252,7 +280,7 @@ export async function mount(root, ctx) {
         input.value = text; return send();
       }
       live.append(el('div', { class: 'bubble', text: 'Não consegui: ' + m }));
-    } finally { sendBtn.hidden = false; stopBtn.hidden = true; S.abort = null; }
+    } finally { S.agindo = false; sendBtn.hidden = false; stopBtn.hidden = true; S.abort = null; }
   }
 
   async function regenerate(m) {
@@ -263,7 +291,10 @@ export async function mount(root, ctx) {
   }
 
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
-  model.addEventListener('change', () => paint());
+  // a caixa cresce com o texto, até o limite do CSS
+  input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; });
+  // a escolha fica gravada (a Nova rápida usa a mesma)
+  model.addEventListener('change', () => { invoke('settings_set', { patch: { ai_model: model.value } }).catch(() => {}); paint(); });
 
   const un = [
     await listen('ai-chunk', (e) => {
@@ -280,7 +311,7 @@ export async function mount(root, ctx) {
       await loadList(); paint(true);
     }),
   ];
-  inst = { openConv, addCtx, input, un, ctx, setMode };
+  inst = { openConv, addCtx, input, un, ctx, setMode, configurar };
 
   await Promise.all([loadStatus(), loadList()]);
   paint();
@@ -294,7 +325,8 @@ function handle(p) {
   if (p.context) inst.addCtx(p.context.label, p.context.text);
   if (p.prompt) inst.input.value = p.prompt;
   if (p.mode) inst.setMode(p.mode);
+  if (p.configurar) inst.configurar(true);
 }
 
 export function onOpen(opts) { handle(opts?.payload); }
-export function unmount() { inst?.un.forEach((u) => u()); inst = null; }
+export function unmount() { inst?.configurar(false); inst?.un.forEach((u) => u()); inst = null; }

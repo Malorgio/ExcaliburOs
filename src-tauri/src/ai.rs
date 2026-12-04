@@ -4,7 +4,6 @@
 //! exceto a chave de API opcional do próprio provedor.
 
 use crate::state::AppState;
-use crate::bainha::comandos as segredos;
 use crate::{db, settings};
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
@@ -37,15 +36,23 @@ pub struct AiStatus {
     pub error: Option<String>,
 }
 
-fn is_local(endpoint: &str) -> bool {
+pub(crate) fn is_local(endpoint: &str) -> bool {
     url::Url::parse(endpoint)
         .ok()
         .and_then(|u| u.host_str().map(|h| matches!(h, "localhost" | "127.0.0.1" | "[::1]" | "::1")))
         .unwrap_or(false)
 }
 
-fn api_key(state: &AppState) -> Option<String> {
-    segredos::segredo(state, "ai_api_key").ok().flatten()
+/// Chave do provedor em uso (nenhuma para modelos deste computador).
+fn api_key(state: &AppState, endpoint: &str) -> Option<String> {
+    crate::modelos::chave(state, endpoint)
+}
+
+/// Modelos locais que "pensam" antes de responder levam minutos num Mac comum, sem acertar mais (decisão #71).
+fn sem_pensar(body: &mut Value, endpoint: &str) {
+    if is_local(endpoint) {
+        body["reasoning_effort"] = json!("none");
+    }
 }
 
 fn client() -> Result<reqwest::Client, String> {
@@ -57,15 +64,15 @@ pub async fn ai_status(app: AppHandle, state: State<'_, AppState>) -> Result<AiS
     let s = settings::load(&app);
     let endpoint = s.ai_endpoint.trim_end_matches('/').to_string();
     let mut req = client()?.get(format!("{endpoint}/models")).timeout(std::time::Duration::from_secs(3));
-    if let Some(k) = api_key(&state) {
-        req = req.bearer_auth(k);
+    if let Some(k) = api_key(&state, &endpoint) {
+        req = crate::modelos::autenticar(req, &endpoint, &k);
     }
     let mut out = AiStatus { local: is_local(&endpoint), endpoint, model: s.ai_model, reachable: false, models: vec![], error: None };
     match req.send().await {
         Ok(r) if r.status().is_success() => {
             out.reachable = true;
             let v: Value = r.json().await.unwrap_or(Value::Null);
-            out.models = v["data"].as_array().map(|a| a.iter().filter_map(|m| m["id"].as_str().map(String::from)).collect()).unwrap_or_default();
+            out.models = v["data"].as_array().map(|a| a.iter().filter_map(|m| m["id"].as_str().map(|s| s.trim_start_matches("models/").to_string())).collect()).unwrap_or_default();
         }
         Ok(r) => out.error = Some(format!("O endpoint respondeu HTTP {}", r.status())),
         Err(e) => out.error = Some(format!("Sem conexão com o provedor de IA: {e}")),
@@ -128,7 +135,7 @@ pub async fn ai_send(
     let s = settings::load(&app);
     let model = model.filter(|m| !m.is_empty()).unwrap_or(s.ai_model.clone());
     if model.is_empty() {
-        return Err("Nenhum modelo selecionado. Abra Ajustes → Nova e escolha um modelo.".into());
+        return Err("Nenhum modelo selecionado. Na Nova, toque em Configurar.".into());
     }
     if state.ai_jobs.lock().map_err(es)?.contains_key(&conv.to_string()) {
         return Err("Já existe uma resposta sendo gerada nesta conversa.".into());
@@ -143,9 +150,10 @@ pub async fn ai_send(
         }
     }
     let messages = build_messages(&app, conv)?;
-    let body = json!({"model": model, "messages": messages, "stream": true});
+    let mut body = json!({"model": model, "messages": messages, "stream": true});
+    sem_pensar(&mut body, &s.ai_endpoint);
     let url = format!("{}/chat/completions", s.ai_endpoint.trim_end_matches('/'));
-    let key = api_key(&state);
+    let key = api_key(&state, &s.ai_endpoint);
     let cancel = Arc::new(AtomicBool::new(false));
     state.ai_jobs.lock().map_err(es)?.insert(conv.to_string(), cancel.clone());
     tauri::async_runtime::spawn(run(app, conv, url, body, key, cancel));
@@ -241,16 +249,17 @@ pub async fn ai_complete(app: AppHandle, state: State<'_, AppState>, messages: V
     let s = settings::load(&app);
     let model = model.filter(|m| !m.is_empty()).unwrap_or(s.ai_model.clone());
     if model.is_empty() {
-        return Err("Nenhum modelo selecionado. Abra Ajustes › Rede e escolha um modelo para a Nova.".into());
+        return Err("Nenhum modelo selecionado. Na Nova, toque em Configurar.".into());
     }
     let msgs = agent_messages(&messages)?;
     if !tools.is_array() || tools.as_array().map(|a| a.len()).unwrap_or(0) > 80 {
         return Err("Lista de ferramentas inválida.".into());
     }
-    let body = json!({"model": model, "messages": msgs, "tools": tools, "tool_choice": "auto", "stream": false, "temperature": 0.2});
+    let mut body = json!({"model": model, "messages": msgs, "tools": tools, "tool_choice": "auto", "stream": false, "temperature": 0.2});
+    sem_pensar(&mut body, &s.ai_endpoint);
     let url = format!("{}/chat/completions", s.ai_endpoint.trim_end_matches('/'));
     let mut req = client()?.post(url).json(&body).timeout(std::time::Duration::from_secs(180));
-    if let Some(k) = api_key(&state) {
+    if let Some(k) = api_key(&state, &s.ai_endpoint) {
         req = req.bearer_auth(k);
     }
     let resp = req.send().await.map_err(|e| format!("Sem conexão com o provedor de IA: {e}"))?;
@@ -259,7 +268,7 @@ pub async fn ai_complete(app: AppHandle, state: State<'_, AppState>, messages: V
     if !code.is_success() {
         let msg = v.pointer("/error/message").and_then(Value::as_str).unwrap_or("").to_string();
         if msg.contains("does not support tools") {
-            return Err("NO_TOOLS: o modelo escolhido não sabe usar ferramentas. Para a Nova agir nos apps, use um modelo com ferramentas (ex.: qwen2.5:7b ou llama3.1).".into());
+            return Err("NO_TOOLS: o modelo escolhido não sabe usar ferramentas. Para a Nova agir nos apps, use um modelo com ferramentas (ex.: qwen3.5:4b).".into());
         }
         return Err(format!("O provedor respondeu HTTP {code}: {}", msg.chars().take(300).collect::<String>()));
     }

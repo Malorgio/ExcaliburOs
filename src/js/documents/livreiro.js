@@ -7,6 +7,7 @@ import { el, clear, toast, errMsg, confirmBox, ask, overlayHooks } from '../util
 import { popMenu } from '../desktop/menu.js';
 import { share } from '../share.js';
 import { SECOES, STATUS, ORDENS, filtrar, ordenar, contagens, continuar, tituloSecao, concluido } from './livreiro-core.js';
+import { iconBtn } from '../icons.js';
 
 const T = window.__TAURI__;
 const PREFS = 'excalibur.livreiro.prefs'; // só preferências de leitura (conveniência)
@@ -277,9 +278,9 @@ export async function mount(root, ctx) {
         bar.hidden = true;
       };
       clear(bar).append(...Object.keys(HL).map((c) => el('button', { class: 'lv-dot', style: `background:${HL[c]}`, 'aria-label': `Destacar em ${c}`, onclick: () => addHl(c) })),
-        el('button', { class: 'btn', text: 'Nota', onclick: async () => { const n = await ask('Nota sobre o trecho'); if (n != null) addHl('amarelo', n); } }),
-        el('button', { class: 'btn', text: 'Copiar', onclick: () => { navigator.clipboard.writeText(text); bar.hidden = true; toast('Copiado.'); } }),
-        el('button', { class: 'btn', text: 'Perguntar à Nova', onclick: () => { ctx.openApp('ai', { payload: { context: { label: `${b.title} — trecho`, text } } }); bar.hidden = true; } }));
+        iconBtn('note', 'Anotar', async () => { const n = await ask('Nota sobre o trecho'); if (n != null) addHl('amarelo', n); }),
+        iconBtn('copy', 'Copiar', () => { navigator.clipboard.writeText(text); bar.hidden = true; toast('Copiado.'); }),
+        iconBtn('nova', 'Perguntar à Nova sobre este trecho', () => { ctx.openApp('ai', { payload: { context: { label: `${b.title} — trecho`, text } } }); bar.hidden = true; }));
       bar.hidden = false;
       bar.style.left = Math.max(8, rr.left + fr.left - br.left) + 'px';
       bar.style.top = Math.max(8, rr.top + fr.top - br.top - 46) + 'px';
@@ -333,9 +334,9 @@ export async function mount(root, ctx) {
 
     const reader = el('div', { class: 'lv-reader', tabindex: '0' },
       el('header', { class: 'lv-rhead' },
-        el('button', { class: 'btn', text: '‹ Biblioteca', onclick: back }), el('div', { class: 'col', style: 'gap:0;min-width:0;flex:1;text-align:center' }, el('strong', { class: 'lv-rtitle', text: b.title }), chTitle),
-        el('button', { class: 'btn', text: 'Aa', title: 'Aparência', onclick: settings }),
-        el('button', { class: 'btn', text: 'Sumário e destaques', onclick: () => { side.hidden = !side.hidden; paintSide(); } })),
+        iconBtn('back', 'Biblioteca', back), el('div', { class: 'col', style: 'gap:0;min-width:0;flex:1;text-align:center' }, el('strong', { class: 'lv-rtitle', text: b.title }), chTitle),
+        iconBtn('textSize', 'Aparência', settings),
+        iconBtn('sidebar', 'Sumário e destaques', () => { side.hidden = !side.hidden; paintSide(); })),
       el('div', { class: 'lv-stage' },
         el('button', { class: 'lv-turn l', 'aria-label': 'Página anterior', onclick: prev }), frame, el('button', { class: 'lv-turn r', 'aria-label': 'Próxima página', onclick: next }), side, bar),
       el('footer', { class: 'lv-foot' }, status));
@@ -356,7 +357,7 @@ export async function mount(root, ctx) {
     const pageIn = el('input', { type: 'number', min: '1', value: String(page), style: 'width:70px', 'aria-label': 'Página' });
     const embed = el('embed', { src: (await arquivoSrc(prepared.path)) + `#page=${page}`, type: 'application/pdf', class: 'lv-pdf' });
     clear(box).append(el('div', { class: 'lv-reader' },
-      el('header', { class: 'lv-rhead' }, el('button', { class: 'btn', text: '‹ Biblioteca', onclick: () => { S.book = null; loadBooks(); } }),
+      el('header', { class: 'lv-rhead' }, iconBtn('back', 'Biblioteca', () => { S.book = null; loadBooks(); }),
         el('strong', { class: 'lv-rtitle', style: 'flex:1;text-align:center', text: b.title }),
         el('label', { class: 'row muted', style: 'gap:6px' }, el('span', { text: 'Parei na página' }), pageIn),
         el('button', { class: 'btn', text: 'Marcar', title: 'Guarda a página onde você parou (o visualizador de PDF do sistema não informa a página sozinho)', onclick: async () => {

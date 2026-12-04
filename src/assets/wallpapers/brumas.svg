@@ -5,10 +5,6 @@
       .cls-1{fill:url(#Unnamed_gradient_9)}
       .cls-2{fill:#333333;mix-blend-mode:screen}
       .cls-3{fill:#262626;mix-blend-mode:screen}
-      .cls-4{fill:url(#Unnamed_gradient_10);mix-blend-mode:multiply}
-      .cls-5{fill:url(#Unnamed_gradient_10);mix-blend-mode:screen}
-      .cls-6{fill:url(#Unnamed_gradient_8);mix-blend-mode:multiply}
-      .cls-7{fill:url(#Unnamed_gradient_8);mix-blend-mode:screen}
       .cls-8{fill:#ffffff}
       .cls-9{fill:url(#Unnamed_gradient_44)}
       .cls-10{fill:url(#Unnamed_gradient_44-2)}
@@ -44,42 +40,6 @@
       <stop offset="0" stop-color="#0aaccc"/>
       <stop offset="1" stop-color="#00334d"/>
     </radialGradient>
-    <mask id="mask-2" maskUnits="userSpaceOnUse" color-interpolation="sRGB" x="308.037" y="7.798" width="636.593" height="636.593" data-vectorcraft-mask="noclip">
-    <rect x="308.037" y="7.798" width="636.593" height="636.593" fill="white"/>
-    <g>
-    </g>
-    </mask>
-    <radialGradient id="Unnamed_gradient_10" cx="626.333" cy="326.095" r="316.296" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.7041" stop-color="#808080" data-vc-midpoint="0.7041"/>
-      <stop offset="1" stop-color="#000000"/>
-    </radialGradient>
-    <mask id="mask-1" maskUnits="userSpaceOnUse" color-interpolation="sRGB" x="308.037" y="7.798" width="636.593" height="636.593" data-vectorcraft-mask="noclip">
-    <rect x="308.037" y="7.798" width="636.593" height="636.593" fill="white"/>
-    <g>
-      <g mask="url(#mask-2)">
-        <circle cx="626.333" cy="326.095" r="316.296" class="cls-4"/>
-      </g>
-    </g>
-    </mask>
-    <mask id="mask-4" maskUnits="userSpaceOnUse" color-interpolation="sRGB" x="403.297" y="103.058" width="446.073" height="446.073" data-vectorcraft-mask="noclip">
-    <rect x="403.297" y="103.058" width="446.073" height="446.073" fill="white"/>
-    <g>
-    </g>
-    </mask>
-    <radialGradient id="Unnamed_gradient_8" cx="626.333" cy="326.095" r="221.036" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.7423" stop-color="#808080" data-vc-midpoint="0.7423"/>
-      <stop offset="1" stop-color="#000000"/>
-    </radialGradient>
-    <mask id="mask-3" maskUnits="userSpaceOnUse" color-interpolation="sRGB" x="403.297" y="103.058" width="446.073" height="446.073" data-vectorcraft-mask="noclip">
-    <rect x="403.297" y="103.058" width="446.073" height="446.073" fill="white"/>
-    <g>
-      <g mask="url(#mask-4)">
-        <circle cx="626.333" cy="326.095" r="221.036" class="cls-6"/>
-      </g>
-    </g>
-    </mask>
     <radialGradient id="Unnamed_gradient_44" cx="1490.202" cy="383.266" r="231.677" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#dbe6eb"/>
       <stop offset="1" stop-color="#d4e0e6"/>
@@ -152,6 +112,36 @@
       <stop offset="0.0051" stop-color="#5d6d73"/>
       <stop offset="1" stop-color="#15233b"/>
     </radialGradient>
+    <radialGradient id="brilho-1" cx="626.333" cy="326.095" r="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0.000" stop-color="#fff" stop-opacity="0.620"/>
+      <stop offset="0.083" stop-color="#fff" stop-opacity="0.564"/>
+      <stop offset="0.167" stop-color="#fff" stop-opacity="0.502"/>
+      <stop offset="0.250" stop-color="#fff" stop-opacity="0.436"/>
+      <stop offset="0.333" stop-color="#fff" stop-opacity="0.367"/>
+      <stop offset="0.417" stop-color="#fff" stop-opacity="0.299"/>
+      <stop offset="0.500" stop-color="#fff" stop-opacity="0.232"/>
+      <stop offset="0.583" stop-color="#fff" stop-opacity="0.170"/>
+      <stop offset="0.667" stop-color="#fff" stop-opacity="0.115"/>
+      <stop offset="0.750" stop-color="#fff" stop-opacity="0.068"/>
+      <stop offset="0.833" stop-color="#fff" stop-opacity="0.032"/>
+      <stop offset="0.917" stop-color="#fff" stop-opacity="0.008"/>
+      <stop offset="1.000" stop-color="#fff" stop-opacity="0.000"/>
+    </radialGradient>
+    <radialGradient id="brilho-2" cx="626.333" cy="326.095" r="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0.000" stop-color="#fff" stop-opacity="0.600"/>
+      <stop offset="0.083" stop-color="#fff" stop-opacity="0.546"/>
+      <stop offset="0.167" stop-color="#fff" stop-opacity="0.486"/>
+      <stop offset="0.250" stop-color="#fff" stop-opacity="0.422"/>
+      <stop offset="0.333" stop-color="#fff" stop-opacity="0.356"/>
+      <stop offset="0.417" stop-color="#fff" stop-opacity="0.289"/>
+      <stop offset="0.500" stop-color="#fff" stop-opacity="0.225"/>
+      <stop offset="0.583" stop-color="#fff" stop-opacity="0.165"/>
+      <stop offset="0.667" stop-color="#fff" stop-opacity="0.111"/>
+      <stop offset="0.750" stop-color="#fff" stop-opacity="0.066"/>
+      <stop offset="0.833" stop-color="#fff" stop-opacity="0.031"/>
+      <stop offset="0.917" stop-color="#fff" stop-opacity="0.008"/>
+      <stop offset="1.000" stop-color="#fff" stop-opacity="0.000"/>
+    </radialGradient>
   </defs>
   <title>293.eps</title>
   <g id="BG">
@@ -164,12 +154,8 @@
   </g>
   <g id="sun">
     <g>
-      <g mask="url(#mask-1)">
-        <circle cx="626.333" cy="326.095" r="316.296" class="cls-5"/>
-      </g>
-      <g mask="url(#mask-3)">
-        <circle cx="626.333" cy="326.095" r="221.036" class="cls-7"/>
-      </g>
+      <circle cx="626.333" cy="326.095" r="360" fill="url(#brilho-1)"/>
+      <circle cx="626.333" cy="326.095" r="230" fill="url(#brilho-2)"/>
       <circle cx="626.333" cy="326.095" r="122.124" class="cls-8"/>
     </g>
   </g>

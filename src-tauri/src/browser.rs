@@ -78,10 +78,18 @@ fn handle_bridge(app: &AppHandle, tab_id: &str, u: &Url) {
     let kind = u.host_str().unwrap_or("").to_string();
     let key = u.path().trim_start_matches('/').to_string();
     let payload = percent_encoding::percent_decode_str(u.fragment().unwrap_or("")).decode_utf8_lossy().to_string();
+    let da_aba = || MEDIA_TOKENS.lock().ok().and_then(|m| m.get(tab_id).cloned()).is_some_and(|t| t == key);
     match kind.as_str() {
+        // botões sobre a imagem: só da aba que está à vista
+        "img" => {
+            let st = app.state::<AppState>();
+            let a_vista = st.visible.load(Ordering::Relaxed) && st.active.lock().map(|a| a.as_deref() == Some(tab_id)).unwrap_or(false);
+            if da_aba() && (a_vista || cfg!(feature = "selftest")) {
+                crate::mosaico::on_image(app, &payload);
+            }
+        }
         "media" => {
-            let ok = MEDIA_TOKENS.lock().ok().and_then(|m| m.get(tab_id).cloned()).map(|t| t == key).unwrap_or(false);
-            if ok {
+            if da_aba() {
                 let st = app.state::<AppState>();
                 if let Ok(mut tabs) = st.tabs.lock() {
                     if let Some(t) = tabs.iter_mut().find(|t| t.id == tab_id) {
@@ -129,6 +137,7 @@ fn build_tab_webview(app: &AppHandle, tab_id: &str, url: &str) -> Result<(), Str
 
     let mut b = WebviewBuilder::new(format!("tab-{tab_id}"), WebviewUrl::External(parsed))
         .initialization_script(scripts::privacy_script(&token))
+        .initialization_script(scripts::image_script(&token))
         // Sem armazenamento persistente: cookies/cache somem quando o WebView é fechado.
         .incognito(true)
         .on_navigation(move |u: &Url| match u.scheme() {

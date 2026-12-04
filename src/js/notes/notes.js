@@ -5,6 +5,7 @@ import { renderMarkdown } from '../md.js';
 import { exportMenuItems } from '../export.js';
 import { share } from '../share.js';
 import { popMenu } from '../desktop/menu.js';
+import { icon, iconBtn } from '../icons.js';
 
 let inst = null;
 
@@ -21,22 +22,23 @@ export async function mount(root, ctx) {
   const back = el('div', { class: 'backlinks', hidden: true });
   const graphBox = el('div', { class: 'graph', hidden: true });
   const ac = el('div', { class: 'ac', hidden: true });
-  const btnMode = el('button', { class: 'btn', text: 'Visualizar', onclick: () => setMode(S.mode === 'edit' ? 'view' : 'edit') });
-  const btnFav = el('button', { class: 'btn', text: '☆', title: 'Favoritar', onclick: toggleFav });
+  const btnMode = iconBtn('eye', 'Visualizar', () => setMode(S.mode === 'edit' ? 'view' : 'edit'));
+  const btnFav = iconBtn('star', 'Favoritar', toggleFav);
 
+  const pintarFav = (on) => { btnFav.replaceChildren(icon('star', { filled: on })); btnFav.classList.toggle('on', on); btnFav.setAttribute('aria-pressed', String(on)); };
   const bar = el('div', { class: 'ed-bar' }, titleEl, btnFav, btnMode,
-    el('button', { class: 'btn', text: 'Grafo', onclick: toggleGraph }),
-    el('button', { class: 'btn', text: 'Exportar', title: 'Exportar como Word, PDF, Markdown ou HTML', 'aria-haspopup': 'menu', onclick: (e) => {
+    iconBtn('graph', 'Grafo: ligações entre as notas', toggleGraph),
+    iconBtn('download', 'Exportar como Word, PDF, Markdown ou HTML', (e) => {
       if (!S.current) return toast('Abra uma nota primeiro.', true);
       const r = e.currentTarget.getBoundingClientRect();
       popMenu(r.left, r.bottom + 2, exportMenuItems(() => ({ md: area.value, title: titleEl.textContent })));
-    } }),
-    el('button', { class: 'btn', text: 'Enviar…', title: 'Enviar para Morse, Courier, Nova, Fluxo…', onclick: () => {
+    }),
+    iconBtn('share', 'Enviar para Morse, Courier, Fluxo…', () => {
       if (!S.current) return toast('Abra uma nota primeiro.', true);
       share({ from: 'notes', title: titleEl.textContent, text: area.value });
-    } }),
-    el('button', { class: 'btn', text: '✨ Nova', onclick: () => S.current ? ctx.openApp('ai', { payload: { context: { label: 'Nota: ' + titleEl.textContent, text: area.value } } }) : toast('Abra uma nota primeiro.', true) }),
-    el('button', { class: 'btn danger', text: 'Excluir', onclick: removeNote }));
+    }),
+    iconBtn('nova', 'Perguntar à Nova sobre esta nota', () => S.current ? ctx.openApp('ai', { payload: { context: { label: 'Nota: ' + titleEl.textContent, text: area.value } } }) : toast('Abra uma nota primeiro.', true)),
+    iconBtn('trash', 'Excluir nota', removeNote));
 
   root.append(el('div', { class: 'notes' },
     el('div', { class: 'side' },
@@ -85,7 +87,7 @@ export async function mount(root, ctx) {
     S.current = path;
     area.value = await invoke('notes_read', { path });
     titleEl.textContent = path.replace(/\.md$/, ''); titleEl.classList.remove('muted');
-    btnFav.textContent = favs().includes(path) ? '★' : '☆';
+    pintarFav(favs().includes(path));
     graphBox.hidden = true; setMode('edit'); paintList(); loadBacklinks();
     ctx.win.setTitle(titleEl.textContent);
   }
@@ -111,7 +113,7 @@ export async function mount(root, ctx) {
     if (!S.current) return;
     const f = favs(); const i = f.indexOf(S.current);
     if (i >= 0) f.splice(i, 1); else f.push(S.current);
-    setFavs(f); btnFav.textContent = i >= 0 ? '☆' : '★'; paintList();
+    setFavs(f); pintarFav(i < 0); paintList();
   }
 
   async function loadBacklinks() {
@@ -124,7 +126,7 @@ export async function mount(root, ctx) {
 
   function setMode(m) {
     S.mode = m; area.hidden = m !== 'edit'; preview.hidden = m === 'edit';
-    btnMode.textContent = m === 'edit' ? 'Visualizar' : 'Editar';
+    btnMode.replaceChildren(icon(m === 'edit' ? 'eye' : 'edit')); btnMode.title = m === 'edit' ? 'Visualizar' : 'Editar'; btnMode.setAttribute('aria-label', btnMode.title);
     if (m === 'view') preview.innerHTML = renderMarkdown(area.value, S.names); // renderizador escapa o HTML
   }
 

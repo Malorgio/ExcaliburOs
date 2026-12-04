@@ -52,7 +52,6 @@
 .mu-tag { font-size: 10.5px; padding: 1px 7px; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); }
 .mu-pre { max-height: 200px; overflow: auto; font: 12px/1.45 ui-monospace, Menlo, monospace; background: var(--s2); padding: 10px; border-radius: 8px; margin: 0; white-space: pre-wrap; }
 .mu-busy:empty { display: none; }
-.mu-ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 
 /* Merlim › Exibição: Categoria / Grade / Lista (decisão #49, como o menu Iniciar do Windows 11) */
 .merlim-todos { display: flex; align-items: center; justify-content: space-between; padding: 6px 24px 4px; }

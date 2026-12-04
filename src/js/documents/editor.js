@@ -3,6 +3,7 @@ import { invoke, fileSrc, pickFile } from '../api.js';
 import { el, clear, debounce, toast, errMsg, ask } from '../util.js';
 import { renderMarkdown } from '../md.js';
 import { popMenu } from '../desktop/menu.js';
+import { iconBtn } from '../icons.js';
 
 export async function mount(root, ctx) {
   const S = { path: null, name: 'Sem título.md', dirty: false, preview: true };
@@ -16,15 +17,15 @@ export async function mount(root, ctx) {
   const insert = (t) => { area.setRangeText(t, area.selectionStart, area.selectionEnd, 'end'); change(); area.focus(); };
 
   const fmt = el('div', { class: 'ed-bar', style: 'flex-wrap:wrap' },
-    btn('N', 'Negrito', () => wrap('**')), btn('I', 'Itálico', () => wrap('*')), btn('H1', 'Título', () => prefix('# ')), btn('H2', 'Subtítulo', () => prefix('## ')),
-    btn('• Lista', '', () => prefix('- ')), btn('Link', '', async () => { const u = await ask('Endereço (https://…)'); if (u) wrap('[', `](${u})`); }),
-    btn('Tabela', '', () => insert('\n| Coluna 1 | Coluna 2 |\n| --- | --- |\n| a | b |\n')),
-    btn('Imagem', 'Inserir imagem local', async () => { const p = await pickFile([{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] }]); if (p) insert(`![${p.split('/').pop()}](${p})`); }),
+    iconBtn('bold', 'Negrito', () => wrap('**')), iconBtn('italic', 'Itálico', () => wrap('*')), btn('H1', 'Título', () => prefix('# ')), btn('H2', 'Subtítulo', () => prefix('## ')),
+    iconBtn('list', 'Lista', () => prefix('- ')), iconBtn('link', 'Link', async () => { const u = await ask('Endereço (https://…)'); if (u) wrap('[', `](${u})`); }),
+    iconBtn('table', 'Tabela', () => insert('\n| Coluna 1 | Coluna 2 |\n| --- | --- |\n| a | b |\n')),
+    iconBtn('image', 'Inserir imagem', async () => { const p = await pickFile([{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] }]); if (p) insert(`![${p.split('/').pop()}](${p})`); }),
     el('div', { class: 'grow' }), state);
   const top = el('div', { class: 'ed-bar' },
-    btn('Abrir…', 'Abrir arquivo local', async () => { const p = await pickFile([{ name: 'Texto', extensions: ['md', 'markdown', 'txt', 'json', 'csv', 'html'] }]); if (p) openPath(p); }),
-    btn('Vault…', 'Abrir documento do Vault', vaultMenu), btn('Salvar como…', '', saveAs), btn('Histórico', 'Versões anteriores', historyMenu),
-    el('div', { class: 'grow' }), btn('Preview', '', () => { S.preview = !S.preview; layout(); }), btn('PDF', 'Exportar para PDF (impressão do sistema)', exportPdf), btn('✨ Nova', '', () => ctx.openApp('ai', { payload: { context: { label: 'Documento: ' + S.name, text: area.value } } })));
+    iconBtn('folder', 'Abrir arquivo', async () => { const p = await pickFile([{ name: 'Texto', extensions: ['md', 'markdown', 'txt', 'json', 'csv', 'html'] }]); if (p) openPath(p); }),
+    iconBtn('note', 'Abrir das Notas', vaultMenu), iconBtn('save', 'Salvar como', saveAs), iconBtn('history', 'Versões anteriores', historyMenu),
+    el('div', { class: 'grow' }), iconBtn('eye', 'Mostrar como fica', () => { S.preview = !S.preview; layout(); }), iconBtn('print', 'Exportar para PDF ou imprimir', exportPdf), iconBtn('nova', 'Perguntar à Nova sobre este documento', () => ctx.openApp('ai', { payload: { context: { label: 'Documento: ' + S.name, text: area.value } } })));
   const pane = el('div', { style: 'flex:1;display:flex;min-height:0' }, area, prev);
   root.append(el('div', { style: 'display:flex;flex-direction:column;height:100%' }, top, fmt, pane));
 

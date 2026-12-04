@@ -60,6 +60,17 @@ pub fn save_bytes(name: &str, bytes: &[u8]) -> Result<PathBuf, String> {
     Ok(target)
 }
 
+/// Grava bytes já baixados pelo app e registra na lista de downloads da Avalon, como um download comum.
+pub fn salvar_registrado(app: &AppHandle, url: &Url, nome: &str, bytes: &[u8]) -> Result<(), String> {
+    let mut destino = PathBuf::from(safe_file_name(nome));
+    if !on_requested(app, url, &mut destino) {
+        return Err("Endereço inválido.".into());
+    }
+    let r = std::fs::write(&destino, bytes).map_err(|e| e.to_string());
+    on_finished(app, url, r.is_ok());
+    r
+}
+
 /// Primeiro caminho livre em `dir`: "nome.ext", "nome (1).ext", "nome (2).ext"…
 fn unique_in(dir: &Path, name: &str) -> PathBuf {
     let p = Path::new(name);

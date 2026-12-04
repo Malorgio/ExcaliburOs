@@ -12,7 +12,10 @@ import { CATEGORIES, SAMPLES, licenseName, styleLabel, SOURCES, buildFamilies, f
 import { faceFamily, libraryFonts } from './fonts-load.js';
 
 const T = window.__TAURI__;
-const SUBSETS = [['', 'Todos os alfabetos'], ['latin', 'Latino'], ['latin-ext', 'Latino estendido'], ['cyrillic', 'Cirílico'], ['greek', 'Grego'], ['arabic', 'Árabe'], ['hebrew', 'Hebraico'], ['devanagari', 'Devanágari'], ['japanese', 'Japonês'], ['korean', 'Coreano'], ['chinese-simplified', 'Chinês simplificado'], ['vietnamese', 'Vietnamita']];
+const SUBSETS = [['', 'Todos os alfabetos', '∗'], ['latin', 'Latino', 'A'], ['latin-ext', 'Latino estendido', 'Ā'], ['cyrillic', 'Cirílico', 'Я'], ['greek', 'Grego', 'Ω'], ['arabic', 'Árabe', 'ع'], ['hebrew', 'Hebraico', 'א'], ['devanagari', 'Devanágari', 'अ'], ['japanese', 'Japonês', 'あ'], ['korean', 'Coreano', '한'], ['chinese-simplified', 'Chinês simplificado', '文'], ['vietnamese', 'Vietnamita', 'ạ']];
+const SOURCE_ICON = { google: 'cloud', biblioteca: 'download', sistema: 'computer', pasta: 'folder' };
+// um desenho por categoria, na ordem de CATEGORIES (fontes que já vêm no sistema)
+const CAT_FONT = ['font-family:system-ui', 'font-family:Georgia,serif', 'font-family:"Phosphate","Cooper Black",Impact,fantasy', 'font-family:"Snell Roundhand","Brush Script MT",cursive', 'font-family:Menlo,Consolas,monospace;font-size:14px'];
 const PAGE = 60;
 const TABS = [['amostra', 'Amostra', 'type'], ['testar', 'Testar', 'sliders'], ['glifos', 'Glifos', 'glyphs'], ['sobre', 'Sobre e licença', 'license']];
 const NO_FILTERS = () => ({ sources: [], cats: [], variable: false, onlyFav: false, onlyActive: false, subset: '', collection: null });
@@ -145,44 +148,62 @@ export async function mount(root, ctx) {
 
   // ---------- gaveta de filtros
   function chip(label, on, onclick, extra = {}) { return el('button', { class: 'gf-chip' + (on ? ' on' : ''), 'aria-pressed': String(!!on), onclick, ...extra }, on ? icon('check', { size: 14 }) : null, el('span', { text: label })); }
+  // Só ícones e letras, numa grade de 4 colunas; o nome de cada filtro está na dica e no aria-label.
   const toggleIn = (arr, v) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const refreshCols = async () => { S.cols = await invoke('font_collections'); paint(); };
+  const filtrando = () => !!S.q || JSON.stringify(S.f) !== JSON.stringify(NO_FILTERS());
+  function tile(desenho, label, on, onclick, extra = {}) {
+    const { class: cls = '', ...resto } = extra;
+    return el('button', { class: `gf-tile ${cls}${on ? ' on' : ''}`, type: 'button', title: label, 'aria-label': label, 'aria-pressed': on === null ? null : String(!!on), onclick, ...resto }, desenho);
+  }
+  const letra = (text, style) => el('span', { text, style, 'aria-hidden': 'true' });
   function paintDrawer() {
+    const rolagem = drawer.scrollTop;
     clear(drawer); drawer.hidden = !S.drawer;
     if (!S.drawer) return;
-    const sec = (title, ...kids) => el('section', { class: 'gf-sec' }, el('h4', { text: title }), ...kids);
+    const sec = (title, ...kids) => el('section', { class: 'gf-sec', role: 'group', 'aria-label': title }, ...kids);
+    const filtro = (muda) => () => { muda(); S.shown = PAGE; S.fam = null; S.comparing = false; paint(); };
     const counts = (src) => families.filter((f) => f.sources.includes(src)).length;
     drawer.append(
-      sec('Origem', el('div', { class: 'gf-chips' }, ...Object.entries(SOURCES).map(([k, n]) => chip(`${n} · ${counts(k)}`, S.f.sources.includes(k), () => { S.f.sources = toggleIn(S.f.sources, k); S.shown = PAGE; paint(); }, { 'data-src': k })))),
-      sec('Pastas de fontes',
-        ...S.folders.map((p) => el('div', { class: 'gf-folder' }, icon('folder', { size: 16 }), el('span', { class: 'gf-folder-n', title: p, text: p.split('/').pop() }),
-          iconBtn('close', `Tirar a pasta ${p.split('/').pop()} da lista`, async () => { if (await confirmBox(`Tirar “${p}” do Typo? Os arquivos continuam na pasta.`, { ok: 'Tirar' })) { await call('font_folder_remove', { path: p }).catch(() => {}); await load(); paint(); } }, { cls: 'sm' }))),
-        el('div', { class: 'row', style: 'gap:4px' },
-          el('button', { class: 'gf-link', onclick: addFolder }, icon('folderPlus', { size: 16 }), el('span', { text: 'Adicionar pasta' })),
-          iconBtn('refresh', 'Reler as fontes do computador', async () => { S.loading = true; paint(); await load(true); paint(); }, { cls: 'sm' }))),
-      sec('Categoria', el('div', { class: 'gf-chips' }, ...CATEGORIES.map((c) => chip(c, S.f.cats.includes(c), () => { S.f.cats = toggleIn(S.f.cats, c); S.shown = PAGE; paint(); })))),
-      sec('Tecnologia', el('div', { class: 'gf-chips' }, chip('Variável', S.f.variable, () => { S.f.variable = !S.f.variable; paint(); }))),
-      sec('Alfabeto', el('select', { 'aria-label': 'Alfabeto', onchange: (e) => { S.f.subset = e.target.value; paint(); } }, ...SUBSETS.map(([v, n]) => el('option', { value: v, text: n, selected: S.f.subset === v })))),
-      sec('Mostrar', el('div', { class: 'gf-chips' },
-        chip('Favoritas', S.f.onlyFav, () => { S.f.onlyFav = !S.f.onlyFav; paint(); }),
-        chip('Ativas no Mac', S.f.onlyActive, () => { S.f.onlyActive = !S.f.onlyActive; paint(); }))),
-      sec('Coleções',
-        ...S.cols.map((c) => el('div', { class: 'gf-col' + (S.f.collection === c.id ? ' on' : ''), role: 'button', tabindex: '0', 'aria-pressed': String(S.f.collection === c.id), 'data-col': String(c.id),
-          onclick: () => { S.f.collection = S.f.collection === c.id ? null : c.id; S.fam = null; S.comparing = false; paint(); },
-          onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } },
-          ondragover: (e) => { if ([...e.dataTransfer.types].includes('application/x-excalibur-font')) { e.preventDefault(); e.currentTarget.classList.add('drop'); } },
-          ondragleave: (e) => e.currentTarget.classList.remove('drop'),
-          ondrop: async (e) => { e.preventDefault(); e.currentTarget.classList.remove('drop'); const fam = famBy(e.dataTransfer.getData('application/x-excalibur-font')); if (fam && !c.families.includes(fam.family)) { await call('font_collection_save', { collection: { ...c, families: [...c.families, fam.family] } }).catch(() => {}); toast(`${fam.family} em “${c.name}”.`); refreshCols(); } } },
-          icon('bookmark', { size: 16, filled: S.f.collection === c.id }), el('span', { class: 'gf-col-n', text: c.name }), el('span', { class: 'muted', text: String(c.families.length) }),
-          iconBtn('more', `Opções da coleção ${c.name}`, (e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); popMenu(r.left, r.bottom + 4, [
-            { label: 'Renomear…', action: async () => { const name = await ask('Novo nome', { value: c.name, ok: 'Salvar' }); if (name) { await call('font_collection_save', { collection: { ...c, name } }).catch(() => {}); refreshCols(); } } },
-            { label: 'Exportar @font-face…', action: () => exportCss(c.families.map((n) => famBy(n.toLowerCase())).filter(Boolean)) },
-            { label: 'Excluir coleção', action: async () => { if (await confirmBox(`Excluir a coleção “${c.name}”? As fontes continuam onde estão.`, { ok: 'Excluir' })) { await call('font_collection_delete', { id: c.id }).catch(() => {}); if (S.f.collection === c.id) S.f.collection = null; refreshCols(); } } },
-          ]); }, { cls: 'sm' }))),
-        el('button', { class: 'gf-link', onclick: async () => { const name = await ask('Nome da coleção', { ok: 'Criar' }); if (name) { await call('font_collection_save', { collection: { id: 0, name, families: [] } }).catch(() => {}); refreshCols(); } } }, icon('plus', { size: 16 }), el('span', { text: 'Nova coleção' })),
-        el('p', { class: 'muted gf-hint', text: 'Arraste um cartão para uma coleção.' })),
-      el('button', { class: 'btn gf-reset', text: 'Limpar filtros', onclick: () => { S.f = NO_FILTERS(); S.q = ''; paint(); } }));
+      sec('Origem', ...Object.entries(SOURCES).map(([k, n]) => tile(icon(SOURCE_ICON[k]), `${n} (${counts(k)})`, S.f.sources.includes(k), filtro(() => { S.f.sources = toggleIn(S.f.sources, k); }), { 'data-src': k }))),
+      sec('Estilo',
+        ...CATEGORIES.map((c, i) => tile(letra('Aa', CAT_FONT[i]), c, S.f.cats.includes(c), filtro(() => { S.f.cats = toggleIn(S.f.cats, c); }))),
+        tile(icon('sliders'), 'Fontes variáveis', S.f.variable, filtro(() => { S.f.variable = !S.f.variable; })),
+        tile(icon('star', { filled: S.f.onlyFav }), 'Favoritas', S.f.onlyFav, filtro(() => { S.f.onlyFav = !S.f.onlyFav; })),
+        tile(icon('power'), 'Ativas no Mac', S.f.onlyActive, filtro(() => { S.f.onlyActive = !S.f.onlyActive; }))),
+      sec('Alfabeto', ...SUBSETS.map(([v, n, l]) => tile(letra(l), n, S.f.subset === v, filtro(() => { S.f.subset = S.f.subset === v ? '' : v; })))),
+      sec('Coleções', ...S.cols.map(colTile),
+        tile(icon('plus'), 'Nova coleção', null, async () => { const name = await ask('Nome da coleção', { ok: 'Criar' }); if (name) { await call('font_collection_save', { collection: { id: 0, name, families: [] } }).catch(() => {}); refreshCols(); } }, { class: 'gf-add' })),
+      sec('Pastas de fontes', ...S.folders.map((p) => {
+        const nome = p.split('/').pop();
+        return tile(el('span', { class: 'gf-pasta' }, icon('folder', { size: 32 }), letra(nome.slice(0, 2))), `Pasta ${nome}`, null, (e) => { const r = e.currentTarget.getBoundingClientRect(); popMenu(r.left, r.bottom + 4, [
+          { label: p, disabled: true },
+          { label: 'Tirar do Typo', action: async () => { if (await confirmBox(`Tirar “${p}” do Typo? Os arquivos continuam na pasta.`, { ok: 'Tirar' })) { await call('font_folder_remove', { path: p }).catch(() => {}); await load(); paint(); } } },
+        ]); });
+      }),
+      tile(icon('folderPlus'), 'Adicionar pasta de fontes', null, addFolder, { class: 'gf-add' }),
+      tile(icon('refresh'), 'Reler as fontes do computador', null, async () => { S.loading = true; paint(); await load(true); paint(); }, { class: 'gf-add' })));
+    drawer.scrollTop = rolagem;
   }
+  /** Coleção: as duas primeiras letras do nome, desenhadas na primeira fonte dela. Aceita cartões arrastados. */
+  function colTile(c) {
+    const on = S.f.collection === c.id;
+    const l = letra(c.name.slice(0, 2));
+    const face = regularFace(famBy((c.families[0] || '').toLowerCase())?.faces || []);
+    if (face) faceFamily(face).then((f) => { l.style.fontFamily = f + ', system-ui'; }).catch(() => {});
+    return tile(l, `Coleção ${c.name} (${c.families.length})`, on, () => { S.f.collection = on ? null : c.id; S.fam = null; S.comparing = false; paint(); }, {
+      class: 'gf-col', 'data-col': String(c.id),
+      oncontextmenu: (e) => { e.preventDefault(); colMenu(c, e.clientX, e.clientY); },
+      ondragover: (e) => { if ([...e.dataTransfer.types].includes('application/x-excalibur-font')) { e.preventDefault(); e.currentTarget.classList.add('drop'); } },
+      ondragleave: (e) => e.currentTarget.classList.remove('drop'),
+      ondrop: async (e) => { e.preventDefault(); e.currentTarget.classList.remove('drop'); const fam = famBy(e.dataTransfer.getData('application/x-excalibur-font')); if (fam && !c.families.includes(fam.family)) { await call('font_collection_save', { collection: { ...c, families: [...c.families, fam.family] } }).catch(() => {}); toast(`${fam.family} em “${c.name}”.`); refreshCols(); } },
+    });
+  }
+  const colMenu = (c, x, y) => popMenu(x, y, [
+    { label: 'Renomear…', action: async () => { const name = await ask('Novo nome', { value: c.name, ok: 'Salvar' }); if (name) { await call('font_collection_save', { collection: { ...c, name } }).catch(() => {}); refreshCols(); } } },
+    { label: 'Exportar @font-face…', action: () => exportCss(c.families.map((n) => famBy(n.toLowerCase())).filter(Boolean)) },
+    { label: 'Excluir coleção', action: async () => { if (await confirmBox(`Excluir a coleção “${c.name}”? As fontes continuam onde estão.`, { ok: 'Excluir' })) { await call('font_collection_delete', { id: c.id }).catch(() => {}); if (S.f.collection === c.id) S.f.collection = null; refreshCols(); } } },
+  ]);
   async function addFolder() {
     let dir = null;
     try { dir = await T.dialog.open({ directory: true, multiple: false, title: 'Pasta com fontes (.ttf, .otf, .ttc)' }); } catch (e) { toast(errMsg(e), true); }
@@ -223,6 +244,8 @@ export async function mount(root, ctx) {
       el('select', { 'aria-label': 'Ordenar', onchange: (e) => { S.sort = e.target.value; paint(); } }, ...[['popular', 'Mais usadas'], ['nome', 'Nome'], ['estilos', 'Mais estilos']].map(([v, n]) => el('option', { value: v, text: n, selected: S.sort === v }))));
     main.append(el('div', { class: 'gf-res-head' },
       el('span', { class: 'muted gf-count', text: S.loading ? 'Lendo as fontes do computador…' : `${list.length} de ${families.length} famílias${col ? ` · coleção “${col.name}”` : ''}` }),
+      col ? iconBtn('more', `Opções da coleção ${col.name}`, (e) => { const r = e.currentTarget.getBoundingClientRect(); colMenu(col, r.left, r.bottom + 4); }, { cls: 'sm' }) : null,
+      filtrando() ? iconBtn('filterOff', 'Limpar filtros', () => { S.f = NO_FILTERS(); S.q = ''; paint(); }, { cls: 'sm' }) : null,
       el('div', { class: 'grow' }), sort));
     if (!S.catalog.ts && !S.loading) main.append(el('div', { class: 'gf-banner' }, icon('cloud', { size: 18 }),
       el('span', { text: 'O catálogo do Google Fonts ainda não foi baixado. Ele só é buscado quando você pede.' }),

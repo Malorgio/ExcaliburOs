@@ -30,6 +30,10 @@
   :root:not([data-theme="dark"]):not([data-theme="light"]) { --tile-bg-mix: 13%; --tile-bd-mix: 26%; --tile-base: #fff; }
 }
 
+/* `hidden` esconde sempre: sem isto, .btn (inline-flex) e outras regras de display venciam o atributo. A barra de avaliação
+   do Gambito é a exceção: some, mas guarda o lugar. */
+[hidden]:not(.gb-aval) { display: none !important; }
+
 /* 1. Componentes base ------------------------------------------------------ */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
@@ -77,26 +81,6 @@ h2 { font-size: var(--fs-lg); line-height: var(--lh-tight); }
 .win.focused .win-title { color: var(--fg); }
 .win-ctl button { height: 28px; border-radius: var(--r-sm); }
 
-
-/* 5. Barra superior -------------------------------------------------------- */
-.mb-logo-i { display: none; }                      /* sem a espada ao lado de "Excalibur OS" */
-.mb-btn.strong { padding-left: 9px; }
-.mb-priv .lbl { display: none; }                   /* "Direta"/"Tor" vira só o escudo; o texto fica no tooltip */
-
-/* Sino: sem bolha vermelha. Com não lidas, vira uma pílula suave na cor de
-   destaque com o contador ao lado (nada sobreposto ao glifo). */
-.nt-badge {
-  position: static; top: auto; right: auto;
-  min-width: 16px; height: 16px; padding: 0 5px; border-radius: 8px;
-  background: var(--ac); color: var(--ac-ink); box-shadow: none;
-  font-size: 10.5px; font-weight: 650; line-height: 16px; text-align: center;
-  font-variant-numeric: tabular-nums; pointer-events: none;
-}
-.mb-bell:has(.nt-badge:not([hidden])) {
-  display: inline-flex; align-items: center; gap: 5px; padding: 0 4px 0 8px; border-radius: 999px;
-  color: var(--ac); background: color-mix(in srgb, var(--ac) 15%, transparent);
-}
-.mb-bell:has(.nt-badge:not([hidden])):hover { background: color-mix(in srgb, var(--ac) 23%, transparent); }
 
 /* 7. Correções pontuais ---------------------------------------------------- */
 

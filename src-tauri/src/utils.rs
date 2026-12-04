@@ -1,5 +1,4 @@
-//! Utilidades do Merlim — ideias inspiradas no Vorssaint/vorssaint-utils (GPL-3.0). Nenhum código de lá foi
-//! copiado: tudo aqui é implementação própria com ferramentas do macOS (arboard, screencapture, Vision via JXA,
+//! Utilidades do Merlim: implementação própria com ferramentas do macOS (arboard, screencapture, Vision via JXA,
 //! caffeinate, pmset, vm_stat, brew) e o SQLite local.
 //!
 //! - Área de transferência: histórico **opcional** (desligado por padrão), só texto, guardado no SQLite local,

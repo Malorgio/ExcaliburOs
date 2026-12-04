@@ -40,6 +40,14 @@ export function parseArgs(raw) {
   try { const v = JSON.parse(t); return v && typeof v === 'object' ? v : {}; } catch { throw new Error('Argumentos inválidos para a ferramenta.'); }
 }
 
+/** Frase de abertura da Nova: varia com a hora e com o dia, e usa o primeiro nome se houver. */
+export function saudacao(d = new Date(), nome = '') {
+  const h = d.getHours(), n = String(nome || '').trim().split(/\s+/)[0];
+  const oi = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  const fim = ['Por onde começamos?', 'O que vamos fazer hoje?', 'Em que posso ajudar?', 'No que você está pensando?'];
+  return `${oi}${n ? ', ' + n : ''}. ${fim[(d.getDate() + h) % fim.length]}`;
+}
+
 const WD = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 const p2 = (n) => String(n).padStart(2, '0');
 export const isoLocal = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;

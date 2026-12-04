@@ -548,7 +548,7 @@ pub async fn elo_parear(app: AppHandle) -> Result<Qr, String> {
 pub fn qr_svg(texto: &str) -> Result<String, String> {
     let qr = qrcodegen::QrCode::encode_text(texto, qrcodegen::QrCodeEcc::Medium).map_err(|_| "Não foi possível gerar o código QR.".to_string())?;
     let n = qr.size();
-    let m = 2; // margem (módulos)
+    let m = 4; // margem branca que o padrão do QR pede (módulos)
     let mut d = String::new();
     for y in 0..n {
         for x in 0..n {

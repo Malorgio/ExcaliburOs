@@ -103,9 +103,8 @@ Análise pedida por Felipe (2026-11-29). Descreve **como os apps conversam**, o 
   terminal integrado (pty no Rust), Git (status/diff/commit) e paleta de comandos com os **mesmos atalhos** do VS Code para macOS.
 - Extensões do marketplace não entram (licença do marketplace e rede); temas e linguagens embutidos.
 
-### 4.10 Merlim + utilidades (inspiradas em vorssaint-utils)
-- vorssaint-utils é **GPL-3.0** e em Swift: o código **não** pode ser copiado para o Excalibur sem torná-lo GPL. Reimplementamos as ideias:
-  histórico da área de transferência (local, com limpeza automática), colar como texto simples, limpar URL de rastreadores, monitor do sistema,
+### 4.10 Merlim + utilidades
+- Histórico da área de transferência (local, com limpeza automática), colar como texto simples, limpar URL de rastreadores, monitor do sistema,
   "estante" de arquivos, snippets de texto, captura de tela com anotação e OCR offline, desinstalador/limpador, gerenciador do Homebrew.
 - O que depende de APIs privilegiadas do macOS (volume por app, controle de ventoinha, mouse) exige permissões de Acessibilidade e um helper
   nativo — avaliar caso a caso.

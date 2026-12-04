@@ -6,6 +6,7 @@ import { el, errMsg, overlayHooks, usarCss } from '../util.js';
 import { renderMarkdown } from '../md.js';
 import * as wm from '../windows/wm.js';
 import { runAgent } from './nova-agent.js';
+import { escolher } from './nova-modelos.js';
 import { stepEl, askConfirm, dictation } from './nova-ui.js';
 import { isIntent, parseIntent } from './nova-intent.js';
 import { intentCard } from './agent.js';
@@ -48,15 +49,16 @@ function open() {
     let status = null;
     try { status = await invoke('ai_status'); } catch { /* offline */ }
     try {
-      if (!status?.reachable || !status.model) {
+      const usar = status?.model || (status?.local ? escolher(status.models, text) : '');
+      if (!status?.reachable || !usar) {
         thinking.remove();
         if (isIntent(text)) { const p = parseIntent(text); if (p.title) { turn.append(intentCard(p, () => input.focus())); return; } }
-        turn.append(el('div', { class: 'nq-reply', text: 'Estou sem modelo de IA agora (inicie o Ollama ou configure em Ajustes › Rede). Lembretes e compromissos funcionam mesmo assim: “lembrar de … amanhã às 9”.' }));
+        turn.append(el('div', { class: 'nq-reply', text: 'Estou sem modelo de IA agora (abra a Nova e toque em Configurar). Lembretes e compromissos funcionam mesmo assim: “lembrar de … amanhã às 9”.' }));
         return;
       }
       const nodes = new Map();
       const { reply } = await runAgent({
-        history, text,
+        history, text, model: usar,
         onStep: (st) => { const n = stepEl(st); const o = nodes.get(st.id); if (o) o.replaceWith(n); else steps.append(n); nodes.set(st.id, n); out.scrollTop = out.scrollHeight; },
         confirm: (c) => askConfirm(steps, c),
       });
