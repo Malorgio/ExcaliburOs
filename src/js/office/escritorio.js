@@ -1,8 +1,8 @@
 // Escritório: suíte de escritório local (motor próprio, formatos abertos do Office).
 // Hoje: Documento (.docx) e Planilha (.xlsx; abre também .xls/.ods). Apresentação (.pptx) e PDF
 // ainda não existem e aparecem como "em breve", sem fingir que funcionam.
-import { pickFile } from '../api.js';
-import { el, clear, confirmBox } from '../util.js';
+import { invoke, pickFile } from '../api.js';
+import { el, clear, confirmBox, toast, errMsg } from '../util.js';
 import { createDocumento } from './documento.js';
 import { createPlanilha, SHEET_EXT } from './planilha.js';
 
@@ -29,7 +29,10 @@ const svg = (d) => {
 export async function mount(root, ctx) {
   const box = el('div', { class: 'office' });
   root.append(box);
-  let editor = null;
+  let editor = null, fechada = false;
+  const motor = await invoke('office_engine').catch(() => false);
+  ctx.fecharMotor = () => { fechada = true; editor?.fechar?.(); };
+  const sair = async () => { if (editor?.isDirty() && !(await confirmBox('Fechar sem salvar as alterações?', { ok: 'Fechar sem salvar', danger: true }))) return; editor?.fechar?.(); home(); };
 
   ctx.beforeClose = async () => !editor?.isDirty() || confirmBox('Fechar sem salvar as alterações?', { ok: 'Fechar sem salvar', danger: true });
   ctx.getText = () => (editor ? editor.getText() : '');
@@ -40,7 +43,15 @@ export async function mount(root, ctx) {
     editor.getText = () => editor.paper.innerText;
     editor.paper.focus();
   }
-  function openSheet(path) {
+  async function openSheet(path) {
+    if (motor) {
+      try {
+        const { criarPlanilha } = await import('./planilha/tela.js');
+        const novo = await criarPlanilha(box, { path, onTitle: (t) => ctx.win.setTitle(t), navigate: ctx.navigate, sair: () => sair() });
+        if (fechada) return void novo.fechar();
+        editor = novo; editor.focus(); return;
+      } catch (e) { toast(`O motor da Planilha não abriu: ${errMsg(e)}`, true); }
+    }
     clear(box);
     editor = createPlanilha(box, { path, onTitle: (t) => ctx.win.setTitle(t) });
     editor.focus();
@@ -71,4 +82,4 @@ export async function mount(root, ctx) {
 }
 
 export function onOpen() {}
-export function unmount() {}
+export function unmount(ctx) { ctx?.fecharMotor?.(); }

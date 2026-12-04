@@ -12,6 +12,57 @@ pub fn svg(wb: &Workbook, sheet: usize, chart: &Chart) -> Option<String> {
     desenhar(&prims, w, h, 8 * 1024 * 1024)
 }
 
+/// Minigráfico de uma célula.
+pub fn mini(wb: &Workbook, si: usize, s: &gridcraft_engine::model::Sparkline, w: f32, h: f32) -> Option<String> {
+    let valores: Vec<Option<f64>> = match gridcraft_engine::calc::evaluate(wb, si, s.cell, &s.source) {
+        gridcraft_engine::core::Value::Array(a) => a.iter().take(10_000).map(gridcraft_engine::core::Value::as_f64).collect(),
+        v => vec![v.as_f64()],
+    };
+    let [r, g, b] = s.color.resolve(&wb.theme).unwrap_or([0x53, 0x6f, 0x96]);
+    desenhar(&gridcraft_chart::render_sparkline(s.kind, &valores, [r, g, b, 255], s.markers, w, h), w, h, 64 * 1024)
+}
+
+/// Equação em SVG; `None` quando o texto não é LaTeX válido. As medidas do motor são em "em".
+pub fn equacao(latex: &str, pt: f32) -> Option<String> {
+    use gridcraft_engine::math::{Face, Item, PathCmd};
+    let m = gridcraft_engine::math::layout(latex).ok()?;
+    let (w, h) = (m.width.max(0.1), (m.height + m.depth).max(0.1));
+    let tam = pt * 96.0 / 72.0;
+    let cor = |c: Option<[u8; 3]>| c.map_or("currentColor".into(), |[r, g, b]| format!("#{r:02x}{g:02x}{b:02x}"));
+    let mut s = format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\" font-family=\"STIX Two Math,STIX Two Text,Times New Roman,serif\">", num(w * tam), num(h * tam), num(w * 100.0), num(h * 100.0));
+    for i in &m.items {
+        match i {
+            Item::Glyph(g) => {
+                let estilo = match g.face {
+                    Face::Italic | Face::SansItalic => " font-style=\"italic\"",
+                    Face::Bold | Face::SansBold => " font-weight=\"bold\"",
+                    Face::BoldItalic => " font-style=\"italic\" font-weight=\"bold\"",
+                    _ => "",
+                };
+                let _ = write!(s, "<text x=\"{}\" y=\"{}\" font-size=\"{}\" textLength=\"{}\" lengthAdjust=\"spacingAndGlyphs\" fill=\"{}\"{estilo}>{}</text>", num(g.x * 100.0), num(g.y * 100.0), num(g.size * 100.0), num((g.width * 100.0).max(1.0)), cor(g.color), esc(&g.alt.unwrap_or(g.ch).to_string()));
+            }
+            Item::Rule(r) => {
+                let _ = write!(s, "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{}\"/>", num(r.x * 100.0), num(r.y * 100.0), num(r.width * 100.0), num((r.height * 100.0).max(3.0)), cor(r.color));
+            }
+            Item::Path(p) => {
+                let (ox, oy) = (p.x, p.y);
+                let xy = |x: f32, y: f32| format!("{} {}", num((ox + x) * 100.0), num((oy + y) * 100.0));
+                let d: String = p.commands.iter().map(|c| match *c {
+                    PathCmd::MoveTo(x, y) => format!("M{}", xy(x, y)),
+                    PathCmd::LineTo(x, y) => format!("L{}", xy(x, y)),
+                    PathCmd::QuadTo(a, b, x, y) => format!("Q{} {}", xy(a, b), xy(x, y)),
+                    PathCmd::CubicTo(a, b, c, e, x, y) => format!("C{} {} {}", xy(a, b), xy(c, e), xy(x, y)),
+                    PathCmd::Close => "Z".into(),
+                }).collect();
+                let c = cor(p.color);
+                let _ = if p.fill { write!(s, "<path d=\"{d}\" fill=\"{c}\"/>") } else { write!(s, "<path d=\"{d}\" fill=\"none\" stroke=\"{c}\" stroke-width=\"4\"/>") };
+            }
+        }
+    }
+    s.push_str("</svg>");
+    Some(s)
+}
+
 fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
@@ -76,7 +127,7 @@ fn desenhar(prims: &[Prim], w: f32, h: f32, budget: usize) -> Option<String> {
                 if rotation.is_finite() && *rotation != 0.0 {
                     let _ = write!(out, " transform=\"rotate({} {} {})\"", num(rotation.to_degrees()), num(*x), num(*y));
                 }
-                let _ = write!(out, " fill=\"{}\"{}>{}</text>", hex(*color), opacity("fill", *color), esc(text));
+                let _ = write!(out, " fill=\"{}\"{}>{}</text>", hex(*color), opacity("fill", *color), esc(&crate::planilha::numero_br(text)));
             }
         }
     }

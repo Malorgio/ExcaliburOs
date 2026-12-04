@@ -2,7 +2,7 @@
 use gridcraft_engine::{
     Selection, Session, cf::CfCache, display, numfmt,
     core::{CellRef, MAX_COLS, MAX_ROWS, RangeRef, Value},
-    model::{BorderLine, BorderStyle, Color, HAlign, PatternType, Sheet, Style, Underline, VAlign, VertAlign, Workbook},
+    model::{BorderLine, BorderStyle, Color, HAlign, PatternType, ShapeKind, Sheet, Style, Underline, VAlign, VertAlign, Workbook},
 };
 use serde_json::{Value as Json, json};
 use std::{collections::HashMap, fmt::Write as _};
@@ -25,7 +25,25 @@ impl Planilha {
             "janela" => self.janela(p),
             "celula" => self.celula(p),
             "objetos" => self.objetos(),
-            "funcoes" => Ok(gridcraft_engine::functions::all().iter().map(|f| json!([f.name, format!("{:?}", f.category), f.signature, f.description])).collect()),
+            "tela" => self.tela(p),
+            "filtro" => self.filtro(p),
+            "funcoes" => Ok(gridcraft_engine::functions::all().iter().map(|f| json!([f.name, format!("{:?}", f.category), assinatura(f.signature), pt(crate::funcoes_pt::DESCRIPTIONS, f.description)])).collect()),
+            "lugar" => self.lugar(p),
+            // pasta nova: nome da planilha em português, sem contar como alteração
+            "novo" => {
+                self.s.execute("sheet.rename", json!({ "name": "Planilha1" })).map_err(|e| e.to_string())?;
+                // as cores do Excalibur como tema: gráficos e tabelas novos já nascem com elas
+                self.s.execute("pageLayout.themeColors", json!({ "colors": ["FFFFFF", "20242B", "E9EBEF", "34496A", "536F96", "C0704D", "6A9E5B", "7C5FA0", "D9A441", "4C9AA8", "3B6FB5", "7C5FA0"] })).map_err(|e| e.to_string())?;
+                let d = self.s.doc_mut().map_err(|e| e.to_string())?;
+                d.saved = d.wb.clone();
+                d.undo.clear();
+                Ok(Json::Null)
+            }
+            "notas" => {
+                let d = self.s.doc().map_err(|e| e.to_string())?;
+                let sh = d.wb.sheet(d.wb.active_sheet.get()).ok_or("sem planilha")?;
+                Ok(sh.comments.iter().map(|(c, n)| json!({ "celula": RangeRef::cell(*c).to_string(), "autor": n.author, "texto": n.text, "respostas": n.replies, "conversa": n.threaded, "resolvido": n.resolved })).collect())
+            }
             _ => self.s.execute(metodo, p.clone()).map_err(|e| e.to_string()),
         }
     }
@@ -56,13 +74,49 @@ impl Planilha {
             "aba": atual,
             "selecao": sel(&d.selection),
             "congelado": sh.freeze, "zoom": sh.zoom, "grade": sh.show_gridlines, "titulos": sh.show_headings, "protegida": sh.is_protected(),
+            "modo": format!("{:?}", sh.view), "mostraFormulas": sh.show_formulas, "filtrada": sh.autofilter.is_some(),
             "usado": usado.map(|r| [r.end.row, r.end.col]),
             "resumo": display::stats(sh, &d.selection.ranges),
             "desfazer": d.undo.last().map(|h| &h.label), "refazer": d.redo.last().map(|h| &h.label),
         }))
     }
 
-    /// Gráficos (SVG), imagens e formas da planilha atual, com a posição em pixels.
+    /// Tudo o que a tela precisa depois de uma ação, numa resposta só: estado, painéis e a célula ativa.
+    fn tela(&self, p: &Json) -> Result<Json, String> {
+        let paineis = p["paineis"].as_array().into_iter().flatten().take(4).map(|j| self.janela(j)).collect::<Result<Vec<_>, _>>()?;
+        Ok(json!({ "estado": self.estado()?, "celula": self.celula(&Json::Null)?, "paineis": paineis }))
+    }
+
+    /// Posição em pixels de intervalos da planilha atual (setas, referências da fórmula, área copiada).
+    fn lugar(&self, p: &Json) -> Result<Json, String> {
+        let d = self.s.doc().map_err(|e| e.to_string())?;
+        let sh = d.wb.sheet(d.wb.active_sheet.get()).ok_or("sem planilha")?;
+        Ok(p["areas"].as_array().into_iter().flatten().take(200).map(|a| a.as_str().and_then(|t| RangeRef::parse(&t.replace('$', ""))).map(|r| {
+            let (x, y) = (sh.col_left(r.start.col), sh.row_top(r.start.row));
+            json!([x, y, sh.col_left((r.end.col + 1).min(MAX_COLS)) - x, sh.row_top((r.end.row + 1).min(MAX_ROWS)) - y])
+        })).collect())
+    }
+
+    /// Valores da coluna filtrada, com o que está marcado. Com `marcados`, aplica o filtro.
+    fn filtro(&mut self, p: &Json) -> Result<Json, String> {
+        let e = |e: gridcraft_engine::EngineError| e.to_string();
+        let n = |k: &str| p[k].as_u64().and_then(|v| u32::try_from(v).ok()).ok_or("falta a célula");
+        let (l, c) = (n("l")?, n("c")?.min(MAX_COLS - 1));
+        let letra = gridcraft_engine::core::col_to_letters(c);
+        let dentro = |s: &Session| s.doc().ok().and_then(|d| d.wb.sheet(d.wb.active_sheet.get())).and_then(|sh| sh.autofilter.as_ref()).is_some_and(|f| c >= f.range.start.col && c <= f.range.end.col && l == f.range.start.row);
+        if !dentro(&self.s) {
+            // filtro de tabela: o motor só o cria quando alguém o usa
+            self.s.execute("selection.set", json!({ "range": RangeRef::cell(CellRef { row: l + 1, col: c }).to_string() })).map_err(e)?;
+            self.s.execute("data.filterBy", json!({ "column": letra, "clear": true })).map_err(e)?;
+        }
+        let d = self.s.doc().map_err(e)?;
+        let op = gridcraft_engine::cmd::data::filter_choices(&d.wb, d.wb.active_sheet.get(), c);
+        let Some(m) = p["marcados"].as_array() else { return Ok(op.iter().map(|o| json!([o.label, o.checked])).collect()) };
+        let par = gridcraft_engine::cmd::data::filter_choices_params(&letra, &op.iter().zip(m).map(|(o, v)| (o, v == true)).collect::<Vec<_>>());
+        self.s.execute("data.filterBy", par).map_err(e)
+    }
+
+    /// Gráficos (SVG), imagens, formas, segmentações e controles da planilha atual, com a posição em pixels.
     fn objetos(&self) -> Result<Json, String> {
         use base64::Engine as _;
         let d = self.s.doc().map_err(|e| e.to_string())?;
@@ -74,9 +128,29 @@ impl Planilha {
             "tipo": "image", "id": i.id, "lugar": lugar(&i.anchor), "alt": i.alt, "mime": i.mime,
             "dados": base64::engine::general_purpose::STANDARD.encode(i.data.as_slice()),
         })).collect();
-        v.extend(sh.shapes.iter().map(|f| json!({
-            "tipo": "shape", "id": f.id, "lugar": lugar(&f.anchor), "forma": format!("{:?}", f.kind), "texto": f.text,
-            "fundo": cor(f.fill), "linha": cor(f.line), "giro": f.rotation,
+        v.extend(sh.shapes.iter().map(|f| {
+            let g = &f.format;
+            let mut o = json!({
+                "tipo": if matches!(f.kind, ShapeKind::Equation) { "equation" } else { "shape" }, "id": f.id, "lugar": lugar(&f.anchor),
+                "forma": format!("{:?}", f.kind), "texto": f.text, "fundo": cor(f.fill), "linha": if g.no_line { None } else { cor(f.line) }, "giro": f.rotation,
+                "letra": { "tamanho": g.font_size, "negrito": g.bold, "italico": g.italic, "fonte": g.font, "cor": g.text_color.and_then(cor),
+                    "contorno": g.text_outline.and_then(|(c, w)| cor(c).map(|c| (c, w))), "sombra": g.text_shadow.and_then(cor),
+                    "h": g.align.map(|a| format!("{a:?}")), "v": g.anchor.map(|a| format!("{a:?}")) },
+            });
+            match f.kind {
+                ShapeKind::Ink => { o["pontos"] = json!(gridcraft_engine::cmd::draw::ink_points(f)); o["grossura"] = json!(gridcraft_engine::cmd::draw::ink_width(f)); }
+                ShapeKind::Equation => o["svg"] = json!(crate::grafico::equacao(&f.text, f.format.font_size.unwrap_or(18.0))),
+                _ => {}
+            }
+            o
+        }));
+        v.extend(sh.slicers.iter().map(|s| json!({
+            "tipo": "slicer", "id": s.id, "lugar": lugar(&s.anchor), "titulo": s.caption, "colunas": s.columns,
+            "filtrado": s.selected.is_some(), "itens": gridcraft_engine::cmd::slicer::slicer_items(&d.wb, si, s),
+        })));
+        v.extend(sh.controls.iter().map(|c| json!({
+            "tipo": "control", "id": c.id, "lugar": lugar(&c.anchor), "forma": format!("{:?}", c.kind), "texto": c.text,
+            "valor": c.value, "min": c.min, "max": c.max, "passo": c.step, "deitado": c.horizontal,
         })));
         v.extend(sh.charts.iter().filter_map(|c| Some(json!({ "tipo": "chart", "id": c.id, "lugar": lugar(&c.anchor), "svg": crate::grafico::svg(&d.wb, si, c)? }))));
         Ok(Json::Array(v))
@@ -88,7 +162,13 @@ impl Planilha {
         let n = |k: &str, pad: u32| p[k].as_u64().and_then(|v| u32::try_from(v).ok()).unwrap_or(pad);
         let c = CellRef { row: n("l", d.selection.active.row).min(MAX_ROWS - 1), col: n("c", d.selection.active.col).min(MAX_COLS - 1) };
         let st = d.wb.styles.get(sh.style_id(c));
-        Ok(json!({ "l": c.row, "c": c.col, "editar": editar(&d.wb, sh, c, st), "texto": display::cell_text(&d.wb, sh, c), "estilo": st }))
+        Ok(json!({ "l": c.row, "c": c.col, "editar": editar(&d.wb, sh, c, st), "texto": display::cell_text(&d.wb, sh, c), "estilo": st,
+            "nota": sh.comments.get(&c).map(|n| json!({ "autor": n.author, "texto": n.text, "respostas": n.replies, "resolvido": n.resolved, "conversa": n.threaded })),
+            "link": sh.hyperlinks.get(&c).map(|l| &l.target),
+            "validacao": sh.validations.iter().find(|v| v.ranges.iter().any(|r| r.contains(c))).map(|v| json!({
+                "lista": v.in_cell_dropdown && format!("{:?}", v.kind) == "List", "titulo": v.input_title, "mensagem": if v.show_input { v.input_message.as_str() } else { "" },
+            })),
+        }))
     }
 
     /// As células visíveis de um retângulo em pixels (96 dpi, sem zoom). Estilos iguais viram um índice só.
@@ -108,45 +188,79 @@ impl Planilha {
         }
         let mut cf = CfCache::new();
         let (mut estilos, mut indice, mut celulas) = (Vec::<String>::new(), HashMap::<String, usize>::new(), Vec::new());
+        let area = RangeRef::new(CellRef { row: l0, col: c0 }, CellRef { row: l1, col: c1 });
+        let mut desenha = |r: CellRef, cf: &mut CfCache| -> Option<Json> {
+            let (css, extra, st) = aparencia(wb, si, sh, r, cf);
+            let v = sh.value(r);
+            let larg = sh.merge_at(r).map_or(sh.col_width(r.col), |m| (m.start.col..=m.end.col).map(|k| sh.col_width(k)).sum());
+            let (texto, cor, num) = if extra["esconde"] == true { Default::default() } else { texto(wb, sh, r, &v, &st, larg) };
+            let mini = sh.sparklines.iter().find(|s| s.cell == r).and_then(|s| crate::grafico::mini(wb, si, s, larg, sh.row_height(r.row)));
+            let imagem = sh.cell_pictures.get(&r);
+            if css.is_empty() && texto.is_empty() && extra.is_null() && mini.is_none() && imagem.is_none() && !sh.comments.contains_key(&r) && !sh.has_filter_button(r) {
+                return None;
+            }
+            let k = *indice.entry(css).or_insert_with_key(|k| {
+                estilos.push(k.clone());
+                estilos.len() - 1
+            });
+            let mut o = json!({ "l": r.row, "c": r.col, "t": texto, "e": k });
+            if let Some(m) = sh.merge_at(r) {
+                let (x, y) = (sh.col_left(m.start.col), sh.row_top(m.start.row));
+                o["m"] = json!([x, y, sh.col_left(m.end.col + 1) - x, sh.row_top(m.end.row + 1) - y]);
+            }
+            if let Some(x) = cor { o["cor"] = json!(x); }
+            if matches!(st.align.h, HAlign::General) {
+                match v {
+                    Value::Bool(_) | Value::Error(_) => o["al"] = json!("center"),
+                    _ if num => o["al"] = json!("right"),
+                    _ => {}
+                }
+            }
+            if st.num_fmt.as_str() == "checkbox" { o["marca"] = json!(matches!(v, Value::Bool(true))); }
+            if let Some(i) = imagem {
+                use base64::Engine as _;
+                o["img"] = json!([i.mime, base64::engine::general_purpose::STANDARD.encode(&i.data), i.alt]);
+            }
+            if !extra.is_null() { o["x"] = extra; }
+            if let Some(s) = mini { o["mini"] = json!(s); }
+            if let Some(n) = sh.comments.get(&r) { o["nota"] = json!(if n.threaded { "conversa" } else { "nota" }); }
+            if sh.has_filter_button(r) { o["filtro"] = json!(true); }
+            if sh.hyperlinks.contains_key(&r) { o["link"] = json!(true); }
+            Some(o)
+        };
         for &l in &linhas {
             for &c in &colunas {
                 let r = CellRef { row: l, col: c };
-                let (css, extra, st) = aparencia(wb, si, sh, r, &mut cf);
-                let v = sh.value(r);
-                let larg = sh.merge_at(r).map_or(sh.col_width(c), |m| (m.start.col..=m.end.col).map(|k| sh.col_width(k)).sum());
-                let (texto, cor, num) = if extra["esconde"] == true { Default::default() } else { texto(wb, sh, r, &v, &st, larg) };
-                if css.is_empty() && texto.is_empty() && extra.is_null() {
-                    continue;
-                }
-                let k = *indice.entry(css).or_insert_with_key(|k| {
-                    estilos.push(k.clone());
-                    estilos.len() - 1
-                });
-                let mut o = json!({ "l": l, "c": c, "t": texto, "e": k });
-                if let Some(x) = cor { o["cor"] = json!(x); }
-                if matches!(st.align.h, HAlign::General) {
-                    match v {
-                        Value::Bool(_) | Value::Error(_) => o["al"] = json!("center"),
-                        _ if num => o["al"] = json!("right"),
-                        _ => {}
-                    }
-                }
-                if !extra.is_null() { o["x"] = extra; }
-                if sh.comments.contains_key(&r) { o["nota"] = json!(true); }
-                if sh.has_filter_button(r) { o["filtro"] = json!(true); }
-                celulas.push(o);
+                let mescla = sh.merge_at(r);
+                if mescla.is_some_and(|m| m.start != r) { continue; }
+                celulas.extend(desenha(r, &mut cf));
             }
         }
-        let area = RangeRef::new(CellRef { row: l0, col: c0 }, CellRef { row: l1, col: c1 });
+        // mesclas que começam antes da área visível
+        for m in sh.merges.iter().filter(|m| m.intersection(&area).is_some() && !(linhas.contains(&m.start.row) && colunas.contains(&m.start.col))) {
+            celulas.extend(desenha(m.start, &mut cf));
+        }
         Ok(json!({
-            "linhas": linhas.iter().map(|&l| json!([l, sh.row_top(l), sh.row_height(l)])).collect::<Vec<_>>(),
-            "colunas": colunas.iter().map(|&c| json!([c, sh.col_left(c), sh.col_width(c)])).collect::<Vec<_>>(),
+            "linhas": linhas.iter().map(|&l| json!([l, sh.row_top(l), sh.row_height(l), sh.rows.get(&l).map_or(0, |i| i.outline)])).collect::<Vec<_>>(),
+            "colunas": colunas.iter().map(|&c| json!([c, sh.col_left(c), sh.col_width(c), sh.cols.get(&c).map_or(0, |i| i.outline)])).collect::<Vec<_>>(),
             "celulas": celulas, "estilos": estilos,
             "mesclas": sh.merges.iter().filter(|m| m.intersection(&area).is_some()).map(ret).collect::<Vec<_>>(),
         }))
     }
 }
 
+fn pt(tabela: &[(&str, &'static str)], t: &'static str) -> &'static str {
+    tabela.iter().find(|(en, _)| *en == t).map_or(t, |(_, p)| p)
+}
+/// "SUM(number1, [number2], ...)" com os nomes dos argumentos em português.
+fn assinatura(t: &'static str) -> String {
+    let Some((nome, resto)) = t.split_once('(') else { return t.into() };
+    let args: Vec<String> = resto.trim_end_matches(')').split(", ").map(|a| {
+        let limpo = a.trim_matches(['[', ']']);
+        a.replace(limpo, pt(crate::funcoes_pt::ARGUMENTS, limpo))
+    }).collect();
+    format!("{nome}({})", args.join("; "))
+}
 fn ret(r: &RangeRef) -> [u32; 4] {
     [r.start.row, r.start.col, r.end.row, r.end.col]
 }
@@ -265,7 +379,7 @@ fn data_br(codigo: &str) -> &str {
 }
 
 /// Troca ponto e vírgula só entre algarismos: o texto do formato fica como está.
-fn numero_br(t: &str) -> String {
+pub(crate) fn numero_br(t: &str) -> String {
     let c: Vec<char> = t.chars().collect();
     let alg = |i: Option<usize>| i.and_then(|i| c.get(i)).is_some_and(char::is_ascii_digit);
     c.iter().enumerate().map(|(i, &x)| match x {
@@ -326,6 +440,25 @@ mod tests {
         assert_eq!([0, 1, 2, 3, 4].map(|l| texto_de(&p, l, 0)), ["1.234,50", "31/12/2026", "VERDADEIRO", "0,5", "março"]);
         assert_eq!(p.chamar("celula", &json!({ "l": 1, "c": 0 })).unwrap()["editar"], "31/12/2026");
         assert_eq!(p.chamar("celula", &json!({ "l": 0, "c": 0 })).unwrap()["editar"], "1234,5");
+    }
+
+    #[test]
+    fn tela_traz_objetos_mesclas_e_caixas() {
+        let mut p = p();
+        for (m, j) in [
+            ("insert.checkbox", json!({ "range": "A1" })), ("cell.set", json!({ "cell": "B2", "input": "longe" })), ("home.mergeCells", json!({ "range": "B2:B40" })),
+            ("insert.equation", json!({ "latex": "x = \\frac{a}{2}" })), ("insert.sparkline", json!({ "range": "D1:F1", "location": "G1", "type": "line" })),
+            ("insert.slider", json!({})), ("draw.stroke", json!({ "points": [[10, 10], [40, 30], [60, 12]] })),
+        ] {
+            p.chamar(m, &j).unwrap_or_else(|e| panic!("{m}: {e}"));
+        }
+        let j = p.chamar("tela", &json!({ "paineis": [{ "x": 0, "y": 400, "w": 900, "a": 100 }, { "x": 0, "y": 0, "w": 900, "a": 100 }] })).unwrap();
+        assert_eq!(j["paineis"][0]["celulas"][0]["t"], "longe");
+        assert!(j["paineis"][1]["celulas"].as_array().unwrap().iter().any(|c| c["marca"] == false), "{j}");
+        let o = p.chamar("objetos", &Json::Null).unwrap();
+        let tipos: Vec<_> = o.as_array().unwrap().iter().map(|x| x["tipo"].as_str().unwrap()).collect();
+        assert!(["equation", "shape", "control"].iter().all(|t| tipos.contains(t)), "{tipos:?}");
+        assert!(o.to_string().contains("<svg"));
     }
 
     #[test]

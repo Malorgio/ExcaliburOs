@@ -1,5 +1,6 @@
 //! Motor do Escritório: um processo por janela, aberto só com o app. Uma linha JSON entra, uma linha JSON sai.
 //! Uso: excalibur-escritorio planilha|documento|apresentacao
+mod funcoes_pt;
 mod grafico;
 mod planilha;
 use serde_json::{Value as Json, json};

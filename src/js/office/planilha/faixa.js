@@ -241,7 +241,7 @@ export const FAIXA = [
   ] },
   { id: 'dinamica', nome: 'Tabela Dinâmica', quando: 'pivot', grupos: [
     G('Campo Ativo', `pivot.valueSettings|Configurações do Campo de Valor|d:campo
-      pivot.collapse|Recolher Campo`),
+      pivot.collapse|Recolher Campo|d:recolher`),
     G('Agrupar e Filtrar', `pivot.group|Agrupar Campo|d:agruparcampo
       pivot.filter|Filtrar|d:filtrarcampo
       pivot.sort|Classificar|d:classificarcampo`),

@@ -37,7 +37,6 @@ test('Planilha: todo menu e toda caixa citados existem, e todo comando é do mot
   Object.values(MENUS).forEach(anda);
   Object.values(CAIXAS).forEach((c) => usados.add(c.c));
   for (const g of FAIXA) for (const x of g.grupos) for (const i of x.itens) for (const m of i.forma.matchAll(/([md]):(\w+)/g)) if (!(m[1] === 'm' ? MENUS : CAIXAS)[m[2]]) faltam.push(`${m[0]} (${i.rotulo})`);
-  console.log('faltam', faltam.join(' '));
   const doMotor = new Set(JSON.parse((await import('node:fs')).readFileSync(new URL('./dados/comandos-planilha.json', import.meta.url))));
   assert.deepEqual([...usados].filter((i) => !doMotor.has(i)), []);
   assert.deepEqual(parametros(CAIXAS.classificar, { range: 'A1:B3', header: true, c1: 'b', o1: 'desc', c2: '' }), { range: 'A1:B3', header: true, keys: [{ column: 'B', order: 'desc' }] });

@@ -137,6 +137,35 @@ pub async fn office_close(id: u32, m: tauri::State<'_, Motores>) -> Result<(), S
     Ok(())
 }
 
+/// Área de transferência com o texto e a versão formatada (colar em outro programa mantém a tabela).
+#[tauri::command]
+pub fn office_copy(text: String, html: Option<String>) -> Result<(), String> {
+    let mut cb = arboard::Clipboard::new().map_err(es)?;
+    match html { Some(h) => cb.set_html(h, Some(text)), None => cb.set_text(text) }.map_err(es)
+}
+
+#[tauri::command]
+pub fn office_paste() -> Result<String, String> {
+    arboard::Clipboard::new().and_then(|mut c| c.get_text()).map_err(es)
+}
+
+/// O motor gera o PDF e o Pré-Visualização do macOS o abre, com a janela de impressão do sistema a um ⌘P.
+#[tauri::command]
+pub async fn office_print(id: u32, metodo: String, p: Value, m: tauri::State<'_, Motores>) -> Result<(), String> {
+    let pdf = std::env::temp_dir().join(format!("Impressão {:08x}.pdf", rand::random::<u32>()));
+    let motor = m.pegar(id).await?;
+    let mut motor = motor.lock().await;
+    let feito = motor.pasta.join("impressao.pdf");
+    let mut p = if p.is_object() { p } else { json!({}) };
+    p["path"] = json!(feito.to_string_lossy());
+    motor.chamar(&metodo, p).await?;
+    if !tokio::fs::symlink_metadata(&feito).await.map_err(es)?.is_file() {
+        return Err("O motor não gerou a impressão.".into());
+    }
+    tokio::fs::copy(&feito, &pdf).await.map_err(es)?;
+    Command::new("/usr/bin/open").args(["-a", "Preview"]).arg(&pdf).spawn().map(drop).map_err(es)
+}
+
 /// Copia um arquivo do usuário para a pasta do motor e devolve o caminho de lá (abrir, inserir imagem, importar CSV).
 #[tauri::command]
 pub async fn office_import(id: u32, path: String, m: tauri::State<'_, Motores>) -> Result<String, String> {

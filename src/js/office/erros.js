@@ -1,0 +1,19 @@
+// Mensagens dos motores (em inglês) → português. O que não estiver aqui aparece como aviso geral, com o texto do motor.
+const E = [
+  [/no cells were found/i, 'Nenhuma célula encontrada.'], [/didn't see a pattern/i, 'Não encontrei um padrão para preencher os valores.'], [/must contain a formula/i, 'A célula precisa ter uma fórmula.'], [/non-numeric/i, 'O intervalo tem dados que não são números.'], [/cannot group/i, 'Não é possível agrupar essa seleção.'], [/in a PivotTable/i, 'Selecione uma célula da tabela dinâmica.'], [/list with labeled columns|field name is not valid/i, 'Os dados precisam ter um título em cada coluna.'], [/no comments/i, 'Não há comentários.'], [/isn't in the values area/i, 'Esse campo não está em Valores.'], [/hold(s)? no numbers/i, 'O intervalo não tem números.'], [/only works? (on|with)|can't .* (selection|multiple)/i, 'Esse comando não funciona com esta seleção.'],
+  [/protected sheet|sheet is protected/i, 'Esta célula ou gráfico está numa planilha protegida.'], [/workbook is protected/i, 'A pasta de trabalho está protegida.'], [/password you supplied|wrong password|incorrect password/i, 'A senha está incorreta.'],
+  [/password-protected|is encrypted|needs? a password/i, 'O arquivo é protegido por senha.'], [/no formula/i, 'A célula não tem fórmula.'], [/table can't overlap/i, 'Uma tabela não pode ficar sobre outra.'],
+  [/cell inside a table first|pass `table`|select a table|isn't in a table|no table there|there's no table/i, 'Selecione antes uma célula dentro da tabela.'], [/^(\S+) has too few arguments/i, 'A função $1 precisa de mais argumentos.'], [/^(\S+) has too many arguments/i, 'A função $1 recebeu argumentos demais.'],
+  [/nothing to paste|clipboard is empty/i, 'Não há nada para colar.'], [/nothing to undo/i, 'Não há nada para desfazer.'], [/nothing to redo/i, 'Não há nada para refazer.'], [/reference isn't valid|invalid (range|reference|cell)/i, 'A referência não é válida.'],
+  [/no sheet named `?([^`]*)`?/i, 'Não existe a planilha “$1”.'], [/range too large|too large|too big/i, 'A área é grande demais.'], [/formula is nested too deeply/i, 'A fórmula tem níveis demais.'], [/(parse|syntax|formula).*(error|invalid|unexpected|expected)|unexpected|expected .* found|problem with this formula|unclosed|unbalanced/i, 'Há um problema nessa fórmula. Confira os parênteses e os separadores.'],
+  [/already exists|already in use|name is taken/i, 'Esse nome já existe.'], [/circular/i, 'A fórmula faz referência à própria célula.'], [/validation|doesn't match the data/i, 'Esse valor não é aceito nesta célula.'], [/merge/i, 'Não é possível fazer isso com células mescladas.'], [/select a chart/i, 'Selecione um gráfico.'],
+  [/select (a|an|the) shape|no shape selected|shape or decorative|no picture or shape/i, 'Selecione uma forma.'], [/select .*picture|is not a picture/i, 'Selecione uma imagem.'], [/cursor isn't in a table/i, 'Coloque o cursor dentro de uma tabela.'], [/no comment|no such comment/i, 'Não há comentário aqui.'], [/not editing text/i, 'Clique num texto antes.'],
+  [/missing `?(\w+)`?|`(\w+)` is required|give `/i, 'Falta preencher um campo.'], [/unknown command/i, 'Este comando ainda não existe no motor.'], [/can't (open|read)|not a .*file|bad (zip|relationship)|no workbook part|corrupt|malformed|damaged/i, 'Não consegui ler este arquivo. Ele pode estar danificado.'], [/file is larger|larger than/i, 'O arquivo é grande demais.'],
+  [/last (visible )?sheet|at least one/i, 'É preciso ter pelo menos um item visível.'], [/no such|no .* at the|there is no|not found/i, 'Não encontrei esse item.'], [/must be (a|an|from|between|one of)|invalid|unknown/i, 'Um dos valores não é válido.'],
+];
+const pt = (t) => /[ãáâçéêíóôõú]|\b(não|para|arquivo|motor|documento)\b/i.test(t);
+export function traduzErro(t) {
+  if (pt(t)) return t;
+  for (const [r, x] of E) { const m = r.exec(t); if (m) return x.replace('$1', m[1] || ''); }
+  return `O motor recusou: ${t}`;
+}
