@@ -14,6 +14,7 @@ import * as D from './doc.js';
 import { paraSvg, deSvg, paraPdf, efeitosProntos } from './io.js';
 import { px, cssPadrao } from './visual.js';
 import { GRUPOS, criarFerramentas } from './ferramentas.js';
+import { lerPrefs, aplicarPrefs } from '../comum.js';
 import { COMANDOS, ATALHOS, DINAMICOS, UN, colar } from './comandos.js';
 import { criarPaineis, LAYOUT } from './paineis.js';
 import { tela, lerBytes, gravarBytes, bytesDe, ext } from '../foto/foto.js';
@@ -26,7 +27,7 @@ const url64 = (b, mime) => new Promise((ok, no) => { const r = new FileReader();
 export function criarVetor(root, { path, titulo, novo } = {}, X = {}) {
   const CM = X.comandos || COMANDOS, clonar = X.clonar || D.clonar, K = X.id || 'vetor';
   let am; try { am = JSON.parse(localStorage.getItem(`studio-${K}-amostras`)); } catch { /* padrão */ }
-  const A = { docs: [], i: -1, escTraco: true, grade: 12, ver: { smart: true, guias: true, caixa: true, arestas: true, pranchetas: true }, amostras: am || AM, modo: 'normal' };
+  const A = { pref: lerPrefs(K), docs: [], i: -1, escTraco: true, grade: 12, ver: { smart: true, guias: true, caixa: true, arestas: true, pranchetas: true }, amostras: am || AM, modo: 'normal' };
   Object.defineProperties(A, { s: { get: () => A.docs[A.i] }, d: { get: () => A.docs[A.i]?.doc }, v: { get: () => A.docs[A.i]?.vista || novaVista() }, host: { get: () => A.casca.no } });
   const erro = (A.erro = (e) => toast(String(e?.message || e), 'error')); A.aviso = (t) => toast(t); A.rodar = (id, a) => { const c = CM[id]; if (c && (!c.on || c.on(A, a))) c.run(A, a); }; A.alinhar = (x) => COMANDOS['object.align'].run(A, x);
   A.guardaAm = () => localStorage.setItem(`studio-${K}-amostras`, JSON.stringify(A.amostras)); A.amostrasPadrao = () => { A.amostras = AM; A.guardaAm(); A.casca.atualizar(); };
@@ -35,7 +36,7 @@ export function criarVetor(root, { path, titulo, novo } = {}, X = {}) {
   A.mudou = () => { A.ger = (A.ger || 0) + 1; palco.pedir(); }; A.mudouSel = () => { A.casca.atualizar(); A.casca.pintarOpcoes(); A.rodape(); palco.sobrepor(); cursor(); };
 
   // ---------- histórico
-  A.registrar = (nome) => { const h = A.s.hist; h.l.length = h.i + 1; A.antesRegistrar?.(); h.l.push({ nome, doc: clonar(A.d) }); if (h.l.length > MAXH) h.l.shift(); h.i = h.l.length - 1; A.casca.pintarAbas(); A.casca.atualizar(); };
+  A.registrar = (nome) => { const h = A.s.hist; h.l.length = h.i + 1; A.antesRegistrar?.(); h.l.push({ nome, doc: clonar(A.d) }); while (h.l.length > (A.pref.historico || MAXH)) h.l.shift(); h.i = h.l.length - 1; A.casca.pintarAbas(); A.casca.atualizar(); };
   A.ir = (i) => { const h = A.s.hist; if (!h.l[i]) return; F.cancelar(); h.i = i; const sel = A.d.sel; A.s.doc = clonar(h.l[i].doc); A.d.sel = sel.filter((x) => D.achar(A.d, x)); A.pts = null; A.pena = null; A.mudou(); A.casca.pintarAbas(); A.mudouSel(); };
   A.sujo = (s = A.s) => !!s && s.hist.l[s.hist.i] !== s.salvo;
   A.abrirDoc = (doc, arq = null) => { const s = { doc, hist: { l: [{ nome: arq ? 'Abrir' : 'Novo', doc: clonar(doc) }], i: 0 }, vista: novaVista(), path: arq }; s.salvo = s.hist.l[0]; A.docs.push(s); A.i = A.docs.length - 1; trocou(); return s; };
@@ -45,7 +46,7 @@ export function criarVetor(root, { path, titulo, novo } = {}, X = {}) {
 
   // ---------- arquivos
   const ler = async (p) => deSvg(new TextDecoder().decode(await lerBytes(p)));
-  A.abrir = async (p) => { try { p = p || (await pickFile([{ name: 'SVG', extensions: ['svg'] }])); if (!p) return; const ja = A.docs.findIndex((s) => s.path === p); if (ja >= 0) return A.trocarAba(ja); const d = await ler(p); d.nome = base(p); A.abrirDoc(d, p); const r = JSON.parse(localStorage.getItem('studio-vetor-recentes') || '[]').filter((x) => x !== p); r.unshift(p); localStorage.setItem('studio-vetor-recentes', JSON.stringify(r.slice(0, 12))); } catch (e) { erro(e); } };
+  A.abrir = async (p) => { try { p = p || (await pickFile([{ name: 'SVG', extensions: ['svg'] }])); if (!p) return; const ja = A.docs.findIndex((s) => s.path === p); if (ja >= 0) return A.trocarAba(ja); const d = await ler(p); d.nome = base(p); A.abrirDoc(d, p); const r = JSON.parse(localStorage.getItem('studio-vetor-recentes') || '[]').filter((x) => x !== p); r.unshift(p); localStorage.setItem('studio-vetor-recentes', JSON.stringify(r.slice(0, A.pref.recentes))); } catch (e) { erro(e); } };
   A.reverter = async () => { const p = A.s.path; if (!(await confirmBox('Voltar à última versão salva?', { ok: 'Reverter', danger: true }))) return; try { const d = await ler(p); d.nome = base(p); A.s.doc = d; A.registrar('Reverter'); A.s.salvo = A.s.hist.l[A.s.hist.i]; trocou(); } catch (e) { erro(e); } };
   A.gravar = (p, b) => gravarBytes(p, typeof b === 'string' ? new TextEncoder().encode(b) : b);
   A.salvar = async (como, copia) => { try { F.cancelar(); const s = A.s; let p = s.path; if (como || !p) { p = await pickSave((p ? p.replace(/[^/]*$/, '') : '') + A.d.nome.replace(/\.\w+$/, '') + (copia ? ' cópia' : '') + '.svg', [{ name: 'SVG', extensions: ['svg'] }, { name: 'PDF', extensions: ['pdf'] }]); if (!p) return false; if (!ext(p)) p += '.svg'; } if (ext(p) === 'pdf') { await A.gravar(p, await paraPdf(A.d)); toast('PDF gravado.'); return true; } await efeitosProntos(A.d.camadas); await A.gravar(p, paraSvg(A.d)); if (!copia) { s.path = p; A.d.nome = base(p); s.salvo = s.hist.l[s.hist.i]; A.casca.pintarAbas(); titulo?.(A.d.nome); } toast('Salvo.'); return true; } catch (e) { erro(e); return false; } };
@@ -72,7 +73,7 @@ export function criarVetor(root, { path, titulo, novo } = {}, X = {}) {
       if (A.ver.aparar) { g.beginPath(); for (const a of d.pr) g.rect(a.x, a.y, a.w, a.h); g.clip(); } if (A.ver.pixel && z > 1 && !A.ver.contorno) pixels(g, d, p); else D.desenhar(g, d.camadas, { vis: p.visivel(), z, contorno: A.ver.contorno ? '#000' : null, pronto: () => p.pedir() }); g.restore();
       if (A.ver.pranchetas) { g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1; d.pr.forEach((a, i) => { const q = [[a.x, a.y], [a.x + a.w, a.y], [a.x + a.w, a.y + a.h], [a.x, a.y + a.h]].map((x) => p.paraTela(...x, m)); g.globalAlpha = i === d.pa ? 1 : 0.5; g.beginPath(); q.forEach((x, j) => (j ? g.lineTo(...x) : g.moveTo(...x))); g.closePath(); g.stroke(); if (F.atual() === 'artboard') { g.fillStyle = getComputedStyle(p.no).color; g.font = '11px -apple-system, sans-serif'; g.fillText(`${i + 1} - ${a.nome}`, q[0][0], q[0][1] - 5); } }); g.globalAlpha = 1; }
     },
-    sobre(g, p) { const m = p.m(); if (A.ver.grade) { let s = A.grade; while (s * A.v.z < 6) s *= 4; const v = p.visivel(); g.save(); for (let t = 0; t < 2; t++) { g.strokeStyle = t ? 'rgba(110,130,160,.4)' : 'rgba(110,130,160,.18)'; g.beginPath(); for (let x = Math.ceil(v.x / s); x * s < v.x + v.w; x++) if ((x % 6 === 0) === !!t) { g.moveTo(...p.paraTela(x * s, v.y, m)); g.lineTo(...p.paraTela(x * s, v.y + v.h, m)); } for (let y = Math.ceil(v.y / s); y * s < v.y + v.h; y++) if ((y % 6 === 0) === !!t) { g.moveTo(...p.paraTela(v.x, y * s, m)); g.lineTo(...p.paraTela(v.x + v.w, y * s, m)); } g.stroke(); } g.restore(); } if (A.ver.ocultos) ocultos(g, p, m); if (A.ver.guias) desenharGuias(g, p, A.d.guias); F.sobre(g, p, m); },
+    sobre(g, p) { const m = p.m(); if (A.ver.grade) { let s = A.grade; while (s * A.v.z < 6) s *= 4; const v = p.visivel(); g.save(); g.strokeStyle = A.pref.gradeCor; for (let t = 0; t < 2; t++) { g.globalAlpha = t ? 0.4 : 0.18; g.beginPath(); for (let x = Math.ceil(v.x / s); x * s < v.x + v.w; x++) if ((x % 6 === 0) === !!t) { g.moveTo(...p.paraTela(x * s, v.y, m)); g.lineTo(...p.paraTela(x * s, v.y + v.h, m)); } for (let y = Math.ceil(v.y / s); y * s < v.y + v.h; y++) if ((y % 6 === 0) === !!t) { g.moveTo(...p.paraTela(v.x, y * s, m)); g.lineTo(...p.paraTela(v.x + v.w, y * s, m)); } g.stroke(); } g.restore(); } if (A.ver.ocultos) ocultos(g, p, m); if (A.ver.guias) desenharGuias(g, p, A.d.guias); F.sobre(g, p, m); },
   };
 
   X.preparar?.(A, palcoCfg, { ler: lerBytes, url64, status: () => status(), titulo });
@@ -89,7 +90,7 @@ export function criarVetor(root, { path, titulo, novo } = {}, X = {}) {
   A.casca = criarCasca(root, {
     id: K, menus: X.menus || MENUS, comandos: CM, dinamicos: X.dinamicos || DINAMICOS, atalhos: X.atalhos || ATALHOS, grupos: X.grupos || GRUPOS, paineis: (X.paineis || criarPaineis)(A), layout: X.layout || LAYOUT, inicial: 'selection', rodape,
     opcoes: (t) => (A.s ? (X.opcoes || F.opcoes)(t, A) : []), aoTrocar: (id, antes) => { F.trocar(id, antes); if (palco) { palco.pedir(); cursor(); } }, duplo: (id) => { if (X.duplo?.(A, id)) return; const c = { zoom: () => palco.zoom(1), hand: () => palco.ajustar(A.d.pr[A.d.pa]), rotate: () => A.rodar('object.rotate'), scale: () => A.rodar('object.scale'), reflect: () => A.rodar('object.reflect'), shear: () => A.rodar('object.shear'), blend: () => A.rodar('object.blend.options'), selection: () => A.rodar('object.move'), rotateView: () => A.rodar('view.rotateReset') }[id]; if (A.s) c?.(); },
-    abas: () => A.docs.map((s, i) => ({ nome: s.doc.nome, ativa: i === A.i, sujo: A.sujo(s) })), trocarAba: (i) => A.trocarAba(i), fecharAba: (i) => A.fechar(i), redimensionou: () => palco?.medir(), teclas: (e, campo) => !!A.s && (X.teclas?.(A, e, campo) || F.tecla(e, campo)), soltou: (e) => F.soltou(e), colar: (e) => aoColar(e), aoDestruir: () => { clearTimeout(A.tSeta); clearTimeout(A.tPainel); px.encerra?.(); },
+    abas: () => A.docs.map((s, i) => ({ nome: s.doc.nome, ativa: i === A.i, sujo: A.sujo(s) })), trocarAba: (i) => A.trocarAba(i), fecharAba: (i) => A.fechar(i), redimensionou: () => palco?.medir(), teclas: (e, campo) => !!A.s && (X.teclas?.(A, e, campo) || F.tecla(e, campo)), soltou: (e) => F.soltou(e), colar: (e) => aoColar(e), aoDestruir: () => { clearTimeout(A.tSeta); clearTimeout(A.tPainel); A.E?.limpar(); px.encerra?.(); },
   }, A);
   const P = A.casca.palco, palco = (A.palco = new Palco(P, palcoCfg)); P.append(vazio); ligarRoda(palco);
   const cursor = (A.cursor = () => { P.style.cursor = A.s ? F.cursor() : 'default'; });
@@ -112,6 +113,6 @@ export function criarVetor(root, { path, titulo, novo } = {}, X = {}) {
   async function aoColar(e) { if (!A.s) return; const f = [...(e.clipboardData?.items || [])].find((i) => /^image\/(png|jpeg|webp|gif)$/.test(i.type))?.getAsFile(), t = e.clipboardData?.getData('text/plain') || ''; try { if (A.area && (!t || t.trim() === A.area.marca) && !f) return colar(A); if (/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/.test(t)) return porSvg(t); if (f) return await porImagem(new Uint8Array(await f.arrayBuffer()), f.type, 'Imagem'); if (t.trim()) A.colarTexto(t); } catch (x) { erro(x); } }
 
   familias().then((l) => { A.fontes = l; D.fontesMudaram(); palco.pedir(); A.casca.atualizar(); A.casca.pintarOpcoes(); }).catch(() => { A.fontes = []; });
-  trocou(); if (path) A.abrir(path); else if (novo) A.abrirDoc((X.novoDoc || D.novoDoc)());
+  aplicarPrefs(A); trocou(); if (path) A.abrir(path); else if (novo) A.abrirDoc((X.novoDoc || D.novoDoc)());
   return { A, isDirty: () => A.docs.some((s) => A.sujo(s)), destruir: () => A.casca.destruir(), fecharAba: () => (A.s ? (A.fechar(), true) : false), getDoc: () => A.d };
 }

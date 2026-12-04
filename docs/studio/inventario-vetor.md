@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 719 itens: 533 feitos, 14 parciais, 172 faltam.
+- Menus: 719 itens: 539 feitos, 15 parciais, 165 faltam.
 - Ferramentas: 55 de 61.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -125,9 +125,9 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Limpar | ⌫ |  |
 | ✓ | Localizar e Substituir… |  |  |
 | ✓ | Localizar Próximo |  |  |
-| · | Ortografia › Verificação Ortográfica Automática |  |  |
-| · | Ortografia › Verificar Ortografia… | ⌘I |  |
-| · | Editar Dicionário Personalizado… |  |  |
+| ◐ | Ortografia › Verificação Ortográfica Automática |  | Sublinha só enquanto o texto está sendo editado. |
+| ✓ | Ortografia › Verificar Ortografia… | ⌘I |  |
+| ✓ | Editar Dicionário Personalizado… |  |  |
 | ✓ | Editar Cores › Recolorir Arte… |  |  |
 | ✓ | Editar Cores › Recolorir com Predefinição › Trabalho de 1 cor… |  |  |
 | ✓ | Editar Cores › Recolorir com Predefinição › Trabalho de 2 cores… |  |  |
@@ -153,8 +153,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Configurações de Cor… | ⇧⌘K |  |
 | · | Atribuir Perfil… |  |  |
 | · | Atualizar Perfil do Monitor |  |  |
-| · | Atalhos de Teclado… | ⌥⇧⌘K |  |
-| · | Preferências… | ⌘K |  |
+| ✓ | Atalhos de Teclado… | ⌥⇧⌘K |  |
+| ✓ | Preferências… | ⌘K |  |
 
 ## Objeto
 
@@ -713,8 +713,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Espaço de Trabalho › Touch |  |  |
 | ✓ | Espaço de Trabalho › (lista do documento) | | |
 | ✓ | Espaço de Trabalho › Redefinir Espaço de Trabalho |  |  |
-| · | Espaço de Trabalho › Novo Espaço de Trabalho… |  |  |
-| · | Espaço de Trabalho › Gerenciar Espaços de Trabalho… |  |  |
+| ✓ | Espaço de Trabalho › Novo Espaço de Trabalho… |  |  |
+| ✓ | Espaço de Trabalho › Gerenciar Espaços de Trabalho… |  |  |
 | ✓ | Controle |  |  |
 | · | Barra de ajuda |  |  |
 | · | Barra de Tarefas Contextual |  |  |

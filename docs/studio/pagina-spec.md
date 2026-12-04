@@ -524,6 +524,7 @@
 | &nbsp;&nbsp;&nbsp;&nbsp;↳ [Livro] | [Book] |  | `window.workspace` `{"w":"livro"}` | sempre | conjunto de painéis | ‡ |
 | &nbsp;&nbsp;&nbsp;&nbsp;↳ [Impressão e provas] | [Printing and Proofing] |  | `window.workspace` `{"w":"impressao"}` | sempre | conjunto de painéis | ‡ |
 | &nbsp;&nbsp;&nbsp;&nbsp;↳ [Tipografia] | [Typography] |  | `window.workspace` `{"w":"tipografia"}` | sempre | conjunto de painéis | ‡ |
+| &nbsp;&nbsp;&nbsp;&nbsp;↳ *(montado em tempo de execução: `window.workspace.custom `)* | | | | | | |
 | &nbsp;&nbsp;&nbsp;&nbsp;↳ ——— | ——— | | | | | |
 | &nbsp;&nbsp;&nbsp;&nbsp;↳ Redefinir espaço de trabalho | Reset Workspace |  | `window.workspace.reset` | sempre | volta ao conjunto original | ‡ |
 | &nbsp;&nbsp;&nbsp;&nbsp;↳ Novo espaço de trabalho… | New Workspace… |  | `window.workspace.new` | sempre | guarda os painéis atuais | [M] |

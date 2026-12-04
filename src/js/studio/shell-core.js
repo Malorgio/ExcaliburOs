@@ -45,7 +45,8 @@ export function achatar(menus) {
 
 /** Tabela de atalhos: extras (comandos fora do menu) primeiro, depois a barra de menus. */
 export function tabelaAtalhos(menus, extras = []) {
-  return [...extras.map(([kbd, id, args]) => ({ kbd, id, args })), ...achatar(menus).filter((i) => i.kbd)]
+  const l = achatar(menus).filter((i) => i.kbd); // os escolhidos pelo usuário ganham de todos
+  return [...l.filter((i) => i.proprio), ...extras.map(([kbd, id, args]) => ({ kbd, id, args })), ...l.filter((i) => !i.proprio)]
     .flatMap((i) => String(i.kbd).split(' / ').map((k) => ({ ...i, tecla: parseKbd(k) }))).filter((i) => i.tecla);
 }
 

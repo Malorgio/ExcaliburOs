@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 400 itens: 326 feitos, 7 parciais, 67 faltam.
+- Menus: 400 itens: 340 feitos, 6 parciais, 54 faltam.
 - Ferramentas: 32 de 32.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -99,35 +99,35 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Aplicação rápida… | ⌘↩ |  |
 | ✓ | Localizar/Alterar… | ⌘F |  |
 | ✓ | Localizar próximo | ⌥⌘F |  |
-| · | Ortografia › Verificar ortografia… | ⌘I |  |
-| · | Ortografia › Ortografia dinâmica |  |  |
-| · | Ortografia › Autocorreção |  |  |
-| · | Ortografia › Dicionário… |  |  |
+| ✓ | Ortografia › Verificar ortografia… | ⌘I |  |
+| ✓ | Ortografia › Ortografia dinâmica |  |  |
+| ✓ | Ortografia › Autocorreção |  |  |
+| ✓ | Ortografia › Dicionário… |  |  |
 | ✓ | Espaço de mesclagem da transparência › RGB do documento |  |  |
 | · | Espaço de mesclagem da transparência › CMYK do documento |  |  |
 | · | Predefinições do nivelador de transparência… |  |  |
 | · | Configurações de cor… |  |  |
 | · | Atribuir perfis… |  |  |
 | · | Converter em perfil… |  |  |
-| ◐ | Atalhos de teclado… |  | Mostra e roda os comandos; ainda não muda os atalhos. |
+| ✓ | Atalhos de teclado… |  |  |
 | · | Menus… |  |  |
 | ✓ | Preferências › Geral… | ⌘K |  |
-| · | Preferências › Interface… |  |  |
-| · | Preferências › Texto… |  |  |
+| ✓ | Preferências › Interface… |  |  |
+| ✓ | Preferências › Texto… |  |  |
 | · | Preferências › Texto avançado… |  |  |
 | · | Preferências › Composição… |  |  |
 | ✓ | Preferências › Unidades e incrementos… |  |  |
 | ✓ | Preferências › Grades… |  |  |
-| · | Preferências › Guias e área de trabalho… |  |  |
-| · | Preferências › Dicionário… |  |  |
-| · | Preferências › Ortografia… |  |  |
-| · | Preferências › Autocorreção… |  |  |
+| ✓ | Preferências › Guias e área de trabalho… |  |  |
+| ✓ | Preferências › Dicionário… |  |  |
+| ✓ | Preferências › Ortografia… |  |  |
+| ✓ | Preferências › Autocorreção… |  |  |
 | · | Preferências › Notas… |  |  |
 | · | Preferências › Controlar alterações… |  |  |
 | · | Preferências › Exibição do Editor de matérias… |  |  |
 | · | Preferências › Desempenho de exibição… |  |  |
 | · | Preferências › Aparência do preto… |  |  |
-| · | Preferências › Manipulação de arquivos… |  |  |
+| ✓ | Preferências › Manipulação de arquivos… |  |  |
 | · | Preferências › Manipulação da área de transferência… |  |  |
 
 ## Layout
@@ -442,9 +442,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Espaço de trabalho › [Livro] |  |  |
 | ✓ | Espaço de trabalho › [Impressão e provas] |  |  |
 | ✓ | Espaço de trabalho › [Tipografia] |  |  |
+| ✓ | Espaço de trabalho › (lista do documento) | | |
 | ✓ | Espaço de trabalho › Redefinir espaço de trabalho |  |  |
-| · | Espaço de trabalho › Novo espaço de trabalho… |  |  |
-| · | Espaço de trabalho › Excluir espaço de trabalho… |  |  |
+| ✓ | Espaço de trabalho › Novo espaço de trabalho… |  |  |
+| ✓ | Espaço de trabalho › Excluir espaço de trabalho… |  |  |
 | ✓ | Amostras | F5 |  |
 | ✓ | Camadas | F7 |  |
 | ✓ | Controle | ⌥⌘6 |  |

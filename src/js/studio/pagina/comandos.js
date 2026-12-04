@@ -10,6 +10,8 @@ import * as D from './doc.js';
 import { TAB, CEL } from './compor.js';
 import { paraPdf, textoPuro } from './io.js';
 import { MENUS } from './menus.js';
+import { instalarComum, itensEspacos, guardarPrefs } from '../comum.js';
+import { verificar, editarDicionario } from '../ortografia.js';
 import { instalar, inserirVar } from './comandos2.js';
 
 export const COMANDOS = {}; const doc = (A) => !!A.s, S = (A) => (A.s ? V.selecionados(A.d) : []), ed = (A) => S(A).filter((o) => V.editavel(A.d, o)), sel = (A) => ed(A).length > 0;
@@ -168,10 +170,18 @@ export const PAINEIS = ['character', 'paragraph', 'glyphs', 'story', 'characterS
 const barra = (q) => ({ run: (A) => { const n = A.host.querySelector(q); n.hidden = !n.hidden; A.palco?.medir(); }, ck: (A) => !A.host?.querySelector(q)?.hidden, on: () => true }); COMANDOS['window.panel.control'] = barra('.es-opcoes'); COMANDOS['window.panel.tools'] = barra('.es-ferr'); COMANDOS['window.workspace.reset'] = { run: (A) => A.casca.redefinir(), on: () => true };
 
 const FAIXA = faixaP; instalar(COMANDOS, { reg, doc, S, ed, sel, te, temTx, fim, qTxt, qImg, cams, L, N, LI, CX, TX, emT, tb, mudaT, ajustar, irPara }); export { FAIXA };
+// ---------- atalhos, espaços de trabalho, preferências e ortografia (comuns aos três editores)
+const { prefs } = instalarComum(COMANDOS, { id: 'pagina', ids: { atalhos: 'edit.keyboardShortcuts', novo: 'window.workspace.new', excluir: 'window.workspace.delete' }, secoes: ['interface', 'espaco', 'ferramentas', 'arquivos', 'desempenho', 'guiasV', 'texto', 'dicionario', 'autocorrecao', 'ortografia'] });
+const PG = { interface: 'interface', texto: 'texto', guias: 'guiasV', dicionario: 'dicionario', ortografia: 'ortografia', autocorrecao: 'autocorrecao', arquivos: 'arquivos' }, P0 = COMANDOS['edit.preferences'];
+COMANDOS['edit.preferences'] = { on: () => true, aceita: (a) => P0.aceita(a) || a?.page in PG, run: (A, a) => (PG[a.page] ? prefs(A, PG[a.page]) : P0.run(A, a)) };
+/** Todos os textos do documento: matérias, células de tabela e notas de rodapé. */
+const lugares = (A) => Object.entries(A.d.mat).flatMap(([mt, M]) => [{ mt, cel: null }, ...M.ps.flatMap((p, k) => (p.tab ? p.tab.lin.flatMap((l, i) => l.cel.map((c, j) => ({ mt, cel: [k, i, j] }))) : [])), ...T.especiais(M.ps, T.X.nota).map((n) => ({ mt, cel: ['n', n.x] }))]).filter((t) => A.E.ps(t));
+const liga = (k) => ({ on: () => true, ck: (A) => A.pref[k], run: (A) => { A.pref[k] = !A.pref[k]; guardarPrefs('pagina', A.pref); A.aoPref(); } });
+Object.assign(COMANDOS, { 'edit.spelling.check': { on: doc, run: (A) => { A.E.gravar(); verificar(A, () => lugares(A).map((t) => ({ t: T.texto(A.E.ps(t)), trocar: (a, b, n) => A.E.por(T.digitar(A.E.ps(t), a, b, n), t), mostrar: (a, b) => t.cel || irPara(A, t.mt, a, b) })), (n) => n && A.registrar('Verificar ortografia')); } }, 'edit.spelling.dynamic': liga('dinamica'), 'edit.spelling.autocorrect': liga('auto'), 'edit.spelling.dictionary': { on: () => true, run: editarDicionario } });
 export const ATALHOS = [['W', 'x.modo'], ['X', 'x.foco'], ['⇧X', 'x.troca'], ['D', 'x.padrao'], ['/', 'x.nada'], [',', 'x.cor'], ['.', 'x.deg'], ['⇧⌘.', 'x.tam', 2], ['⇧⌘,', 'x.tam', -2], ['⌥⇧⌘.', 'x.tam', 10], ['⌥⇧⌘,', 'x.tam', -10], ['⇧⌘B', 'x.car', 'b'], ['⇧⌘I', 'x.car', 'i'], ['⇧⌘Y', 'x.car', 'n'], ['⇧⌘U', 'x.car', 'u'], ['⌃⇧⌘/', 'x.car', 't'], ['⇧⌘K', 'x.car', 'v'], ['⇧⌘H', 'x.car', 'vv'], ['⇧⌘=', 'x.car', 'sup'], ['⌥⇧⌘=', 'x.car', 'subs'], ['⌥⇧⌘A', 'x.car', 'ea'], ['⇧⌘L', 'x.al', 'left'], ['⇧⌘C', 'x.al', 'center'], ['⇧⌘R', 'x.al', 'right'], ['⇧⌘J', 'x.al', 'justify'], ['⇧⌘F', 'x.al', 'justT'], ['⌥⇧⌘H', 'x.par', 'hif'], ['⌥⇧⌘G', 'x.par', 'grade'], ['⌥⇧⌘C', 'x.limpaC'], ['⌥⇧⌘R', 'x.limpaP'], ['⌘.', 'x.esc', 1.01], ['⌘,', 'x.esc', 1 / 1.01], ['⌥⌘.', 'x.esc', 1.05], ['⌥⌘,', 'x.esc', 1 / 1.05], ['⌘2', 'x.zoom', 2], ['⌘4', 'x.zoom', 4], ['⌘5', 'x.zoom', 0.5], ['⌥⌘=', 'x.zoomSel'], ['⌥⌘PageDown', 'x.proxQ'], ['⌫', 'edit.clear']];
 export const DINAMICOS = {
   'file.openRecent': (A) => { const l = JSON.parse(localStorage.getItem('studio-pagina-recentes') || '[]'); return l.length ? l.map((p) => ({ label: p.split('/').pop(), action: () => A.abrir(p) })) : [{ label: 'Nenhum arquivo recente', disabled: true }]; },
-  'type.variables': (A) => { const l = [['arquivo'], ['saida', 'dd/MM/aaaa'], ['modif', 'dd/MM/aaaa'], ['criado', 'dd/MM/aaaa'], ['ultima']].map(([t, f]) => ({ t, ...(f ? { f } : {}) })), p = (A.d?.vars || []).filter((v) => D.VARS[v.t]), u = l.filter((v) => !p.some((x) => x.t === v.t)); return [...p, ...u].map((v) => ({ label: v.nome || D.VARS[v.t], disabled: !A.te || A.te.cel?.[0] === 'n', action: () => inserirVar(A, v) })); },
+  'window.workspace.custom': itensEspacos('pagina'), 'type.variables': (A) => { const l = [['arquivo'], ['saida', 'dd/MM/aaaa'], ['modif', 'dd/MM/aaaa'], ['criado', 'dd/MM/aaaa'], ['ultima']].map(([t, f]) => ({ t, ...(f ? { f } : {}) })), p = (A.d?.vars || []).filter((v) => D.VARS[v.t]), u = l.filter((v) => !p.some((x) => x.t === v.t)); return [...p, ...u].map((v) => ({ label: v.nome || D.VARS[v.t], disabled: !A.te || A.te.cel?.[0] === 'n', action: () => inserirVar(A, v) })); },
   'type.font': (A) => (A.fontes || []).map((f) => ({ label: f, checked: A.s && A.E.atual()?.c.fonte === f, disabled: !A.s, action: () => car(A, { fonte: f }, 'Fonte') })), 'window.document': (A) => A.docs.map((s, i) => ({ label: s.doc.nome, checked: i === A.i, action: () => A.trocarAba(i) })),
 };
 void pickFile; void qImg;

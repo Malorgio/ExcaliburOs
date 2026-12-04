@@ -4,6 +4,7 @@ import { invoke } from '../api.js';
 import { el, clear } from '../util.js';
 import { popMenu, closeMenu } from '../desktop/menu.js';
 import { icone, btnIcone } from './ui.js';
+import { porAtalhos, atalhosDe } from './comum.js';
 import { itensMenu, tabelaAtalhos, acharAtalho, ferramentaDaTecla, moverPainel } from './shell-core.js';
 
 const EM_CAMPO = (t) => !!t?.closest?.('input:not([type=range]):not([type=checkbox]), textarea:not(.es-foco), select, [contenteditable=true]');
@@ -19,6 +20,7 @@ export function criarCasca(root, cfg, app) {
   const padrao = () => JSON.parse(JSON.stringify(cfg.layout));
   let lay = padrao();
   try { const s = JSON.parse(localStorage.getItem(K)); if (s?.grupos && s?.icones) lay = { icones: s.icones.map((g) => g.filter((p) => cfg.paineis[p])).filter((g) => g.length), grupos: s.grupos.map((g) => ({ ...g, abas: g.abas.filter((p) => cfg.paineis[p]) })).filter((g) => g.abas.length) }; } catch { /* layout padrão */ }
+  const travado = () => localStorage.getItem(K + '-trava') === '1';
   const guardar = () => localStorage.setItem(K, JSON.stringify(lay));
   let ferramenta = cfg.inicial, opcoesDe = null;
   const visivel = {};
@@ -106,7 +108,7 @@ export function criarCasca(root, cfg, app) {
   function cabPainel(g, gi) {
     const cab = el('div', { class: 'es-pn-cab', role: 'tablist' });
     for (const id of g.abas) {
-      const t = el('button', { type: 'button', role: 'tab', class: id === g.ativa ? 'on' : '', 'aria-selected': String(id === g.ativa), text: cfg.paineis[id].titulo, draggable: 'true' });
+      const t = el('button', { type: 'button', role: 'tab', class: id === g.ativa ? 'on' : '', 'aria-selected': String(id === g.ativa), text: cfg.paineis[id].titulo, draggable: String(!travado()) });
       t.addEventListener('click', () => { if (gi < 0) return; if (g.ativa === id && g.fechado) g.fechado = false; g.ativa = id; guardar(); pintarDock(); });
       t.addEventListener('dblclick', () => { if (gi < 0) return; g.fechado = !g.fechado; guardar(); pintarDock(); });
       t.addEventListener('dragstart', (e) => { arrasto = id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id); });
@@ -158,7 +160,7 @@ export function criarCasca(root, cfg, app) {
   const janelaApp = root.closest('.win');
   const ativa = () => (janelaApp ? janelaApp.classList.contains('focused') : true) && no.isConnected;
   function focar() { if (!no.querySelector('.es-veu:not(.livre)') && !no.querySelector('[data-editando]')) foco.focus({ preventScroll: true }); }
-  const tabela = tabelaAtalhos(cfg.menus, cfg.atalhos);
+  porAtalhos(cfg.menus, cfg.grupos, atalhosDe(cfg.id)); let tabela = tabelaAtalhos(cfg.menus, cfg.atalhos);
   function tecla(e) {
     if (!ativa() || document.querySelector('.menu')) return;
     const campo = EM_CAMPO(e.target), dlg = !!no.querySelector('.es-veu:not(.livre)');
@@ -175,7 +177,7 @@ export function criarCasca(root, cfg, app) {
     if (i === false) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (campo || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); no.classList.toggle(e.shiftKey ? 'sem-dock' : 'sem-paineis'); cfg.redimensionou?.(); return; }
-    const t = ferramentaDaTecla(cfg.grupos, e.key === '\\' ? '\\' : e.key, ferramenta, visivel, e.shiftKey);
+    const t = ferramentaDaTecla(cfg.grupos, e.key === '\\' ? '\\' : e.key, ferramenta, visivel, e.shiftKey || app.pref?.shiftFerr === false);
     if (t && e.key.length === 1) { e.preventDefault(); e.stopImmediatePropagation(); usar(t); }
   }
   const solta = (e) => { if (ativa()) cfg.soltou?.(e); };
@@ -183,7 +185,7 @@ export function criarCasca(root, cfg, app) {
   addEventListener('keydown', tecla, true); addEventListener('keyup', solta, true); addEventListener('paste', colou, true);
   foco.addEventListener('input', () => { foco.value = ''; });
   palco.addEventListener('pointerdown', () => setTimeout(focar, 0));
-  no.addEventListener('pointerdown', (e) => { if (flut && !e.target.closest('.es-flut,.es-icones,.es-veu')) fecharFlut(); });
+  no.addEventListener('pointerdown', (e) => { if (flut && app.pref?.recolher !== false && !e.target.closest('.es-flut,.es-icones,.es-veu')) fecharFlut(); });
 
   // menu nativo do macOS só enquanto esta janela está em foco (decisão #100)
   let nativo = null;
@@ -197,11 +199,13 @@ export function criarCasca(root, cfg, app) {
   pintarFerramentas(); pintarDock(); pintarAbas(); ajustarNativo(); setTimeout(focar, 60);
 
   return {
-    no, palco, status, foco, focar, usar, atualizar, pintarAbas, pintarFerramentas, pintarOpcoes, mostrarPainel, painelVisivel,
+    menus: cfg.menus, grupos: cfg.grupos, no, palco, status, foco, focar, usar, atualizar, pintarAbas, pintarFerramentas, pintarOpcoes, mostrarPainel, painelVisivel,
     ferramenta: () => ferramenta, opcoesDe: () => opcoesDe, abrirFlut,
     temPainel: (id) => lay.grupos.some((g) => g.abas.includes(id)) || lay.icones.some((g) => g.includes(id)),
     layout(novo) { if (novo) { lay = JSON.parse(JSON.stringify(novo)); guardar(); fecharFlut(); pintarDock(); } return lay; },
     redefinir() { lay = padrao(); guardar(); fecharFlut(); pintarDock(); },
+    reatalhos() { tabela = tabelaAtalhos(cfg.menus, cfg.atalhos); pintarFerramentas(); },
+    travar(v) { if (v !== undefined) { localStorage.setItem(K + '-trava', v ? '1' : ''); pintarDock(); } return travado(); },
     destruir() {
       removeEventListener('keydown', tecla, true); removeEventListener('keyup', solta, true); removeEventListener('paste', colou, true);
       removeEventListener('focus', ajustarNativo); removeEventListener('blur', ajustarNativo); obs.disconnect(); ro.disconnect();

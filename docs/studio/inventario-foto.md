@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 678 itens: 418 feitos, 28 parciais, 232 faltam.
+- Menus: 678 itens: 441 feitos, 28 parciais, 209 faltam.
 - Ferramentas: 63 de 70.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -103,7 +103,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Reverter | F12 |  |
 | ✓ | Exportar › Exportação rápida como PNG |  |  |
 | ✓ | Exportar › Exportar como… | ⌥⇧⌘W |  |
-| · | Exportar › Preferências de exportação… |  |  |
+| ✓ | Exportar › Preferências de exportação… |  |  |
 | ◐ | Exportar › Salvar para Web (legado)… | ⌥⇧⌘S | Abre a janela Exportar como; sem comparação lado a lado. |
 | · | Exportar › Pranchetas em arquivos… |  |  |
 | · | Exportar › Pranchetas em PDF… |  |  |
@@ -158,7 +158,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Colar especial › Colar fora |  |  |
 | ✓ | Limpar |  |  |
 | ✓ | Pesquisar… | ⌘F |  |
-| · | Verificar ortografia… |  |  |
+| ✓ | Verificar ortografia… |  |  |
 | ✓ | Localizar e substituir texto… |  |  |
 | ✓ | Preencher… | ⇧F5 |  |
 | ✓ | Traçado… |  |  |
@@ -198,24 +198,24 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Configurações de cores… | ⇧⌘K |  |
 | · | Atribuir perfil… |  |  |
 | · | Converter em perfil… |  |  |
-| · | Atalhos de teclado… | ⌥⇧⌘K |  |
+| ✓ | Atalhos de teclado… | ⌥⇧⌘K |  |
 | · | Menus… | ⌥⇧⌘M |  |
 | · | Barra de ferramentas… |  |  |
-| · | Preferências › Geral… | ⌘K |  |
-| · | Preferências › Interface… |  |  |
-| · | Preferências › Espaço de trabalho… |  |  |
-| · | Preferências › Ferramentas… |  |  |
+| ✓ | Preferências › Geral… | ⌘K |  |
+| ✓ | Preferências › Interface… |  |  |
+| ✓ | Preferências › Espaço de trabalho… |  |  |
+| ✓ | Preferências › Ferramentas… |  |  |
 | · | Preferências › Registro do histórico… |  |  |
-| · | Preferências › Manipulação de arquivos… |  |  |
-| · | Preferências › Exportação… |  |  |
-| · | Preferências › Desempenho… |  |  |
+| ✓ | Preferências › Manipulação de arquivos… |  |  |
+| ✓ | Preferências › Exportação… |  |  |
+| ✓ | Preferências › Desempenho… |  |  |
 | · | Preferências › Discos de trabalho… |  |  |
-| · | Preferências › Cursores… |  |  |
-| · | Preferências › Transparência e gama… |  |  |
-| · | Preferências › Unidades e réguas… |  |  |
-| · | Preferências › Guias, grade e fatias… |  |  |
+| ✓ | Preferências › Cursores… |  |  |
+| ✓ | Preferências › Transparência e gama… |  |  |
+| ✓ | Preferências › Unidades e réguas… |  |  |
+| ✓ | Preferências › Guias, grade e fatias… |  |  |
 | · | Preferências › Plug-ins… |  |  |
-| · | Preferências › Texto… |  |  |
+| ✓ | Preferências › Texto… |  |  |
 | · | Preferências › Controles aprimorados… |  |  |
 | · | Preferências › Padrões RAW… |  |  |
 
@@ -761,17 +761,17 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Organizar › Corresponder tudo |  |  |
 | · | Organizar › Nova janela |  |  |
 | ✓ | Espaço de trabalho › Essenciais |  |  |
-| · | Espaço de trabalho › Fotografia |  |  |
-| · | Espaço de trabalho › Pintura |  |  |
-| · | Espaço de trabalho › Pixel art |  |  |
-| · | Espaço de trabalho › Gráficos e Web |  |  |
+| ✓ | Espaço de trabalho › Fotografia |  |  |
+| ✓ | Espaço de trabalho › Pintura |  |  |
+| ✓ | Espaço de trabalho › Pixel art |  |  |
+| ✓ | Espaço de trabalho › Gráficos e Web |  |  |
 | · | Espaço de trabalho › Movimento |  |  |
 | ✓ | Espaço de trabalho › (lista do documento) | | |
 | ✓ | Espaço de trabalho › Redefinir espaço de trabalho |  |  |
-| · | Espaço de trabalho › Novo espaço de trabalho… |  |  |
-| · | Espaço de trabalho › Excluir espaço de trabalho… |  |  |
-| · | Espaço de trabalho › Atalhos de teclado… | ⌥⇧⌘K |  |
-| · | Espaço de trabalho › Bloquear espaço de trabalho |  |  |
+| ✓ | Espaço de trabalho › Novo espaço de trabalho… |  |  |
+| ✓ | Espaço de trabalho › Excluir espaço de trabalho… |  |  |
+| ✓ | Espaço de trabalho › Atalhos de teclado… | ⌥⇧⌘K |  |
+| ✓ | Espaço de trabalho › Bloquear espaço de trabalho |  |  |
 | · | Ações | ⌥F9 |  |
 | ✓ | Ajustes |  |  |
 | ✓ | Configurações do pincel | F5 |  |

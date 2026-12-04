@@ -4,6 +4,7 @@ import * as C from '../caminho.js';
 import * as V from '../vetor/doc.js';
 import * as T from './texto.js';
 import * as D from './doc.js';
+import { aspas, autocorrigir, conferir } from '../ortografia.js';
 const LIMPO = /[\u0000-\u0008\u000B-\u001F-]/g;
 
 export function criarEdicao(A) {
@@ -14,11 +15,11 @@ export function criarEdicao(A) {
   E.abrir = (o, x, y, est) => {
     const p = x == null ? { mt: o.mt, cel: null, pos: 0 } : D.posEm(A.d, o, x, y, A.ger); if (A.te && est && A.te.mt === p.mt && String(A.te.cel) === String(p.cel)) { A.te = { ...A.te, b: p.pos, pend: null }; return pintar(); } E.gravar(); A.te = { mt: p.mt, cel: p.cel, a: p.pos, b: p.pos, pend: null }; if (!A.d.sel.includes(o.id)) { A.d.sel = [o.id]; } marca = marca || A.s.hist.l[A.s.hist.i];
     if (!ta) { ta = el('textarea', { class: 'es-foco-txt', 'data-editando': '1', 'aria-label': 'Texto da matéria', spellcheck: 'false', autocomplete: 'off', style: 'width:2px;height:18px' }); ta.addEventListener('input', (e) => { if (e.isComposing) return; const v = ta.value; ta.value = ''; if (v) E.digitar(v); }); ta.addEventListener('compositionend', () => { const v = ta.value; ta.value = ''; if (v) E.digitar(v); }); ta.addEventListener('paste', (e) => { e.preventDefault(); e.stopPropagation(); E.colar(e.clipboardData?.getData('text/plain') || ''); }); cur = el('div', { class: 'es-cursor-txt' }); A.casca.palco.append(ta, cur); }
-    ta.focus({ preventScroll: true }); requestAnimationFrame(() => ta?.focus({ preventScroll: true })); pintar();
+    ta.focus({ preventScroll: true }); requestAnimationFrame(() => ta?.focus({ preventScroll: true })); pintar(); conferirDepois();
   };
   E.fechar = () => { if (!A.te) return; E.gravar(); A.te = null; ta?.remove(); cur?.remove(); ta = cur = marca = null; A.palco?.sobrepor(); A.casca.atualizar(); A.casca.pintarOpcoes(); A.casca.focar(); };
   /** Digitação vira um passo do histórico só depois de uma pausa. */
-  E.gravar = () => { clearTimeout(tempo); if (E.pendente) { E.pendente = false; A.registrar('Digitar'); } }; const depois = () => { E.pendente = true; clearTimeout(tempo); const s = A.s; tempo = setTimeout(() => A.s === s && E.gravar(), 700); }; E.limpar = () => clearTimeout(tempo);
+  E.gravar = () => { clearTimeout(tempo); if (E.pendente) { E.pendente = false; A.registrar('Digitar'); } }; const depois = () => { E.pendente = true; clearTimeout(tempo); const s = A.s; tempo = setTimeout(() => A.s === s && E.gravar(), 700); }; E.limpar = () => { clearTimeout(tempo); clearTimeout(tOrt); };
   const pintar = () => { A.palco.sobrepor(); A.casca.atualizar(); A.casca.pintarOpcoes(); }; E.pintar = pintar;
   E.ir = (a, b = a) => { const n = T.tam(ps()); A.te = { ...A.te, a: Math.max(0, Math.min(n, a)), b: Math.max(0, Math.min(n, b)), pend: null, x: null, rg: null }; pintar(); ver(); };
   const prox = (e) => A.d.ep.find((x) => x.id === e)?.prox || e;
@@ -26,7 +27,16 @@ export function criarEdicao(A) {
   const rast = () => !!A.d.mat[A.te.mt]?.rastro && !A.te.cel, quem = () => localStorage.getItem('studio-pagina-usuario') || 'Você', risca = (q, a, b) => T.formatar(q, a, b, (r) => (r.alt === 'i' ? { ...r, t: '' } : { ...r, alt: 'd', quem: quem() })); E.quem = quem;
   E.celulas = () => { const c = A.te?.cel; if (!c || c[0] === 'n') return []; const [a, b, x, y] = A.te.rg || [c[1], c[2], c[1], c[2]], o = []; for (let i = Math.min(a, x); i <= Math.max(a, x); i++) for (let j = Math.min(b, y); j <= Math.max(b, y); j++) o.push([i, j]); return o; };
   const porCel = (f) => { const M = A.d.mat[A.te.mt], [pi] = A.te.cel, s = new Set(E.celulas().map(String)); A.d.mat = { ...A.d.mat, [A.te.mt]: { ...M, ps: M.ps.map((p, k) => (k !== pi ? p : { ...p, tab: { ...p.tab, lin: p.tab.lin.map((l, i) => ({ ...l, cel: l.cel.map((c, j) => (s.has(`${i},${j}`) ? { ...c, ps: f(c.ps) } : c)) })) } })) } }; A.mudou(); };
-  E.digitar = (t) => { t = t.replace(LIMPO, ''); if (!t) return; E.inserir(t); };
+  E.digitar = (t) => {
+    t = t.replace(LIMPO, ''); if (!t) return; const [a, b] = ord();
+    if (t.length === 1 && a === b) { if (A.pref.aspas && /["']/.test(t)) t = aspas(t, a ? T.texto(ps(), a - 1, a) : ''); else if (A.pref.auto && /[\s.,;:!?]/.test(t)) { const w = /\p{L}+$/u.exec(T.texto(ps(), Math.max(0, a - 40), a))?.[0], c = w && autocorrigir(w, A.pref.trocas); if (c) { A.te = { ...A.te, a: a - w.length, b: a }; E.inserir(c); } } }
+    E.inserir(t); conferirDepois();
+  };
+  // ortografia dinâmica: confere a matéria aberta depois de uma pausa e sublinha o que o corretor não conhece
+  let tOrt = 0, ort = { t: null, l: [] };
+  const conferirDepois = () => { clearTimeout(tOrt); if (!A.pref.dinamica || !A.te) return; tOrt = setTimeout(async () => { if (!A.te || !ps()) return; const t = T.texto(ps()); if (t === ort.t) return; try { ort = { t, l: await conferir(t, A.pref) }; A.palco.sobrepor(); } catch (e) { A.pref.dinamica = false; A.erro(e); } }, 600); };
+  A.aoPref = () => { ort = { t: null, l: [] }; conferirDepois(); A.palco.sobrepor(); };
+  const ondas = (g, m, l) => { if (!A.pref.dinamica || !ort.l.length || ort.t !== T.texto(ps())) return; g.save(); g.strokeStyle = '#e5484d'; g.lineWidth = 1.2; for (const { L, o, dx, dy } of l) for (const e of ort.l) { const a = Math.max(L.a, e.a), b = Math.min(L.b, e.b); if (a >= b) continue; const t = C.mult(m, [...(o.t || [1, 0, 0, 1]), 0, 0]), y = L.y + dy + L.desc * 0.6, p = C.aplicar(t, D.xDe(L, a) + dx, y), q = C.aplicar(t, D.xDe(L, b) + dx, y), n = Math.max(2, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 2.5)); g.beginPath(); for (let i = 0; i <= n; i++) g[i ? 'lineTo' : 'moveTo'](p[0] + ((q[0] - p[0]) * i) / n, p[1] + ((q[1] - p[1]) * i) / n + (i % 2 ? 1.5 : 0)); g.stroke(); } g.restore(); };
   /** x: o que o caractere especial representa (nota, variável, objeto ancorado…). */
   E.inserir = (t, x) => { let [a, b] = ord(), q = ps(); const R = rast(); if (R && a !== b) { const n0 = T.tam(q); q = risca(q, a, b); a = b -= n0 - T.tam(q); } let n = T.digitar(q, a, b, t, A.te.pend?.a, prox); const p = a + t.length; if (x || R) n = T.formatar(n, a, p, (r) => ({ ...r, ...(x ? { x } : {}), ...(R ? { alt: 'i', quem: quem() } : {}) })); E.por(A.te.pend?.e !== undefined ? T.formatar(n, a, p, (r) => ({ ...r, e: A.te.pend.e })) : n); A.te.rg = null; A.te = { ...A.te, a: p, b: p, pend: null, x: null }; depois(); pintar(); ver(); };
   E.trocar = (novo) => { const [a, b] = ord(), n = T.tam(ps()), x = T.substituir(ps(), a, b, novo); E.por(x); const p = Math.max(0, b + T.tam(x) - n); A.te = { ...A.te, a: p, b: p, pend: null }; depois(); pintar(); ver(); };
@@ -70,7 +80,7 @@ export function criarEdicao(A) {
 
   // ---------- desenho por cima
   E.sobre = (g, p, m) => {
-    if (!A.te || !cur) return; const q = ps(); if (!q) return E.fechar(); const N = T.tam(q); if (A.te.a > N || A.te.b > N) A.te = { ...A.te, a: Math.min(N, A.te.a), b: Math.min(N, A.te.b) }; const [a, b] = ord(), l = ls();
+    if (!A.te || !cur) return; const q = ps(); if (!q) return E.fechar(); const N = T.tam(q); if (A.te.a > N || A.te.b > N) A.te = { ...A.te, a: Math.min(N, A.te.a), b: Math.min(N, A.te.b) }; const [a, b] = ord(), l = ls(); ondas(g, m, l);
     if (a !== b) { g.save(); g.fillStyle = 'rgba(79,128,255,.32)'; for (const { L, o, dx, dy } of l) { if (L.b < a || L.a > b || (L.b === a && L.a !== L.b)) continue; const x0 = L.a >= a ? L.pc[0] ? Math.min(...L.pc.filter((z) => z.tipo !== 'm').map((z) => z.x)) : L.x : D.xDe(L, a), x1 = L.b <= b ? (L.pc[L.pc.length - 1] ? L.pc[L.pc.length - 1].x + L.pc[L.pc.length - 1].w : L.x) : D.xDe(L, b), t = C.mult(m, [...(o.t || [1, 0, 0, 1]), 0, 0]); g.save(); g.transform(...t); g.fillRect(x0 + dx, L.y - L.asc + dy, Math.max(x1 - x0, 3), L.asc + L.desc); g.restore(); } g.restore(); }
     if (A.te.rg) { const r = D.compor(A.d, A.te.mt, A.ger), s = new Set(E.celulas().map(String)), ix = D.indice(A.d, A.ger); g.save(); g.fillStyle = 'rgba(79,128,255,.32)'; r?.areas.forEach((f, i) => { const o = ix.get(r.ar[i].q), t = C.mult(m, [...(o?.t || [1, 0, 0, 1]), 0, 0]); for (const T0 of f.t) if (T0.pi === A.te.cel[0]) for (const c of T0.cel) if (s.has(`${c.i},${c.j}`)) { g.save(); g.transform(...t); g.fillRect(c.x, c.y, c.w, c.h); g.restore(); } }); g.restore(); }
     const k = D.linhaDe(l, A.te.b), z = l[k]; cur.hidden = a !== b || !!A.te.rg || !z || A.te.b > z.L.b; if (!z) return; const x = D.xDe(z.L, A.te.b) + z.dx, t = C.mult(m, C.mult([...(z.o.t || [1, 0, 0, 1]), 0, 0], [1, 0, 0, 1, x, z.L.y - z.L.asc + z.dy])); cur.style.height = z.L.asc + z.L.desc + 'px'; cur.style.width = 1.2 / A.v.z + 'px'; cur.style.transform = `matrix(${t.join(',')})`; ta.style.left = t[4] + 'px'; ta.style.top = t[5] + 'px';

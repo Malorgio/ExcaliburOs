@@ -43,6 +43,14 @@ export function matches(kbd, e) {
   return k.any ? true : m.shift === k.mods.shift;
 }
 
+/** Evento de teclado → "⌥⇧⌘K" (null se for só modificador ou tecla sem nome na notação). */
+const NOME = { Backspace: '⌫', Delete: '⌦', Enter: '↩', Tab: '⇥', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown', ' ': 'Space' };
+export function kbdDe(e) {
+  const c = e.code || '', p = e.altKey ? Object.keys(PUNCT).find((k) => PUNCT[k] === c) : PUNCT[e.key] ? e.key : SHIFTADO[e.key];
+  const t = /^Key[A-Z]$/.test(c) ? c.slice(3) : /^(Digit|Numpad)\d$/.test(c) ? c.slice(-1) : /^F\d{1,2}$/.test(e.key) ? e.key : NOME[e.key] || p;
+  return t ? (e.ctrlKey ? '⌃' : '') + (e.altKey ? '⌥' : '') + (e.shiftKey ? '⇧' : '') + (e.metaKey ? '⌘' : '') + t : null;
+}
+
 /**
  * Cria o registro. `defs`: { id: { label, kbd?, run(e), enabled?(), checked?() } }.
  * `item(id)` devolve o item de menu; `handle(e)` executa o comando do atalho (true se tratou).

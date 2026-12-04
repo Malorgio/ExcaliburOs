@@ -12,6 +12,7 @@ import * as D from './doc.js';
 import { dePixels, Plano } from './plano.js';
 import * as S from './selecao.js';
 import { GRUPOS, criarFerramentas, opcoesPadrao } from './ferramentas.js';
+import { lerPrefs, aplicarPrefs } from '../comum.js';
 import { COMANDOS, ATALHOS, DINAMICOS } from './comandos.js';
 import { criarPaineis, LAYOUT } from './paineis.js';
 import { lerPsd, gravarPsd } from './psd.js';
@@ -34,7 +35,7 @@ const AMOSTRAS = '#000000 #404040 #808080 #bfbfbf #ffffff #e5262a #f26a1b #f7a51
 function padroesIniciais() { const P = (id, nome, n, f) => { const d = new Uint8ClampedArray(n * n * 4); for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i += 4) { const v = f(x, y, n) ? 60 : 225; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } return { id, nome, w: n, h: n, d }; }; return [P('pontos', 'Pontos', 16, (x, y) => Math.hypot(x - 7.5, y - 7.5) < 4), P('linhas', 'Linhas diagonais', 12, (x, y, n) => (x + y) % n < 3), P('xadrez', 'Xadrez', 16, (x, y) => (x < 8) !== (y < 8)), P('trama', 'Trama', 12, (x, y) => x < 2 || y < 2), P('tijolos', 'Tijolos', 32, (x, y) => y % 16 < 2 || (x + (y < 16 ? 0 : 16)) % 32 < 2)]; }
 
 export function criarFoto(root, { path, titulo, aoVazio } = {}) {
-  const A = { docs: [], i: -1, fg: '#000000', bg: '#ffffff', op: opcoesPadrao(), alvo: 'px', rapida: null, extras: true, ver: { guias: true, sel: true, grade: false, pixel: true, smart: true, contagem: true, notas: true, bordas: false, demarc: true }, encaixar: true, enc: { guides: true, documentBounds: true, layers: true, grid: false }, ultimoFiltro: null, area: null, I, padroes: padroesIniciais(), amostras: lerLista('amostras', AMOSTRAS) };
+  const A = { pref: lerPrefs('foto'), docs: [], i: -1, fg: '#000000', bg: '#ffffff', op: opcoesPadrao(), alvo: 'px', rapida: null, extras: true, ver: { guias: true, sel: true, grade: false, pixel: true, smart: true, contagem: true, notas: true, bordas: false, demarc: true }, encaixar: true, enc: { guides: true, documentBounds: true, layers: true, grid: false }, ultimoFiltro: null, area: null, I, padroes: padroesIniciais(), amostras: lerLista('amostras', AMOSTRAS) };
   D.definirPadroes(A.padroes);
   Object.defineProperties(A, { s: { get: () => A.docs[A.i] }, d: { get: () => A.docs[A.i]?.doc }, v: { get: () => A.docs[A.i]?.vista || novaVista() }, c: { get: () => A.d && D.ativa(A.d) }, host: { get: () => A.casca.no } });
   const erro = (e) => toast(String(e?.message || e), 'error');
@@ -60,13 +61,13 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
     for (const k of vis) { s.sujos.delete(k); const x = (k % W) * B, y = Math.floor(k / W) * B, w = Math.min(B, d.w - x), h = Math.min(B, d.h - y); g.putImageData(new ImageData(D.compor(d, x, y, w, h), w, h), x, y); if (performance.now() - t0 > 14) break; }
     if (vis.length) p.pedir();
   }
-  let xadrez = null, traco = 0, relogio = 0;
+  let traco = 0, relogio = 0;
   const palcoCfg = {
-    tem: () => !!A.s, v: () => A.v, tam: () => ({ w: A.d.w, h: A.d.h }), zoomMudou: () => status(),
+    tem: () => !!A.s, v: () => A.v, tam: () => ({ w: A.d.w, h: A.d.h }), zoomMudou: () => status(), unidade: () => ({ f: { cm: A.d.res / 2.54, mm: A.d.res / 25.4, pol: A.d.res, pt: A.d.res / 72 }[A.pref.unidade] || 1 }),
     pintar(g, p) {
       if (!A.v.pronta) { p.ajustar(null, 30, 1); }
       atualizarComp(p); const d = A.d, m = p.m(), D2 = p.dpr; g.save(); g.setTransform(D2 * m[0], D2 * m[1], D2 * m[2], D2 * m[3], D2 * m[4], D2 * m[5]);
-      if (!xadrez) { const c = tela(16, 16), q = c.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, 16, 16); q.fillStyle = '#d4d4d4'; q.fillRect(0, 0, 8, 8); q.fillRect(8, 8, 8, 8); xadrez = g.createPattern(c, 'repeat'); }
+      if (!A.xadrez) { const n = A.pref.xTam, c = tela(n * 2, n * 2), q = c.getContext('2d'); q.fillStyle = A.pref.xA; q.fillRect(0, 0, n * 2, n * 2); q.fillStyle = A.pref.xB; q.fillRect(0, 0, n, n); q.fillRect(n, n, n, n); A.xadrez = g.createPattern(c, 'repeat'); } const xadrez = A.xadrez;
       g.beginPath(); g.rect(0, 0, d.w, d.h); g.clip(); xadrez.setTransform(new DOMMatrix([1 / A.v.z, 0, 0, 1 / A.v.z, 0, 0])); g.fillStyle = xadrez; g.fillRect(0, 0, d.w, d.h); g.imageSmoothingEnabled = A.v.z < 1.5; g.imageSmoothingQuality = 'high'; g.drawImage(A.s.comp, 0, 0);
       if (A.rapida) { const R = D.inter({ x: Math.floor(p.visivel().x), y: Math.floor(p.visivel().y), w: Math.ceil(p.visivel().w) + 1, h: Math.ceil(p.visivel().h) + 1 }, { x: 0, y: 0, w: d.w, h: d.h }); if (R) { const k = Math.max(1, Math.ceil(Math.sqrt((R.w * R.h) / 600000))), w = Math.ceil(R.w / k), h = Math.ceil(R.h / k), q = A.rapida.ler(R.x, R.y, w, h, k), o = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < q.length; i++) { o[i * 4] = 255; o[i * 4 + 3] = (255 - q[i]) / 2; } g.drawImage(paraTela(o, w, h), R.x, R.y, w * k, h * k); } }
       if (A.extras && A.ver.pixel && A.v.z >= 8) { const r = p.visivel(); g.beginPath(); for (let x = Math.max(0, Math.floor(r.x)); x < Math.min(d.w, r.x + r.w); x++) { g.moveTo(x, 0); g.lineTo(x, d.h); } for (let y = Math.max(0, Math.floor(r.y)); y < Math.min(d.h, r.y + r.h); y++) { g.moveTo(0, y); g.lineTo(d.w, y); } g.strokeStyle = 'rgba(128,128,128,.35)'; g.lineWidth = 1 / A.v.z; g.stroke(); }
@@ -74,7 +75,7 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
     },
     sobre(g, p) {
       const d = A.d, m = p.m(); if (A.extras) {
-        if (A.ver.grade) { const st = 64; g.save(); g.strokeStyle = 'rgba(120,120,120,.35)'; g.beginPath(); for (let x = 0; x <= d.w; x += st) { g.moveTo(...p.paraTela(x, 0, m)); g.lineTo(...p.paraTela(x, d.h, m)); } for (let y = 0; y <= d.h; y += st) { g.moveTo(...p.paraTela(0, y, m)); g.lineTo(...p.paraTela(d.w, y, m)); } g.stroke(); g.restore(); }
+        if (A.ver.grade) { const S0 = A.pref.gradeSub; g.save(); g.strokeStyle = A.pref.gradeCor; for (const [st, al] of S0 > 1 && (A.pref.gradeEsp / S0) * A.v.z >= 5 ? [[A.pref.gradeEsp / S0, 0.25], [A.pref.gradeEsp, 0.45]] : [[A.pref.gradeEsp, 0.45]]) { if (st * A.v.z < 3) continue; g.globalAlpha = al; g.beginPath(); for (let x = 0; x <= d.w; x += st) { g.moveTo(...p.paraTela(x, 0, m)); g.lineTo(...p.paraTela(x, d.h, m)); } for (let y = 0; y <= d.h; y += st) { g.moveTo(...p.paraTela(0, y, m)); g.lineTo(...p.paraTela(d.w, y, m)); } g.stroke(); } g.restore(); }
         if (A.ver.guias) desenharGuias(g, p, d.guias);
         if (A.ver.sel && d.sel && !A.semFormigas) { const k = d.sel.ver; if (A.s.cs !== k) { A.s.cs = k; const q = Math.max(1, Math.ceil(Math.sqrt((d.w * d.h) / 3e6))), l = S.contorno(S.lerSel(d), d.w, d.h, q), P = new Path2D(); for (let i = 0; i < l.length; i += 4) { P.moveTo(l[i], l[i + 1]); P.lineTo(l[i + 2], l[i + 3]); } A.s.cp = P; } const P = new Path2D(); P.addPath(A.s.cp, new DOMMatrix(m)); g.save(); g.lineWidth = 1; g.strokeStyle = '#fff'; g.stroke(P); g.setLineDash([4, 4]); g.lineDashOffset = -traco; g.strokeStyle = '#000'; g.stroke(P); g.restore(); if (!relogio) relogio = setInterval(() => { if (!A.s?.doc.sel || !A.casca.no.isConnected) { clearInterval(relogio); relogio = 0; return; } traco = (traco + 1) % 8; if (A.casca.no.closest('.win.focused') && !document.hidden) p.sobrepor(); }, 110); }
       }
@@ -84,7 +85,7 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
 
   // ---------- documentos
   A.abrirDoc = (doc, arq = null) => {
-    const s = { doc, hist: new D.Historico(doc, arq ? 'Abrir' : 'Novo'), vista: novaVista(), comp: tela(doc.w, doc.h), sujos: new Set(), path: arq, salvo: 0 };
+    const s = { doc, hist: new D.Historico(doc, arq ? 'Abrir' : 'Novo', A.pref.historico || 50), vista: novaVista(), comp: tela(doc.w, doc.h), sujos: new Set(), path: arq, salvo: 0 };
     s.salvo = s.hist.l[0]; A.docs.push(s); A.i = A.docs.length - 1; A.rapida = null; A.mudou(); trocou(); return s;
   };
   const trocou = () => { A.casca.pintarAbas(); vazio.hidden = !!A.s; A.casca.pintarOpcoes(); A.casca.atualizar(); status(); palco.pedir(); titulo?.(A.d?.nome || ''); };
@@ -97,7 +98,7 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
   A.abrir = async (p) => {
     try { p = p || (await pickFile([{ name: 'Imagens', extensions: ['psd', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg'] }])); if (!p) return; const ja = A.docs.findIndex((s) => s.path === p); if (ja >= 0) return A.trocarAba(ja);
       const e = ext(p), b = await lerBytes(p); let d; if (e === 'psd') { d = restaurar(lerPsd(b)); for (const a of (d.avisos || []).slice(0, 3)) toast(a); } else { const c = await imagemDe(b, MIME[e] || 'image/svg+xml'); d = D.novoDoc({ w: 1, h: 1 }); d.w = c.width; d.h = c.height; const px = deTela(c); let op = true; for (let i = 3; i < px.length; i += 4) if (px[i] < 255) { op = false; break; } d.camadas = [D.camada({ nome: op ? 'Plano de Fundo' : 'Camada 1', fundo: op, px: dePixels(c.width, c.height, px) })]; d.ativas = [d.camadas[0].id]; }
-      d.nome = base(p); d.path = p; A.abrirDoc(d, p); const rec = JSON.parse(localStorage.getItem('studio-foto-recentes') || '[]').filter((x) => x !== p); rec.unshift(p); localStorage.setItem('studio-foto-recentes', JSON.stringify(rec.slice(0, 12)));
+      d.nome = base(p); d.path = p; A.abrirDoc(d, p); const rec = JSON.parse(localStorage.getItem('studio-foto-recentes') || '[]').filter((x) => x !== p); rec.unshift(p); localStorage.setItem('studio-foto-recentes', JSON.stringify(rec.slice(0, A.pref.recentes)));
     } catch (x) { erro(x); }
   };
   A.imagemFinal = (fundo) => { const d = A.d, c = paraTela(D.compor(d), d.w, d.h); if (!fundo) return c; const q = tela(d.w, d.h), g = q.getContext('2d'); g.fillStyle = fundo; g.fillRect(0, 0, d.w, d.h); g.drawImage(c, 0, 0); return q; };
@@ -136,7 +137,7 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
   }, A);
   const palco = (A.palco = new Palco(A.casca.palco, palcoCfg)); A.casca.palco.append(vazio); ligarRoda(palco);
   const circ = el('div', { class: 'es-cursor', hidden: true }); A.casca.palco.append(circ);
-  const cursor = (A.cursor = () => { const r = A.s && F.raio(); A.casca.palco.style.cursor = r ? 'none' : (A.s && F.cursor()) || 'default'; circ.hidden = !r || !palco.mouse; if (r && palco.mouse) { const k = Math.max(3, r * 2 * A.v.z); circ.style.width = circ.style.height = k + 'px'; circ.style.transform = `translate(${palco.mouse[0] - k / 2 - 1}px, ${palco.mouse[1] - k / 2 - 1}px)`; } });
+  const cursor = (A.cursor = () => { const r = A.s && A.pref.cursor === 'tamanho' && F.raio(); A.casca.palco.style.cursor = r ? 'none' : (A.s && F.cursor()) || 'default'; circ.hidden = !r || !palco.mouse; circ.classList.toggle('cruz', A.pref.cruz); if (r && palco.mouse) { const k = Math.max(3, r * 2 * A.v.z); circ.style.width = circ.style.height = k + 'px'; circ.style.transform = `translate(${palco.mouse[0] - k / 2 - 1}px, ${palco.mouse[1] - k / 2 - 1}px)`; } });
   const zi = el('input', { 'aria-label': 'Zoom', onchange: () => { const z = parseFloat(zi.value.replace(',', '.')); if (z) palco.zoom(z / 100); } }), info = el('span');
   A.casca.status.append(zi, info);
   function status() { const d = A.d; zi.value = d ? (A.v.z * 100).toFixed(A.v.z < 0.1 ? 2 : 1).replace(/\.?0+$/, '').replace('.', ',') + '%' : ''; info.textContent = d ? `${d.w} × ${d.h} px (${Math.round(d.res)} ppp)` : ''; cursor(); }
@@ -164,14 +165,14 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
 
   // ---------- área de transferência
   const novoDe = (c, nome) => { const d = D.novoDoc({ w: c.width, h: c.height, fundo: 'transparente', nome }); d.camadas[0].px = dePixels(c.width, c.height, deTela(c)); A.abrirDoc(d); };
-  A.colocar = (c, nome = 'Camada') => { const v = palco.visivel(), d = A.d, vx = D.inter(v, { x: 0, y: 0, w: d.w, h: d.h }) || { x: 0, y: 0, w: d.w, h: d.h }, l = d.sel?.limites() || vx; const q = D.camada({ nome, px: dePixels(c.width, c.height, deTela(c)), x: Math.round(l.x + l.w / 2 - c.width / 2), y: Math.round(l.y + l.h / 2 - c.height / 2) }); D.inserir(d, q); d.sel = null; A.mudou(D.caixa(q)); A.registrar('Colar'); return q; };
+  A.colocar = (c, nome = 'Camada') => { const v = palco.visivel(), d = A.d, kc = Math.min(1, d.w / c.width, d.h / c.height); if (A.pref.caber && kc < 1) { const q = tela(Math.round(c.width * kc), Math.round(c.height * kc)), g = q.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, q.width, q.height); c = q; } const vx = D.inter(v, { x: 0, y: 0, w: d.w, h: d.h }) || { x: 0, y: 0, w: d.w, h: d.h }, l = d.sel?.limites() || vx; const q = D.camada({ nome, px: dePixels(c.width, c.height, deTela(c)), x: Math.round(l.x + l.w / 2 - c.width / 2), y: Math.round(l.y + l.h / 2 - c.height / 2) }); D.inserir(d, q); d.sel = null; A.mudou(D.caixa(q)); A.registrar('Colar'); return q; };
   async function colar(e) {
     const f = [...(e.clipboardData?.items || [])].find((i) => /^image\//.test(i.type))?.getAsFile(), t = e.clipboardData?.getData('text/plain');
     if (A.area && (!f || t === A.area.marca)) return COMANDOS['edit.paste'].run(A);
     if (f) try { const c = await imagemDe(new Uint8Array(await f.arrayBuffer()), f.type); A.s ? A.colocar(c) : novoDe(c, 'Sem título-1'); } catch (x) { erro(x); }
   }
 
-  A.cor('fg', A.fg); A.cor('bg', A.bg); trocou();
+  aplicarPrefs(A); A.cor('fg', A.fg); A.cor('bg', A.bg); trocou();
   if (path) A.abrir(path); else A.docs.length || aoVazio?.(A);
   return { A, isDirty: () => A.docs.some((s) => A.sujo(s)), destruir: () => A.casca.destruir(), fecharAba: () => (A.s ? (A.fechar(), true) : false) };
 }
