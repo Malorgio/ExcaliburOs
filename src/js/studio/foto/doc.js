@@ -22,6 +22,8 @@ export function achar(doc, id, lista = doc.camadas, pai = null) { for (let i = 0
 export const ativa = (doc) => achar(doc, doc.ativas[doc.ativas.length - 1])?.c || null;
 /** Camadas selecionadas na ordem da árvore, sem filhos de grupos já selecionados. */
 export function selecionadas(doc) { const o = [], an = (l) => l.forEach((c) => { if (doc.ativas.includes(c.id)) o.push(c); else if (c.filhos) an(c.filhos); }); an(doc.camadas); return o; }
+/** Camadas escolhidas e as vinculadas a elas (andam juntas). */
+export function comVinculos(doc) { const l = selecionadas(doc), e = new Set(l.map((c) => c.elo).filter(Boolean)); if (!e.size) return l; return [...l, ...[...todas(doc.camadas)].filter((c) => e.has(c.elo) && !l.includes(c))]; }
 export function inserir(doc, nova, acimaDe = doc.ativas[doc.ativas.length - 1]) { const r = acimaDe != null && achar(doc, acimaDe); if (!r) doc.camadas.push(nova); else if (r.c.tipo === 'grupo' && r.c.aberto) r.c.filhos.push(nova); else r.lista.splice(r.i + 1, 0, nova); doc.ativas = [nova.id]; return nova; }
 export function remover(doc, id) { const r = achar(doc, id); if (r) r.lista.splice(r.i, 1); return r; }
 const clonarC = (c) => ({ ...c, px: c.px?.clone() || null, mask: c.mask?.clone() || null, trava: { ...c.trava }, ...(c.filhos ? { filhos: c.filhos.map(clonarC) } : {}) });

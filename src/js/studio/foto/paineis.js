@@ -56,7 +56,7 @@ function camadas(no, A) {
     const ic = c.tipo === 'px' || c.forma ? mini(A, c) : el('span', { class: 'es-mini es-mini-ic' }, icone(c.tipo === 'ajuste' ? ICA[c.aj.id] || I.ajustes : ICT[c.tipo] || I.camadas)); if (c.tipo === 'cheia' && c.cheia.tipo === 'cor') ic.style.background = c.cheia.cor;
     const n = el('div', { class: 'es-li' + (on ? ' on' : ''), role: 'option', 'aria-selected': String(on), draggable: c.fundo ? null : 'true', style: c.cor ? `box-shadow:inset 4px 0 ${c.cor}` : null },
       olho, el('span', { style: `width:${nivel * 12 + (c.clip ? 10 : 0)}px;flex:none` }), c.filhos ? btnIcone(c.aberto ? I.setaB : I.seta, c.aberto ? 'Fechar grupo' : 'Abrir grupo', (e) => { e.stopPropagation(); c.aberto = !c.aberto; pinta(); }, { class: 'fino' }) : c.clip ? icone('<path d="M16 5H9v12M5.5 13.5L9 17l3.5-3.5"/>', 'fino') : null, ic,
-      c.mask ? mini(A, c, true) : null, nm, temEstilo(c) || c.est ? btnIcone(I.fx, 'Estilos da camada', (e) => { e.stopPropagation(); c._fx = !c._fx; pinta(); }) : null, c.trava?.p || c.trava?.t || c.trava?.o || c.fundo ? icone(I.cadeado, 'fino') : null);
+      c.mask ? mini(A, c, true) : null, nm, temEstilo(c) || c.est ? btnIcone(I.fx, 'Estilos da camada', (e) => { e.stopPropagation(); c._fx = !c._fx; pinta(); }) : null, c.elo ? icone(I.elo, 'fino') : null, c.trava?.p || c.trava?.t || c.trava?.o || c.fundo ? icone(I.cadeado, 'fino') : null);
     if (c.mask && !c.maskOn) n.querySelectorAll('.es-mini')[1]?.classList.add('fora');
     n.addEventListener('click', (e) => {
       const m = e.target.closest('.es-mini'), ehM = m && c.mask && m === [...n.querySelectorAll('.es-mini')][1];

@@ -88,7 +88,7 @@ export function criarFerramentas(A) {
 
   // ---- mover
   const acertar = (p) => { let r = null; const an = (l) => { for (let i = l.length - 1; i >= 0 && !r; i--) { const c = l[i]; if (!c.vis) continue; if (c.filhos) { an(c.filhos); if (r && o('move').alvo === 'grupo') r = c; } else if (c.px && !c.fundo && c.px.px(Math.floor(p.x) - c.x, Math.floor(p.y) - c.y)[3] > 20) r = c; } }; an(d().camadas); return r; };
-  const moveis = () => { const l = D.selecionadas(d()).flatMap((c) => [...D.todas([c])]); return l.filter((c) => !c.fundo && !c.trava?.o && !c.trava?.p); };
+  const moveis = () => { const l = [...new Set(D.comVinculos(d()).flatMap((c) => [...D.todas([c])]))]; return l.filter((c) => !c.fundo && !c.trava?.o && !c.trava?.p); };
   const desloca = (l, dx, dy) => { for (const { c, x, y, mx, my } of l) { c.x = x + dx; c.y = y + dy; if (c.mask && c.maskLig) { c.mx = mx + dx; c.my = my + dy; } } };
   const guarda = (l) => l.map((c) => ({ c, x: c.x, y: c.y, mx: c.mx, my: c.my }));
   const recortar = (c, sel, apaga) => { const l = D.inter(sel.limites() || R0(), { ...R0() }); const p = c.px.ler(l.x - c.x, l.y - c.y, l.w, l.h), m = sel.ler(l.x, l.y, l.w, l.h), fl = p.slice(); for (let i = 0; i < m.length; i++) { fl[i * 4 + 3] = (p[i * 4 + 3] * m[i]) / 255; p[i * 4 + 3] = (p[i * 4 + 3] * (255 - m[i])) / 255; } if (apaga) { if (c.fundo) { const [r, v, b] = hex2rgb(A.bg); for (let i = 0; i < m.length; i++) { const k = m[i] / 255; p[i * 4] += (r - p[i * 4]) * k; p[i * 4 + 1] += (v - p[i * 4 + 1]) * k; p[i * 4 + 2] += (b - p[i * 4 + 2]) * k; p[i * 4 + 3] = 255; } } c.px.gravar(l.x - c.x, l.y - c.y, l.w, l.h, p); } return { l, d: fl }; };

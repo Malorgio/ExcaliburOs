@@ -85,7 +85,7 @@ O roteiro de cliques na interface ainda não foi executado. Roteiro: `docs/TESTE
 
 **Estúdio: Foto, Vetor e Página** (decisões #100 a #105): três editores com a barra de menus completa, ferramentas em grupos, barra de opções, painéis encaixáveis e atalhos do padrão profissional. O que falta aparece no lugar certo, desabilitado. O estado de cada item está em `docs/studio/inventario-{foto,vetor,pagina}.md`, gerado do código por `node tools/studio-inventario.mjs`:
 
-- **Foto:** 313 feitos e 22 parciais de 678 itens de menu; 59 de 70 ferramentas. Camadas, máscaras, modos de mesclagem, seleções, pincéis, ajustes, filtros (num Worker), texto, histórico, .psd de ida e volta.
+- **Foto:** 315 feitos e 22 parciais de 678 itens de menu; 59 de 70 ferramentas. Camadas, máscaras, modos de mesclagem, seleções, pincéis, ajustes, filtros (num Worker), texto, histórico, .psd de ida e volta.
 - **Vetor:** 307 feitos e 13 parciais de 719 itens de menu; 45 de 61 ferramentas. Caneta com curvas, seleção direta, grupos, Pathfinder, gradientes, texto em várias linhas e em caminho, pranchetas, .svg e PDF.
 - **Página:** 262 feitos e 6 parciais de 400 itens de menu; 30 de 32 ferramentas. Páginas espelhadas, mestres, quadros encadeados (com fluxo automático), estilos de parágrafo, caractere e objeto, grades, tabelas, texto em contorno, sumário, comprovação, `.pagina` (JSON aberto) e PDF com texto de verdade.
 

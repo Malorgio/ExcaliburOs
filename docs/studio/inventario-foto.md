@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 678 itens: 313 feitos, 22 parciais, 343 faltam.
+- Menus: 678 itens: 315 feitos, 22 parciais, 341 faltam.
 - Ferramentas: 59 de 70.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -450,8 +450,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Distribuir › Horizontalmente |  |  |
 | ✓ | Distribuir › Verticalmente |  |  |
 | ◐ | Bloquear camadas… | ⌘/ | Trava tudo de uma vez; as travas separadas ficam no painel Camadas. |
-| · | Vincular camadas |  |  |
-| · | Selecionar camadas vinculadas |  |  |
+| ✓ | Vincular camadas |  |  |
+| ✓ | Selecionar camadas vinculadas |  |  |
 | ✓ | Mesclar camadas | ⌘E |  |
 | ✓ | Mesclar visíveis | ⇧⌘E |  |
 | ✓ | Achatar imagem |  |  |
