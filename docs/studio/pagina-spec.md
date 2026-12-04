@@ -224,6 +224,7 @@
 | Opções de notas de rodapé do documento… | Document Footnote Options… |  | `type.footnote.options` | documento aberto | numeração e layout | [M] |
 | **Variáveis de texto ▸** | **Text Variables ▸** | | submenu | | | |
 | &nbsp;&nbsp;&nbsp;&nbsp;↳ Definir… | Define… |  | `type.variables.define` | documento aberto | cria e edita | [M] |
+| &nbsp;&nbsp;&nbsp;&nbsp;↳ *(montado em tempo de execução: `type.variables `)* | | | | | | |
 | &nbsp;&nbsp;&nbsp;&nbsp;↳ Converter variável em texto | Convert Variable to Text |  | `type.variables.convert` | sobre uma variável | fixa o valor | [M] |
 | **Listas com marcadores e numeradas ▸** | **Bulleted & Numbered Lists ▸** | | submenu | | | |
 | &nbsp;&nbsp;&nbsp;&nbsp;↳ Aplicar/Remover marcadores | Apply/Remove Bullets |  | `type.list.bullets` | texto ou quadro | alterna nos parágrafos | [M] |

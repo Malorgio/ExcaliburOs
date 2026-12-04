@@ -118,6 +118,7 @@ export const MENUS = [{"label":"Arquivo","items":[{"label":"Novo","items":[{"lab
 {"label":"Rejeitar alteração","id":"type.track.reject"}]},"sep",{"label":"Inserir nota de rodapé","id":"type.footnote.insert"},
 {"label":"Opções de notas de rodapé do documento…","id":"type.footnote.options"},
 {"label":"Variáveis de texto","items":[{"label":"Definir…","id":"type.variables.define"},
+{"dinamico":"type.variables"},
 {"label":"Converter variável em texto","id":"type.variables.convert"}]},
 {"label":"Listas com marcadores e numeradas","items":[{"label":"Aplicar/Remover marcadores","id":"type.list.bullets"},
 {"label":"Aplicar/Remover números","id":"type.list.numbers"},

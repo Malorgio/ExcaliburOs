@@ -2,8 +2,8 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 400 itens: 262 feitos, 6 parciais, 132 faltam.
-- Ferramentas: 30 de 32.
+- Menus: 400 itens: 326 feitos, 7 parciais, 67 faltam.
+- Ferramentas: 32 de 32.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
 
@@ -37,8 +37,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Escala | S |
 | ✓ | Inclinar | O |
 | ✓ | Amostra de gradiente | G |
-| · | Difusão de gradiente | ⇧G |
-| · | Nota |  |
+| ✓ | Difusão de gradiente | ⇧G |
+| ✓ | Nota |  |
 | ✓ | Conta-gotas | I |
 | ✓ | Medida | K |
 | ✓ | Mão | H |
@@ -70,12 +70,12 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Predefinições de documento › [Padrão]… |  |  |
 | · | Predefinições de documento › Definir… |  |  |
 | ✓ | Configurar documento… | ⌥⌘P |  |
-| · | Usuário… |  |  |
+| ✓ | Usuário… |  |  |
 | ✓ | Informações do arquivo… | ⌥⇧⌘I |  |
-| · | Empacotar… | ⌥⇧⌘P |  |
+| ◐ | Empacotar… | ⌥⇧⌘P | As fontes entram só na lista; os arquivos delas não são copiados. |
 | · | Predefinições de impressão › Definir… |  |  |
-| · | Imprimir… | ⌘P |  |
-| · | Imprimir livreto… |  |  |
+| ✓ | Imprimir… | ⌘P |  |
+| ✓ | Imprimir livreto… |  |  |
 
 ## Editar
 
@@ -144,7 +144,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Margens e colunas… |  |  |
 | · | Guias de régua… |  |  |
 | ✓ | Criar guias… |  |  |
-| · | Ajustar layout… |  |  |
+| ✓ | Ajustar layout… |  |  |
 | ✓ | Primeira página | ⇧⌘PageUp |  |
 | ✓ | Página anterior | ⇧PageUp |  |
 | ✓ | Próxima página | ⇧PageDown |  |
@@ -192,20 +192,21 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Alterar capitalização › minúsculas |  |  |
 | ✓ | Alterar capitalização › Iniciais Maiúsculas |  |  |
 | ✓ | Alterar capitalização › Primeira maiúscula da frase |  |  |
-| · | Texto no caminho › Opções… |  |  |
+| ✓ | Texto no caminho › Opções… |  |  |
 | ✓ | Texto no caminho › Excluir texto do caminho |  |  |
-| · | Notas › Nova nota |  |  |
-| · | Notas › Converter em nota |  |  |
-| · | Notas › Próxima nota |  |  |
-| · | Notas › Remover todas as notas |  |  |
-| · | Controlar alterações › Controlar alterações na matéria atual |  |  |
-| · | Controlar alterações › Próxima alteração |  |  |
-| · | Controlar alterações › Aceitar alteração |  |  |
-| · | Controlar alterações › Rejeitar alteração |  |  |
-| · | Inserir nota de rodapé |  |  |
-| · | Opções de notas de rodapé do documento… |  |  |
-| · | Variáveis de texto › Definir… |  |  |
-| · | Variáveis de texto › Converter variável em texto |  |  |
+| ✓ | Notas › Nova nota |  |  |
+| ✓ | Notas › Converter em nota |  |  |
+| ✓ | Notas › Próxima nota |  |  |
+| ✓ | Notas › Remover todas as notas |  |  |
+| ◐ | Controlar alterações › Controlar alterações na matéria atual |  | Quebras de parágrafo não entram no controle. |
+| ✓ | Controlar alterações › Próxima alteração |  |  |
+| ✓ | Controlar alterações › Aceitar alteração |  |  |
+| ✓ | Controlar alterações › Rejeitar alteração |  |  |
+| ✓ | Inserir nota de rodapé |  |  |
+| ✓ | Opções de notas de rodapé do documento… |  |  |
+| ✓ | Variáveis de texto › Definir… |  |  |
+| ✓ | Variáveis de texto › (lista do documento) | | |
+| ✓ | Variáveis de texto › Converter variável em texto |  |  |
 | ✓ | Listas com marcadores e numeradas › Aplicar/Remover marcadores |  |  |
 | ✓ | Listas com marcadores e numeradas › Aplicar/Remover números |  |  |
 | ✓ | Listas com marcadores e numeradas › Reiniciar/Continuar numeração |  |  |
@@ -231,7 +232,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Inserir caractere especial › Aspas › Aspa simples de fechamento | ⌥⇧] |  |
 | ✓ | Inserir caractere especial › Outro › Tabulação |  |  |
 | ✓ | Inserir caractere especial › Outro › Tabulação de recuo à direita |  |  |
-| · | Inserir caractere especial › Outro › Recuar até aqui |  |  |
+| ✓ | Inserir caractere especial › Outro › Recuar até aqui |  |  |
 | ✓ | Inserir espaço em branco › Espaço M |  |  |
 | ✓ | Inserir espaço em branco › Espaço N |  |  |
 | ✓ | Inserir espaço em branco › Espaço incondicional | ⌥⌘X |  |
@@ -285,37 +286,37 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Ocultar | ⌘3 |  |
 | ✓ | Mostrar tudo na página espelhada |  |  |
 | ✓ | Opções do quadro de texto… | ⌘B |  |
-| · | Objeto ancorado › Inserir… |  |  |
-| · | Objeto ancorado › Opções… |  |  |
-| · | Objeto ancorado › Soltar |  |  |
+| ◐ | Objeto ancorado › Inserir… |  | Posição embutida ou personalizada; ainda sem “acima da linha”. |
+| ✓ | Objeto ancorado › Opções… |  |  |
+| ✓ | Objeto ancorado › Soltar |  |  |
 | ✓ | Ajustar › Preencher quadro proporcionalmente | ⌥⇧⌘C |  |
 | ✓ | Ajustar › Ajustar conteúdo proporcionalmente | ⌥⇧⌘E |  |
 | ✓ | Ajustar › Ajustar quadro ao conteúdo | ⌥⌘C |  |
 | ✓ | Ajustar › Ajustar conteúdo ao quadro | ⌥⌘E |  |
 | ✓ | Ajustar › Centralizar conteúdo | ⇧⌘E |  |
-| · | Ajustar › Limpar opções de ajuste do quadro |  |  |
-| · | Ajustar › Opções de ajuste do quadro… |  |  |
+| ✓ | Ajustar › Limpar opções de ajuste do quadro |  |  |
+| ✓ | Ajustar › Opções de ajuste do quadro… |  |  |
 | ✓ | Conteúdo › Gráfico |  |  |
 | ✓ | Conteúdo › Texto |  |  |
 | ✓ | Conteúdo › Não atribuído |  |  |
 | ✓ | Efeitos › Transparência… |  |  |
 | ✓ | Efeitos › Sombra projetada… | ⌥⌘M |  |
-| · | Efeitos › Sombra interna… |  |  |
+| ✓ | Efeitos › Sombra interna… |  |  |
 | ✓ | Efeitos › Brilho externo… |  |  |
-| · | Efeitos › Brilho interno… |  |  |
-| · | Efeitos › Chanfro e entalhe… |  |  |
-| · | Efeitos › Acetinado… |  |  |
-| · | Efeitos › Difusão básica… |  |  |
-| · | Efeitos › Difusão direcional… |  |  |
-| · | Efeitos › Difusão de gradiente… |  |  |
+| ✓ | Efeitos › Brilho interno… |  |  |
+| ✓ | Efeitos › Chanfro e entalhe… |  |  |
+| ✓ | Efeitos › Acetinado… |  |  |
+| ✓ | Efeitos › Difusão básica… |  |  |
+| ✓ | Efeitos › Difusão direcional… |  |  |
+| ✓ | Efeitos › Difusão de gradiente… |  |  |
 | ✓ | Efeitos › Limpar efeitos |  |  |
 | ✓ | Efeitos › Limpar toda a transparência |  |  |
-| · | Efeitos › Luz global… |  |  |
+| ✓ | Efeitos › Luz global… |  |  |
 | ✓ | Opções de canto… |  |  |
 | · | Opções de camada do objeto… |  |  |
-| · | Legendas › Configurar legendas… |  |  |
-| · | Legendas › Gerar legenda dinâmica |  |  |
-| · | Legendas › Gerar legenda estática |  |  |
+| ✓ | Legendas › Configurar legendas… |  |  |
+| ✓ | Legendas › Gerar legenda dinâmica |  |  |
+| ✓ | Legendas › Gerar legenda estática |  |  |
 | · | Traçado de recorte › Opções… | ⌥⇧⌘K |  |
 | · | Traçado de recorte › Converter traçado de recorte em quadro |  |  |
 | ✓ | Caminhos › Unir |  |  |
@@ -340,10 +341,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Converter forma › Linha ortogonal |  |  |
 | · | Interativo › Converter em botão |  |  |
 | · | Interativo › Definir ordem de tabulação… |  |  |
-| · | Desempenho de exibição › Exibição rápida |  |  |
-| · | Desempenho de exibição › Exibição típica |  |  |
-| · | Desempenho de exibição › Exibição de alta qualidade |  |  |
-| · | Desempenho de exibição › Usar configuração da vista |  |  |
+| ✓ | Desempenho de exibição › Exibição rápida |  |  |
+| ✓ | Desempenho de exibição › Exibição típica |  |  |
+| ✓ | Desempenho de exibição › Exibição de alta qualidade |  |  |
+| ✓ | Desempenho de exibição › Usar configuração da vista |  |  |
 
 ## Tabela
 
@@ -353,30 +354,30 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Converter texto em tabela… |  |  |
 | ✓ | Converter tabela em texto… |  |  |
 | ✓ | Opções de tabela › Configuração da tabela… | ⌥⇧⌘B |  |
-| · | Opções de tabela › Traçados de linha alternados… |  |  |
-| · | Opções de tabela › Traçados de coluna alternados… |  |  |
+| ✓ | Opções de tabela › Traçados de linha alternados… |  |  |
+| ✓ | Opções de tabela › Traçados de coluna alternados… |  |  |
 | ✓ | Opções de tabela › Preenchimentos alternados… |  |  |
 | ✓ | Opções de tabela › Cabeçalhos e rodapés… |  |  |
 | ✓ | Opções de célula › Texto… | ⌥⌘B |  |
 | ✓ | Opções de célula › Traçados e preenchimentos… |  |  |
 | ✓ | Opções de célula › Linhas e colunas… |  |  |
-| · | Opções de célula › Linhas diagonais… |  |  |
+| ✓ | Opções de célula › Linhas diagonais… |  |  |
 | ✓ | Inserir › Linha… | ⌘9 |  |
 | ✓ | Inserir › Coluna… | ⌥⌘9 |  |
 | ✓ | Excluir › Linha | ⌘⌫ |  |
 | ✓ | Excluir › Coluna | ⇧⌫ |  |
 | ✓ | Excluir › Tabela |  |  |
-| ◐ | Selecionar › Célula | ⌘/ | Seleciona o texto da célula. |
-| · | Selecionar › Linha | ⌘3 |  |
-| · | Selecionar › Coluna | ⌥⌘3 |  |
-| · | Selecionar › Tabela | ⌥⌘A |  |
-| · | Selecionar › Linhas de cabeçalho |  |  |
-| · | Selecionar › Linhas de corpo |  |  |
-| · | Selecionar › Linhas de rodapé |  |  |
-| ◐ | Mesclar células |  | Une a célula do cursor com a vizinha escolhida. |
+| ✓ | Selecionar › Célula | ⌘/ |  |
+| ✓ | Selecionar › Linha | ⌘3 |  |
+| ✓ | Selecionar › Coluna | ⌥⌘3 |  |
+| ✓ | Selecionar › Tabela | ⌥⌘A |  |
+| ✓ | Selecionar › Linhas de cabeçalho |  |  |
+| ✓ | Selecionar › Linhas de corpo |  |  |
+| ✓ | Selecionar › Linhas de rodapé |  |  |
+| ✓ | Mesclar células |  |  |
 | ✓ | Desfazer mesclagem de células |  |  |
-| · | Dividir célula horizontalmente |  |  |
-| · | Dividir célula verticalmente |  |  |
+| ✓ | Dividir célula horizontalmente |  |  |
+| ✓ | Dividir célula verticalmente |  |  |
 | ✓ | Converter linhas › Em cabeçalho |  |  |
 | ✓ | Converter linhas › Em corpo |  |  |
 | ✓ | Converter linhas › Em rodapé |  |  |
@@ -412,8 +413,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Extras › Encadeamentos de texto | ⌥⌘Y |  |
 | · | Extras › Captador de conteúdo |  |  |
 | · | Extras › Cantos dinâmicos |  |  |
-| · | Extras › Notas |  |  |
-| · | Extras › Hiperlinks |  |  |
+| ✓ | Extras › Notas |  |  |
+| ✓ | Extras › Hiperlinks |  |  |
 | ✓ | Grades e guias › Guias | ⌘; |  |
 | ✓ | Grades e guias › Bloquear guias | ⌥⌘; |  |
 | · | Grades e guias › Bloquear guias de coluna |  |  |
@@ -437,10 +438,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Organizar › Flutuar na janela |  |  |
 | · | Organizar › Consolidar todas as janelas |  |  |
 | · | Organizar › Nova janela |  |  |
-| · | Espaço de trabalho › [Básico] |  |  |
-| · | Espaço de trabalho › [Livro] |  |  |
-| · | Espaço de trabalho › [Impressão e provas] |  |  |
-| · | Espaço de trabalho › [Tipografia] |  |  |
+| ✓ | Espaço de trabalho › [Básico] |  |  |
+| ✓ | Espaço de trabalho › [Livro] |  |  |
+| ✓ | Espaço de trabalho › [Impressão e provas] |  |  |
+| ✓ | Espaço de trabalho › [Tipografia] |  |  |
 | ✓ | Espaço de trabalho › Redefinir espaço de trabalho |  |  |
 | · | Espaço de trabalho › Novo espaço de trabalho… |  |  |
 | · | Espaço de trabalho › Excluir espaço de trabalho… |  |  |
@@ -449,19 +450,19 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Controle | ⌥⌘6 |  |
 | ✓ | Cor › Cor | F6 |  |
 | ✓ | Cor › Gradiente |  |  |
-| · | Editorial › Controlar alterações |  |  |
-| · | Editorial › Notas |  |  |
+| ✓ | Editorial › Controlar alterações |  |  |
+| ✓ | Editorial › Notas |  |  |
 | ✓ | Efeitos | ⇧⌘F10 |  |
 | ✓ | Estilos › Estilos de caractere | ⇧⌘F11 |  |
-| · | Estilos › Estilos de célula |  |  |
+| ✓ | Estilos › Estilos de célula |  |  |
 | ✓ | Estilos › Estilos de objeto | ⌘F7 |  |
 | ✓ | Estilos › Estilos de parágrafo | ⌘F11 |  |
-| · | Estilos › Estilos de tabela |  |  |
+| ✓ | Estilos › Estilos de tabela |  |  |
 | ✓ | Ferramentas |  |  |
 | ✓ | Informações | F8 |  |
 | · | Interativo › Botões |  |  |
-| · | Interativo › Hiperlinks |  |  |
-| · | Interativo › Marcadores |  |  |
+| ✓ | Interativo › Hiperlinks |  |  |
+| ✓ | Interativo › Marcadores |  |  |
 | · | Interativo › Transições de página |  |  |
 | ✓ | Objeto e layout › Alinhar | ⇧F7 |  |
 | ✓ | Objeto e layout › Pathfinder |  |  |
@@ -473,12 +474,12 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Saída › Visualização de separações | ⇧F6 |  |
 | ✓ | Texto e tabelas › Caractere | ⌘T |  |
 | ✓ | Texto e tabelas › Glifos |  |  |
-| · | Texto e tabelas › Índice | ⇧F8 |  |
+| ✓ | Texto e tabelas › Índice | ⇧F8 |  |
 | ✓ | Texto e tabelas › Matéria |  |  |
 | ✓ | Texto e tabelas › Parágrafo | ⌥⌘T |  |
-| · | Texto e tabelas › Referências cruzadas |  |  |
+| ✓ | Texto e tabelas › Referências cruzadas |  |  |
 | ✓ | Texto e tabelas › Tabela | ⇧F9 |  |
-| · | Texto e tabelas › Texto condicional |  |  |
+| ✓ | Texto e tabelas › Texto condicional |  |  |
 | ✓ | Texto em contorno | ⌥⌘W |  |
 | ✓ | Traçado | ⌘F10 |  |
 | · | Utilitários › Scripts | ⌥⌘F11 |  |

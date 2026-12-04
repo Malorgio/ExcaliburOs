@@ -6,14 +6,14 @@ export const PAR = { al: 'left', re: 0, rd: 0, r1: 0, ea: 0, ed: 0, cap: 0, capN
 export const RUN = (t = '', a = {}, e = null) => ({ t, e, a });
 export const P = (t = '', e = 'basico', a = {}, ra = {}) => ({ e, a, r: [RUN(t, ra)] });
 /** Caracteres especiais (área de uso privado): marcadores e quebras. */
-export const X = { pagina: '', proxima: '', anterior: '', secao: '', tabD: '', coluna: '', quadro: '', novaPagina: '', impar: '', par: '' };
+export const X = { pagina: '', proxima: '', anterior: '', secao: '', tabD: '', coluna: '', quadro: '', nota: '\ue020', ancora: '\ue021', variavel: '\ue022', marca: '\ue023', recuo: '\ue024', novaPagina: '', impar: '', par: '' };
 export const tamP = (p) => p.r.reduce((n, r) => n + r.t.length, 0);
 export const tam = (ps) => ps.reduce((n, p) => n + tamP(p) + 1, 0) - 1;
 export const txtP = (p) => p.r.map((r) => r.t).join('');
 export const deTexto = (t, e, a, ra) => t.replace(/\r\n?/g, '\n').split('\n').map((l) => P(l, e, a, ra));
 export function achar(ps, pos) { let i = 0; pos = Math.max(0, pos); for (; i < ps.length - 1; i++) { const n = tamP(ps[i]); if (pos <= n) break; pos -= n + 1; } return { i, o: Math.min(pos, tamP(ps[i])) }; }
 export const inicio = (ps, i) => { let n = 0; for (let k = 0; k < i; k++) n += tamP(ps[k]) + 1; return n; };
-const igual = (a, b) => a.e === b.e && JSON.stringify(a.a) === JSON.stringify(b.a);
+const igual = (a, b) => a.e === b.e && a.x === b.x && a.cond === b.cond && a.alt === b.alt && JSON.stringify(a.a) === JSON.stringify(b.a);
 const junta = (r) => { const o = []; for (const x of r) { if (!x.t && r.length > 1) continue; const u = o[o.length - 1]; if (u && igual(u, x)) o[o.length - 1] = { ...u, t: u.t + x.t }; else o.push(x); } return o.length ? o : [r[0] ? { ...r[0], t: '' } : RUN()]; };
 /** Trechos de um parágrafo entre a e b. */
 export function fatia(p, a, b = Infinity) { const o = []; let n = 0; for (const r of p.r) { const x = Math.max(0, a - n), y = Math.min(r.t.length, b - n); if (y > x) o.push({ ...r, t: r.t.slice(x, y) }); n += r.t.length; } if (o.length) return o; const q = runEm(p, a); return [{ ...q, t: '' }]; }
@@ -31,8 +31,12 @@ export function substituir(ps, a, b, novo = []) {
   const u = novo[novo.length - 1], pri = novo[0].tab ? [...(x.o ? [{ ...A, r: ini }] : []), novo[0]] : [{ ...A, r: junta([...ini, ...novo[0].r]) }];
   return [...ps.slice(0, x.i), ...pri, ...novo.slice(1, -1), ...(novo.length > 1 ? [u.tab ? u : { ...u, r: junta([...u.r, ...fim]) }] : []), ...(u.tab ? [{ ...B, r: fim }] : []), ...ps.slice(y.i + 1)];
 }
+/** Trecho sem o que só vale para um caractere especial ou uma alteração rastreada. */
+export const limpoR = ({ x, alt, quem, ...r }) => r;
+/** Todos os caracteres especiais `c` de uma matéria: { pos, x, pi }. */
+export function especiais(ps, c) { const o = []; let n = 0; ps.forEach((p, pi) => { for (const r of p.r) { if (r.x) for (let i = r.t.indexOf(c); i >= 0; i = r.t.indexOf(c, i + 1)) o.push({ pos: n + i, x: r.x, pi }); n += r.t.length; } n++; }); return o; }
 /** Insere texto com a formação de quem já está ali (`a`: atributos pendentes). Enter cria parágrafo com o próximo estilo. */
-export function digitar(ps, a, b, t, ra, prox) { const { p, r } = estiloEm(ps, a < b ? a + 1 : a), l = t.split('\n'); return substituir(ps, a, b, l.map((x, i) => ({ ...p, ...(i && prox ? { e: prox(p.e), a: prox(p.e) === p.e ? p.a : {} } : {}), tab: undefined, r: [{ ...r, a: { ...r.a, ...ra }, t: x }] })).map(({ tab, ...q }) => (tab ? { ...q, tab } : q))); }
+export function digitar(ps, a, b, t, ra, prox) { const { p, r } = estiloEm(ps, a < b ? a + 1 : a), l = t.split('\n'); return substituir(ps, a, b, l.map((x, i) => ({ ...p, ...(i && prox ? { e: prox(p.e), a: prox(p.e) === p.e ? p.a : {} } : {}), tab: undefined, r: [{ ...limpoR(r), a: { ...r.a, ...ra }, t: x }] })).map(({ tab, ...q }) => (tab ? { ...q, tab } : q))); }
 export function formatar(ps, a, b, f) { if (a === b) return ps; const x = achar(ps, a), y = achar(ps, b); return ps.map((p, i) => { if (i < x.i || i > y.i) return p; const de = i === x.i ? x.o : 0, ate = i === y.i ? y.o : tamP(p); if (de === ate && tamP(p)) return p; return { ...p, r: junta([...(de ? fatia(p, 0, de) : []), ...fatia(p, de, ate).map(f), ...(ate < tamP(p) ? fatia(p, ate) : [])]) }; }); }
 export function formatarPar(ps, a, b, f) { const x = achar(ps, a), y = achar(ps, b); return ps.map((p, i) => (i < x.i || i > y.i ? p : f(p, i))); }
 const LETRA = /[\p{L}\p{N}_’']/u;

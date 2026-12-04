@@ -37,7 +37,7 @@
 .es-icones[hidden], .es-dock[hidden], .es-abas[hidden] { display: none; }
 .sem-paineis > .es-opcoes, .sem-paineis .es-ferr, .sem-paineis .es-dock, .sem-paineis .es-icones, .sem-dock .es-dock, .sem-dock .es-icones { display: none; }
 .es-tela-cheia > .es-menus, .es-tela-cheia .es-abas { display: none; }
-.es-pn { flex: 0 1 auto; min-height: 27px; border-bottom: 1px solid var(--border); position: relative; display: flex; flex-direction: column; max-height: 60%; }
+.es-pn { flex: 0 1 auto; min-height: 84px; border-bottom: 1px solid var(--border); position: relative; display: flex; flex-direction: column; max-height: 60%; }
 .es-pn.cresce { flex: 1 0 260px; min-height: 0; max-height: none; }
 .es-pn.fechado { flex: none; min-height: 0; }
 .es-pn.alvo { outline: 2px solid var(--accent); outline-offset: -2px; }
