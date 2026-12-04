@@ -13,7 +13,7 @@ const f = (id, nome, tecla, ic, pronta) => ({ id, nome, tecla, icone: I[ic] || I
 export const GRUPOS = [
   [f('selection', 'Seleção', 'V', 'selCam')], [f('directSelection', 'Seleção direta', 'A', 'selDireta')], [f('page', 'Página', '⇧P', 'prancheta', false)], [f('gap', 'Espaço', 'U', 'dsH', false)], ['sep'],
   [f('type', 'Texto', 'T', 'texto'), f('typeOnPath', 'Texto no caminho', '⇧T', 'textoCam', false)], [f('lineSegment', 'Linha', '\\', 'linha')], [f('pen', 'Caneta', 'P', 'caneta'), f('addAnchor', 'Adicionar ponto de ancoragem', '=', 'penaMais'), f('deleteAnchor', 'Excluir ponto de ancoragem', '-', 'penaMenos'), f('anchorPoint', 'Converter ponto de direção', '⇧C', 'converter')], [f('pencil', 'Lápis', 'N', 'lapis'), f('smooth', 'Suavizar', '', 'suavizar'), f('pathEraser', 'Apagar', '', 'apagador')],
-  [f('quadroRet', 'Quadro de retângulo', 'F', 'quadro'), f('quadroElipse', 'Quadro de elipse', '', 'quadroElip'), f('quadroPol', 'Quadro de polígono', '', 'quadroPol')], [f('rectangle', 'Retângulo', 'M', 'ret'), f('ellipse', 'Elipse', 'L', 'elipse'), f('polygon', 'Polígono', '', 'poligono')], ['sep'],
+  [f('quadroRet', 'Quadro de retângulo', 'F', 'quadro'), f('quadroElipse', 'Quadro de elipse', '', 'quadroEl'), f('quadroPol', 'Quadro de polígono', '', 'quadroPol')], [f('rectangle', 'Retângulo', 'M', 'ret'), f('ellipse', 'Elipse', 'L', 'elipse'), f('polygon', 'Polígono', '', 'poligono')], ['sep'],
   [f('scissors', 'Tesoura', 'C', 'tesoura')], [f('freeTransform', 'Transformação livre', 'E', 'livre'), f('rotate', 'Girar', 'R', 'girar'), f('scale', 'Escala', 'S', 'escala'), f('shear', 'Inclinar', 'O', 'inclinar')], [f('gradient', 'Amostra de gradiente', 'G', 'degrade')], [f('featherGradient', 'Difusão de gradiente', '⇧G', 'gDia', false)], ['sep'],
   [f('note', 'Nota', '', 'nota', false)], [f('eyedropper', 'Conta-gotas', 'I', 'contaGotas'), f('measure', 'Medida', 'K', 'medida')], [f('hand', 'Mão', 'H', 'mao')], [f('zoom', 'Zoom', 'Z', 'zoom')],
 ];
@@ -23,15 +23,17 @@ export function ligarFerramentas(A) {
   const F = A.T, E = A.E, d = () => A.d; let carga = null; // { de: id do quadro } ou { tx } ou { img }
   A.carga = () => carga; A.carregar = (x) => { carga = x; A.cursor(); A.palco.sobrepor(); };
   F.quadroRet = F.rectangle; F.quadroElipse = F.ellipse; F.quadroPol = F.polygon;
-  A.aoNovo = (o, id) => { if (/^quadro/.test(id)) Object.assign(o, { q: 'img', fill: null, stroke: null }); if (id === 'type') { const k = V.novoId(); d().mat = { ...d().mat, [k]: { ps: [A.tx && Object.keys(A.tx).length ? T.P('', 'basico', {}, A.tx) : T.P()], qs: [o.id] } }; Object.assign(o, D.TEXTO, { ins: [0, 0, 0, 0], mt: k }); } };
+  A.aoNovo = (o, id) => { if (/^quadro/.test(id)) Object.assign(o, { q: 'img', fill: null, stroke: null }); };
+  const prox = (p) => [...A.d.camadas].filter((c) => c.vis && !c.trava).length > 0 && !!p;
 
   // ---------- texto: clicar num quadro edita; arrastar no vazio cria um quadro
-  const ret = { ...F.rectangle }; F.type = {
-    down(p) { if (carga) return soltaCarga(p); if (E.down(p)) return; E.fechar(); const o = A.fer.alvo(p.x, p.y, true); if (o?.tipo === 'cam' && !o.im && o.subs.some((s) => s.f) && !o.q) { const k = V.novoId(); d().mat = { ...d().mat, [k]: { ps: [T.P()], qs: [o.id] } }; Object.assign(o, { q: 'texto', mt: k, col: 1, med: 12, ins: [4, 4, 4, 4], vj: 'topo' }); A.mudou(); A.registrar('Converter em quadro de texto'); return E.abrir(o, p.x, p.y); } F._n = d().sel.join(); ret.down(p); },
-    move(p) { if (!E.move(p)) ret.move(p); }, up(p) { if (E.up(p)) return; const a = A.s.hist.i; ret.up({ ...p, e: p.e, parado: true }); const o = V.selecionados(d())[0]; if (A.s.hist.i !== a && o?.q === 'texto') E.abrir(o); }, dbl() {},
+  const vira = (o) => { const k = V.novoId(); d().mat = { ...d().mat, [k]: { ps: [T.P()], qs: [o.id] } }; Object.assign(o, { q: 'texto', mt: k, col: 1, med: 12, ins: [4, 4, 4, 4], vj: 'topo' }); A.mudou(); A.registrar('Converter em quadro de texto'); };
+  let ar = null; A.retTx = () => ar;
+  F.type = {
+    down(p) { ar = null; if (carga) return soltaCarga(p); if (E.down(p)) return; E.fechar(); const o = A.fer.alvo(p.x, p.y, true); if (o?.tipo === 'cam' && !o.im && o.subs.some((s) => s.f)) { vira(o); return E.abrir(o, p.x, p.y); } if (prox(p)) ar = { a: A.fer.encaixa(p.x, p.y, A.fer.snap()) }; },
+    move(p) { if (E.move(p)) return; if (!ar) return; let [x, y] = A.fer.encaixa(p.x, p.y, A.fer.snap()); if (p.e.shiftKey) { const l = Math.max(Math.abs(x - ar.a[0]), Math.abs(y - ar.a[1])); x = ar.a[0] + l * Math.sign(x - ar.a[0] || 1); y = ar.a[1] + l * Math.sign(y - ar.a[1] || 1); } ar.b = [x, y]; A.dica = `${A.un(Math.abs(x - ar.a[0]))} × ${A.un(Math.abs(y - ar.a[1]))}`; A.palco.sobrepor(); },
+    up(p) { const r = ar; ar = null; A.dica = null; if (E.up(p)) return; if (!r?.b) return A.palco.sobrepor(); const w = Math.abs(r.b[0] - r.a[0]), h = Math.abs(r.b[1] - r.a[1]); if (w < 4 || h < 4) return A.palco.sobrepor(); const o = D.quadroDe(d(), { x: Math.min(r.a[0], r.b[0]), y: Math.min(r.a[1], r.b[1]), w, h }); if (!A.inserirObj(o)) return; A.registrar('Quadro de texto'); E.abrir(o); },
   };
-  // clique sem arrastar com as formas abre um diálogo de tamanho no Vetor; com o texto, não faz nada
-  const up0 = ret.up; ret.up = (p) => { const n = V.selecionados(d())[0], novo = n && !F._n?.includes(n.id) && n.q === 'texto'; if (novo) up0(p); else { A.fer.cancela?.(); } };
 
   // ---------- porta de saída e de entrada dos quadros
   const portas = (o) => { const b = C.limites(D.local(o)), t = [...(o.t || [1, 0, 0, 1]), 0, 0]; return { e: C.aplicar(t, b.x, b.y + 8 / A.v.z), s: C.aplicar(t, b.x + b.w, b.y + b.h - 8 / A.v.z) }; }; A.portas = portas;

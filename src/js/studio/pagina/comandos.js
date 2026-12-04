@@ -1,5 +1,5 @@
 // Comandos da Página: id do item de menu → ação. O que é de objeto vem do Vetor. Quem não está aqui aparece desabilitado.
-import { pickFile, pickSave, invoke } from '../../api.js';
+import { pickFile, pickSave } from '../../api.js';
 import { confirmBox } from '../../util.js';
 import { dialogo } from '../ui.js';
 import * as C from '../caminho.js';
@@ -26,7 +26,7 @@ const faixaP = (t, n) => { const o = new Set(); for (const q of String(t || '').
 async function exportar(A, pre = {}) {
   const n = (A.d.pausa?.pr || A.d.pr).length, v = await dialogo(A.host, { titulo: 'Exportar', ok: 'Exportar', valores: { ...pre }, campos: [LI('f', 'Formato', [['pdf', 'PDF'], ['png', 'PNG (uma imagem por página)'], ['jpg', 'JPEG (uma imagem por página)'], ['txt', 'Texto simples']], 'pdf'), TX('p', 'Páginas (vazio: todas; ex.: 1-3, 5)'), CX('esp', 'Páginas espelhadas juntas', false, { se: (x) => x.f === 'pdf' }), CX('sang', 'Incluir sangria do documento', A.d.sang > 0, { se: (x) => x.f === 'pdf' }), CX('marcas', 'Marcas de corte', false, { se: (x) => x.f === 'pdf' }), LI('ppi', 'Imagens: reduzir para', [['0', 'Não reduzir'], ['300', '300 ppi'], ['150', '150 ppi'], ['96', '96 ppi']], '300', { se: (x) => x.f === 'pdf' }), N('res', 'Resolução (ppi)', 150, { min: 36, max: 600, se: (x) => /png|jpg/.test(x.f) })] }); if (!v) return;
   let p = await pickSave(base(A.d.nome) + '.' + v.f, [{ name: v.f.toUpperCase(), extensions: [v.f] }]); if (!p) return; if (!/\.\w+$/.test(p)) p += '.' + v.f; const pg = faixaP(v.p, n);
-  try { if (v.f === 'pdf') await A.gravar(p, await paraPdf(A.d, { pag: pg, espelhadas: v.esp, sangria: v.sang, marcas: v.marcas, ppi: +v.ppi })); else if (v.f === 'txt') await A.gravar(p, textoPuro(A.d, A.te?.mt || qTxt(A)[0]?.mt)); else for (const i of pg) await A.gravar(pg.length > 1 ? p.replace(/\.\w+$/, `-${D.rotuloPag(A.d, i)}$&`) : p, await A.raster(i, v.res / 72, v.f)); A.aviso('Exportado.'); } catch (e) { A.erro(e); }
+  try { if (v.f === 'pdf') await A.gravar(p, await paraPdf(A.d, { pag: pg, espelhadas: v.esp, sangria: v.sang, marcas: v.marcas, ppi: +v.ppi })); else if (v.f === 'txt') await A.gravar(p, textoPuro(A.d, A.te?.mt || qTxt(A)[0]?.mt)); else for (const i of pg) await A.gravar(pg.length > 1 ? p.replace(/\.\w+$/, `-${D.rotuloPag(A.d, i)}$&`) : p, await A.rasterPag(i, v.res / 72, v.f)); A.aviso('Exportado.'); } catch (e) { A.erro(e); }
 }
 const PRE = { alta: { ppi: '300', sang: false }, grafica: { ppi: '300', sang: true, marcas: true }, menor: { ppi: '96' } };
 reg({ 'file.new.document': novo, 'file.documentPreset.default': (A) => A.abrirDoc(D.novoDoc({ nome: `Sem título-${A.docs.length + 1}` })), 'file.open': (A) => A.abrir(), 'help.about': (A) => dialogo(A.host, { titulo: 'Página', campos: [{ tipo: 'nota', rotulo: 'Diagramação do Estúdio. Funciona neste computador, sem enviar nada para a internet.' }] }), 'help.shortcuts': (A) => import('../paleta.js').then((m) => m.buscarComandos(A, MENUS, COMANDOS)) }, () => true); COMANDOS['edit.keyboardShortcuts'] = { ...COMANDOS['help.shortcuts'], nota: 'Mostra e roda os comandos; ainda não muda os atalhos.' };
@@ -35,7 +35,6 @@ const sem = (f) => ({ run: f, on: (A) => doc(A) && !A.d.ed });
 reg({
   'file.close': (A) => A.fechar(), 'file.save': (A) => A.salvar(), 'file.saveAs': (A) => A.salvar(true), 'file.saveACopy': (A) => A.salvar(true, true), 'file.revert': { run: (A) => A.reverter(), on: (A) => doc(A) && !!A.s.path && A.sujo() }, 'file.place': (A) => A.inserirArquivo(), 'file.export': (A) => exportar(A), 'file.pdfPreset': { run: (A, a) => exportar(A, { f: 'pdf', ...PRE[a.preset] }), aceita: (a) => !!PRE[a?.preset] }, 'file.documentSetup': sem(setup),
   'file.fileInfo': (A) => { const d = A.d, tx = Object.values(d.mat).reduce((s, m) => s + T.texto(m.ps).split(/\s+/).filter(Boolean).length, 0); return dialogo(A.host, { titulo: 'Informações do arquivo', campos: [['Arquivo', A.s.path || 'ainda não salvo'], ['Páginas', (d.pausa?.pr || d.pr).length], ['Matérias', Object.keys(d.mat).length], ['Palavras', tx]].map(([a, b]) => ({ tipo: 'nota', rotulo: `${a}: ${b}` })) }); },
-  'file.print': { nota: 'Gera o PDF e abre no visualizador do sistema para imprimir.', run: async (A) => { try { const p = A.s.path ? base(A.s.path) + '.pdf' : await pickSave(base(A.d.nome) + '.pdf', [{ name: 'PDF', extensions: ['pdf'] }]); if (!p) return; await A.gravar(p, await paraPdf(A.d, {})); await invoke('fs_open', { path: p }); } catch (e) { A.erro(e); } } },
 });
 
 // ---------- editar

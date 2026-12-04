@@ -98,3 +98,13 @@
 .es-inicio[hidden], .es-cursor[hidden], .es-form > [hidden] { display: none; }
 .es-pn-cab [role=tab] { padding: 5px 6px; } .es-pn-cab [role=tab].on { flex: none; }
 .es input.es-num { padding: 0 5px; width: 62px; } .es-dock > .es-pn:first-child { flex-shrink: 0; } .es-opcoes select { width: auto; flex: none; max-width: 170px; }
+
+/* Página */
+.es-g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.es-mestres { flex: none; max-height: 112px; min-height: 28px; }
+.es-pgs { flex: 1; overflow: auto; margin: 0 -8px; padding: 8px 0; display: grid; align-content: start; gap: 10px; min-height: 120px; }
+.es-esp { display: grid; grid-template-columns: 1fr 1fr; justify-items: start; } .es-esp.uma { grid-template-columns: 1fr; justify-items: center; }
+.es-esp > div { display: grid; justify-items: center; gap: 2px; font-size: 11px; } .es-esp > div:first-child { justify-self: end; } .es-esp.uma > div, .es-esp.so-d > div:first-child { justify-self: center; } .es-esp.so-d > div { grid-column: 2; justify-self: start !important; }
+.es-pgm { position: relative; padding: 0; border: 0; border-radius: 0; background: #fff; line-height: 0; outline: 1px solid color-mix(in srgb, var(--text) 35%, transparent); outline-offset: -1px; }
+.es-pgm canvas { width: 54px; display: block; } .es-pgm small { position: absolute; top: 2px; right: 3px; font-size: 9px; line-height: 1; color: #555; }
+.es-pgm.on, .es-pgm.alvo, .es-pgm:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; z-index: 1; }
