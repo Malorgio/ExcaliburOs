@@ -92,9 +92,9 @@ export async function mount(root, ctx) {
     box.append(el('div', { class: 'elo-par' },
       el('button', { class: 'elo-b', 'aria-label': 'Voltar', onclick: () => { invoke('elo_cancelar').catch(() => {}); S.tela = 'inicio'; render(); } }, ico('voltar')),
       el('h1', { text: `Parear com seu ${nome}` }),
-      el('p', { class: 'muted', text: `Abra o app Elo no ${nome}, toque em “Parear com o computador” e aponte a câmera para o código.` }),
+      el('p', { class: 'muted', text: `O app Elo para ${nome} ainda está em desenvolvimento. Sem ele, a câmera lê o código, mas o celular não conecta.` }),
       el('div', { class: 'elo-qr-caixa' }, quadro, novo), situacao,
-      el('ol', { class: 'elo-passos' }, ...['Celular e computador na mesma rede Wi‑Fi', `Instale o app Elo no ${nome}`, 'Escaneie o código e confirme no celular'].map((t) => el('li', { text: t }))),
+      el('ol', { class: 'elo-passos' }, ...['Celular e computador na mesma rede Wi‑Fi', `Abra o app Elo no ${nome} e toque em “Parear com o computador”`, 'Escaneie o código e confirme no celular'].map((t) => el('li', { text: t }))),
       el('p', { class: 'elo-nota', text: 'O código vale uma vez e por 2 minutos. Nada passa por servidores na internet.' })));
     pintar();
     relogio = setInterval(pintar, 1000);
