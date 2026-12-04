@@ -79,7 +79,7 @@ function preparar(A, palcoCfg, { ler, url64, status, titulo }) {
       for (const [q, cheia, ver] of [[P.e, i > 0], [P.s, !ult, ult && r?.sobra]]) { const [a, b] = p.paraTela(...q, m), X = Math.round(a) - 4.5, Y = Math.round(b) - 4.5; g.fillStyle = '#fff'; g.strokeStyle = ver ? '#e5262a' : cor; g.fillRect(X, Y, 9, 9); g.strokeRect(X, Y, 9, 9); g.beginPath(); if (ver) { g.moveTo(X + 2, Y + 4.5); g.lineTo(X + 7, Y + 4.5); g.moveTo(X + 4.5, Y + 2); g.lineTo(X + 4.5, Y + 7); } else if (cheia) { g.moveTo(X + 3, Y + 2); g.lineTo(X + 7, Y + 4.5); g.lineTo(X + 3, Y + 7); } g.stroke(); }
       if (A.ver.corrente) { const ix = D.indice(x, A.ger); g.strokeStyle = cor; g.beginPath(); for (let k = 0; k + 1 < M.qs.length; k++) { const a = ix.get(M.qs[k]), b = ix.get(M.qs[k + 1]); if (a && b) lin(A.portas(a).s, A.portas(b).e); } g.stroke(); }
     }
-    const t = A.retTx(); if (t?.b) { g.strokeStyle = '#4f80ff'; trac(g, rs(m, p, { x: t.a[0], y: t.a[1], w: t.b[0] - t.a[0], h: t.b[1] - t.a[1] })); } E.sobre(g, p, m);
+    const t = A.retTx(); if (t?.b) { g.strokeStyle = '#4f80ff'; trac(g, rs(m, p, { x: t.a[0], y: t.a[1], w: t.b[0] - t.a[0], h: t.b[1] - t.a[1] })); } const rg = { gap: A.T.gap, page: A.T.page }[A.F.atual()]?.retangulo(); if (rg) { g.strokeStyle = '#4f80ff'; g.fillStyle = 'rgba(79,128,255,.16)'; const q = rs(m, p, rg); trac(g, q); g.fill(); } E.sobre(g, p, m);
   };
 }
 

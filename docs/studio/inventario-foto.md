@@ -1,0 +1,815 @@
+# Inventário: Foto
+
+Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
+
+- Menus: 678 itens: 313 feitos, 22 parciais, 343 faltam.
+- Ferramentas: 59 de 70.
+
+✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
+
+## Ferramentas
+
+| Estado | Ferramenta | Tecla |
+| --- | --- | --- |
+| ✓ | Mover | V |
+| · | Prancheta | V |
+| ✓ | Letreiro retangular | M |
+| ✓ | Letreiro elíptico | M |
+| ✓ | Letreiro de linha única |  |
+| ✓ | Letreiro de coluna única |  |
+| ✓ | Laço | L |
+| ✓ | Laço poligonal | L |
+| ✓ | Laço magnético | L |
+| · | Seleção de objeto | W |
+| ✓ | Seleção rápida | W |
+| ✓ | Varinha mágica | W |
+| ✓ | Corte demarcado | C |
+| ✓ | Corte demarcado em perspectiva | C |
+| · | Fatia | C |
+| · | Seleção de fatia | C |
+| · | Quadro | K |
+| ✓ | Conta-gotas | I |
+| · | Classificador de cores | I |
+| ✓ | Régua | I |
+| ✓ | Anotação | I |
+| ✓ | Contagem | I |
+| ✓ | Pincel de recuperação para manchas | J |
+| ✓ | Remover | J |
+| ✓ | Pincel de recuperação | J |
+| ✓ | Correção | J |
+| ✓ | Mover sensível ao conteúdo | J |
+| ✓ | Olhos vermelhos | J |
+| ✓ | Pincel | B |
+| ✓ | Lápis | B |
+| ✓ | Substituição de cor | B |
+| · | Pincel misturador | B |
+| ✓ | Carimbo | S |
+| ✓ | Carimbo de padrão | S |
+| ✓ | Pincel do histórico | Y |
+| · | Pincel do histórico da arte | Y |
+| ✓ | Borracha | E |
+| ✓ | Borracha de plano de fundo | E |
+| ✓ | Borracha mágica | E |
+| ✓ | Degradê | G |
+| ✓ | Lata de tinta | G |
+| ✓ | Desfoque |  |
+| ✓ | Nitidez |  |
+| ✓ | Borrar |  |
+| · | Pincel de ajuste |  |
+| ✓ | Subexposição | O |
+| ✓ | Superexposição | O |
+| ✓ | Esponja | O |
+| ✓ | Caneta | P |
+| ✓ | Caneta de forma livre | P |
+| ✓ | Caneta de curvatura | P |
+| ✓ | Adicionar ponto de ancoragem |  |
+| ✓ | Excluir ponto de ancoragem |  |
+| ✓ | Converter ponto |  |
+| ✓ | Texto horizontal | T |
+| · | Texto vertical | T |
+| · | Máscara de texto vertical | T |
+| ✓ | Máscara de texto horizontal | T |
+| ✓ | Seleção de demarcador | A |
+| ✓ | Seleção direta | A |
+| ✓ | Retângulo | U |
+| ✓ | Elipse | U |
+| ✓ | Triângulo | U |
+| ✓ | Polígono | U |
+| ✓ | Estrela | U |
+| ✓ | Linha | U |
+| ✓ | Forma personalizada | U |
+| ✓ | Mão | H |
+| ✓ | Girar visualização | R |
+| ✓ | Zoom | Z |
+
+## Arquivo
+
+| Estado | Item | Atalho | Observação |
+| --- | --- | --- | --- |
+| ✓ | Novo… | ⌘N |  |
+| ✓ | Novo a partir da área de transferência |  |  |
+| ✓ | Abrir… | ⌘O |  |
+| ✓ | Abrir como… | ⌥⇧⌘O |  |
+| · | Abrir como objeto inteligente… |  |  |
+| ✓ | Abrir recentes › (lista do documento) | | |
+| ✓ | Abrir recentes › Limpar arquivos recentes |  |  |
+| · | Abrir partes EXR… |  |  |
+| ✓ | Fechar | ⌘W |  |
+| ✓ | Fechar tudo | ⌥⌘W |  |
+| ✓ | Fechar outros | ⌥⌘P |  |
+| ✓ | Salvar | ⌘S |  |
+| ✓ | Salvar como… | ⇧⌘S |  |
+| ✓ | Salvar uma cópia… | ⌥⌘S |  |
+| ✓ | Reverter | F12 |  |
+| ✓ | Exportar › Exportação rápida como PNG |  |  |
+| ✓ | Exportar › Exportar como… | ⌥⇧⌘W |  |
+| · | Exportar › Preferências de exportação… |  |  |
+| ◐ | Exportar › Salvar para Web (legado)… | ⌥⇧⌘S | Abre a janela Exportar como; sem comparação lado a lado. |
+| · | Exportar › Pranchetas em arquivos… |  |  |
+| · | Exportar › Pranchetas em PDF… |  |  |
+| ✓ | Exportar › Camadas em arquivos… |  |  |
+| · | Exportar › Composições de camadas em arquivos… |  |  |
+| · | Exportar › Tabelas de pesquisa de cores… |  |  |
+| · | Exportar › Conjuntos de dados como arquivos… |  |  |
+| · | Exportar › Demarcadores em arquivo vetorial… |  |  |
+| · | Exportar › Renderizar vídeo… |  |  |
+| · | Gerar › Recursos de imagem |  |  |
+| ◐ | Inserir incorporado… |  | A imagem entra como pixels, não como objeto inteligente. |
+| · | Inserir vinculado… |  |  |
+| · | Empacotar… |  |  |
+| · | Automatizar › Lote… |  |  |
+| · | Automatizar › Criar droplet… |  |  |
+| · | Automatizar › Cortar e endireitar fotos |  |  |
+| · | Automatizar › Folha de contato II… |  |  |
+| · | Automatizar › Alteração de modo condicional… |  |  |
+| ✓ | Automatizar › Ajustar imagem… |  |  |
+| ◐ | Automatizar › Correção de lente… |  | Só correção manual, sem perfis de lente. |
+| · | Automatizar › Mesclar para HDR Pro… |  |  |
+| · | Automatizar › Panorama… |  |  |
+| · | Scripts › Processador de imagens… |  |  |
+| ✓ | Scripts › Excluir todas as camadas vazias |  |  |
+| · | Scripts › Achatar todos os efeitos de camada |  |  |
+| · | Scripts › Achatar todas as máscaras |  |  |
+| · | Scripts › Gerenciador de eventos de scripts… |  |  |
+| ◐ | Scripts › Carregar arquivos na pilha… |  | Um arquivo por vez. |
+| · | Scripts › Estatísticas… |  |  |
+| · | Scripts › Procurar… |  |  |
+| · | Importar › Conjuntos de dados variáveis… |  |  |
+| · | Importar › Quadros de vídeo em camadas… |  |  |
+| · | Importar › Anotações… |  |  |
+| ◐ | Informações do arquivo… | ⌥⇧⌘I | Só leitura. |
+| · | Imprimir… | ⌘P |  |
+| · | Imprimir uma cópia | ⌥⇧⌘P |  |
+
+## Editar
+
+| Estado | Item | Atalho | Observação |
+| --- | --- | --- | --- |
+| ✓ | Desfazer | ⌘Z |  |
+| ✓ | Refazer | ⇧⌘Z |  |
+| ✓ | Alternar último estado | ⌥⌘Z |  |
+| ✓ | Atenuar… | ⇧⌘F |  |
+| ✓ | Recortar | ⌘X |  |
+| ✓ | Copiar | ⌘C |  |
+| ✓ | Copiar mesclado | ⇧⌘C |  |
+| ✓ | Colar | ⌘V |  |
+| ✓ | Colar especial › Colar no lugar | ⇧⌘V |  |
+| ✓ | Colar especial › Colar dentro | ⌥⇧⌘V |  |
+| ✓ | Colar especial › Colar fora |  |  |
+| ✓ | Limpar |  |  |
+| · | Pesquisar… | ⌘F |  |
+| · | Verificar ortografia… |  |  |
+| · | Localizar e substituir texto… |  |  |
+| ✓ | Preencher… | ⇧F5 |  |
+| ✓ | Traçado… |  |  |
+| ◐ | Preenchimento sensível ao conteúdo… |  | Sem escolha manual da área de amostra. |
+| · | Escala sensível ao conteúdo | ⌥⇧⌘C |  |
+| · | Distorção de marionete |  |  |
+| · | Distorção de perspectiva |  |  |
+| ✓ | Transformação livre | ⌘T |  |
+| ✓ | Transformar › Novamente | ⇧⌘T |  |
+| ✓ | Transformar › Escala |  |  |
+| ✓ | Transformar › Girar |  |  |
+| ✓ | Transformar › Inclinar |  |  |
+| ✓ | Transformar › Distorcer |  |  |
+| ✓ | Transformar › Perspectiva |  |  |
+| · | Transformar › Deformar |  |  |
+| · | Transformar › Dividir deformação horizontalmente |  |  |
+| · | Transformar › Dividir deformação verticalmente |  |  |
+| · | Transformar › Dividir deformação em cruz |  |  |
+| · | Transformar › Remover divisão da deformação |  |  |
+| ✓ | Transformar › Girar 180° |  |  |
+| ✓ | Transformar › Girar 90° no sentido horário |  |  |
+| ✓ | Transformar › Girar 90° no sentido anti-horário |  |  |
+| ✓ | Transformar › Espelhar horizontalmente |  |  |
+| ✓ | Transformar › Espelhar verticalmente |  |  |
+| · | Alinhar camadas automaticamente… |  |  |
+| · | Mesclar camadas automaticamente… |  |  |
+| · | Definir predefinição de pincel… |  |  |
+| ◐ | Definir padrão… |  | O padrão vale até fechar o app. |
+| · | Definir forma personalizada… |  |  |
+| ✓ | Limpar memória › Histórico de desfazer |  |  |
+| ✓ | Limpar memória › Área de transferência |  |  |
+| ✓ | Limpar memória › Históricos |  |  |
+| · | Limpar memória › Cache de vídeo |  |  |
+| ✓ | Limpar memória › Tudo |  |  |
+| · | Predefinições › Gerenciador de predefinições… |  |  |
+| · | Predefinições › Migrar predefinições |  |  |
+| · | Configurações de cores… | ⇧⌘K |  |
+| · | Atribuir perfil… |  |  |
+| · | Converter em perfil… |  |  |
+| · | Atalhos de teclado… | ⌥⇧⌘K |  |
+| · | Menus… | ⌥⇧⌘M |  |
+| · | Barra de ferramentas… |  |  |
+| · | Preferências › Geral… | ⌘K |  |
+| · | Preferências › Interface… |  |  |
+| · | Preferências › Espaço de trabalho… |  |  |
+| · | Preferências › Ferramentas… |  |  |
+| · | Preferências › Registro do histórico… |  |  |
+| · | Preferências › Manipulação de arquivos… |  |  |
+| · | Preferências › Exportação… |  |  |
+| · | Preferências › Desempenho… |  |  |
+| · | Preferências › Discos de trabalho… |  |  |
+| · | Preferências › Cursores… |  |  |
+| · | Preferências › Transparência e gama… |  |  |
+| · | Preferências › Unidades e réguas… |  |  |
+| · | Preferências › Guias, grade e fatias… |  |  |
+| · | Preferências › Plug-ins… |  |  |
+| · | Preferências › Texto… |  |  |
+| · | Preferências › Controles aprimorados… |  |  |
+| · | Preferências › Padrões RAW… |  |  |
+
+## Imagem
+
+| Estado | Item | Atalho | Observação |
+| --- | --- | --- | --- |
+| · | Modo › Bitmap |  |  |
+| · | Modo › Tons de cinza |  |  |
+| · | Modo › Duotônico |  |  |
+| · | Modo › Cores indexadas |  |  |
+| ✓ | Modo › Cor RGB |  |  |
+| · | Modo › Cor CMYK |  |  |
+| · | Modo › Cor Lab |  |  |
+| · | Modo › Multicanal |  |  |
+| ✓ | Modo › 8 bits/canal |  |  |
+| · | Modo › 16 bits/canal |  |  |
+| · | Modo › 32 bits/canal |  |  |
+| · | Modo › Tabela de cores… |  |  |
+| ✓ | Ajustes › Brilho/contraste… |  |  |
+| ✓ | Ajustes › Níveis… | ⌘L |  |
+| ✓ | Ajustes › Curvas… | ⌘M |  |
+| ✓ | Ajustes › Exposição… |  |  |
+| ✓ | Ajustes › Vibração… |  |  |
+| ✓ | Ajustes › Matiz/saturação… | ⌘U |  |
+| ✓ | Ajustes › Equilíbrio de cores… | ⌘B |  |
+| ✓ | Ajustes › Preto e branco… | ⌥⇧⌘B |  |
+| ✓ | Ajustes › Filtro de fotos… |  |  |
+| ✓ | Ajustes › Misturador de canais… |  |  |
+| ✓ | Ajustes › Pesquisa de cores… |  |  |
+| ✓ | Ajustes › Inverter | ⌘I |  |
+| ✓ | Ajustes › Posterizar… |  |  |
+| ✓ | Ajustes › Limiar… |  |  |
+| ✓ | Ajustes › Mapa de degradê… |  |  |
+| ✓ | Ajustes › Cor seletiva… |  |  |
+| ✓ | Ajustes › Sombras/realces… |  |  |
+| ◐ | Ajustes › Tonalização HDR… |  | Aproximação em 8 bits, sem raio. |
+| ✓ | Ajustes › Dessaturar | ⇧⌘U |  |
+| ◐ | Ajustes › Corresponder cores… |  | Sem luminância e intensidade. |
+| ✓ | Ajustes › Substituir cor… |  |  |
+| ✓ | Ajustes › Equalizar |  |  |
+| ✓ | Tom automático | ⇧⌘L |  |
+| ✓ | Contraste automático | ⌥⇧⌘L |  |
+| ✓ | Cor automática | ⇧⌘B |  |
+| ✓ | Tamanho da imagem… | ⌥⌘I |  |
+| ✓ | Tamanho da tela de pintura… | ⌥⌘C |  |
+| ✓ | Rotação da imagem › 180° |  |  |
+| ✓ | Rotação da imagem › 90° no sentido horário |  |  |
+| ✓ | Rotação da imagem › 90° no sentido anti-horário |  |  |
+| ✓ | Rotação da imagem › Arbitrário… |  |  |
+| ✓ | Rotação da imagem › Espelhar tela de pintura horizontalmente |  |  |
+| ✓ | Rotação da imagem › Espelhar tela de pintura verticalmente |  |  |
+| ✓ | Cortar |  |  |
+| ✓ | Aparar… |  |  |
+| ✓ | Revelar tudo |  |  |
+| ✓ | Duplicar… |  |  |
+| ◐ | Aplicar imagem… |  | Só o canal composto RGB. |
+| · | Cálculos… |  |  |
+| · | Variáveis › Definir… |  |  |
+| · | Variáveis › Conjuntos de dados… |  |  |
+| · | Aplicar conjunto de dados… |  |  |
+| · | Trapping… |  |  |
+| · | Análise › Definir escala de medida… |  |  |
+| · | Análise › Selecionar pontos de dados › Personalizado… |  |  |
+| · | Análise › Registrar medidas |  |  |
+| ✓ | Análise › Ferramenta Régua |  |  |
+| ✓ | Análise › Ferramenta Contagem |  |  |
+| · | Análise › Inserir marcador de escala… |  |  |
+
+## Camada
+
+| Estado | Item | Atalho | Observação |
+| --- | --- | --- | --- |
+| ✓ | Novo › Camada… | ⇧⌘N |  |
+| ✓ | Novo › Camada a partir do plano de fundo… |  |  |
+| ✓ | Novo › Plano de fundo a partir da camada |  |  |
+| ✓ | Novo › Grupo… |  |  |
+| ✓ | Novo › Grupo a partir de camadas… |  |  |
+| · | Novo › Prancheta… |  |  |
+| · | Novo › Prancheta a partir de grupo |  |  |
+| · | Novo › Prancheta a partir de camadas… |  |  |
+| · | Novo › Quadro a partir de camadas |  |  |
+| ✓ | Novo › Camada via cópia | ⌘J |  |
+| ✓ | Novo › Camada via recorte | ⇧⌘J |  |
+| ✓ | Novo › Nova camada de texto |  |  |
+| ✓ | Novo › Nova camada de forma |  |  |
+| ✓ | Copiar CSS |  |  |
+| ✓ | Duplicar camada… |  |  |
+| ✓ | Excluir › Camada |  |  |
+| ✓ | Excluir › Camadas ocultas |  |  |
+| ✓ | Exportação rápida como PNG | ⇧⌘' |  |
+| ✓ | Exportar como… | ⌥⇧⌘' |  |
+| ✓ | Renomear camada… |  |  |
+| ✓ | Estilo de camada › Opções de mesclagem… |  |  |
+| ✓ | Estilo de camada › Chanfro e entalhe… |  |  |
+| ✓ | Estilo de camada › Traçado… |  |  |
+| ✓ | Estilo de camada › Sombra interna… |  |  |
+| ✓ | Estilo de camada › Brilho interno… |  |  |
+| ✓ | Estilo de camada › Acetinado… |  |  |
+| ✓ | Estilo de camada › Sobreposição de cores… |  |  |
+| ✓ | Estilo de camada › Sobreposição de degradê… |  |  |
+| ✓ | Estilo de camada › Sobreposição de padrão… |  |  |
+| ✓ | Estilo de camada › Brilho externo… |  |  |
+| ✓ | Estilo de camada › Sombra projetada… |  |  |
+| ✓ | Estilo de camada › Copiar estilo de camada |  |  |
+| ✓ | Estilo de camada › Colar estilo de camada |  |  |
+| ✓ | Estilo de camada › Limpar estilo de camada |  |  |
+| ◐ | Estilo de camada › Luz global… |  | Aplica o ângulo de uma vez; não fica ligado aos efeitos. |
+| · | Estilo de camada › Criar camada |  |  |
+| ✓ | Estilo de camada › Ocultar todos os efeitos |  |  |
+| ✓ | Estilo de camada › Dimensionar efeitos… |  |  |
+| · | Filtro inteligente › Desativar filtros inteligentes |  |  |
+| · | Filtro inteligente › Excluir máscara de filtro |  |  |
+| · | Filtro inteligente › Desativar máscara de filtro |  |  |
+| · | Filtro inteligente › Opções de mesclagem… |  |  |
+| · | Filtro inteligente › Limpar filtros inteligentes |  |  |
+| ✓ | Nova camada de preenchimento › Cor sólida… |  |  |
+| ✓ | Nova camada de preenchimento › Degradê… |  |  |
+| ✓ | Nova camada de preenchimento › Padrão… |  |  |
+| ✓ | Nova camada de ajuste › Brilho/contraste… |  |  |
+| ✓ | Nova camada de ajuste › Níveis… |  |  |
+| ✓ | Nova camada de ajuste › Curvas… |  |  |
+| ✓ | Nova camada de ajuste › Exposição… |  |  |
+| ✓ | Nova camada de ajuste › Vibração… |  |  |
+| ✓ | Nova camada de ajuste › Matiz/saturação… |  |  |
+| ✓ | Nova camada de ajuste › Equilíbrio de cores… |  |  |
+| ✓ | Nova camada de ajuste › Preto e branco… |  |  |
+| ✓ | Nova camada de ajuste › Filtro de fotos… |  |  |
+| ✓ | Nova camada de ajuste › Misturador de canais… |  |  |
+| ✓ | Nova camada de ajuste › Pesquisa de cores… |  |  |
+| ✓ | Nova camada de ajuste › Inverter… |  |  |
+| ✓ | Nova camada de ajuste › Posterizar… |  |  |
+| ✓ | Nova camada de ajuste › Limiar… |  |  |
+| ✓ | Nova camada de ajuste › Mapa de degradê… |  |  |
+| ✓ | Nova camada de ajuste › Cor seletiva… |  |  |
+| ✓ | Opções de conteúdo da camada… |  |  |
+| ✓ | Máscara de camada › Revelar tudo |  |  |
+| ✓ | Máscara de camada › Ocultar tudo |  |  |
+| ✓ | Máscara de camada › Revelar seleção |  |  |
+| ✓ | Máscara de camada › Ocultar seleção |  |  |
+| ✓ | Máscara de camada › A partir da transparência |  |  |
+| ✓ | Máscara de camada › Excluir |  |  |
+| ✓ | Máscara de camada › Aplicar |  |  |
+| ✓ | Máscara de camada › Ativar máscara de camada |  |  |
+| ✓ | Máscara de camada › Vincular máscara de camada |  |  |
+| · | Mascarar todos os objetos |  |  |
+| · | Máscara vetorial › Revelar tudo |  |  |
+| · | Máscara vetorial › Ocultar tudo |  |  |
+| · | Máscara vetorial › Demarcador atual |  |  |
+| · | Máscara vetorial › Excluir |  |  |
+| · | Máscara vetorial › Ativar máscara vetorial |  |  |
+| · | Máscara vetorial › Vincular máscara vetorial |  |  |
+| · | Máscara vetorial › Adicionar máscara vetorial |  |  |
+| · | Máscara vetorial › Máscara vetorial a partir do demarcador atual |  |  |
+| ✓ | Criar máscara de corte | ⌥⌘G |  |
+| · | Objetos inteligentes › Converter em objeto inteligente |  |  |
+| · | Objetos inteligentes › Novo objeto inteligente via cópia |  |  |
+| · | Objetos inteligentes › Mostrar no Finder |  |  |
+| · | Objetos inteligentes › Atualizar conteúdo modificado |  |  |
+| · | Objetos inteligentes › Atualizar todo o conteúdo modificado |  |  |
+| · | Objetos inteligentes › Editar conteúdo |  |  |
+| · | Objetos inteligentes › Redefinir transformação |  |  |
+| · | Objetos inteligentes › Revincular ao arquivo… |  |  |
+| · | Objetos inteligentes › Substituir conteúdo… |  |  |
+| · | Objetos inteligentes › Exportar conteúdo… |  |  |
+| · | Objetos inteligentes › Incorporar vinculado |  |  |
+| · | Objetos inteligentes › Incorporar todos os vinculados |  |  |
+| · | Objetos inteligentes › Converter em vinculado… |  |  |
+| · | Objetos inteligentes › Converter em camadas |  |  |
+| · | Objetos inteligentes › Modo de pilha › Entropia |  |  |
+| · | Objetos inteligentes › Modo de pilha › Curtose |  |  |
+| · | Objetos inteligentes › Modo de pilha › Máximo |  |  |
+| · | Objetos inteligentes › Modo de pilha › Média |  |  |
+| · | Objetos inteligentes › Modo de pilha › Mediana |  |  |
+| · | Objetos inteligentes › Modo de pilha › Mínimo |  |  |
+| · | Objetos inteligentes › Modo de pilha › Intervalo |  |  |
+| · | Objetos inteligentes › Modo de pilha › Assimetria |  |  |
+| · | Objetos inteligentes › Modo de pilha › Desvio padrão |  |  |
+| · | Objetos inteligentes › Modo de pilha › Somatório |  |  |
+| · | Objetos inteligentes › Modo de pilha › Variância |  |  |
+| · | Objetos inteligentes › Modo de pilha › Nenhum |  |  |
+| · | Objetos inteligentes › Rasterizar |  |  |
+| · | Camadas de vídeo › Nova camada de vídeo em branco |  |  |
+| · | Camadas de vídeo › Nova camada de vídeo a partir de arquivo… |  |  |
+| · | Camadas de vídeo › Inserir quadro em branco |  |  |
+| · | Camadas de vídeo › Duplicar quadro |  |  |
+| · | Camadas de vídeo › Excluir quadro |  |  |
+| · | Camadas de vídeo › Substituir filmagem… |  |  |
+| · | Camadas de vídeo › Interpretar filmagem… |  |  |
+| · | Camadas de vídeo › Mostrar vídeo alterado |  |  |
+| · | Camadas de vídeo › Restaurar quadro |  |  |
+| · | Camadas de vídeo › Restaurar todos os quadros |  |  |
+| · | Camadas de vídeo › Recarregar quadro |  |  |
+| · | Camadas de vídeo › Rasterizar |  |  |
+| ✓ | Rasterizar › Texto |  |  |
+| ✓ | Rasterizar › Forma |  |  |
+| ✓ | Rasterizar › Conteúdo do preenchimento |  |  |
+| · | Rasterizar › Máscara vetorial |  |  |
+| · | Rasterizar › Objeto inteligente |  |  |
+| · | Rasterizar › Vídeo |  |  |
+| ✓ | Rasterizar › Estilo de camada |  |  |
+| ✓ | Rasterizar › Camada |  |  |
+| ✓ | Rasterizar › Todas as camadas |  |  |
+| ✓ | Rasterizar › Rasterizar texto |  |  |
+| ✓ | Rasterizar › Rasterizar forma |  |  |
+| · | Nova fatia baseada em camada |  |  |
+| ✓ | Agrupar camadas | ⌘G |  |
+| ✓ | Desagrupar camadas | ⇧⌘G |  |
+| ✓ | Ocultar camadas | ⌘, |  |
+| ✓ | Organizar › Trazer para a frente | ⇧⌘] |  |
+| ✓ | Organizar › Avançar | ⌘] |  |
+| ✓ | Organizar › Recuar | ⌘[ |  |
+| ✓ | Organizar › Enviar para trás | ⇧⌘[ |  |
+| ✓ | Organizar › Inverter |  |  |
+| · | Combinar formas › Unir formas |  |  |
+| · | Combinar formas › Subtrair forma frontal |  |  |
+| · | Combinar formas › Unir formas na sobreposição |  |  |
+| · | Combinar formas › Subtrair formas na sobreposição |  |  |
+| · | Combinar formas › Mesclar componentes de formas |  |  |
+| ✓ | Alinhar › Bordas superiores |  |  |
+| ✓ | Alinhar › Centros verticais |  |  |
+| ✓ | Alinhar › Bordas inferiores |  |  |
+| ✓ | Alinhar › Bordas esquerdas |  |  |
+| ✓ | Alinhar › Centros horizontais |  |  |
+| ✓ | Alinhar › Bordas direitas |  |  |
+| ✓ | Distribuir › Bordas superiores |  |  |
+| ✓ | Distribuir › Centros verticais |  |  |
+| ✓ | Distribuir › Bordas inferiores |  |  |
+| ✓ | Distribuir › Bordas esquerdas |  |  |
+| ✓ | Distribuir › Centros horizontais |  |  |
+| ✓ | Distribuir › Bordas direitas |  |  |
+| ✓ | Distribuir › Horizontalmente |  |  |
+| ✓ | Distribuir › Verticalmente |  |  |
+| ◐ | Bloquear camadas… | ⌘/ | Trava tudo de uma vez; as travas separadas ficam no painel Camadas. |
+| · | Vincular camadas |  |  |
+| · | Selecionar camadas vinculadas |  |  |
+| ✓ | Mesclar camadas | ⌘E |  |
+| ✓ | Mesclar visíveis | ⇧⌘E |  |
+| ✓ | Achatar imagem |  |  |
+| · | Halo › Descontaminar cores… |  |  |
+| ✓ | Halo › Remover franja… |  |  |
+| ✓ | Halo › Remover halo preto |  |  |
+| ✓ | Halo › Remover halo branco |  |  |
+| ✓ | Mesclar para baixo |  |  |
+| ✓ | Mesclar grupo |  |  |
+
+## Texto
+
+| Estado | Item | Atalho | Observação |
+| --- | --- | --- | --- |
+| ✓ | Painéis › Painel Caractere |  |  |
+| ✓ | Painéis › Painel Parágrafo |  |  |
+| · | Painéis › Painel Glifos |  |  |
+| · | Painéis › Painel Estilos de caractere |  |  |
+| · | Painéis › Painel Estilos de parágrafo |  |  |
+| · | Suavização de serrilhado › Nenhum |  |  |
+| · | Suavização de serrilhado › Nítido |  |  |
+| · | Suavização de serrilhado › Definido |  |  |
+| · | Suavização de serrilhado › Forte |  |  |
+| · | Suavização de serrilhado › Suave |  |  |
+| ✓ | Orientação › Horizontal |  |  |
+| · | Orientação › Vertical |  |  |
+| · | OpenType › Ligaduras padrão |  |  |
+| · | OpenType › Alternativas contextuais |  |  |
+| · | OpenType › Ligaduras discricionárias |  |  |
+| · | OpenType › Floreio |  |  |
+| · | OpenType › Estilo antigo |  |  |
+| · | OpenType › Alternativas estilísticas |  |  |
+| · | OpenType › Alternativas para títulos |  |  |
+| · | OpenType › Ornamentos |  |  |
+| · | OpenType › Ordinais |  |  |
+| · | OpenType › Frações |  |  |
+| · | OpenType › Numerais › Padrão |  |  |
+| · | OpenType › Numerais › Alinhados |  |  |
+| · | OpenType › Numerais › Estilo antigo |  |  |
+| · | OpenType › Numerais › Proporcionais |  |  |
+| · | OpenType › Numerais › Tabulares |  |  |
+| · | OpenType › Numerais › Proporcionais alinhados |  |  |
+| · | OpenType › Numerais › Tabulares alinhados |  |  |
+| · | OpenType › Numerais › Proporcionais de estilo antigo |  |  |
+| · | OpenType › Numerais › Tabulares de estilo antigo |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 1 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 2 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 3 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 4 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 5 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 6 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 7 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 8 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 9 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 10 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 11 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 12 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 13 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 14 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 15 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 16 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 17 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 18 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 19 |  |  |
+| · | OpenType › Conjuntos estilísticos › Conjunto 20 |  |  |
+| · | Criar demarcador de trabalho |  |  |
+| · | Converter em forma |  |  |
+| ✓ | Rasterizar camada de texto |  |  |
+| ✓ | Converter em texto de parágrafo |  |  |
+| ✓ | Converter em texto de ponto |  |  |
+| · | Deformar texto… |  |  |
+| · | Tamanho da visualização de fontes › Pequeno |  |  |
+| · | Tamanho da visualização de fontes › Médio |  |  |
+| · | Tamanho da visualização de fontes › Grande |  |  |
+| · | Tamanho da visualização de fontes › Extragrande |  |  |
+| · | Tamanho da visualização de fontes › Enorme |  |  |
+| · | Opções de idioma › Recursos padrão |  |  |
+| · | Opções de idioma › Recursos do Leste Asiático |  |  |
+| · | Opções de idioma › Recursos do Oriente Médio |  |  |
+| · | Opções de idioma › Compositor do Oriente Médio e Sul da Ásia |  |  |
+| ✓ | Atualizar todas as camadas de texto |  |  |
+| · | Substituir todas as fontes ausentes |  |  |
+| · | Resolver fontes ausentes… |  |  |
+| ✓ | Colar Lorem Ipsum |  |  |
+| · | Carregar estilos de texto padrão |  |  |
+| · | Salvar estilos de texto padrão |  |  |
+
+## Selecionar
+
+| Estado | Item | Atalho | Observação |
+| --- | --- | --- | --- |
+| ✓ | Selecionar tudo | ⌘A |  |
+| ✓ | Desmarcar | ⌘D |  |
+| ✓ | Selecionar novamente | ⇧⌘D |  |
+| ✓ | Inverter | ⇧⌘I |  |
+| · | Converter em forma |  |  |
+| ✓ | Todas as camadas | ⌥⌘A |  |
+| ✓ | Desmarcar camadas |  |  |
+| ✓ | Localizar camadas | ⌥⇧⌘F |  |
+| · | Isolar camadas |  |  |
+| ◐ | Intervalo de cores… |  | A cor vem do seletor ou do primeiro plano. |
+| · | Área de foco… |  |  |
+| · | Assunto |  |  |
+| · | Céu |  |  |
+| ◐ | Selecionar e mascarar… | ⌥⌘R | Sem pincel de refinar borda. |
+| ✓ | Modificar › Borda… |  |  |
+| ✓ | Modificar › Suavizar… |  |  |
+| ✓ | Modificar › Expandir… |  |  |
+| ✓ | Modificar › Contrair… |  |  |
+| ✓ | Modificar › Difusão… | ⇧F6 |  |
+| ✓ | Aumentar |  |  |
+| ✓ | Semelhante |  |  |
+| ✓ | Transformar seleção |  |  |
+| ✓ | Editar no modo de máscara rápida | Q |  |
+| ✓ | Carregar seleção… |  |  |
+| ✓ | Salvar seleção… |  |  |
+
+## Filtro
+
+| Estado | Item | Atalho | Observação |
+| --- | --- | --- | --- |
+| ✓ | Último filtro | ⌥⌘F |  |
+| · | Converter para filtros inteligentes |  |  |
+| · | Galeria de filtros… |  |  |
+| · | Revelação RAW… | ⇧⌘A |  |
+| · | Grande angular adaptável… | ⌥⇧⌘A |  |
+| ◐ | Correção de lente… | ⇧⌘R | Só correção manual, sem perfis de lente. |
+| · | Liquefazer… | ⇧⌘X |  |
+| · | Ponto de fuga… | ⌥⌘V |  |
+| ✓ | Desfoque › Média |  |  |
+| ✓ | Desfoque › Desfoque |  |  |
+| ✓ | Desfoque › Desfocar mais |  |  |
+| ✓ | Desfoque › Desfoque de caixa… |  |  |
+| ✓ | Desfoque › Desfoque gaussiano… |  |  |
+| ✓ | Desfoque › Desfoque de lente… |  |  |
+| ✓ | Desfoque › Desfoque de movimento… |  |  |
+| ✓ | Desfoque › Desfoque radial… |  |  |
+| · | Desfoque › Desfoque de forma… |  |  |
+| ✓ | Desfoque › Desfoque inteligente… |  |  |
+| ✓ | Desfoque › Desfoque de superfície… |  |  |
+| · | Galeria de desfoque › Desfoque de campo… |  |  |
+| ◐ | Galeria de desfoque › Desfoque de íris… |  | Centro fixo no meio da imagem. |
+| ◐ | Galeria de desfoque › Tilt-shift… |  | Faixa horizontal, sem rotação. |
+| · | Galeria de desfoque › Desfoque de demarcador… |  |  |
+| ◐ | Galeria de desfoque › Desfoque de giro… |  | Centro fixo no meio da imagem. |
+| · | Distorcer › Deslocar… |  |  |
+| ✓ | Distorcer › Comprimir… |  |  |
+| ✓ | Distorcer › Coordenadas polares… |  |  |
+| ✓ | Distorcer › Encrespar… |  |  |
+| ◐ | Distorcer › Cisalhamento… |  | Curva de três pontos. |
+| ✓ | Distorcer › Esferizar… |  |  |
+| ✓ | Distorcer › Torcer… |  |  |
+| ✓ | Distorcer › Onda… |  |  |
+| ✓ | Distorcer › Ziguezague… |  |  |
+| ✓ | Ruído › Adicionar ruído… |  |  |
+| ✓ | Ruído › Remover manchas |  |  |
+| ✓ | Ruído › Poeira e arranhões… |  |  |
+| ✓ | Ruído › Mediana… |  |  |
+| ✓ | Ruído › Reduzir ruído… |  |  |
+| ✓ | Pixelização › Meio-tom colorido… |  |  |
+| ✓ | Pixelização › Cristalizar… |  |  |
+| ✓ | Pixelização › Facetar |  |  |
+| ✓ | Pixelização › Fragmento |  |  |
+| ✓ | Pixelização › Mezzotint… |  |  |
+| ✓ | Pixelização › Mosaico… |  |  |
+| ✓ | Pixelização › Pontilhar… |  |  |
+| · | Renderizar › Chama… |  |  |
+| · | Renderizar › Moldura… |  |  |
+| · | Renderizar › Árvore… |  |  |
+| ✓ | Renderizar › Nuvens |  |  |
+| ✓ | Renderizar › Nuvens por diferença |  |  |
+| ✓ | Renderizar › Fibras… |  |  |
+| ◐ | Renderizar › Reflexo de lente… |  | Um tipo de lente. |
+| · | Renderizar › Efeitos de iluminação… |  |  |
+| · | Renderizar › Reiluminar… |  |  |
+| ✓ | Nitidez › Aplicar nitidez |  |  |
+| ✓ | Nitidez › Tornar as bordas nítidas |  |  |
+| ✓ | Nitidez › Mais nitidez |  |  |
+| ✓ | Nitidez › Nitidez inteligente… |  |  |
+| ✓ | Nitidez › Máscara de nitidez… |  |  |
+| ✓ | Estilização › Difundir… |  |  |
+| ✓ | Estilização › Entalhe… |  |  |
+| · | Estilização › Extrusão… |  |  |
+| ✓ | Estilização › Indicação de arestas |  |  |
+| ✓ | Estilização › Pintura a óleo… |  |  |
+| ✓ | Estilização › Solarizar |  |  |
+| ✓ | Estilização › Ladrilhos… |  |  |
+| ✓ | Estilização › Traçar contorno… |  |  |
+| ✓ | Estilização › Vento… |  |  |
+| ✓ | Vídeo › Desentrelaçar… |  |  |
+| ✓ | Vídeo › Cores NTSC |  |  |
+| ✓ | Outros › Personalizado… |  |  |
+| ✓ | Outros › HSB/HSL |  |  |
+| ✓ | Outros › Passa-alta… |  |  |
+| ✓ | Outros › Máximo… |  |  |
+| ✓ | Outros › Mínimo… |  |  |
+| ✓ | Outros › Deslocamento… |  |  |
+| ✓ | Outros › Cor para alfa… |  |  |
+| ✓ | Plug-ins › (lista do documento) | | |
+| · | Plug-ins › Instalar plug-in… |  |  |
+
+## Exibir
+
+| Estado | Item | Atalho | Observação |
+| --- | --- | --- | --- |
+| · | Configuração de prova › Personalizado… |  |  |
+| · | Configuração de prova › CMYK de trabalho |  |  |
+| · | Configuração de prova › Chapa ciano de trabalho |  |  |
+| · | Configuração de prova › Chapa magenta de trabalho |  |  |
+| · | Configuração de prova › Chapa amarela de trabalho |  |  |
+| · | Configuração de prova › Chapa preta de trabalho |  |  |
+| · | Configuração de prova › Chapas CMY de trabalho |  |  |
+| · | Configuração de prova › RGB Macintosh legado (Gamma 1.8) |  |  |
+| · | Configuração de prova › RGB padrão da Internet (sRGB) |  |  |
+| · | Configuração de prova › RGB do monitor |  |  |
+| · | Configuração de prova › Daltonismo - tipo protanopia |  |  |
+| · | Configuração de prova › Daltonismo - tipo deuteranopia |  |  |
+| · | Cores de prova | ⌘Y |  |
+| · | Aviso de gama | ⇧⌘Y |  |
+| · | Proporção de pixels › Proporção de pixels personalizada… |  |  |
+| · | Proporção de pixels › Quadrado |  |  |
+| · | Proporção de pixels › D1/DV NTSC (0.91) |  |  |
+| · | Proporção de pixels › D1/DV PAL (1.09) |  |  |
+| · | Proporção de pixels › D1/DV NTSC widescreen (1.21) |  |  |
+| · | Proporção de pixels › HDV 1080/DVCPRO HD 720 (1.33) |  |  |
+| · | Proporção de pixels › D1/DV PAL widescreen (1.46) |  |  |
+| · | Proporção de pixels › DVCPRO HD 1080/HDV 1080 (1.5) |  |  |
+| · | Proporção de pixels › Anamórfico 2:1 (2) |  |  |
+| · | Correção da proporção de pixels |  |  |
+| · | Opções de visualização de 32 bits… |  |  |
+| ✓ | Aumentar zoom | ⌘= |  |
+| ✓ | Diminuir zoom | ⌘- |  |
+| ✓ | Ajustar à tela | ⌘0 |  |
+| ✓ | Ajustar camada(s) à tela |  |  |
+| · | Ajustar prancheta à tela |  |  |
+| ✓ | 100% | ⌘1 |  |
+| ✓ | 200% |  |  |
+| ✓ | Tamanho de impressão |  |  |
+| ✓ | Espelhar horizontalmente |  |  |
+| ✓ | Girar visualização para a esquerda | ⌥⇧, |  |
+| ✓ | Girar visualização para a direita | ⌥⇧. |  |
+| ✓ | Redefinir visualização |  |  |
+| ✓ | Modo de tela › Modo de tela padrão |  |  |
+| ◐ | Modo de tela › Modo de tela cheia com barra de menus |  | Dentro da janela do app. |
+| ◐ | Modo de tela › Modo de tela cheia |  | Dentro da janela do app; F volta. |
+| ✓ | Extras | ⌘H |  |
+| · | Mostrar › Bordas da camada |  |  |
+| ✓ | Mostrar › Bordas da seleção |  |  |
+| · | Mostrar › Demarcador de destino | ⇧⌘H |  |
+| ✓ | Mostrar › Grade | ⌘' |  |
+| ✓ | Mostrar › Guias | ⌘; |  |
+| · | Mostrar › Guias da tela de pintura |  |  |
+| · | Mostrar › Guias da prancheta |  |  |
+| · | Mostrar › Contagem |  |  |
+| · | Mostrar › Guias inteligentes |  |  |
+| · | Mostrar › Fatias |  |  |
+| · | Mostrar › Anotações |  |  |
+| ✓ | Mostrar › Grade de pixels |  |  |
+| · | Mostrar › Visualização do pincel |  |  |
+| · | Mostrar › Malha |  |  |
+| · | Mostrar › Editar alfinetes |  |  |
+| · | Mostrar › Tudo |  |  |
+| · | Mostrar › Opções de exibição de extras… |  |  |
+| ✓ | Réguas | ⌘R |  |
+| ✓ | Encaixar | ⇧⌘; |  |
+| · | Encaixar em › Guias |  |  |
+| · | Encaixar em › Grade |  |  |
+| · | Encaixar em › Camadas |  |  |
+| · | Encaixar em › Fatias |  |  |
+| · | Encaixar em › Limites do documento |  |  |
+| · | Encaixar em › Tudo |  |  |
+| · | Guias › Editar guias selecionadas |  |  |
+| ✓ | Guias › Bloquear guias | ⌥⌘; |  |
+| ✓ | Guias › Limpar guias |  |  |
+| · | Guias › Limpar guias selecionadas |  |  |
+| · | Guias › Limpar guias da prancheta selecionada |  |  |
+| · | Guias › Limpar guias da tela de pintura |  |  |
+| ✓ | Guias › Nova guia… |  |  |
+| ✓ | Guias › Novo layout de guias… |  |  |
+| ✓ | Guias › Novas guias a partir da forma |  |  |
+| · | Bloquear fatias |  |  |
+| · | Limpar fatias |  |  |
+| · | Visualização de padrão |  |  |
+| · | Visualização de pixel art |  |  |
+
+## Janela
+
+| Estado | Item | Atalho | Observação |
+| --- | --- | --- | --- |
+| · | Organizar › Todas lado a lado verticalmente |  |  |
+| · | Organizar › Todas lado a lado horizontalmente |  |  |
+| · | Organizar › 2 janelas horizontal |  |  |
+| · | Organizar › 2 janelas vertical |  |  |
+| · | Organizar › 3 janelas horizontal |  |  |
+| · | Organizar › 3 janelas vertical |  |  |
+| · | Organizar › 3 janelas empilhadas |  |  |
+| · | Organizar › 4 janelas |  |  |
+| · | Organizar › 6 janelas |  |  |
+| · | Organizar › Consolidar tudo em guias |  |  |
+| · | Organizar › Cascata |  |  |
+| · | Organizar › Lado a lado |  |  |
+| · | Organizar › Flutuar na janela |  |  |
+| · | Organizar › Flutuar tudo em janelas |  |  |
+| · | Organizar › Corresponder zoom |  |  |
+| · | Organizar › Corresponder local |  |  |
+| · | Organizar › Corresponder rotação |  |  |
+| · | Organizar › Corresponder tudo |  |  |
+| · | Organizar › Nova janela |  |  |
+| ✓ | Espaço de trabalho › Essenciais |  |  |
+| · | Espaço de trabalho › Fotografia |  |  |
+| · | Espaço de trabalho › Pintura |  |  |
+| · | Espaço de trabalho › Pixel art |  |  |
+| · | Espaço de trabalho › Gráficos e Web |  |  |
+| · | Espaço de trabalho › Movimento |  |  |
+| ✓ | Espaço de trabalho › (lista do documento) | | |
+| ✓ | Espaço de trabalho › Redefinir espaço de trabalho |  |  |
+| · | Espaço de trabalho › Novo espaço de trabalho… |  |  |
+| · | Espaço de trabalho › Excluir espaço de trabalho… |  |  |
+| · | Espaço de trabalho › Atalhos de teclado… | ⌥⇧⌘K |  |
+| · | Espaço de trabalho › Bloquear espaço de trabalho |  |  |
+| · | Ações | ⌥F9 |  |
+| ✓ | Ajustes |  |  |
+| ✓ | Configurações do pincel | F5 |  |
+| ✓ | Pincéis |  |  |
+| ✓ | Canais |  |  |
+| ✓ | Caractere |  |  |
+| · | Estilos de caractere |  |  |
+| · | Origem da clonagem |  |  |
+| ✓ | Cor | F6 |  |
+| · | Glifos |  |  |
+| ✓ | Degradês |  |  |
+| ✓ | Histograma | F8 |  |
+| ✓ | Histórico |  |  |
+| ✓ | Informações | F8 |  |
+| · | Composições de camadas |  |  |
+| ✓ | Camadas | F7 |  |
+| · | Registro de medidas |  |  |
+| · | Teclas modificadoras |  |  |
+| ✓ | Navegador | F8 |  |
+| ✓ | Anotações |  |  |
+| ✓ | Parágrafo |  |  |
+| · | Estilos de parágrafo |  |  |
+| ✓ | Demarcadores |  |  |
+| ✓ | Padrões |  |  |
+| ✓ | Propriedades |  |  |
+| · | Formas |  |  |
+| · | Estilos |  |  |
+| ✓ | Amostras | F6 |  |
+| · | Linha do tempo |  |  |
+| · | Predefinições de ferramentas |  |  |
+| ✓ | Opções |  |  |
+| ✓ | Ferramentas |  |  |
+| · | Barra de tarefas contextual |  |  |
+| ✓ | (lista do documento) | | |
+
+## Ajuda
+
+| Estado | Item | Atalho | Observação |
+| --- | --- | --- | --- |
+| · | Informações do sistema… |  |  |
+| · | Sobre |  |  |
