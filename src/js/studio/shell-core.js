@@ -63,6 +63,7 @@ export function acharAtalho(tabela, e, cmds, app) {
 /** Letra da ferramenta: a visível do grupo; com Shift, a próxima do mesmo grupo. `visivel`: { índiceDoGrupo: id }. */
 export function ferramentaDaTecla(grupos, letra, atual, visivel = {}, girar = false) {
   const k = letra.toUpperCase();
+  if (girar) for (const g of grupos) for (const t of g) if (t.tecla === '⇧' + k && t.pronta !== false) return t.id; // atalho próprio com Shift
   for (let g = 0; g < grupos.length; g++) {
     const com = grupos[g].filter((t) => t.tecla === k && t.pronta !== false);
     if (!com.length) continue;

@@ -51,6 +51,8 @@ export function lerMenus(md, app) {
     const k = limpo(c[2]).replace(/`/g, '').replace(/^⌦ .*/, '⌫'); if (k) it.kbd = k === '' ? '`' : k;
     lista.push(it);
   }
+  const grupo = (l, g) => l.forEach((i) => { if (i.items) grupo(i.items, /^3D/.test(i.en || '') ? '3D: ' : i.en === 'Warp' ? 'Warp: ' : g); else if (g && i.args?.q) i.args.q = g + i.args.q; });
+  menus.forEach((m) => grupo(m.items, ''));
   const podar = (l) => { // sem separador no começo, no fim ou repetido; sem submenu vazio
     l.forEach((i) => i.items && podar(i.items));
     for (let i = l.length - 1; i >= 0; i--) if ((l[i] === 'sep' && (i === 0 || i === l.length - 1 || l[i - 1] === 'sep')) || (l[i].items && !l[i].items.length)) l.splice(i, 1);
