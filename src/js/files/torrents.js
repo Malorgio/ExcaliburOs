@@ -3,6 +3,7 @@
 import { invoke, pickFile } from '../api.js';
 import * as wm from '../windows/wm.js';
 import { el, clear, toast, errMsg, fmtBytes, confirmBox } from '../util.js';
+import { iconBtn } from '../icons.js';
 
 let timer = null;
 let addFn = null;
@@ -53,9 +54,9 @@ export async function mount(root, ctx) {
         el('div', { class: 'row', style: 'align-items:center' },
           el('div', { class: 'grow', text: r.name, style: 'font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }),
           r.paused
-            ? el('button', { class: 'btn', text: 'Retomar', 'aria-label': `Retomar ${r.name}`, onclick: () => act('torrent_resume', { id: r.id }) })
-            : el('button', { class: 'btn', text: 'Pausar', 'aria-label': `Pausar ${r.name}`, disabled: r.finished, onclick: () => act('torrent_pause', { id: r.id }) }),
-          el('button', { class: 'btn', text: 'Remover', 'aria-label': `Remover ${r.name}`, onclick: () => remove(r) })),
+            ? iconBtn('play', `Retomar ${r.name}`, () => act('torrent_resume', { id: r.id }))
+            : iconBtn('pause', `Pausar ${r.name}`, () => act('torrent_pause', { id: r.id }), { disabled: r.finished }),
+          iconBtn('close', `Remover ${r.name}`, () => remove(r))),
         el('progress', { max: '100', value: String(Math.round(r.progress)), 'aria-label': 'Progresso' }),
         el('div', { class: 'muted', style: 'font-size:11px', text: `${state} · ${r.progress.toFixed(1)}% · ${fmtBytes(r.total_bytes)}${r.error ? ' · ' + r.error : ''}` })));
     });

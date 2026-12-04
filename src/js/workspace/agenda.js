@@ -3,6 +3,7 @@
 import { invoke, pickFile } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, overlayHooks } from '../util.js';
 import { ymd, ymdhm, parse, addDays, startOfDay, sameDay, monthGrid, viewRange, onDay, dayBox, layoutColumns, rangeTitle, timeOf, pad } from './agenda-core.js';
+import { iconBtn } from '../icons.js';
 
 const COLORS = [['', 'Padrão'], ['azul', 'Azul'], ['verde', 'Verde'], ['amarelo', 'Amarelo'], ['laranja', 'Laranja'], ['vermelho', 'Vermelho'], ['roxo', 'Roxo'], ['celeste', 'Celeste'], ['rosa', 'Rosa']];
 const FREQ = [['', 'Nunca'], ['daily', 'Todos os dias'], ['weekly', 'Toda semana'], ['monthly', 'Todo mês'], ['yearly', 'Todo ano']];
@@ -149,8 +150,8 @@ export async function mount(root, ctx) {
     clear(box).append(
       el('aside', { class: 'ag-side' }, el('button', { class: 'btn primary', text: '+ Novo evento', onclick: () => editEvent() }), miniMonth(), remindersPanel(),
         el('div', { class: 'row', style: 'margin-top:auto;flex-wrap:wrap' },
-          el('button', { class: 'btn', text: 'Importar .ics', onclick: async () => { const p = await pickFile([{ name: 'Calendário', extensions: ['ics'] }]).catch(() => null); if (p) { const n = await call('agenda_import', { path: p }); toast(`${n} evento(s) importado(s).`); load(); } } }),
-          el('button', { class: 'btn', text: 'Exportar .ics', onclick: async () => { const p = await call('agenda_export'); toast('Exportado para Downloads/Excalibur.'); ctx.openFile?.(p); } }))),
+          iconBtn('upload', 'Importar calendário (.ics)', async () => { const p = await pickFile([{ name: 'Calendário', extensions: ['ics'] }]).catch(() => null); if (p) { const n = await call('agenda_import', { path: p }); toast(`${n} evento(s) importado(s).`); load(); } }),
+          iconBtn('download', 'Exportar calendário (.ics)', async () => { const p = await call('agenda_export'); toast('Exportado para Downloads/Excalibur.'); ctx.openFile?.(p); }))),
       el('main', { class: 'ag-main' },
         el('header', { class: 'ag-head' },
           el('button', { class: 'btn', text: 'Hoje', title: 'Hoje (T)', onclick: today }),

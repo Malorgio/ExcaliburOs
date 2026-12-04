@@ -6,6 +6,7 @@ import * as wm from '../windows/wm.js';
 
 let inst = null;
 import { fileIconSvg, fileTypeLabel } from './icons.js';
+import { iconBtn } from '../icons.js';
 
 // ícone SVG estático do registro de formatos (src/js/files/icons.js)
 const icon = (e, cls) => { const s = el('span', { class: cls }); s.innerHTML = fileIconSvg(e); return s; };
@@ -46,12 +47,12 @@ export async function mount(root, ctx) {
       { label: 'Decrescente', checked: S.sort[1] < 0, action: () => { S.sort = [S.sort[0], -1]; paint(); } },
     ]);
   } }, el('span', { text: sortLabel() }), el('span', { class: 'caret', 'aria-hidden': 'true', text: '▾' }));
-  const bHid = btn('Ocultos', 'Mostrar arquivos ocultos', () => { S.hidden = !S.hidden; bHid.style.borderColor = S.hidden ? 'var(--accent)' : ''; load(); });
+  const bHid = iconBtn('eyeOff', 'Mostrar arquivos ocultos', () => { S.hidden = !S.hidden; bHid.classList.toggle('on', S.hidden); load(); }, { on: false });
 
   root.append(el('div', { style: 'display:flex;height:100%' }, side,
     el('div', { style: 'flex:1;display:flex;flex-direction:column;min-width:0' },
       el('div', { class: 'ed-bar' }, bBack, bFwd, bUp, el('div', { class: 'grow' }), search,
-        el('button', { class: 'btn', title: 'Nova pasta', text: '+ Pasta', onclick: newFolder, style: 'padding:3px 10px' }), bView, bSort, bHid),
+        iconBtn('folderPlus', 'Nova pasta', newFolder), bView, bSort, bHid),
       listBox, caminho, rodape), preview));
 
   // ---------- navegação

@@ -3,6 +3,7 @@
 import { invoke, pickFile } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, fmtBytes } from '../util.js';
 import { getAccount } from '../desktop/lock.js';
+import { iconBtn } from '../icons.js';
 
 const KEY = 'excalibur.mail.account'; // só e-mail + provedor, nunca senha
 
@@ -118,7 +119,7 @@ export async function mount(root, ctx) {
       el('div', { class: 'row', style: 'justify-content:flex-end;gap:8px' },
         c.draftUid ? el('button', { class: 'btn danger', text: 'Descartar rascunho', onclick: discard }) : null,
         el('div', { class: 'grow' }),
-        el('button', { class: 'btn', text: 'Anexar arquivo', onclick: attach }),
+        iconBtn('clip', 'Anexar arquivo', attach),
         el('button', { class: 'btn', text: 'Cancelar', onclick: cancel }),
         el('button', { class: 'btn', text: 'Salvar rascunho', onclick: saveDraft }),
         el('button', { class: 'btn primary', text: 'Enviar', onclick: send })));
@@ -166,9 +167,9 @@ export async function mount(root, ctx) {
     if (S.compose) return box.append(composer());
     box.append(el('div', { style: 'display:flex;flex-direction:column;height:100%' },
       el('div', { class: 'ed-bar' }, el('span', { class: 'muted', text: S.acc.email }), el('div', { class: 'grow' }),
-        el('button', { class: 'btn', text: 'Atualizar', onclick: refresh }),
-        el('button', { class: 'btn primary', text: 'Escrever', onclick: () => { S.compose = { to: '', subject: '', body: '' }; paint(); } }),
-        el('button', { class: 'btn', text: 'Sair da conta', onclick: () => { S.acc = null; S.list = []; S.folders = []; try { localStorage.removeItem(KEY); } catch { /* ok */ } paint(); } })),
+        iconBtn('refresh', 'Atualizar', refresh),
+        iconBtn('edit', 'Escrever e-mail', () => { S.compose = { to: '', subject: '', body: '' }; paint(); }),
+        iconBtn('logout', 'Sair da conta', () => { S.acc = null; S.list = []; S.folders = []; try { localStorage.removeItem(KEY); } catch { /* ok */ } paint(); })),
       el('div', { class: 'mail-cols', style: 'flex:1;display:grid;min-height:0' },
         sidebar(),
         el('div', { style: 'overflow:auto;border-right:1px solid var(--bd)' }, list()),
