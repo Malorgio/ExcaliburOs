@@ -13,7 +13,7 @@ use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::net::IpAddr;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, Url};
 
@@ -127,7 +127,7 @@ async fn fetch(state: &AppState, url: &Url, referer: &str) -> Result<Vec<u8>, St
     if tor {
         cb = cb.proxy(reqwest::Proxy::all(crate::tor::SOCKS_REMOTE_DNS).map_err(|e| e.to_string())?);
     }
-    let mut req = cb.build().map_err(|e| e.to_string())?.get(url.clone()).header("Accept", "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8");
+    let mut req = cb.build().map_err(|e| e.to_string())?.get(url.clone()).header("Accept", "image/webp,image/png,image/jpeg,image/*;q=0.8");
     if public_url(referer).is_ok() {
         req = req.header("Referer", referer); // muitos sites recusam imagens sem a página de origem
     }
@@ -258,6 +258,131 @@ pub fn on_bridge(app: &AppHandle, tab_id: &str, key: &str, payload: &str) {
     });
 }
 
+// ---------------------------------------------------------------- botões sobre a imagem (imagem.js)
+
+#[derive(Deserialize, Clone)]
+struct Imagem {
+    acao: String,
+    src: String,
+    /// endereço alternativo da mesma imagem (o `src` quando o site escolheu outro tamanho ou formato)
+    reserva: String,
+    page: String,
+    title: String,
+}
+
+/// Imagem à espera da coleção (o menu está aberto ou o usuário está criando uma coleção).
+static PENDENTE: Lazy<Mutex<Option<Imagem>>> = Lazy::new(|| Mutex::new(None));
+static MENU_ABERTO: AtomicBool = AtomicBool::new(false);
+
+fn aviso(app: &AppHandle, tipo: &str, texto: &str) {
+    let _ = app.emit_to("ui", "avalon-imagem", serde_json::json!({ "tipo": tipo, "texto": texto }));
+}
+
+/// Pedido vindo dos botões da página (`excalibur-bridge://img/<token>#<json>`).
+pub fn on_image(app: &AppHandle, payload: &str) {
+    let Ok(i) = serde_json::from_str::<Imagem>(payload) else { return };
+    if i.src.len() > MAX_BYTES * 4 / 3 {
+        return aviso(app, "erro", "Imagem grande demais (limite de 15 MB).");
+    }
+    let app = app.clone();
+    match i.acao.as_str() {
+        "baixar" => {
+            tauri::async_runtime::spawn(async move {
+                if let Err(e) = baixar(&app, &i).await {
+                    aviso(&app, "erro", &format!("Não foi possível baixar a imagem: {e}"));
+                }
+            });
+        }
+        // um menu por vez; fora da chamada do WebKit, porque o menu segura a thread até fechar
+        "fixar" if !MENU_ABERTO.swap(true, Ordering::Relaxed) => {
+            if let Ok(mut p) = PENDENTE.lock() {
+                *p = Some(i);
+            }
+            tauri::async_runtime::spawn_blocking(move || {
+                if let Err(e) = menu_colecoes(&app) {
+                    aviso(&app, "erro", &e);
+                }
+                MENU_ABERTO.store(false, Ordering::Relaxed);
+            });
+        }
+        _ => {}
+    }
+}
+
+/// Menu nativo com as coleções, no ponteiro: aparece por cima da página sem escondê-la.
+fn menu_colecoes(app: &AppHandle) -> Result<(), String> {
+    let cols = mosaic_collections(app.clone())?;
+    // no autoteste o menu travaria o app à espera de um clique
+    #[cfg(feature = "selftest")]
+    {
+        let _ = app.emit("selftest-colecoes", cols.len());
+        Ok(())
+    }
+    #[cfg(not(feature = "selftest"))]
+    {
+        use tauri::menu::{ContextMenu, MenuBuilder};
+        let mut m = MenuBuilder::new(app);
+        for c in &cols {
+            m = m.text(format!("mosaico-col:{}", c.id), c.name.replace('&', "&&"));
+        }
+        let menu = m.separator().text("mosaico-nova", "Nova coleção…").build().map_err(|e| e.to_string())?;
+        menu.popup(app.get_window("main").ok_or("janela principal ausente")?).map_err(|e| e.to_string())
+    }
+}
+
+/// Escolha no menu de coleções. Devolve `false` se o item é de outro menu.
+pub fn on_menu(app: &AppHandle, id: &str) -> bool {
+    if id == "mosaico-nova" {
+        aviso(app, "nova", "");
+        return true;
+    }
+    let Some(col) = id.strip_prefix("mosaico-col:").and_then(|n| n.parse::<i64>().ok()) else { return false };
+    let _ = mosaic_pin_pendente(app.clone(), col);
+    true
+}
+
+/// Fixa na coleção a imagem que está à espera.
+#[tauri::command]
+pub fn mosaic_pin_pendente(app: AppHandle, collection: i64) -> Result<(), String> {
+    let i = PENDENTE.lock().map_err(|e| e.to_string())?.take().ok_or("Nenhuma imagem à espera.")?;
+    tauri::async_runtime::spawn(async move {
+        let mut r = pin_remote(&app, collection, &i.src, &i.page, &i.title).await;
+        if r.is_err() && !i.reserva.is_empty() {
+            r = pin_remote(&app, collection, &i.reserva, &i.page, &i.title).await;
+        }
+        let _ = app.emit("mosaico-pinned", serde_json::json!({ "ok": r.is_ok(), "error": r.err(), "title": clean(&i.title, 80) }));
+    });
+    Ok(())
+}
+
+/// Extensão pelo conteúdo (não pelo que o site diz); None = não é imagem, e não é gravado.
+fn extensao(bytes: &[u8]) -> Option<&'static str> {
+    if let Ok(f) = image::guess_format(bytes) {
+        return f.extensions_str().first().copied();
+    }
+    String::from_utf8_lossy(&bytes[..bytes.len().min(1024)]).trim_start_matches('\u{feff}').trim_start().starts_with("<svg").then_some("svg")
+}
+
+/// Nome do arquivo: o do endereço, se disser algo; senão o título da imagem.
+fn nome_imagem(u: &Url, titulo: &str, ext: &str) -> String {
+    let ultimo = u.path_segments().and_then(|mut s| s.next_back()).unwrap_or("");
+    let ultimo = percent_encoding::percent_decode_str(ultimo).decode_utf8_lossy().into_owned();
+    let base = std::path::Path::new(&ultimo).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let base = if u.scheme() != "data" && base.chars().count() >= 3 { base } else { clean(titulo, 60) };
+    let base: String = base.chars().map(|c| if "/\\:*?\"<>|\n".contains(c) { ' ' } else { c }).take(100).collect();
+    format!("{}.{ext}", if base.trim().is_empty() { "imagem" } else { base.trim() })
+}
+
+async fn baixar(app: &AppHandle, i: &Imagem) -> Result<(), String> {
+    let embutida = i.src.starts_with("data:image/");
+    // imagem embutida não tem endereço próprio: vale o da página
+    let u = public_url(if embutida { &i.page } else { &i.src })?;
+    let bytes = if embutida { decode_data_url(&i.src).ok_or("imagem embutida inválida.")? } else { fetch(&app.state::<AppState>(), &u, &i.page).await? };
+    let ext = extensao(&bytes).ok_or("o site não devolveu uma imagem.")?;
+    let nome = if embutida { nome_imagem(&Url::parse("data:,").map_err(|e| e.to_string())?, &i.title, ext) } else { nome_imagem(&u, &i.title, ext) };
+    crate::downloads::salvar_registrado(app, &u, &nome, &bytes)
+}
+
 // ---------------------------------------------------------------- comandos
 
 #[tauri::command]
@@ -382,6 +507,19 @@ mod tests {
         for bad in ["http://localhost/a.png", "http://127.0.0.1/a.png", "http://192.168.0.10/x.jpg", "http://10.0.0.1/x", "http://[::1]/x", "http://169.254.169.254/latest", "http://impressora.local/x", "file:///etc/passwd", "javascript:alert(1)", "https://user:pw@exemplo.com/x", "http://intranet/x", "http://100.64.1.1/x"] {
             assert!(public_url(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn nome_e_tipo_da_imagem_baixada() {
+        let u = |s: &str| Url::parse(s).unwrap();
+        assert_eq!(nome_imagem(&u("https://a.com/fotos/praia%20azul.jpeg?w=400"), "x", "webp"), "praia azul.webp");
+        assert_eq!(nome_imagem(&u("https://a.com/i"), "Gato: no/sofá", "png"), "Gato  no sofá.png");
+        assert_eq!(nome_imagem(&u("data:,"), "", "png"), "imagem.png");
+        assert!(!nome_imagem(&u("https://a.com/..%2F..%2Fetc%2Fpasswd"), "", "png").contains('/'));
+        assert_eq!(extensao(b"\x89PNG\r\n\x1a\n0000"), Some("png"));
+        assert_eq!(extensao(b"<svg xmlns='x'/>"), Some("svg"));
+        assert_eq!(extensao(b"<!doctype html><svg>"), None);
+        assert_eq!(extensao(b"#!/bin/sh"), None);
     }
 
     #[test]

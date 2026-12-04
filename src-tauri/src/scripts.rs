@@ -91,6 +91,12 @@ pub fn privacy_script(token: &str) -> String {
     )
 }
 
+/// Botões de baixar e fixar ao passar o mouse numa imagem (imagem.js).
+pub fn image_script(token: &str) -> String {
+    let t = serde_json::to_string(token).unwrap_or_else(|_| "\"\"".into());
+    format!("{}({t}, {});", include_str!("imagem.js").trim_end(), cfg!(feature = "selftest"))
+}
+
 /// Modo Limpo: oculta feeds infinitos e aplica leitura escura.
 pub fn clean_mode_script() -> &'static str {
     r#"(function() {

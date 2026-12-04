@@ -4,6 +4,7 @@ import * as wm from '../windows/wm.js';
 import { invoke, listen } from '../api.js';
 import { el, clear, debounce, fmtDate, fmtBytes, toast, errMsg } from '../util.js';
 import { groupDownloads } from './home-core.js';
+import { siteDe } from './sites.js';
 
 let timers = [], unlisten = null;
 
@@ -35,7 +36,13 @@ function icon(name, size = 18) {
 }
 
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
-const hue = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 11);
+// logo oficial do site em uma cor, na caixa da Dock; sem logo, a inicial
+function selo(h) {
+  const { logo, cor } = siteDe(h);
+  const s = el('span', { class: 'hm-badge', style: `--tile:${cor}`, 'aria-hidden': 'true', text: logo ? '' : (h[0] || '•').toUpperCase() });
+  if (logo) s.innerHTML = `<svg viewBox="0 0 24 24">${logo}</svg>`; // SVG estático de sites.js
+  return s;
+}
 const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const dayName = (iso, i) => (i === 0 ? 'Hoje' : WD[new Date(iso + 'T12:00:00').getDay()] || iso);
 
@@ -86,7 +93,7 @@ export async function mount(root, ctx) {
     favCard.append(el('div', { class: 'hm-tiles' }, ...bm.slice(0, 12).map((b) => {
       const h = host(b.url);
       const tile = el('button', { class: 'hm-tile', type: 'button', title: b.url, onclick: () => ctx.navigate(b.url) },
-        el('span', { class: 'hm-badge', style: `--h:${hue(h)}`, text: (h[0] || '•').toUpperCase() }),
+        selo(h),
         el('span', { class: 'hm-tname', text: b.title || h }),
         el('span', { class: 'hm-thost', text: h }));
       tile.addEventListener('contextmenu', async (e) => {

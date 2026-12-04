@@ -25,7 +25,12 @@
 .hm-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px 10px; border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--text); cursor: pointer; min-width: 0; }
 .hm-tile:hover { background: var(--s2); border-color: var(--border); }
 .hm-tile:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
-.hm-badge { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 17px; color: #fff; background: linear-gradient(150deg, hsl(var(--h) 55% 52%), hsl(calc(var(--h) + 35) 55% 36%)); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.hm-badge { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 500; font-size: 19px; color: color-mix(in srgb, var(--fg) 80%, transparent); }
+.hm-badge svg { width: 21px; height: 21px; fill: currentColor; }
+/* mesma caixa da Dock quando "Caixas coloridas" está ligado (o JS põe data-icons no body) */
+body[data-icons="tiles"] .hm-badge { color: var(--tile); background: color-mix(in srgb, var(--tile) var(--tile-bg-mix), var(--tile-base)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile) var(--tile-bd-mix), transparent); }
+:root[data-theme="light"] body[data-icons="tiles"] .hm-badge { color: color-mix(in srgb, var(--tile) 72%, #000); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]):not([data-theme="light"]) body[data-icons="tiles"] .hm-badge { color: color-mix(in srgb, var(--tile) 72%, #000); } }
 .hm-tname { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-thost { font-size: 10.5px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-note { font-size: 12px; margin: 0 0 10px; }
