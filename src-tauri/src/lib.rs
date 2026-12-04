@@ -409,8 +409,6 @@ pub fn run() {
             conta::pin_verify,
             conta::pin_set,
             conta::pin_clear,
-            estudio::studio_write_bytes,
-            estudio::studio_read_bytes,
             estudio::studio_menu,
             estudio::studio_ler,
             estudio::studio_gravar,
