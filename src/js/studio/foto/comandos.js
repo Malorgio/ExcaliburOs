@@ -208,7 +208,7 @@ export async function editarFiltro(A, c, j) {
   clearTimeout(A.tSo); if (v) mudarFiltros(A, c, muda(v), a.nome); else { c.so = so0; c.px = px0; A.mudou(); }
 }
 for (const id of Object.keys(FILTROS)) C0['filter.' + id] = { run: (A) => filtrar(A, id), on: pxf };
-for (const [id, n] of [['blurGallery.irisBlur', 'Centro fixo no meio da imagem.'], ['blurGallery.tiltShift', 'Faixa horizontal, sem rotação.'], ['blurGallery.spinBlur', 'Centro fixo no meio da imagem.'], ['lensCorrection', 'Só correção manual, sem perfis de lente.'], ['distort.shear', 'Curva de três pontos.'], ['render.lensFlare', 'Um tipo de lente.']]) C0['filter.' + id].nota = n;
+for (const [id, n] of [['blurGallery.irisBlur', 'Centro fixo no meio da imagem.'], ['blurGallery.tiltShift', 'Faixa horizontal, sem rotação.'], ['blurGallery.spinBlur', 'Centro fixo no meio da imagem.'], ['lensCorrection', 'Só correção manual, sem perfis de lente.'], ['distort.shear', 'Curva de três pontos.'], ['render.lensFlare', 'Um tipo de lente.'], ['render.lightingEffects', 'Uma luz pontual.'], ['render.pictureFrame', 'Três molduras.'], ['cameraRaw', 'Ajustes básicos, detalhe e efeitos; sem curvas, cores por faixa e abertura de arquivos RAW.']]) C0['filter.' + id].nota = n;
 C0['filter.lastFilter'] = { run: (A) => filtrar(A, A.ultimoFiltro.id, A.ultimoFiltro.v), on: (A) => pxl(A) && !!A.ultimoFiltro, rotulo: (A) => FILTROS[A.ultimoFiltro.id].nome };
 C0['file.automate.lensCorrection'] = { ...C0['filter.lensCorrection'] };
 
