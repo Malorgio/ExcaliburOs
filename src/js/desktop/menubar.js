@@ -1,4 +1,4 @@
-// Barra superior (decisões #73 e #75): uma notch no centro só com a hora. Passar o mouse (ou clicar) abre o painel com as
+// Albion (decisões #73, #75 e #76): a notch do alto da tela, no centro, só com a hora. Passar o mouse (ou clicar) abre o painel com as
 // abas Hoje, Menus, Controles, Arquivos e Copiados, que só carrega no primeiro uso (notch.js). Aqui ficam a notch
 // fechada com no máximo um sinal de cada lado, os menus do sistema e do app em foco (como dados) e os atalhos de janela.
 import { invoke, listen } from '../api.js';
@@ -9,6 +9,7 @@ import * as wm from '../windows/wm.js';
 import * as dock from '../dock/dock.js';
 import { rotuloBarra, ymd } from './calendario-core.js';
 import { proximo, anel } from './notch-core.js';
+import { popMenu } from './menu.js';
 
 const bar = document.getElementById('menubar');
 
@@ -45,7 +46,7 @@ export function init({ openSettings, openSearch, lock }) {
     try { await invoke('system_power', { action }); } catch (e) { toast(errMsg(e), true); }
   };
   const settingsAt = (section, check = false) => wm.open('settings', { payload: { section, check } });
-  const clock = el('button', { class: 'mb-clock', 'aria-label': 'Data e hora: abrir o painel', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' });
+  const clock = el('button', { class: 'mb-clock', 'aria-label': 'Abrir a Albion', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' });
   const esq = el('span', { class: 'mb-lado' }), dir = el('span', { class: 'mb-lado' });
   const toca = el('div', { class: 'mb-notch' }, esq, clock, dir);
   bar.replaceChildren(toca);
@@ -204,9 +205,9 @@ export function init({ openSettings, openSearch, lock }) {
   let eventos = []; // compromissos de hoje e amanhã, para o aviso dos últimos 30 minutos
   const tick = () => {
     const t = rotuloBarra(new Date()), hora = t.slice(-5);
-    clock.replaceChildren(el('b', { text: hora }));
+    clock.replaceChildren(cfg().albion_date ? t.slice(0, -5) : '', el('b', { text: hora }));
     clock.title = t.slice(0, -8);
-    clock.setAttribute('aria-label', `${t.slice(0, -8)}, ${hora}: abrir o painel`);
+    clock.setAttribute('aria-label', `${t.slice(0, -8)}, ${hora}: abrir a Albion`);
     const p = proximo(eventos, new Date());
     esq.replaceChildren();
     if (p && p.min >= 0 && p.min <= 30) {
@@ -256,17 +257,22 @@ export function init({ openSettings, openSearch, lock }) {
   let ultima = 0;
   addEventListener('focus', () => { if (Date.now() - ultima > 60000) { ultima = Date.now(); agenda(); } });
 
-  const api = { toca, clock, menus, cfg, aplicar, abrirArquivo, openSettings, openSearch, lock, reler: agenda, visto: () => sinal('erro', false) };
+  const api = { toca, clock, menus, cfg, aplicar, abrirArquivo, openSettings: () => settingsAt('albion'), openSearch, lock, reler: agenda, visto: () => sinal('erro', false) };
   const painel = () => Promise.all([import('./notch.js'), usarCss('sob-demanda/notch')]).then(([m]) => m);
   const alvo = () => toca.querySelector('[data-vai]:hover, [data-vai]:focus')?.dataset.vai; // parar num sinal abre a aba dele
   let espera = 0;
   toca.addEventListener('pointerenter', (e) => {
-    if (e.buttons) return; // arrastando uma janela por baixo
+    if (e.buttons || cfg().albion_hover === false) return; // arrastando uma janela por baixo
+    if (performance.now() - (api.fechada || -1e3) < 300) return; // a Albion fechou debaixo do mouse parado: não reabre sozinha
     clearTimeout(espera);
     const m = painel(); // já vai carregando; abre só se o ponteiro parar aqui
     espera = setTimeout(() => m.then((x) => { if (toca.matches(':hover')) x.abrir(api, false, alvo()); }), 90);
   });
   toca.addEventListener('pointerleave', () => clearTimeout(espera));
   toca.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); painel().then((m) => m.volume(e)); } }, { passive: false });
+  toca.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(espera); popMenu(e.clientX, e.clientY, [{ label: 'Calculadora', action: () => abrirEm('calculadora') }, 'sep', { label: 'Ajustes da Albion…', action: () => settingsAt('albion') }]); });
+  const abrirEm = (aba) => painel().then((m) => m.abrir(api, true, aba));
+  document.addEventListener('albion', (e) => abrirEm(e.detail));
+  document.addEventListener('exc-settings', tick);
   toca.addEventListener('click', (e) => { clearTimeout(espera); const vai = e.target.closest('[data-vai]')?.dataset.vai; painel().then((m) => m.alternar(api, vai)); });
 }

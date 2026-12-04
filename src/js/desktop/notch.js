@@ -1,4 +1,4 @@
-// Painel da notch (decisões #73 e #75): cinco abas feitas para bater o olho. Ícones, anéis e miniaturas no lugar de
+// Painel da Albion, a notch (decisões #73, #75 e #76): seis abas feitas para bater o olho. Ícones, anéis e miniaturas no lugar de
 // textos; o nome de cada coisa aparece na linha de baixo ao passar o mouse (data-dica) e sempre no aria-label.
 // Tudo lê ou muda algo de verdade. Abre ao parar o mouse na notch e fecha ao sair; com um clique, fica aberto até
 // clicar fora ou Esc. Dois dedos para os lados trocam de aba; para cima e para baixo, no topo, mudam o volume.
@@ -11,6 +11,7 @@ import { fileIconSvg, fileCategory } from '../files/icons.js';
 import { siteDe } from '../workspace/sites.js';
 import { closeMenu, popMenu } from './menu.js';
 import { gradeMes, somarMeses, ymd, diaSemana, MESES, DIAS_SEMANA } from './calendario-core.js';
+import { calcular, formatar } from './calculo.js';
 import { proximo, falta, blocos, posicao, semana, linkDe, tipoCopia, acoes, anel } from './notch-core.js';
 
 const ico = (d) => { const s = el('span', { class: 'nt-ic', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24">${d}</svg>`; return s; }; // SVG estático deste arquivo
@@ -34,11 +35,13 @@ const IC = {
   bateria: '<rect x="2.5" y="7.5" width="17" height="9" rx="2"/><path d="M21.5 10.5v3"/>',
   pasta: '<path d="M4 7.5A2 2 0 0 1 6 5.5h3.5l2 2.5H18a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
   arquivo: '<path d="M7 3.5h6.5L18 8v10.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM13 3.5V8.5h5"/>',
+  calculadora: '<rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M8.5 8h7M9 12.5h.01M12 12.5h.01M15 12.5h.01M9 16.5h.01M12 16.5h.01M15 16.5h.01"/>',
   tocar: '<path d="M8 5.5v13l10.5-6.5z"/>', pausar: '<path d="M9 6v12M15 6v12"/>',
 };
 
 let aberto = null, aba = 'hoje';
-const NOMES = { hoje: 'Hoje', menus: 'Menus', controles: 'Controles', arquivos: 'Arquivos', copiados: 'Copiados' };
+let conta = ''; const feitas = []; // calculadora: conta em andamento e as últimas feitas (só na memória)
+const NOMES = { hoje: 'Hoje', menus: 'Menus', controles: 'Controles', arquivos: 'Arquivos', copiados: 'Copiados', calculadora: 'Calculadora' };
 const ORDEM = Object.keys(NOMES);
 const tentar = (f) => async (...a) => { try { return await f(...a); } catch (e) { toast(errMsg(e), true); return undefined; } };
 const svg = (txt, cls = '') => { const s = el('span', { class: cls, 'aria-hidden': 'true' }); s.innerHTML = txt; return s; }; // só SVG estático ou de notch-core
@@ -59,6 +62,7 @@ export function fechar(devolverFoco = false) {
   document.removeEventListener('mousedown', a.fora, true); document.removeEventListener('keydown', a.tecla, true); removeEventListener('blur', a.perdeu);
   document.removeEventListener('exc-downloads', a.baixou);
   a.api.clock.setAttribute('aria-expanded', 'false');
+  a.api.fechada = performance.now();
   a.node.remove(); wm.popOverlay();
   a.api.reler?.();
   if (devolverFoco) a.api.clock.focus();
@@ -90,17 +94,19 @@ export function abrir(api, preso = false, qual = '') {
   closeMenu();
   const abas = el('div', { class: 'nt-abas', role: 'tablist', 'aria-label': 'Painel' });
   const corpo = el('div', { class: 'nt-corpo', role: 'tabpanel' });
-  const hora = el('button', { class: 'nt-hora', 'aria-label': 'Fechar o painel', onclick: () => alternar(api) }, el('b', { text: api.clock.textContent }));
+  const hora = el('button', { class: 'nt-hora', 'aria-label': 'Fechar o painel', onclick: () => alternar(api) }, el('b', { text: api.clock.textContent.slice(-5) }));
   const linha = el('div', { class: 'nt-dica', 'aria-hidden': 'true' });
   const topo = el('div', { class: 'nt-topo' }, abas, hora, el('div', { class: 'nt-acoes' },
     ib(IC.busca, 'Buscar  ⌘K', ir(api.openSearch)),
     ib(svg(iconSvg('ai'), 'nt-ic'), 'Nova  ⌥Espaço', ir(() => document.dispatchEvent(new Event('nova-quick')))),
-    ib(IC.ajustes, 'Ajustes  ⌘,', ir(api.openSettings)), ib(IC.cadeado, 'Bloquear  ⌃⇧L', ir(api.lock))));
-  const node = el('div', { id: 'notch', role: 'dialog', 'aria-label': 'Painel do Excalibur' }, topo, corpo, linha);
+    ib(IC.ajustes, 'Ajustes da Albion', ir(api.openSettings)), ib(IC.cadeado, 'Bloquear  ⌃⇧L', ir(api.lock))));
+  const node = el('div', { id: 'notch', role: 'dialog', 'aria-label': 'Albion' }, topo, corpo, linha);
   const digitando = () => { const a = document.activeElement; return node.contains(a) && a.matches('input:not([type=range]):not([type=checkbox])') && !!a.value; };
   const noMenu = (t) => t instanceof Element && !!t.closest('.menu');
   const fora = (e) => { if (!node.contains(e.target) && !noMenu(e.target)) fechar(); };
-  const tecla = (e) => { if (e.key === 'Escape' && !document.querySelector('.menu')) { e.preventDefault(); e.stopPropagation(); fechar(true); } };
+  const tecla = (e) => { if (e.key === 'Escape' && !document.querySelector('.menu')) { e.preventDefault(); e.stopPropagation(); fechar(true); return; }
+    // com a Albion aberta, começar a digitar um número já abre a calculadora
+    if (/^[\d(]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey && !(document.activeElement?.isContentEditable || document.activeElement?.matches('input, textarea, select, iframe'))) { e.preventDefault(); aberto.preso = true; conta += e.key; mostrar('calculadora'); } };
   const perdeu = () => { if (!aberto?.preso) fechar(); };
   const baixou = () => { if (aba === 'arquivos') aberto?.repintar?.(); };
   const d = new Date();
@@ -126,7 +132,7 @@ export function abrir(api, preso = false, qual = '') {
   api.clock.setAttribute('aria-expanded', 'true');
   wm.pushOverlay();
   document.body.append(node);
-  mostrar(qual || aba);
+  mostrar(qual || api.cfg().albion_tab || aba);
   if (preso) abas.querySelector('.on')?.focus();
 }
 
@@ -299,6 +305,7 @@ const ABAS = {
         segurar(bola('tema', 'Tema escuro', escuro ? 'ligado' : 'desligado', escuro, mexer(() => api.aplicar({ theme: escuro ? 'light' : 'dark' }))),
           opcoes([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([t, label]) => ({ label, checked: (api.cfg().theme || 'auto') === t, action: () => api.aplicar({ theme: t }) })))),
         bola('escudo', 'Escudo', st?.tor ? 'rede Tor' : `${bloqueados} bloqueados`, st?.tor, ir(() => wm.open('privacy')), bloqueados ? el('span', { class: 'nt-num', text: bloqueados > 999 ? '999+' : String(bloqueados) }) : null),
+        bola('calculadora', 'Calculadora', '', null, () => mostrar('calculadora')),
         bola('captura', 'Capturar área', '', null, ir(tentar(async () => {
           const p = await invoke('util_screenshot', { mode: 'area' });
           if (p) toast('Captura salva em Imagens.', false, { app: 'files' });
@@ -354,6 +361,32 @@ const ABAS = {
     };
     aberto.repintar = pintar;
     await pintar();
+  },
+
+  // ---------- calculadora: teclado do computador ou botões; % como numa calculadora comum (200 + 10% = 220)
+  calculadora(box) {
+    const campo = el('input', { class: 'nt-conta', 'aria-label': 'Conta', inputmode: 'decimal', autocomplete: 'off', spellcheck: 'false', placeholder: '0', value: conta });
+    const res = el('button', { class: 'nt-res', 'data-dica': 'Copiar o resultado', 'aria-live': 'polite', onclick: () => { const t = res.textContent; if (t) navigator.clipboard?.writeText(t).then(() => dica('Copiado')); } });
+    const antes = el('div', { class: 'nt-antes' });
+    const ver = () => { conta = campo.value; const r = calcular(conta); res.textContent = r === null ? '' : formatar(r); res.disabled = r === null; };
+    const por = (t) => { const a = campo.selectionStart ?? campo.value.length; campo.setRangeText(t, a, campo.selectionEnd ?? a, 'end'); ver(); };
+    const listar = () => clear(antes).append(...feitas.slice(0, 5).map(([c, r]) => el('button', { 'data-dica': `${c} = ${formatar(r)}`, 'aria-label': `Usar ${formatar(r)}`, text: formatar(r), onclick: () => { por(formatar(r, false)); campo.focus(); } })));
+    const igual = () => {
+      const r = calcular(conta);
+      if (r === null) return;
+      if (feitas[0]?.[0] !== conta) feitas.unshift([conta, r]);
+      feitas.length = Math.min(feitas.length, 5);
+      campo.value = formatar(r, false); ver(); listar();
+    };
+    const FAZ = { C: () => { campo.value = ''; ver(); }, '⌫': () => { const f = campo.selectionEnd, i = campo.selectionStart; campo.setRangeText('', i === f ? Math.max(0, i - 1) : i, f, 'end'); ver(); }, '=': igual };
+    const NOME = { C: 'Limpar', '⌫': 'Apagar', '=': 'Igual', '÷': 'Dividir', '×': 'Multiplicar', '−': 'Subtrair', '+': 'Somar', '%': 'Por cento', ',': 'Vírgula' };
+    const teclas = [...'789÷C456×⌫123−(0,%+)='];
+    box.append(el('div', { class: 'nt-visor' }, campo, res, antes),
+      el('div', { class: 'nt-teclas' }, ...teclas.map((t) => el('button', { class: /\d|,/.test(t) ? '' : t === '=' ? 'igual' : 'op', text: t, 'data-t': t, 'aria-label': NOME[t] || t, onmousedown: (e) => e.preventDefault(), onclick: () => (FAZ[t] || (() => por(t)))() }))));
+    campo.addEventListener('input', ver);
+    campo.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); igual(); } });
+    ver(); listar();
+    if (aberto.preso) { campo.focus(); campo.setSelectionRange(conta.length, conta.length); }
   },
 
   // ---------- histórico da área de transferência
