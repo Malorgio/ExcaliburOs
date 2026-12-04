@@ -2,8 +2,8 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 678 itens: 315 feitos, 22 parciais, 341 faltam.
-- Ferramentas: 59 de 70.
+- Menus: 678 itens: 416 feitos, 25 parciais, 237 faltam.
+- Ferramentas: 63 de 70.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
 
@@ -20,7 +20,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Laço | L |
 | ✓ | Laço poligonal | L |
 | ✓ | Laço magnético | L |
-| · | Seleção de objeto | W |
+| ✓ | Seleção de objeto | W |
 | ✓ | Seleção rápida | W |
 | ✓ | Varinha mágica | W |
 | ✓ | Corte demarcado | C |
@@ -29,7 +29,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Seleção de fatia | C |
 | · | Quadro | K |
 | ✓ | Conta-gotas | I |
-| · | Classificador de cores | I |
+| ✓ | Classificador de cores | I |
 | ✓ | Régua | I |
 | ✓ | Anotação | I |
 | ✓ | Contagem | I |
@@ -66,8 +66,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Excluir ponto de ancoragem |  |
 | ✓ | Converter ponto |  |
 | ✓ | Texto horizontal | T |
-| · | Texto vertical | T |
-| · | Máscara de texto vertical | T |
+| ✓ | Texto vertical | T |
+| ✓ | Máscara de texto vertical | T |
 | ✓ | Máscara de texto horizontal | T |
 | ✓ | Seleção de demarcador | A |
 | ✓ | Seleção direta | A |
@@ -90,7 +90,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Novo a partir da área de transferência |  |  |
 | ✓ | Abrir… | ⌘O |  |
 | ✓ | Abrir como… | ⌥⇧⌘O |  |
-| · | Abrir como objeto inteligente… |  |  |
+| ✓ | Abrir como objeto inteligente… |  |  |
 | ✓ | Abrir recentes › (lista do documento) | | |
 | ✓ | Abrir recentes › Limpar arquivos recentes |  |  |
 | · | Abrir partes EXR… |  |  |
@@ -114,32 +114,32 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Exportar › Demarcadores em arquivo vetorial… |  |  |
 | · | Exportar › Renderizar vídeo… |  |  |
 | · | Gerar › Recursos de imagem |  |  |
-| ◐ | Inserir incorporado… |  | A imagem entra como pixels, não como objeto inteligente. |
-| · | Inserir vinculado… |  |  |
+| ✓ | Inserir incorporado… |  |  |
+| ✓ | Inserir vinculado… |  |  |
 | · | Empacotar… |  |  |
 | · | Automatizar › Lote… |  |  |
 | · | Automatizar › Criar droplet… |  |  |
-| · | Automatizar › Cortar e endireitar fotos |  |  |
-| · | Automatizar › Folha de contato II… |  |  |
+| ◐ | Automatizar › Cortar e endireitar fotos |  | Separa as fotos e corta cada uma; não gira. |
+| ✓ | Automatizar › Folha de contato II… |  |  |
 | · | Automatizar › Alteração de modo condicional… |  |  |
 | ✓ | Automatizar › Ajustar imagem… |  |  |
 | ◐ | Automatizar › Correção de lente… |  | Só correção manual, sem perfis de lente. |
 | · | Automatizar › Mesclar para HDR Pro… |  |  |
 | · | Automatizar › Panorama… |  |  |
-| · | Scripts › Processador de imagens… |  |  |
+| ✓ | Scripts › Processador de imagens… |  |  |
 | ✓ | Scripts › Excluir todas as camadas vazias |  |  |
-| · | Scripts › Achatar todos os efeitos de camada |  |  |
-| · | Scripts › Achatar todas as máscaras |  |  |
+| ✓ | Scripts › Achatar todos os efeitos de camada |  |  |
+| ✓ | Scripts › Achatar todas as máscaras |  |  |
 | · | Scripts › Gerenciador de eventos de scripts… |  |  |
-| ◐ | Scripts › Carregar arquivos na pilha… |  | Um arquivo por vez. |
-| · | Scripts › Estatísticas… |  |  |
+| ✓ | Scripts › Carregar arquivos na pilha… |  |  |
+| ✓ | Scripts › Estatísticas… |  |  |
 | · | Scripts › Procurar… |  |  |
 | · | Importar › Conjuntos de dados variáveis… |  |  |
 | · | Importar › Quadros de vídeo em camadas… |  |  |
 | · | Importar › Anotações… |  |  |
 | ◐ | Informações do arquivo… | ⌥⇧⌘I | Só leitura. |
-| · | Imprimir… | ⌘P |  |
-| · | Imprimir uma cópia | ⌥⇧⌘P |  |
+| ✓ | Imprimir… | ⌘P |  |
+| ✓ | Imprimir uma cópia | ⌥⇧⌘P |  |
 
 ## Editar
 
@@ -157,14 +157,14 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Colar especial › Colar dentro | ⌥⇧⌘V |  |
 | ✓ | Colar especial › Colar fora |  |  |
 | ✓ | Limpar |  |  |
-| · | Pesquisar… | ⌘F |  |
+| ✓ | Pesquisar… | ⌘F |  |
 | · | Verificar ortografia… |  |  |
-| · | Localizar e substituir texto… |  |  |
+| ✓ | Localizar e substituir texto… |  |  |
 | ✓ | Preencher… | ⇧F5 |  |
 | ✓ | Traçado… |  |  |
 | ◐ | Preenchimento sensível ao conteúdo… |  | Sem escolha manual da área de amostra. |
-| · | Escala sensível ao conteúdo | ⌥⇧⌘C |  |
-| · | Distorção de marionete |  |  |
+| ◐ | Escala sensível ao conteúdo | ⌥⇧⌘C | Por medidas, em janela própria; sem arrastar as alças na tela. |
+| ✓ | Distorção de marionete |  |  |
 | · | Distorção de perspectiva |  |  |
 | ✓ | Transformação livre | ⌘T |  |
 | ✓ | Transformar › Novamente | ⇧⌘T |  |
@@ -173,7 +173,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Transformar › Inclinar |  |  |
 | ✓ | Transformar › Distorcer |  |  |
 | ✓ | Transformar › Perspectiva |  |  |
-| · | Transformar › Deformar |  |  |
+| ✓ | Transformar › Deformar |  |  |
 | · | Transformar › Dividir deformação horizontalmente |  |  |
 | · | Transformar › Dividir deformação verticalmente |  |  |
 | · | Transformar › Dividir deformação em cruz |  |  |
@@ -187,7 +187,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Mesclar camadas automaticamente… |  |  |
 | · | Definir predefinição de pincel… |  |  |
 | ◐ | Definir padrão… |  | O padrão vale até fechar o app. |
-| · | Definir forma personalizada… |  |  |
+| ✓ | Definir forma personalizada… |  |  |
 | ✓ | Limpar memória › Histórico de desfazer |  |  |
 | ✓ | Limpar memória › Área de transferência |  |  |
 | ✓ | Limpar memória › Históricos |  |  |
@@ -224,7 +224,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | Estado | Item | Atalho | Observação |
 | --- | --- | --- | --- |
 | · | Modo › Bitmap |  |  |
-| · | Modo › Tons de cinza |  |  |
+| ◐ | Modo › Tons de cinza |  | Tira a cor de todas as camadas; o documento continua em RGB. |
 | · | Modo › Duotônico |  |  |
 | · | Modo › Cores indexadas |  |  |
 | ✓ | Modo › Cor RGB |  |  |
@@ -273,7 +273,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Revelar tudo |  |  |
 | ✓ | Duplicar… |  |  |
 | ◐ | Aplicar imagem… |  | Só o canal composto RGB. |
-| · | Cálculos… |  |  |
+| ✓ | Cálculos… |  |  |
 | · | Variáveis › Definir… |  |  |
 | · | Variáveis › Conjuntos de dados… |  |  |
 | · | Aplicar conjunto de dados… |  |  |
@@ -327,11 +327,11 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Estilo de camada › Criar camada |  |  |
 | ✓ | Estilo de camada › Ocultar todos os efeitos |  |  |
 | ✓ | Estilo de camada › Dimensionar efeitos… |  |  |
-| · | Filtro inteligente › Desativar filtros inteligentes |  |  |
-| · | Filtro inteligente › Excluir máscara de filtro |  |  |
-| · | Filtro inteligente › Desativar máscara de filtro |  |  |
-| · | Filtro inteligente › Opções de mesclagem… |  |  |
-| · | Filtro inteligente › Limpar filtros inteligentes |  |  |
+| ✓ | Filtro inteligente › Desativar filtros inteligentes |  |  |
+| ✓ | Filtro inteligente › Excluir máscara de filtro |  |  |
+| ✓ | Filtro inteligente › Desativar máscara de filtro |  |  |
+| ✓ | Filtro inteligente › Opções de mesclagem… |  |  |
+| ✓ | Filtro inteligente › Limpar filtros inteligentes |  |  |
 | ✓ | Nova camada de preenchimento › Cor sólida… |  |  |
 | ✓ | Nova camada de preenchimento › Degradê… |  |  |
 | ✓ | Nova camada de preenchimento › Padrão… |  |  |
@@ -362,42 +362,42 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Máscara de camada › Ativar máscara de camada |  |  |
 | ✓ | Máscara de camada › Vincular máscara de camada |  |  |
 | · | Mascarar todos os objetos |  |  |
-| · | Máscara vetorial › Revelar tudo |  |  |
-| · | Máscara vetorial › Ocultar tudo |  |  |
-| · | Máscara vetorial › Demarcador atual |  |  |
-| · | Máscara vetorial › Excluir |  |  |
-| · | Máscara vetorial › Ativar máscara vetorial |  |  |
-| · | Máscara vetorial › Vincular máscara vetorial |  |  |
-| · | Máscara vetorial › Adicionar máscara vetorial |  |  |
-| · | Máscara vetorial › Máscara vetorial a partir do demarcador atual |  |  |
+| ✓ | Máscara vetorial › Revelar tudo |  |  |
+| ✓ | Máscara vetorial › Ocultar tudo |  |  |
+| ✓ | Máscara vetorial › Demarcador atual |  |  |
+| ✓ | Máscara vetorial › Excluir |  |  |
+| ✓ | Máscara vetorial › Ativar máscara vetorial |  |  |
+| ✓ | Máscara vetorial › Vincular máscara vetorial |  |  |
+| ✓ | Máscara vetorial › Adicionar máscara vetorial |  |  |
+| ✓ | Máscara vetorial › Máscara vetorial a partir do demarcador atual |  |  |
 | ✓ | Criar máscara de corte | ⌥⌘G |  |
-| · | Objetos inteligentes › Converter em objeto inteligente |  |  |
-| · | Objetos inteligentes › Novo objeto inteligente via cópia |  |  |
+| ✓ | Objetos inteligentes › Converter em objeto inteligente |  |  |
+| ✓ | Objetos inteligentes › Novo objeto inteligente via cópia |  |  |
 | · | Objetos inteligentes › Mostrar no Finder |  |  |
-| · | Objetos inteligentes › Atualizar conteúdo modificado |  |  |
-| · | Objetos inteligentes › Atualizar todo o conteúdo modificado |  |  |
-| · | Objetos inteligentes › Editar conteúdo |  |  |
-| · | Objetos inteligentes › Redefinir transformação |  |  |
-| · | Objetos inteligentes › Revincular ao arquivo… |  |  |
-| · | Objetos inteligentes › Substituir conteúdo… |  |  |
-| · | Objetos inteligentes › Exportar conteúdo… |  |  |
-| · | Objetos inteligentes › Incorporar vinculado |  |  |
-| · | Objetos inteligentes › Incorporar todos os vinculados |  |  |
-| · | Objetos inteligentes › Converter em vinculado… |  |  |
-| · | Objetos inteligentes › Converter em camadas |  |  |
-| · | Objetos inteligentes › Modo de pilha › Entropia |  |  |
-| · | Objetos inteligentes › Modo de pilha › Curtose |  |  |
-| · | Objetos inteligentes › Modo de pilha › Máximo |  |  |
-| · | Objetos inteligentes › Modo de pilha › Média |  |  |
-| · | Objetos inteligentes › Modo de pilha › Mediana |  |  |
-| · | Objetos inteligentes › Modo de pilha › Mínimo |  |  |
-| · | Objetos inteligentes › Modo de pilha › Intervalo |  |  |
-| · | Objetos inteligentes › Modo de pilha › Assimetria |  |  |
-| · | Objetos inteligentes › Modo de pilha › Desvio padrão |  |  |
-| · | Objetos inteligentes › Modo de pilha › Somatório |  |  |
-| · | Objetos inteligentes › Modo de pilha › Variância |  |  |
-| · | Objetos inteligentes › Modo de pilha › Nenhum |  |  |
-| · | Objetos inteligentes › Rasterizar |  |  |
+| ✓ | Objetos inteligentes › Atualizar conteúdo modificado |  |  |
+| ✓ | Objetos inteligentes › Atualizar todo o conteúdo modificado |  |  |
+| ✓ | Objetos inteligentes › Editar conteúdo |  |  |
+| ✓ | Objetos inteligentes › Redefinir transformação |  |  |
+| ✓ | Objetos inteligentes › Revincular ao arquivo… |  |  |
+| ✓ | Objetos inteligentes › Substituir conteúdo… |  |  |
+| ✓ | Objetos inteligentes › Exportar conteúdo… |  |  |
+| ✓ | Objetos inteligentes › Incorporar vinculado |  |  |
+| ✓ | Objetos inteligentes › Incorporar todos os vinculados |  |  |
+| ✓ | Objetos inteligentes › Converter em vinculado… |  |  |
+| ✓ | Objetos inteligentes › Converter em camadas |  |  |
+| ✓ | Objetos inteligentes › Modo de pilha › Entropia |  |  |
+| ✓ | Objetos inteligentes › Modo de pilha › Curtose |  |  |
+| ✓ | Objetos inteligentes › Modo de pilha › Máximo |  |  |
+| ✓ | Objetos inteligentes › Modo de pilha › Média |  |  |
+| ✓ | Objetos inteligentes › Modo de pilha › Mediana |  |  |
+| ✓ | Objetos inteligentes › Modo de pilha › Mínimo |  |  |
+| ✓ | Objetos inteligentes › Modo de pilha › Intervalo |  |  |
+| ✓ | Objetos inteligentes › Modo de pilha › Assimetria |  |  |
+| ✓ | Objetos inteligentes › Modo de pilha › Desvio padrão |  |  |
+| ✓ | Objetos inteligentes › Modo de pilha › Somatório |  |  |
+| ✓ | Objetos inteligentes › Modo de pilha › Variância |  |  |
+| ✓ | Objetos inteligentes › Modo de pilha › Nenhum |  |  |
+| ✓ | Objetos inteligentes › Rasterizar |  |  |
 | · | Camadas de vídeo › Nova camada de vídeo em branco |  |  |
 | · | Camadas de vídeo › Nova camada de vídeo a partir de arquivo… |  |  |
 | · | Camadas de vídeo › Inserir quadro em branco |  |  |
@@ -413,8 +413,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Rasterizar › Texto |  |  |
 | ✓ | Rasterizar › Forma |  |  |
 | ✓ | Rasterizar › Conteúdo do preenchimento |  |  |
-| · | Rasterizar › Máscara vetorial |  |  |
-| · | Rasterizar › Objeto inteligente |  |  |
+| ✓ | Rasterizar › Máscara vetorial |  |  |
+| ✓ | Rasterizar › Objeto inteligente |  |  |
 | · | Rasterizar › Vídeo |  |  |
 | ✓ | Rasterizar › Estilo de camada |  |  |
 | ✓ | Rasterizar › Camada |  |  |
@@ -430,11 +430,11 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Organizar › Recuar | ⌘[ |  |
 | ✓ | Organizar › Enviar para trás | ⇧⌘[ |  |
 | ✓ | Organizar › Inverter |  |  |
-| · | Combinar formas › Unir formas |  |  |
-| · | Combinar formas › Subtrair forma frontal |  |  |
-| · | Combinar formas › Unir formas na sobreposição |  |  |
-| · | Combinar formas › Subtrair formas na sobreposição |  |  |
-| · | Combinar formas › Mesclar componentes de formas |  |  |
+| ✓ | Combinar formas › Unir formas |  |  |
+| ✓ | Combinar formas › Subtrair forma frontal |  |  |
+| ✓ | Combinar formas › Unir formas na sobreposição |  |  |
+| ✓ | Combinar formas › Subtrair formas na sobreposição |  |  |
+| ✓ | Combinar formas › Mesclar componentes de formas |  |  |
 | ✓ | Alinhar › Bordas superiores |  |  |
 | ✓ | Alinhar › Centros verticais |  |  |
 | ✓ | Alinhar › Bordas inferiores |  |  |
@@ -471,13 +471,13 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Painéis › Painel Glifos |  |  |
 | · | Painéis › Painel Estilos de caractere |  |  |
 | · | Painéis › Painel Estilos de parágrafo |  |  |
-| · | Suavização de serrilhado › Nenhum |  |  |
-| · | Suavização de serrilhado › Nítido |  |  |
-| · | Suavização de serrilhado › Definido |  |  |
-| · | Suavização de serrilhado › Forte |  |  |
-| · | Suavização de serrilhado › Suave |  |  |
+| ✓ | Suavização de serrilhado › Nenhum |  |  |
+| ✓ | Suavização de serrilhado › Nítido |  |  |
+| ✓ | Suavização de serrilhado › Definido |  |  |
+| ✓ | Suavização de serrilhado › Forte |  |  |
+| ✓ | Suavização de serrilhado › Suave |  |  |
 | ✓ | Orientação › Horizontal |  |  |
-| · | Orientação › Vertical |  |  |
+| ✓ | Orientação › Vertical |  |  |
 | · | OpenType › Ligaduras padrão |  |  |
 | · | OpenType › Alternativas contextuais |  |  |
 | · | OpenType › Ligaduras discricionárias |  |  |
@@ -517,12 +517,12 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | OpenType › Conjuntos estilísticos › Conjunto 18 |  |  |
 | · | OpenType › Conjuntos estilísticos › Conjunto 19 |  |  |
 | · | OpenType › Conjuntos estilísticos › Conjunto 20 |  |  |
-| · | Criar demarcador de trabalho |  |  |
-| · | Converter em forma |  |  |
+| ✓ | Criar demarcador de trabalho |  |  |
+| ✓ | Converter em forma |  |  |
 | ✓ | Rasterizar camada de texto |  |  |
 | ✓ | Converter em texto de parágrafo |  |  |
 | ✓ | Converter em texto de ponto |  |  |
-| · | Deformar texto… |  |  |
+| ✓ | Deformar texto… |  |  |
 | · | Tamanho da visualização de fontes › Pequeno |  |  |
 | · | Tamanho da visualização de fontes › Médio |  |  |
 | · | Tamanho da visualização de fontes › Grande |  |  |
@@ -536,8 +536,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Substituir todas as fontes ausentes |  |  |
 | · | Resolver fontes ausentes… |  |  |
 | ✓ | Colar Lorem Ipsum |  |  |
-| · | Carregar estilos de texto padrão |  |  |
-| · | Salvar estilos de texto padrão |  |  |
+| ✓ | Carregar estilos de texto padrão |  |  |
+| ✓ | Salvar estilos de texto padrão |  |  |
 
 ## Selecionar
 
@@ -547,15 +547,15 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Desmarcar | ⌘D |  |
 | ✓ | Selecionar novamente | ⇧⌘D |  |
 | ✓ | Inverter | ⇧⌘I |  |
-| · | Converter em forma |  |  |
+| ✓ | Converter em forma |  |  |
 | ✓ | Todas as camadas | ⌥⌘A |  |
 | ✓ | Desmarcar camadas |  |  |
 | ✓ | Localizar camadas | ⌥⇧⌘F |  |
-| · | Isolar camadas |  |  |
+| ✓ | Isolar camadas |  |  |
 | ◐ | Intervalo de cores… |  | A cor vem do seletor ou do primeiro plano. |
-| · | Área de foco… |  |  |
-| · | Assunto |  |  |
-| · | Céu |  |  |
+| ✓ | Área de foco… |  |  |
+| ◐ | Assunto |  | Por cor, contraste e posição, sem rede neural. |
+| ◐ | Céu |  | Por cor, contraste e posição, sem rede neural. |
 | ◐ | Selecionar e mascarar… | ⌥⌘R | Sem pincel de refinar borda. |
 | ✓ | Modificar › Borda… |  |  |
 | ✓ | Modificar › Suavizar… |  |  |
@@ -574,12 +574,12 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | Estado | Item | Atalho | Observação |
 | --- | --- | --- | --- |
 | ✓ | Último filtro | ⌥⌘F |  |
-| · | Converter para filtros inteligentes |  |  |
+| ✓ | Converter para filtros inteligentes |  |  |
 | · | Galeria de filtros… |  |  |
 | · | Revelação RAW… | ⇧⌘A |  |
 | · | Grande angular adaptável… | ⌥⇧⌘A |  |
 | ◐ | Correção de lente… | ⇧⌘R | Só correção manual, sem perfis de lente. |
-| · | Liquefazer… | ⇧⌘X |  |
+| ✓ | Liquefazer… | ⇧⌘X |  |
 | · | Ponto de fuga… | ⌥⌘V |  |
 | ✓ | Desfoque › Média |  |  |
 | ✓ | Desfoque › Desfoque |  |  |
@@ -664,12 +664,12 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Configuração de prova › Chapa amarela de trabalho |  |  |
 | · | Configuração de prova › Chapa preta de trabalho |  |  |
 | · | Configuração de prova › Chapas CMY de trabalho |  |  |
-| · | Configuração de prova › RGB Macintosh legado (Gamma 1.8) |  |  |
+| ✓ | Configuração de prova › RGB Macintosh legado (Gamma 1.8) |  |  |
 | · | Configuração de prova › RGB padrão da Internet (sRGB) |  |  |
 | · | Configuração de prova › RGB do monitor |  |  |
-| · | Configuração de prova › Daltonismo - tipo protanopia |  |  |
-| · | Configuração de prova › Daltonismo - tipo deuteranopia |  |  |
-| · | Cores de prova | ⌘Y |  |
+| ✓ | Configuração de prova › Daltonismo - tipo protanopia |  |  |
+| ✓ | Configuração de prova › Daltonismo - tipo deuteranopia |  |  |
+| ✓ | Cores de prova | ⌘Y |  |
 | · | Aviso de gama | ⇧⌘Y |  |
 | · | Proporção de pixels › Proporção de pixels personalizada… |  |  |
 | · | Proporção de pixels › Quadrado |  |  |
@@ -698,37 +698,37 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ◐ | Modo de tela › Modo de tela cheia com barra de menus |  | Dentro da janela do app. |
 | ◐ | Modo de tela › Modo de tela cheia |  | Dentro da janela do app; F volta. |
 | ✓ | Extras | ⌘H |  |
-| · | Mostrar › Bordas da camada |  |  |
+| ✓ | Mostrar › Bordas da camada |  |  |
 | ✓ | Mostrar › Bordas da seleção |  |  |
-| · | Mostrar › Demarcador de destino | ⇧⌘H |  |
+| ✓ | Mostrar › Demarcador de destino | ⇧⌘H |  |
 | ✓ | Mostrar › Grade | ⌘' |  |
 | ✓ | Mostrar › Guias | ⌘; |  |
 | · | Mostrar › Guias da tela de pintura |  |  |
 | · | Mostrar › Guias da prancheta |  |  |
-| · | Mostrar › Contagem |  |  |
-| · | Mostrar › Guias inteligentes |  |  |
+| ✓ | Mostrar › Contagem |  |  |
+| ✓ | Mostrar › Guias inteligentes |  |  |
 | · | Mostrar › Fatias |  |  |
-| · | Mostrar › Anotações |  |  |
+| ✓ | Mostrar › Anotações |  |  |
 | ✓ | Mostrar › Grade de pixels |  |  |
 | · | Mostrar › Visualização do pincel |  |  |
 | · | Mostrar › Malha |  |  |
 | · | Mostrar › Editar alfinetes |  |  |
-| · | Mostrar › Tudo |  |  |
+| ✓ | Mostrar › Tudo |  |  |
 | · | Mostrar › Opções de exibição de extras… |  |  |
 | ✓ | Réguas | ⌘R |  |
 | ✓ | Encaixar | ⇧⌘; |  |
-| · | Encaixar em › Guias |  |  |
-| · | Encaixar em › Grade |  |  |
-| · | Encaixar em › Camadas |  |  |
+| ✓ | Encaixar em › Guias |  |  |
+| ✓ | Encaixar em › Grade |  |  |
+| ✓ | Encaixar em › Camadas |  |  |
 | · | Encaixar em › Fatias |  |  |
-| · | Encaixar em › Limites do documento |  |  |
-| · | Encaixar em › Tudo |  |  |
+| ✓ | Encaixar em › Limites do documento |  |  |
+| ✓ | Encaixar em › Tudo |  |  |
 | · | Guias › Editar guias selecionadas |  |  |
 | ✓ | Guias › Bloquear guias | ⌥⌘; |  |
 | ✓ | Guias › Limpar guias |  |  |
 | · | Guias › Limpar guias selecionadas |  |  |
 | · | Guias › Limpar guias da prancheta selecionada |  |  |
-| · | Guias › Limpar guias da tela de pintura |  |  |
+| ✓ | Guias › Limpar guias da tela de pintura |  |  |
 | ✓ | Guias › Nova guia… |  |  |
 | ✓ | Guias › Novo layout de guias… |  |  |
 | ✓ | Guias › Novas guias a partir da forma |  |  |
@@ -755,10 +755,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Organizar › Lado a lado |  |  |
 | · | Organizar › Flutuar na janela |  |  |
 | · | Organizar › Flutuar tudo em janelas |  |  |
-| · | Organizar › Corresponder zoom |  |  |
-| · | Organizar › Corresponder local |  |  |
-| · | Organizar › Corresponder rotação |  |  |
-| · | Organizar › Corresponder tudo |  |  |
+| ✓ | Organizar › Corresponder zoom |  |  |
+| ✓ | Organizar › Corresponder local |  |  |
+| ✓ | Organizar › Corresponder rotação |  |  |
+| ✓ | Organizar › Corresponder tudo |  |  |
 | · | Organizar › Nova janela |  |  |
 | ✓ | Espaço de trabalho › Essenciais |  |  |
 | · | Espaço de trabalho › Fotografia |  |  |
@@ -811,5 +811,5 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 
 | Estado | Item | Atalho | Observação |
 | --- | --- | --- | --- |
-| · | Informações do sistema… |  |  |
-| · | Sobre |  |  |
+| ✓ | Informações do sistema… |  |  |
+| ✓ | Sobre |  |  |

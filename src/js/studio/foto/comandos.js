@@ -16,6 +16,7 @@ import { redesenhar, mascaraCaminho, mascaraDe } from './texto.js';
 import { tela, deTela, bytesDe, paraTela, gravarBytes, lerBytes, imagemDe, ext } from './foto.js';
 import * as C from '../caminho.js';
 import { editorNiveis, editorCurvas } from './editores.js';
+import { COMANDOS2 } from './comandos2.js';
 import { COMANDOS_SO, anexar, inserir, converter, refazer, mudarFiltros, rasterVm } from './inteligente.js';
 
 const doc = (A) => !!A.s, cam = (A) => !!A.c, pxl = (A) => A.c?.tipo === 'px', pxf = (A) => pxl(A) || !!A.c?.so, sel = (A) => !!A.d?.sel, naoF = (A) => !!A.c && !A.c.fundo, masc = (A) => !!A.c?.mask;
@@ -203,7 +204,7 @@ async function filtrar(A, id, repetir) {
 /** Reabre os controles de um filtro inteligente; a prévia roda a pilha inteira. */
 export async function editarFiltro(A, c, j) {
   const f = c.so.filtros[j], a = (f.tipo === 'ajuste' ? AJUSTES : FILTROS)[f.id], so0 = c.so, px0 = c.px; if (!a?.campos?.length && !a?.editor) return; const v0 = JSON.parse(JSON.stringify(f.v)), muda = (v) => so0.filtros.map((q, k) => (k === j ? { ...q, v: JSON.parse(JSON.stringify(v)) } : q));
-  const v = await dialogo(A.host, { titulo: a.nome, larg: a.editor ? 330 : 320, campos: f.tipo === 'ajuste' ? camposAjuste(A, f.id, v0) : a.campos, valores: v0, vivo: (x) => { if (!x) { c.so = so0; c.px = px0; return A.mudou(); } clearTimeout(A.tSo); A.tSo = setTimeout(() => { if (c.so !== so0 && c.so.rodando) return; c.so = { ...so0, filtros: muda(x), pend: true }; refazer(A); }, 60); } });
+  const v = await dialogo(A.host, { titulo: a.nome, larg: a.editor ? 330 : 320, campos: f.tipo === 'ajuste' ? camposAjuste(A, f.id, v0) : a.campos, valores: v0, vivo: (x) => { if (!x) { c.so = so0; c.px = px0; return A.mudou(); } clearTimeout(A.tSo); A.tSo = setTimeout(() => { const tenta = () => { if (c.so !== so0 && c.so.rodando) { A.tSo = setTimeout(tenta, 60); return; } c.so = { ...so0, filtros: muda(x), pend: true }; refazer(A); }; tenta(); }, 60); } });
   clearTimeout(A.tSo); if (v) mudarFiltros(A, c, muda(v), a.nome); else { c.so = so0; c.px = px0; A.mudou(); }
 }
 for (const id of Object.keys(FILTROS)) C0['filter.' + id] = { run: (A) => filtrar(A, id), on: pxf };
@@ -237,6 +238,7 @@ Object.assign(C0, {
 });
 const nav = (A, s) => { const l = [...D.todas(A.d.camadas)], i = l.indexOf(A.c), n = l[i + s]; if (n) { A.d.ativas = [n.id]; A.alvo = 'px'; A.casca.atualizar(); A.casca.pintarOpcoes(); A.palco.sobrepor(); } };
 Object.assign(C0, COMANDOS_SO); C0['file.openAsSmartObject'] = { run: async (A) => { const n = A.docs.length; await A.abrir(); if (A.docs.length > n) converter(A); } };
+Object.assign(C0, COMANDOS2);
 export const COMANDOS = C0;
 export const ATALHOS = [['⌥⌫', 'x.fg'], ['⌘⌫', 'x.bg'], ['⌥⇧⌫', 'x.fgT'], ['⇧⌘⌫', 'x.bgT'], ['⇧⌫', 'edit.fill'], ['⌫', 'x.apagar'], ['⌦', 'x.apagar'], ['D', 'x.padrao'], ['X', 'x.alternar'], ['⌥]', 'x.acima'], ['⌥[', 'x.abaixo'], ['F', 'x.tela'], ['⌥⇧⌘E', 'x.carimbar'], ['⌥⇧⌘N', 'x.novaDireta'], ['⌥⌘T', 'x.ttCopia'], ['⌥⌘2', 'x.lum'], ['⌘↩', 'x.camSel'], ['⌃⇥', 'x.aba'], ['⌘\\', 'x.mascara'], ['F2', 'edit.cut'], ['F3', 'edit.copy'], ['F4', 'edit.paste'], ['⌘+', 'view.zoomIn'], ['⌥⌘0', 'view.actualPixels'], ['⇧F7', 'select.inverse']];
 export const DINAMICOS = {

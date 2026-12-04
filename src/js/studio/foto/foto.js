@@ -34,10 +34,11 @@ const AMOSTRAS = '#000000 #404040 #808080 #bfbfbf #ffffff #e5262a #f26a1b #f7a51
 function padroesIniciais() { const P = (id, nome, n, f) => { const d = new Uint8ClampedArray(n * n * 4); for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i += 4) { const v = f(x, y, n) ? 60 : 225; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } return { id, nome, w: n, h: n, d }; }; return [P('pontos', 'Pontos', 16, (x, y) => Math.hypot(x - 7.5, y - 7.5) < 4), P('linhas', 'Linhas diagonais', 12, (x, y, n) => (x + y) % n < 3), P('xadrez', 'Xadrez', 16, (x, y) => (x < 8) !== (y < 8)), P('trama', 'Trama', 12, (x, y) => x < 2 || y < 2), P('tijolos', 'Tijolos', 32, (x, y) => y % 16 < 2 || (x + (y < 16 ? 0 : 16)) % 32 < 2)]; }
 
 export function criarFoto(root, { path, titulo, aoVazio } = {}) {
-  const A = { docs: [], i: -1, fg: '#000000', bg: '#ffffff', op: opcoesPadrao(), alvo: 'px', rapida: null, extras: true, ver: { guias: true, sel: true, grade: false, pixel: true, smart: true }, encaixar: true, ultimoFiltro: null, area: null, I, padroes: padroesIniciais(), amostras: lerLista('amostras', AMOSTRAS) };
+  const A = { docs: [], i: -1, fg: '#000000', bg: '#ffffff', op: opcoesPadrao(), alvo: 'px', rapida: null, extras: true, ver: { guias: true, sel: true, grade: false, pixel: true, smart: true, contagem: true, notas: true, bordas: false, demarc: true }, encaixar: true, enc: { guides: true, documentBounds: true, layers: true, grid: false }, ultimoFiltro: null, area: null, I, padroes: padroesIniciais(), amostras: lerLista('amostras', AMOSTRAS) };
   D.definirPadroes(A.padroes);
   Object.defineProperties(A, { s: { get: () => A.docs[A.i] }, d: { get: () => A.docs[A.i]?.doc }, v: { get: () => A.docs[A.i]?.vista || novaVista() }, c: { get: () => A.d && D.ativa(A.d) }, host: { get: () => A.casca.no } });
   const erro = (e) => toast(String(e?.message || e), 'error');
+  A.cmd = (id) => COMANDOS[id]?.run(A);
   A.erro = erro; A.aviso = (t) => toast(t);
 
   // ---------- composição em cache
