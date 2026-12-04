@@ -30,7 +30,7 @@ export function criarFerramentas(A) {
   const sel = (l) => { d().sel = l.map((o) => o.id); A.pts = null; const c = l[0] && D.camadaDe(d(), l[0].id); if (c) d().ca = c.id; A.mudouSel(); };
   const inserir = (o, nome) => { const c = D.ativa(d()); if (c.trava || !c.vis) { A.aviso('A camada ativa está bloqueada ou oculta.'); return null; } A.modo === 'atras' ? c.filhos.unshift(o) : c.filhos.push(o); sel([o]); A.mudou(); if (nome) A.registrar(nome); return o; }; A.inserir = inserir;
   const novo = (subs, x = {}) => { const o = D.obj({ ...D.AP, ...A.ap, tipo: 'cam', subs, ...x }); A.aoNovo?.(o, id()); return o; };
-  A.T = T; A.fer = { alvo, sel, snap: (f) => alvosSnap(f), encaixa };
+  A.T = T; A.fer = { alvo, sel, snap: (f) => alvosSnap(f), encaixa, limpa: () => { linhasS = []; } };
 
   // ---------- encaixe (guias inteligentes)
   function alvosSnap(fora = []) { const X = [], Y = [], ad = (b) => { X.push(b.x, b.x + b.w / 2, b.x + b.w); Y.push(b.y, b.y + b.h / 2, b.y + b.h); }; if (A.ver.smart) { for (const p of d().pr) ad(p); for (const c of d().camadas) if (c.vis) for (const o of c.filhos.slice(-200)) if (o.vis && !fora.includes(o)) { const b = D.caixa(o); if (b) ad(b); } } if (A.ver.guias) for (const q of d().guias) (q.v ? X : Y).push(q.p); if (A.ver.encGrade || A.ver.encPixel) return { X, Y, gr: A.ver.encGrade ? A.grade : 1 }; return { X, Y }; }
@@ -41,7 +41,7 @@ export function criarFerramentas(A) {
   // ---------- seleção e caixa de transformação
   const AL = [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]], cxSel = () => D.caixas(D.selecionados(d()));
   const alca = (p) => { if (!A.ver.caixa || !d().sel.length) return null; const b = cxSel(); if (!b) return null; const [px, py] = [p.sx, p.sy]; for (let i = 0; i < 8; i++) { const [a, c] = A.palco.paraTela(b.x + AL[i][0] * b.w, b.y + AL[i][1] * b.h); if (Math.abs(a - px) < 6 && Math.abs(c - py) < 6) return { i, b }; } for (let i = 0; i < 8; i += 2) { const [a, c] = A.palco.paraTela(b.x + AL[i][0] * b.w, b.y + AL[i][1] * b.h), fora = p.x < b.x || p.x > b.x + b.w || p.y < b.y || p.y > b.y + b.h; if (fora && Math.hypot(a - px, c - py) < 22) return { r: true, i, b }; } return null; };
-  const guardar = (l) => { const o = []; for (const r of l) for (const x of D.todos([r])) if (!x.filhos) o.push([x, x.subs, x.m, x.sw]); return o; }, voltar = (o) => { for (const [x, s, m, w] of o) { if (s) x.subs = s; if (m) x.m = m; if (w != null) x.sw = w; } };
+  const guardar = (l) => { const o = []; for (const r of l) for (const x of D.todos([r])) if (!x.filhos) o.push([x, x.subs, x.m, x.sw, x.im, x.t]); return o; }, voltar = (o) => { for (const [x, s, m, w, im, t] of o) { if (im) x.im = im; if (x.q) { if (t) x.t = t; else delete x.t; } if (s) x.subs = s; if (m) x.m = m; if (w != null) x.sw = w; } };
   const aplica = (o, m, t = A.escTraco) => { voltar(o); for (const [x] of o) D.transformar(x, m, t); A.mudou(); }; A.tr = { guardar, voltar, aplica };
   const laSel = (grupo) => ({
     down(p) {

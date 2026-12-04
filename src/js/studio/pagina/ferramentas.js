@@ -32,7 +32,7 @@ export function ligarFerramentas(A) {
   F.type = {
     down(p) { ar = null; if (carga) return soltaCarga(p); if (E.down(p)) return; E.fechar(); const o = A.fer.alvo(p.x, p.y, true); if (o?.tipo === 'cam' && !o.im && o.subs.some((s) => s.f)) { vira(o); return E.abrir(o, p.x, p.y); } if (prox(p)) ar = { a: A.fer.encaixa(p.x, p.y, A.fer.snap()) }; },
     move(p) { if (E.move(p)) return; if (!ar) return; let [x, y] = A.fer.encaixa(p.x, p.y, A.fer.snap()); if (p.e.shiftKey) { const l = Math.max(Math.abs(x - ar.a[0]), Math.abs(y - ar.a[1])); x = ar.a[0] + l * Math.sign(x - ar.a[0] || 1); y = ar.a[1] + l * Math.sign(y - ar.a[1] || 1); } ar.b = [x, y]; A.dica = `${A.un(Math.abs(x - ar.a[0]))} × ${A.un(Math.abs(y - ar.a[1]))}`; A.palco.sobrepor(); },
-    up(p) { const r = ar; ar = null; A.dica = null; if (E.up(p)) return; if (!r?.b) return A.palco.sobrepor(); const w = Math.abs(r.b[0] - r.a[0]), h = Math.abs(r.b[1] - r.a[1]); if (w < 4 || h < 4) return A.palco.sobrepor(); const o = D.quadroDe(d(), { x: Math.min(r.a[0], r.b[0]), y: Math.min(r.a[1], r.b[1]), w, h }); if (!A.inserirObj(o)) return; A.registrar('Quadro de texto'); E.abrir(o); },
+    up(p) { const r = ar; ar = null; A.dica = null; A.fer.limpa(); if (E.up(p)) return; if (!r?.b) return A.palco.sobrepor(); const w = Math.abs(r.b[0] - r.a[0]), h = Math.abs(r.b[1] - r.a[1]); if (w < 4 || h < 4) return A.palco.sobrepor(); const o = D.quadroDe(d(), { x: Math.min(r.a[0], r.b[0]), y: Math.min(r.a[1], r.b[1]), w, h }); if (!A.inserirObj(o)) return; A.registrar('Quadro de texto'); E.abrir(o); },
   };
 
   // ---------- porta de saída e de entrada dos quadros

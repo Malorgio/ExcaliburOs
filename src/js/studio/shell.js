@@ -164,7 +164,7 @@ export function criarCasca(root, cfg, app) {
     const campo = EM_CAMPO(e.target), dlg = !!no.querySelector('.es-veu:not(.livre)');
     if (campo && e.metaKey && !e.ctrlKey && !e.altKey) { // o menu nativo do Estúdio não tem estes; o campo continua com eles
       const c = { KeyZ: e.shiftKey ? 'redo' : 'undo', KeyA: 'selectAll', KeyC: 'copy', KeyX: 'cut' }[e.code];
-      if (c && !(e.target.closest('[data-editando]') && cfg.teclas?.(e, true))) { document.execCommand(c); e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (c) { if (!(e.target.closest('[data-editando]') && cfg.teclas?.(e, true))) document.execCommand(c); e.preventDefault(); e.stopImmediatePropagation(); return; }
     }
     if (dlg) return;
     if (cfg.teclas?.(e, campo)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
