@@ -62,3 +62,6 @@ export function silabas(w) {
     if (j != null && j >= 2 && s.length - j >= 3 && !o.includes(j) && (cons(s[j]) || vg(j))) o.push(j);
   } return o;
 }
+// ---------- controle de alterações
+export function alteracoes(ps) { const o = []; let n = 0; for (const p of ps) { for (const r of p.r) { if (r.alt && r.t) { const u = o[o.length - 1]; if (u && u.alt === r.alt && u.b === n) { u.b += r.t.length; u.t += r.t; } else o.push({ a: n, b: n + r.t.length, alt: r.alt, quem: r.quem, t: r.t }); } n += r.t.length; } n++; } return o; }
+export const resolver = (ps, a, b, sim) => formatar(ps, a, b, (r) => { const { alt, quem, ...q } = r; void quem; return !alt ? r : (alt === 'i') === sim ? q : { ...q, t: '' }; });

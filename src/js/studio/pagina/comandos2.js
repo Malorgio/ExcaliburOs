@@ -14,9 +14,8 @@ import { paraPdf, paraJson } from './io.js';
 export const USUARIO = 'studio-pagina-usuario', semEsp = (t) => t.replace(/[-­]/g, '').replace(/\s+/g, ' ').trim();
 const copia = (s) => (A) => { A.d[s] = { ...A.d[s] }; return A.d[s]; }, mk = copia('mk');
 /** Trechos alterados de uma matéria: [{ a, b, alt, quem, t }]. */
-export function alteracoes(ps) { const o = []; let n = 0; for (const p of ps) { for (const r of p.r) { if (r.alt && r.t) { const u = o[o.length - 1]; if (u && u.alt === r.alt && u.b === n) { u.b += r.t.length; u.t += r.t; } else o.push({ a: n, b: n + r.t.length, alt: r.alt, quem: r.quem, t: r.t }); } n += r.t.length; } n++; } return o; }
+export const { alteracoes, resolver } = T;
 /** Aceita (ou rejeita) as alterações do intervalo. */
-export const resolver = (ps, a, b, sim) => T.formatar(ps, a, b, (r) => { const { alt, quem, ...q } = r; void quem; return !alt ? r : (alt === 'i') === sim ? q : { ...q, t: '' }; });
 /** Variável nova (ou a igual que já existe). */
 export function variavel(A, v) { const ig = (A.d.vars || []).find((x) => JSON.stringify({ ...x, id: 0, nome: 0 }) === JSON.stringify({ ...v, id: 0, nome: 0 })); if (ig) return ig.id; const id = V.novoId(); A.d.vars = [...(A.d.vars || []), { id, nome: v.nome || D.VARS[v.t] || 'Variável', ...v, id }]; return id; }
 export const inserirVar = (A, v) => A.E.inserir(T.X.variavel, v.id && A.d.vars.some((x) => x.id === v.id) ? v.id : variavel(A, v));

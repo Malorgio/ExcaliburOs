@@ -1,0 +1,32 @@
+// Página: notas de rodapé, variáveis, objetos ancorados, texto condicional, alterações e traçados de tabela.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+globalThis.document = { createElement: () => ({ getContext: () => ({ measureText: (t) => ({ width: t.length * 6, fontBoundingBoxAscent: 10, fontBoundingBoxDescent: 3 }) }) }) };
+globalThis.window = { __TAURI__: { core: { invoke: async () => {} }, event: {}, dialog: {} } }; globalThis.localStorage = { getItem: () => null, setItem() {} };
+const D = await import('../../src/js/studio/pagina/doc.js'), T = await import('../../src/js/studio/pagina/texto.js'), V = await import('../../src/js/studio/vetor/doc.js'), io = await import('../../src/js/studio/pagina/io.js'), { TAB, tracosTab } = await import('../../src/js/studio/pagina/compor.js');
+const R = (t, x = {}) => ({ t, e: null, a: {}, ...x }), com = (r, n = 1) => { const d = D.novoDoc({ n }), q = D.quadroDe(d, { x: 40, y: 40, w: 200, h: 120 }); d.camadas[0].filhos.push(q); d.mat[q.mt].ps = [{ ...T.P(''), r }]; return { d, q }; }, dito = (a) => a.l.map((l) => l.pc.map((z) => z.t).join('')).join(' ').replace(/\s+/g, ' ').trim();
+
+test('nota de rodapé: numerada, no pé da coluna e sem o texto passar por cima', () => {
+  const { d, q } = com([R('palavra '.repeat(10)), R(T.X.nota, { x: 'n1' }), R(' fim '), R(T.X.nota, { x: 'n2' }), R(' texto'.repeat(60))]); d.notas = { n1: [T.P('primeira')], n2: [T.P('segunda')] };
+  const a = D.compor(d, q.mt).areas[0], fim = Math.max(...a.n.map((n) => n.y + n.h)); assert.equal(a.n.length, 2); assert.deepEqual(a.l.flatMap((l) => l.pc).filter((z) => z.nota).map((z) => z.t), ['1', '2']); assert.ok(fim <= 160.01 && fim > 150); assert.ok(Math.max(...a.l.map((l) => l.y)) < a.n[0].y);
+});
+test('variável: última página e cabeçalho contínuo', () => {
+  const { d, q } = com([R(T.X.variavel, { x: 'v1' })], 3); d.vars = [{ id: 'v1', nome: 'U', t: 'ultima' }]; assert.equal(dito(D.compor(d, q.mt).areas[0]), '3');
+  const t = d.ep.find((e) => e.nome === 'Título').id, c = D.quadroDe(d, { x: 40, y: 200, w: 200, h: 60 }); d.camadas[0].filhos.push(c); d.mat[c.mt].ps = [T.P('Capítulo um', t)]; d.vars = [{ id: 'v1', nome: 'C', t: 'cabecalho', e: t, q: 'pri' }]; d.ger = 2; assert.equal(dito(D.compor(d, q.mt, Symbol('g'), 0).areas[0]), 'Capítulo um');
+});
+test('texto condicional oculto e texto excluído não ocupam lugar', () => {
+  const { d, q } = com([R('um '), R('dois ', { cond: 'c' }), R('três')]); d.cond = [{ id: 'c', nome: 'C', cor: '#ff0000', vis: true }]; assert.equal(dito(D.compor(d, q.mt).areas[0]), 'um dois três'); d.cond = [{ ...d.cond[0], vis: false }]; assert.equal(dito(D.compor(d, q.mt, Symbol('g')).areas[0]), 'um três');
+});
+test('alterações: aceitar e rejeitar inserção e exclusão', () => {
+  const ps = [{ ...T.P(''), r: [R('a'), R('NOVO', { alt: 'i', quem: 'x' }), R('b'), R('velho', { alt: 'd', quem: 'x' }), R('c')] }], l = T.alteracoes(ps), tudo = (sim) => T.texto(T.resolver(ps, 0, T.tam(ps), sim)); assert.deepEqual(l.map((x) => x.alt), ['i', 'd']); assert.equal(tudo(true), 'aNOVObc'); assert.equal(tudo(false), 'abvelhoc');
+});
+test('objeto ancorado acompanha o texto', () => {
+  const { d, q } = com([R('abc '), R(T.X.ancora, { x: 'k' }), R(' fim')]), o = D.quadroDe(d, { x: 0, y: 0, w: 30, h: 20 }); o.anc = { id: 'k', m: 'linha', y: 0 }; d.camadas[0].filhos.push(o); D.ancorar(d, Symbol('a')); const a = V.caixa(o); d.mat[q.mt].ps = [{ ...T.P(''), r: [R('abcdef '), R(T.X.ancora, { x: 'k' })] }]; D.ancorar(d, Symbol('b')); assert.ok(Math.abs(V.caixa(o).x - a.x - 18) < 0.01); assert.ok(V.caixa(o).y >= 40);
+});
+test('.pagina guarda notas, variáveis, condições, alterações e âncoras', () => {
+  const { d, q } = com([R('a'), R(T.X.nota, { x: 'n1' }), R(T.X.variavel, { x: 'v1' }), R('z', { cond: 'c' }), R('w', { alt: 'i', quem: 'eu' }), R(T.X.ancora, { x: 'k' })], 2); d.notas = { n1: [T.P('nota')] }; d.vars = [{ id: 'v1', nome: 'U', t: 'ultima' }]; d.cond = [{ id: 'c', nome: 'C', cor: '#ff0000', vis: true }]; const o = D.quadroDe(d, { x: 0, y: 0, w: 30, h: 20 }); o.anc = { id: 'k', m: 'linha', y: 0 }; d.camadas[0].filhos.push(o);
+  const x = io.revive(JSON.parse(io.paraJson(d))), m = Object.values(x.mat).find((M) => T.texto(M.ps).includes(T.X.nota)), r = m.ps[0].r, de = (c) => r.find((z) => z.t === c); assert.equal(T.texto(x.notas[de(T.X.nota).x]), 'nota'); assert.ok(x.vars.some((v) => v.id === de(T.X.variavel).x && v.t === 'ultima')); assert.ok(x.cond.some((c) => c.id === de('z').cond)); assert.equal(de('w').alt, 'i'); assert.equal(x.camadas[0].filhos.find((f) => f.anc).anc.id, de(T.X.ancora).x);
+});
+test('traçado de tabela: por lado da célula e diagonal', () => {
+  const T0 = { cel: [{ x: 0, y: 0, w: 10, h: 10, b: [null, { w: 3, c: '#ff0000' }, { w: 0 }, null], dg: { t: '\\', w: 1, c: '#00ff00' } }] }, l = tracosTab(T0, TAB(1, 1, 10)); assert.equal(l.length, 4); assert.deepEqual(l.map((x) => x.w), [1, 3, 1, 1]); assert.equal(l[1].c, '#ff0000'); assert.deepEqual([l[3].a, l[3].b], [[0, 0], [10, 10]]);
+});

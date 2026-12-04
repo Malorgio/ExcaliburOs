@@ -838,7 +838,7 @@ export async function runUi() {
     return `${c} camadas no .psd; pincel, desfazer e filtro conferidos`;
   });
 
-  await step('Estúdio › Página: texto encadeado, mestre com número, PDF e .pagina de ida e volta', async () => {
+  await step('Estúdio › Página: texto encadeado, nota de rodapé, alterações, mestre com número, PDF e .pagina de ida e volta', async () => {
     const w = await focusApp('Estúdio');
     (await waitFor(() => w.querySelector('[aria-label="Novo Página"]'), 4000, 'bloco Página')).click();
     const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor da Página');
@@ -850,10 +850,12 @@ export async function runUi() {
     ta.value = 'Texto que corre de um quadro para o outro. '.repeat(20); ta.dispatchEvent(new InputEvent('input', { bubbles: true })); const mt = A.te.mt; assert(D.compor(A.d, mt, A.ger).sobra, 'devia sobrar texto');
     A.E.fechar(); A.casca.usar('selection'); const s = A.portas(D.indice(A.d, A.ger).get(A.d.mat[mt].qs[0])).s; gesto(...s, ...s); assert(A.carga(), 'a porta de saída não carregou o cursor'); gesto(60, 300, 60, 300);
     assert(A.d.mat[mt].qs.length === 2 && !D.compor(A.d, mt, A.ger).sobra, 'encadeamento'); A.rodar('edit.undo'); assert(A.d.mat[mt].qs.length === 1, 'desfazer'); A.rodar('edit.redo'); assert(A.d.mat[mt].qs.length === 2, 'refazer');
+    A.casca.usar('type'); A.E.abrir(D.indice(A.d, A.ger).get(A.d.mat[mt].qs[0])); A.E.ir(5); A.rodar('type.footnote.insert'); A.E.digitar('Nota do autoteste'); const nt = D.compor(A.d, mt, A.ger).areas[0].n; assert(nt.length === 1 && nt[0].l.length, 'nota de rodapé');
+    A.E.abrir(D.indice(A.d, A.ger).get(A.d.mat[mt].qs[0])); A.E.ir(0); A.rodar('type.track.story'); A.E.digitar('NOVO '); assert(T.alteracoes(A.d.mat[mt].ps).length === 1, 'alteração marcada'); A.E.ir(2); A.rodar('type.track.reject'); assert(!T.texto(A.d.mat[mt].ps).includes('NOVO'), 'alteração rejeitada'); A.rodar('type.track.story'); A.E.fechar(); A.casca.usar('selection');
     D.entrarMestre(A.d, A.d.mestres[0].id); const q = D.quadroDe(A.d, { x: A.d.pr[A.d.pr.length - 1].x + 40, y: 800, w: 100, h: 20 }); A.d.mat[q.mt].ps = [T.P(T.X.pagina)]; A.d.camadas[0].filhos.push(q); D.sairMestre(A.d); A.mudou(); A.rodar('layout.pages.add'); A.rodar('layout.pages.add');
     assert(A.d.pr.length === 3 && D.compor(A.d, q.mt, A.ger, 2).areas[0].l[0].pc[0].t === '3', 'número da página pela mestre');
     const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, '')), arq = `${home}/Documents/revista.pagina`; const pdf = await paraPdf(A.d); assert(new TextDecoder().decode(pdf.slice(0, 5)) === '%PDF-' && !pdf.semFonte.length, `PDF sem a fonte ${pdf.semFonte}`); await A.gravar(`${home}/Documents/revista.pdf`, pdf);
-    A.s.path = arq; assert(await A.salvar() && !A.sujo(), 'salvar .pagina'); A.docs.length = 0; A.i = -1; await A.abrir(arq); assert(A.d?.pr.length === 3 && Object.values(A.d.mat).some((m) => m.qs.length === 2), 'reaberto');
+    A.s.path = arq; assert(await A.salvar() && !A.sujo(), 'salvar .pagina'); A.docs.length = 0; A.i = -1; await A.abrir(arq); assert(A.d?.pr.length === 3 && Object.keys(A.d.notas).length === 1 && Object.values(A.d.mat).some((m) => m.qs.length === 2), 'reaberto');
     w.querySelector('.win-ctl .c').click(); await waitFor(() => !document.body.contains(w), 3000, 'janela fechada');
     return `3 páginas, 2 quadros encadeados; PDF de ${Math.round(pdf.length / 1024)} KB com texto`;
   });
