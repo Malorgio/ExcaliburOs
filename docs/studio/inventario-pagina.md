@@ -2,8 +2,8 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 400 itens: 258 feitos, 6 parciais, 136 faltam.
-- Ferramentas: 27 de 32.
+- Menus: 400 itens: 262 feitos, 6 parciais, 132 faltam.
+- Ferramentas: 30 de 32.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
 
@@ -13,10 +13,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | --- | --- | --- |
 | ✓ | Seleção | V |
 | ✓ | Seleção direta | A |
-| · | Página | ⇧P |
-| · | Espaço | U |
+| ✓ | Página | ⇧P |
+| ✓ | Espaço | U |
 | ✓ | Texto | T |
-| · | Texto no caminho | ⇧T |
+| ✓ | Texto no caminho | ⇧T |
 | ✓ | Linha | \ |
 | ✓ | Caneta | P |
 | ✓ | Adicionar ponto de ancoragem | = |
@@ -193,7 +193,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Alterar capitalização › Iniciais Maiúsculas |  |  |
 | ✓ | Alterar capitalização › Primeira maiúscula da frase |  |  |
 | · | Texto no caminho › Opções… |  |  |
-| · | Texto no caminho › Excluir texto do caminho |  |  |
+| ✓ | Texto no caminho › Excluir texto do caminho |  |  |
 | · | Notas › Nova nota |  |  |
 | · | Notas › Converter em nota |  |  |
 | · | Notas › Próxima nota |  |  |
@@ -404,9 +404,9 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Modo de tela › Sangria |  |  |
 | · | Modo de tela › Espaçador |  |  |
 | ◐ | Modo de tela › Apresentação | ⇧W | Dentro da janela do app. |
-| · | Desempenho de exibição › Exibição rápida |  |  |
-| · | Desempenho de exibição › Exibição típica |  |  |
-| · | Desempenho de exibição › Exibição de alta qualidade |  |  |
+| ✓ | Desempenho de exibição › Exibição rápida |  |  |
+| ✓ | Desempenho de exibição › Exibição típica |  |  |
+| ✓ | Desempenho de exibição › Exibição de alta qualidade |  |  |
 | ✓ | Réguas | ⌘R |  |
 | ✓ | Extras › Bordas de quadro | ⌃⌘H |  |
 | ✓ | Extras › Encadeamentos de texto | ⌥⌘Y |  |

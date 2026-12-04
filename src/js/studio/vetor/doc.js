@@ -37,7 +37,7 @@ export function linhas(o) {
 }
 const cx = (b, m) => { const p = [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]].map((q) => C.aplicar(m, ...q)), X = p.map((q) => q[0]), Y = p.map((q) => q[1]), x = Math.min(...X), y = Math.min(...Y); return { x, y, w: Math.max(...X) - x, h: Math.max(...Y) - y }; };
 export const uniao = (a, b) => { if (!a) return b; if (!b) return a; const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y }; };
-export function caixaLocal(o) { if (o.tipo === 'img') return { x: 0, y: 0, w: o.w, h: o.h }; const l = linhas(o), e = ent(o), x = Math.min(...l.map((q) => q.x)), w = o.larg || Math.max(1, ...l.map((q) => q.w)); return o.larg ? { x: 0, y: 0, w: o.larg, h: Math.max(o.alt || 0, l.length * e) } : { x, y: -o.tam * 0.8, w, h: (l.length - 1) * e + o.tam }; }
+export function caixaLocal(o) { if (o.tipo === 'img') return { x: 0, y: 0, w: o.w, h: o.h }; if (o.cam) { const b = C.limites(o.cam), t = o.tam * 0.8; return { x: b.x - t, y: b.y - t, w: b.w + 2 * t, h: b.h + 2 * t }; } const l = linhas(o), e = ent(o), x = Math.min(...l.map((q) => q.x)), w = o.larg || Math.max(1, ...l.map((q) => q.w)); return o.larg ? { x: 0, y: 0, w: o.larg, h: Math.max(o.alt || 0, l.length * e) } : { x, y: -o.tam * 0.8, w, h: (l.length - 1) * e + o.tam }; }
 /** Caminho com os efeitos ao vivo aplicados. */
 export const geo = (o) => (o.ef?.some((e) => e.on !== false) ? aplicarEfeitos(o) : o.subs);
 /** Caixa geométrica; com `vis` inclui a espessura do traçado. */

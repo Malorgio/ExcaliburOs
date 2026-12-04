@@ -102,8 +102,8 @@ export function pintarLinhas(g, l, dx = 0, dy = 0) {
 }
 export function pintarTabela(g, T0, tab) { for (const c of T0.cel) { if (c.fill) { g.fillStyle = c.fill; g.fillRect(c.x, c.y, c.w, c.h); } } if (tab.borda > 0) { g.strokeStyle = tab.cor; g.lineWidth = tab.borda; for (const c of T0.cel) g.strokeRect(c.x, c.y, c.w, c.h); } for (const c of T0.cel) pintarLinhas(g, c.l, c.x + c.dx, c.y + c.dy); }
 /** Conteúdo do quadro: imagem recortada ou linhas de texto. `pag`: índice da página quando o quadro vem da mestre. */
-export function pintarQuadro(g, d, o, p, { ger, pag = null, pronto } = {}) {
-  if (o.im) { const i = V.imagem(o.im.src, pronto); if (i.complete && i.naturalWidth) { g.save(); g.clip(p, o.regra || 'nonzero'); g.shadowColor = 'transparent'; g.transform(...o.im.m); g.drawImage(i, 0, 0, o.im.w, o.im.h); g.restore(); } }
+export function pintarQuadro(g, d, o, p, { ger, pag = null, pronto, disp } = {}) {
+  if (o.im && disp === 'rapida') { g.save(); g.fillStyle = '#bdbdc2'; g.fill(p, o.regra || 'nonzero'); g.restore(); } else if (o.im) { const i = V.imagem(o.im.src, pronto); if (i.complete && i.naturalWidth) { g.save(); g.clip(p, o.regra || 'nonzero'); g.shadowColor = 'transparent'; g.transform(...o.im.m); if (disp === 'alta') g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, o.im.w, o.im.h); g.restore(); } }
   if (o.q !== 'texto') return; const r = compor(d, o.mt, ger, pag); if (!r) return; g.save(); if (o.t) g.transform(...o.t, 0, 0); g.textBaseline = 'alphabetic'; for (const [, a] of doQuadro(r, o.id)) { pintarLinhas(g, a.l); for (const t of a.t) pintarTabela(g, t, d.mat[o.mt].ps[t.pi].tab); } g.restore();
 }
 

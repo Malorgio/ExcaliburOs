@@ -48,7 +48,7 @@ function preparar(A, palcoCfg, { ler, url64, status, titulo }) {
   };
 
   // ---------- desenho
-  const op = (g, x, ger, pag, z, pronto) => ({ z, pronto, quadro: (c, o, p) => D.pintarQuadro(c, x, o, p, { ger, pag, pronto }) });
+  const op = (g, x, ger, pag, z, pronto) => ({ z, pronto, quadro: (c, o, p) => D.pintarQuadro(c, x, o, p, { ger, pag, pronto, disp: typeof ger === 'symbol' ? 'alta' : A.ver.disp }) });
   function mestre(g, x, i, z, vis, ger, pronto) { const p = x.pr[i], m = D.daMestre(x, p, i); if (!m) return; g.save(); g.translate(m.dx, m.dy); V.desenhar(g, m.camadas, { ...op(g, x, ger, i, z, pronto), vis: vis && { ...vis, x: vis.x - m.dx, y: vis.y - m.dy } }); g.restore(); }
   function pintarPagina(g, x, i, k, { vis, pronto } = {}, ger = A.ger) { const p = x.pr[i]; g.save(); g.scale(k, k); g.translate(-p.x, -p.y); g.beginPath(); g.rect(p.x, p.y, p.w, p.h); g.clip(); g.fillStyle = '#fff'; g.fillRect(p.x, p.y, p.w, p.h); mestre(g, x, i, k, null, ger, pronto); V.desenhar(g, x.camadas, { ...op(g, x, ger, null, k, pronto), vis: vis || { x: p.x, y: p.y, w: p.w, h: p.h } }); g.restore(); } A.pintarPagina = pintarPagina;
   const rs = (m, p, r) => [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]].map((q) => p.paraTela(...q, m)), trac = (g, q) => { g.beginPath(); q.forEach((z, i) => (i ? g.lineTo(...z) : g.moveTo(...z))); g.closePath(); g.stroke(); };

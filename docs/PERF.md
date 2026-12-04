@@ -93,5 +93,16 @@ por cartão). Não inclui desenhar a tela.
 
 O Monaco ocupa 11,3 MB em disco, mas só 2,3 MB dentro do binário (o Tauri comprime a interface).
 
+## Estúdio › Página (2026-12-04)
+
+Matéria única de 45.600 palavras em 51 páginas, medida no Chromium da prévia com `performance.now()` (5 rodadas, com o autoteste rodando ao lado).
+Não mede o WebKit do app nem memória.
+
+| operação | tempo |
+|---|---|
+| recompor a matéria inteira (a cada tecla) | 73–78 ms (166 ms na primeira) |
+| redesenhar a tela | 0,9–3,5 ms |
+| guardar um passo do histórico | 0,1 ms |
+
 ## Ainda não medido
 Abrir apps com muitos dados na tela (Livreiro com centenas de livros, desenho de quadros grandes do Fluxo), RAM com dados reais, boot e RAM do build leve.
