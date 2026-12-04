@@ -411,6 +411,9 @@ pub fn run() {
             conta::pin_clear,
             estudio::studio_write_bytes,
             estudio::studio_read_bytes,
+            estudio::studio_menu,
+            estudio::studio_ler,
+            estudio::studio_gravar,
             planilha::sheet_open,
             planilha::sheet_save,
             // Controle (finanças)

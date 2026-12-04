@@ -29,12 +29,15 @@ export function parseKbd(kbd) {
 }
 
 /** O evento de teclado corresponde ao atalho? Usa `code` (tecla física), então ⌥ não atrapalha. */
+const SHIFTADO = { '{': '[', '}': ']', '<': ',', '>': '.', '?': '/', ':': ';', '"': "'", _: '-', '|': '\\', '~': '`', '+': '=' };
 export function matches(kbd, e) {
   const k = typeof kbd === 'string' ? parseKbd(kbd) : kbd;
   if (!k) return false;
   const code = e.code || '';
   const keyName = e.key === ' ' ? 'Space' : e.key;
-  if (!k.codes.includes(code) && !k.codes.includes(keyName)) return false;
+  // pontuação: vale o caractere digitado (no teclado ABNT o "[" não fica na tecla BracketLeft); com ⌥, a tecla física
+  const pont = e.altKey ? null : PUNCT[keyName] || PUNCT[SHIFTADO[keyName]];
+  if (pont ? !k.codes.includes(pont) : !k.codes.includes(code) && !k.codes.includes(keyName)) return false;
   const m = { ctrl: !!e.ctrlKey, alt: !!e.altKey, shift: !!e.shiftKey, meta: !!e.metaKey };
   for (const name of ['ctrl', 'alt', 'meta']) if (m[name] !== k.mods[name]) return false;
   return k.any ? true : m.shift === k.mods.shift;

@@ -1,0 +1,88 @@
+// Partes puras da casca do Estúdio: do dado do menu (gerado da especificação) aos itens na tela, atalhos e inventário.
+// Um comando é { run(app, args), on?(app, args), ck?(app, args), rotulo?(app, args), aceita?(args), nota? }.
+// Sem comando = item no lugar certo, desabilitado. `nota` = funciona, mas não cobre tudo do original.
+import { parseKbd, matches } from './commands.js';
+
+const aceita = (c, args) => !!c && (!c.aceita || !!c.aceita(args));
+
+/** 'feito' | 'parcial' | 'falta' */
+export function estadoItem(item, cmds) {
+  const c = cmds[item.id];
+  if (!aceita(c, item.args)) return 'falta';
+  return c.nota ? 'parcial' : 'feito';
+}
+
+export function podeRodar(item, cmds, app) {
+  const c = cmds[item.id];
+  if (!aceita(c, item.args)) return false;
+  try { return c.on ? !!c.on(app, item.args) : true; } catch { return false; }
+}
+
+/** Itens no formato de desktop/menu.js. `dinamicos`: { chave: (app) => [itens] } para o que é montado na hora. */
+export function itensMenu(items, cmds, app, dinamicos = {}) {
+  const out = [];
+  for (const it of items) {
+    if (it === 'sep') { if (out.length && out[out.length - 1] !== 'sep') out.push('sep'); continue; }
+    if (it.dinamico) { const k = Object.keys(dinamicos).find((d) => it.dinamico.startsWith(d)); if (k) out.push(...dinamicos[k](app)); continue; }
+    if (it.items) { out.push({ label: it.label, items: () => itensMenu(it.items, cmds, app, dinamicos) }); continue; }
+    const c = cmds[it.id], on = podeRodar(it, cmds, app);
+    let label = it.label, checked;
+    try { if (on && c.rotulo) label = c.rotulo(app, it.args) || label; } catch { /* fica o rótulo da especificação */ }
+    try { if (c?.ck) checked = !!c.ck(app, it.args); } catch { /* sem marca */ }
+    out.push({ label, kbd: it.kbd, disabled: !on, checked, action: () => c.run(app, it.args) });
+  }
+  while (out[out.length - 1] === 'sep') out.pop();
+  return out;
+}
+
+/** Todos os itens com comando (achatados). */
+export function achatar(menus) {
+  const out = [];
+  const andar = (l, caminho) => { for (const i of l) { if (i === 'sep' || i.dinamico) continue; if (i.items) andar(i.items, [...caminho, i.label]); else out.push({ ...i, caminho }); } };
+  andar(menus, []);
+  return out;
+}
+
+/** Tabela de atalhos: extras (comandos fora do menu) primeiro, depois a barra de menus. */
+export function tabelaAtalhos(menus, extras = []) {
+  return [...extras.map(([kbd, id, args]) => ({ kbd, id, args })), ...achatar(menus).filter((i) => i.kbd)]
+    .flatMap((i) => String(i.kbd).split(' / ').map((k) => ({ ...i, tecla: parseKbd(k) }))).filter((i) => i.tecla);
+}
+
+/** Primeiro atalho que casa e está habilitado; `null` se nenhum casa; `false` se casa mas está desabilitado. */
+export function acharAtalho(tabela, e, cmds, app) {
+  let casou = false;
+  for (const i of tabela) {
+    if (!matches(i.tecla, e)) continue;
+    casou = true;
+    if (podeRodar(i, cmds, app)) return i;
+  }
+  return casou ? false : null;
+}
+
+/** Letra da ferramenta: a visível do grupo; com Shift, a próxima do mesmo grupo. `visivel`: { índiceDoGrupo: id }. */
+export function ferramentaDaTecla(grupos, letra, atual, visivel = {}, girar = false) {
+  const k = letra.toUpperCase();
+  for (let g = 0; g < grupos.length; g++) {
+    const com = grupos[g].filter((t) => t.tecla === k && t.pronta !== false);
+    if (!com.length) continue;
+    const i = com.findIndex((t) => t.id === atual);
+    if (girar && i >= 0) return com[(i + 1) % com.length].id;
+    return (com.find((t) => t.id === visivel[g]) || com[0]).id;
+  }
+  return null;
+}
+
+export function contarEstados(menus, cmds) {
+  const n = { feito: 0, parcial: 0, falta: 0 };
+  for (const i of achatar(menus)) n[estadoItem(i, cmds)]++;
+  return { ...n, total: n.feito + n.parcial + n.falta };
+}
+
+/** Tira o painel de onde estiver e põe em outro grupo (ou num grupo novo na posição). */
+export function moverPainel(grupos, id, destino, novo = false) {
+  const g = grupos.map((x) => ({ ...x, abas: x.abas.filter((a) => a !== id) }));
+  if (novo) g.splice(destino, 0, { abas: [id], ativa: id });
+  else g[destino].abas.push(id), (g[destino].ativa = id);
+  return g.filter((x) => x.abas.length).map((x) => ({ ...x, ativa: x.abas.includes(x.ativa) ? x.ativa : x.abas[0] }));
+}
