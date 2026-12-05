@@ -1,7 +1,7 @@
 // Ícones de arquivo do Acervo: categoria pela extensão, casos de borda e SVG estático.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fileCategory, fileIconSvg, fileTypeLabel, CATEGORIES } from '../../src/js/files/icons.js';
+import { fileCategory, fileIconSvg, fileTypeLabel, fileExt, CATEGORIES } from '../../src/js/files/icons.js';
 
 const f = (name) => ({ name, is_dir: false });
 
@@ -39,4 +39,13 @@ test('todo ícone é SVG estático, só traço, e tem nome em pt-BR', () => {
   }
   assert.equal(fileTypeLabel(f('a.mp3')), 'Áudio');
   assert.equal(fileTypeLabel({ name: 'Docs', is_dir: true }), 'Pasta');
+});
+
+test('selo da extensão na grade: curto, em maiúsculas, vazio para pasta e arquivo sem extensão', () => {
+  assert.equal(fileExt({ name: 'relatorio.pdf' }), 'PDF');
+  assert.equal(fileExt({ name: 'planilha.xlsx' }), 'XLSX');
+  assert.equal(fileExt({ name: 'pagina.markdown' }), 'MARK');
+  assert.equal(fileExt({ name: 'Fotos.2024', is_dir: true }), '');
+  assert.equal(fileExt({ name: '.zshrc' }), '');
+  assert.equal(fileExt({ name: 'LEIAME' }), '');
 });

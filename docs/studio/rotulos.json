@@ -1,0 +1,140 @@
+{
+ "termos": [
+  [
+   "Mesas de Trabalho",
+   "Pranchetas"
+  ],
+  [
+   "Mesa de Trabalho",
+   "Prancheta"
+  ],
+  [
+   "mesas de trabalho",
+   "pranchetas"
+  ],
+  [
+   "Localizador de Caminhos",
+   "Pathfinder"
+  ],
+  [
+   "Distorcer Envelope",
+   "Distorção de Envelope"
+  ],
+  [
+   "Predefinidos",
+   "Predefinições"
+  ],
+  [
+   "Predefinido",
+   "Predefinição"
+  ]
+ ],
+ "remover": [
+  "help.discord",
+  "help.website",
+  "help.artcraftWebsite",
+  "help.github",
+  "help.appPage",
+  "help.reportIssue",
+  "help.checkForUpdates",
+  "help.discover",
+  "help.safeMode",
+  "help.copyTroubleshootingInfo",
+  "todo",
+  "placeholder",
+  ">Plug-ins@vetor",
+  ">Color Effects@vetor",
+  ">Path Effects@vetor",
+  "edit.preferences.integrations",
+  "file.import.wiaSupport",
+  "type.antiAlias.windowsLcd",
+  "type.antiAlias.windows",
+  "app.quit",
+  "file.exit",
+  "document.exportForOffice",
+  ">Open With@vetor"
+ ],
+ "foto": {
+  "file.openAsSmartObject": "Abrir como objeto inteligente…",
+  "file.export.pathsToIllustrator": "Demarcadores em arquivo vetorial…",
+  "layer.copyCSS": "Copiar CSS",
+  ">Numerals": "Numerais",
+  "type.openType.numerals.lining": "Alinhados",
+  "type.openType.numerals.proportional": "Proporcionais",
+  "type.openType.numerals.tabular": "Tabulares",
+  "type.openType.numerals.proportionalLining": "Proporcionais alinhados",
+  "type.openType.numerals.tabularLining": "Tabulares alinhados",
+  "type.openType.numerals.proportionalOldstyle": "Proporcionais de estilo antigo",
+  "type.openType.numerals.tabularOldstyle": "Tabulares de estilo antigo",
+  ">Stylistic Sets": "Conjuntos estilísticos",
+  ">Type": "Texto",
+  "layer.rasterize.type": "Texto",
+  "edit.preferences.type": "Texto…",
+  "help.about": "Sobre",
+  "file.automate.photomerge": "Panorama…",
+  "filter.cameraRaw": "Revelação RAW…",
+  "type.openType.stylisticSets.set1": "Conjunto 1",
+  "type.openType.stylisticSets.set2": "Conjunto 2",
+  "type.openType.stylisticSets.set3": "Conjunto 3",
+  "type.openType.stylisticSets.set4": "Conjunto 4",
+  "type.openType.stylisticSets.set5": "Conjunto 5",
+  "type.openType.stylisticSets.set6": "Conjunto 6",
+  "type.openType.stylisticSets.set7": "Conjunto 7",
+  "type.openType.stylisticSets.set8": "Conjunto 8",
+  "type.openType.stylisticSets.set9": "Conjunto 9",
+  "type.openType.stylisticSets.set10": "Conjunto 10",
+  "type.openType.stylisticSets.set11": "Conjunto 11",
+  "type.openType.stylisticSets.set12": "Conjunto 12",
+  "type.openType.stylisticSets.set13": "Conjunto 13",
+  "type.openType.stylisticSets.set14": "Conjunto 14",
+  "type.openType.stylisticSets.set15": "Conjunto 15",
+  "type.openType.stylisticSets.set16": "Conjunto 16",
+  "type.openType.stylisticSets.set17": "Conjunto 17",
+  "type.openType.stylisticSets.set18": "Conjunto 18",
+  "type.openType.stylisticSets.set19": "Conjunto 19",
+  "type.openType.stylisticSets.set20": "Conjunto 20"
+ },
+ "vetor": {
+  "help.about": "Sobre",
+  "ui.editGeneratedArt": "Editar arte gerada…",
+  "file.place": "Inserir…",
+  "ui.importSvgFilter": "Importar filtro SVG…",
+  "select.object.hairlineSlivers": "Fiapos…"
+ },
+ "porArgs": {
+  "Essentials": "Essenciais",
+  "Essentials Classic": "Essenciais clássicos",
+  "Automation": "Automação",
+  "Printing and Proofing": "Impressão e prova",
+  "Tracing": "Vetorização",
+  "Typography": "Tipografia",
+  "Touch": "Toque",
+  "Production Preflight": "Comprovação",
+  "Rise…": "Subir…",
+  "Compact Tools": "Ferramentas compactas",
+  "Redefinir Essentials": "Redefinir Espaço de Trabalho",
+  "[1P-Normal View]": "[1P - Vista normal]",
+  "[1P-Low View]": "[1P - Vista baixa]",
+  "[1P-High View]": "[1P - Vista alta]",
+  "[2P-Normal View]": "[2P - Vista normal]",
+  "[2P-Low View]": "[2P - Vista baixa]",
+  "[2P-High View]": "[2P - Vista alta]",
+  "[3P-Normal View]": "[3P - Vista normal]",
+  "[3P-Low View]": "[3P - Vista baixa]",
+  "Soft Blur": "Desfoque suave",
+  "Heavy Blur": "Desfoque forte",
+  "Soft Shadow": "Sombra suave",
+  "Hard Shadow": "Sombra dura",
+  "Glow": "Brilho",
+  "Bevel": "Chanfro",
+  "Emboss": "Entalhe",
+  "Thicken": "Engrossar",
+  "Thin": "Afinar",
+  "Rough Edges": "Bordas irregulares",
+  "Grain": "Granulação",
+  "Grayscale": "Tons de cinza",
+  "Invert": "Inverter",
+  "Hue Shift": "Girar matiz",
+  "Neon & Glow": "Neon e brilho"
+ }
+}

@@ -1,0 +1,19 @@
+/* Ícones grandes de arquivo (grade do Acervo e aba Arquivos da Albion): pasta preenchida, folha com o selo da extensão na
+   cor do tipo e miniatura nas imagens. O tamanho vem de --ig (largura da caixa); o traço não escala, então é igual em todos. */
+.ig { --ig: 64px; position: relative; display: grid; place-items: center; width: var(--ig); height: calc(var(--ig) * .875); color: inherit; font-size: 0; }
+.ig svg { fill: none; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.ig svg path { vector-effect: non-scaling-stroke; }
+span.ig.ig-pasta svg { width: calc(var(--ig) * .875); height: calc(var(--ig) * .73); }
+span.ig.ig-folha svg { width: calc(var(--ig) * .69); height: calc(var(--ig) * .83); }
+.ig-pasta svg path { fill: color-mix(in srgb, var(--accent) 22%, var(--s1)); stroke: color-mix(in srgb, var(--accent) 75%, var(--fg)); }
+.ig-pasta svg .tampa { fill: none; }
+.ig-folha svg path { fill: var(--s1); stroke: color-mix(in srgb, var(--fg) 38%, transparent); } .ig-folha svg .dobra { fill: var(--s2); }
+.ig .ext { position: absolute; left: 50%; bottom: calc(var(--ig) * .14); transform: translateX(-50%); padding: 1px 5px; border-radius: 4px;
+  font-size: 9.5px; font-weight: 700; letter-spacing: .03em; line-height: 14px; color: #fff; background: var(--c, #5f6875); white-space: nowrap; }
+.ig[data-cat="pdf"] { --c: #c0392b; } .ig[data-cat="documento"] { --c: #2b6cb0; } .ig[data-cat="planilha"] { --c: #1d7a5a; }
+.ig[data-cat="apresentacao"] { --c: #b4470f; } .ig[data-cat="codigo"] { --c: #6a4fb0; } .ig[data-cat="html"] { --c: #3e6fa8; }
+.ig[data-cat="markdown"], .ig[data-cat="texto"] { --c: #56606e; } .ig[data-cat="audio"] { --c: #a83e6e; } .ig[data-cat="video"] { --c: #7a3f8f; }
+.ig[data-cat="imagem"] { --c: #2f7d6a; } .ig[data-cat="compactado"] { --c: #8a5a2b; } .ig[data-cat="fonte"] { --c: #4b5a70; }
+.ig[data-cat="pacote"], .ig[data-cat="torrent"] { --c: #5f6875; }
+.ig.com-mini img { max-width: var(--ig); max-height: calc(var(--ig) * .875); border-radius: 5px; object-fit: contain; box-shadow: 0 0 0 1px var(--bd), 0 2px 6px rgba(0, 0, 0, .18); }
+.row-sel .ig-folha svg path { stroke: var(--accent); }

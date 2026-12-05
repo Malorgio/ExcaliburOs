@@ -1,0 +1,12 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { retangulo, elipse, achatar, area, limites, linha } from '../../src/js/studio/caminho.js';
+import { pathfinder, contornar, deslocar, ilhas } from '../../src/js/studio/booleana.js';
+const A = (subs) => Math.abs(subs.reduce((s, q) => s + area(achatar(q, 0.01)), 0)), f = (subs) => ({ subs, regra: 'nonzero' }), perto = (a, b, t) => assert.ok(Math.abs(a - b) < t, `${a} ≠ ${b}`);
+const r1 = f(retangulo(0, 0, 100, 100)), r2 = f(retangulo(50, 50, 100, 100)), c = f(elipse(60, 60, 80, 80));
+test('retângulos: unir, subtrair, interseção, excluir', () => { perto(A(pathfinder('unite', [r1, r2])[0].subs), 17500, 0.1); perto(A(pathfinder('minusFront', [r1, r2])[0].subs), 7500, 0.1); perto(A(pathfinder('intersect', [r1, r2])[0].subs), 2500, 0.1); perto(A(pathfinder('exclude', [r1, r2])[0].subs), 15000, 0.1); });
+test('união de retângulos que se encostam não deixa emenda', () => { const u = pathfinder('unite', [r1, f(retangulo(100, 0, 100, 100))])[0].subs; assert.equal(u.length, 1); assert.equal(u[0].p.length, 4); });
+test('círculo cortado continua com curvas', () => { const u = pathfinder('unite', [r1, c])[0].subs; assert.equal(u.length, 1); assert.ok(u[0].p.length < 12, 'pontos demais: ' + u[0].p.length); const i = A(pathfinder('intersect', [r1, c])[0].subs); perto(A(u), 10000 + Math.PI * 1600 - i, 3); });
+test('dividir separa as três regiões', () => { const d = pathfinder('divide', [r1, r2]); assert.equal(d.length, 3); perto(d.reduce((s, x) => s + A(x.subs), 0), 17500, 0.5); });
+test('furo: ilha com buraco', () => { const e = pathfinder('minusFront', [r1, f(elipse(30, 30, 40, 40))])[0].subs; assert.equal(e.length, 2); assert.equal(ilhas(e).length, 1); perto(A(e), 10000 - Math.PI * 400, 1); });
+test('contorno de linha e de retângulo', () => { perto(A(contornar(linha(0, 0, 100, 0), 10)), 1000, 0.1); perto(A(contornar(linha(0, 0, 100, 0), 10, { cap: 'square' })), 1100, 0.1); perto(A(contornar(linha(0, 0, 100, 0), 10, { cap: 'round' })), 1000 + Math.PI * 25, 0.5); perto(A(contornar(retangulo(0, 0, 100, 100), 10)), 110 * 110 - 90 * 90, 0.5); });
+test('deslocar caminho', () => { const g = limites(deslocar(retangulo(0, 0, 100, 100), 10)); perto(g.w, 120, 0.01); perto(limites(deslocar(retangulo(0, 0, 100, 100), -10)).w, 80, 0.01); perto(A(deslocar(elipse(0, 0, 100, 100), 10)), Math.PI * 3600, 6); });

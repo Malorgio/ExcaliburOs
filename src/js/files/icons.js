@@ -67,3 +67,24 @@ const LABEL = {
 };
 /** Nome do tipo em pt-BR (coluna "Tipo" do Acervo). */
 export const fileTypeLabel = (entry) => LABEL[fileCategory(entry)];
+
+/** Extensão curta para o selo do ícone grande (até 4 letras, em maiúsculas); vazio sem extensão. */
+export function fileExt(entry) {
+  const name = String(entry?.name || ''), dot = name.lastIndexOf('.');
+  return entry?.is_dir || dot <= 0 ? '' : name.slice(dot + 1, dot + 5).toUpperCase();
+}
+
+// Ícones grandes (grade do Acervo, aba Arquivos da Albion), como os do Finder: pasta preenchida e folha com o selo da
+// extensão na cor do tipo. Desenhados no tamanho em que aparecem, então o traço é o mesmo em todos. CSS em
+// styles/sob-demanda/icones-grandes.css.
+const PASTA_G = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M3.5 8.5a4 4 0 0 1 4-4h9.8a3 3 0 0 1 2.1.9l2.7 2.7a3 3 0 0 0 2.1.9h16.3a4 4 0 0 1 4 4v19.5a4 4 0 0 1-4 4h-33a4 4 0 0 1-4-4z"/><path class="tampa" d="M3.5 14.5h41"/></svg>';
+const FOLHA_G = '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M9 3.5h16.5l9.5 9.5v29.5a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-37a2 2 0 0 1 2-2z"/><path class="dobra" d="M25.5 3.5V11a2 2 0 0 0 2 2H35"/></svg>';
+/** Ícone grande de uma entrada: `<span class="ig ig-pasta|ig-folha" data-cat>` com o SVG estático e o selo. `el` vem de util.js. */
+export function iconeGrande(entry, el, extra = '') {
+  const cat = fileCategory(entry), pasta = cat === 'pasta';
+  const s = el('span', { class: `ig ${pasta ? 'ig-pasta' : 'ig-folha'} ${extra}`.trim(), 'data-cat': cat, 'aria-hidden': 'true' });
+  s.innerHTML = pasta ? PASTA_G : FOLHA_G; // SVG estático deste arquivo
+  const ext = fileExt(entry);
+  if (ext && !pasta) s.append(el('span', { class: 'ext', text: ext }));
+  return s;
+}

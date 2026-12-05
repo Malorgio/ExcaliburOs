@@ -29,15 +29,26 @@ export function parseKbd(kbd) {
 }
 
 /** O evento de teclado corresponde ao atalho? Usa `code` (tecla física), então ⌥ não atrapalha. */
+const SHIFTADO = { '{': '[', '}': ']', '<': ',', '>': '.', '?': '/', ':': ';', '"': "'", _: '-', '|': '\\', '~': '`', '+': '=' };
 export function matches(kbd, e) {
   const k = typeof kbd === 'string' ? parseKbd(kbd) : kbd;
   if (!k) return false;
   const code = e.code || '';
   const keyName = e.key === ' ' ? 'Space' : e.key;
-  if (!k.codes.includes(code) && !k.codes.includes(keyName)) return false;
+  // pontuação: vale o caractere digitado (no teclado ABNT o "[" não fica na tecla BracketLeft); com ⌥, a tecla física
+  const pont = e.altKey ? null : PUNCT[keyName] || PUNCT[SHIFTADO[keyName]];
+  if (pont ? !k.codes.includes(pont) : !k.codes.includes(code) && !k.codes.includes(keyName)) return false;
   const m = { ctrl: !!e.ctrlKey, alt: !!e.altKey, shift: !!e.shiftKey, meta: !!e.metaKey };
   for (const name of ['ctrl', 'alt', 'meta']) if (m[name] !== k.mods[name]) return false;
   return k.any ? true : m.shift === k.mods.shift;
+}
+
+/** Evento de teclado → "⌥⇧⌘K" (null se for só modificador ou tecla sem nome na notação). */
+const NOME = { Backspace: '⌫', Delete: '⌦', Enter: '↩', Tab: '⇥', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown', ' ': 'Space' };
+export function kbdDe(e) {
+  const c = e.code || '', p = e.altKey ? Object.keys(PUNCT).find((k) => PUNCT[k] === c) : PUNCT[e.key] ? e.key : SHIFTADO[e.key];
+  const t = /^Key[A-Z]$/.test(c) ? c.slice(3) : /^(Digit|Numpad)\d$/.test(c) ? c.slice(-1) : /^F\d{1,2}$/.test(e.key) ? e.key : NOME[e.key] || p;
+  return t ? (e.ctrlKey ? '⌃' : '') + (e.altKey ? '⌥' : '') + (e.shiftKey ? '⇧' : '') + (e.metaKey ? '⌘' : '') + t : null;
 }
 
 /**

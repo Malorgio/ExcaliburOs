@@ -441,7 +441,25 @@ export async function runUi() {
     alt.click(); assert(getComputedStyle(cam).display !== 'none' && alt.textContent === 'Ocultar caminho', 'exibir caminho');
     cam.querySelector('.ac-pasta').click();
     await waitFor(() => nomes().join('/') === 'Início', 3000, 'clicar em Início no caminho');
-    return `${info.length} linhas com ícone SVG e tipo em pt-BR; caminho embaixo navega e oculta`;
+    // coluna da esquerda: pastas padrão do sistema na ordem do Finder; a que falta é criada no primeiro clique
+    const lugares = () => [...w.querySelectorAll('.ac-grupo[aria-label="Favoritos"] .ac-lugar')];
+    const ordem = lugares().map((x) => x.textContent).join(',');
+    assert(/^Início,Mesa,Documentos,Downloads,Imagens,Músicas,(Filmes|Vídeos)$/.test(ordem), ordem);
+    const mus = lugares().find((x) => x.textContent === 'Músicas');
+    mus.click();
+    await waitFor(() => nomes().join('/') === 'Início/Músicas', 4000, 'abrir Músicas pela coluna');
+    assert(w.querySelector('.ac-lugar.on')?.textContent === 'Músicas' && (await invoke('fs_list', { path: (await invoke('fs_places')).find((p) => p.id === 'musicas').path })), 'Músicas marcada e existente');
+    // grade: pasta, folha com o selo da extensão e miniatura da imagem (SVG de verdade, pelo protocolo asset)
+    await invoke('fs_write_text', { path: `${home}/teste/desenho.svg`, content: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="#3a7"/></svg>' });
+    mod.onOpen({ payload: { path: `${home}/teste` } });
+    await waitFor(() => w.querySelector('tbody')?.textContent.includes('desenho.svg'), 4000, 'svg listado');
+    w.querySelector('.seg-btn[aria-label="Ver em grade"]').click();
+    const g = await waitFor(() => w.querySelector('.grid-view'), 3000, 'grade');
+    const selo = [...g.querySelectorAll('.gi')].find((x) => x.textContent.endsWith('relatorio.pdf'))?.querySelector('.ext')?.textContent;
+    assert(selo === 'PDF', `selo do PDF: ${selo}`);
+    await waitFor(() => [...g.querySelectorAll('.gi')].find((x) => x.textContent.endsWith('desenho.svg'))?.querySelector('.com-mini img')?.naturalWidth > 0, 5000, 'miniatura da imagem');
+    w.querySelector('.seg-btn[aria-label="Ver em lista"]').click();
+    return `${info.length} linhas com ícone SVG e tipo em pt-BR; caminho embaixo navega e oculta; coluna com ${ordem}; grade com selo e miniatura`;
   });
 
   await step('Merlim: exibição por categoria (como o Iniciar do Windows), abrir categoria, lista A–Z', async () => {
@@ -857,40 +875,85 @@ export async function runUi() {
     return `${e.slides} slides de volta do .pptx; Novo Slide direto; apresentação avançou e saiu com Esc`;
   });
 
-  await step('Estúdio › Vetor: desenhar, salvar .svg e PNG, reabrir', async () => {
+  await step('Estúdio › Vetor: desenhar, desfazer, Pathfinder, salvar .svg e PDF, reabrir', async () => {
     const w = await focusApp('Estúdio');
     (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova ilustração'), 4000, 'botão Nova ilustração')).click();
-    const art = await waitFor(() => w.querySelector('.vt-art'), 4000, 'prancheta');
-    await sleep(300);
-    const r = art.getBoundingClientRect();
-    const ev = (t, x, y) => art.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: r.left + x, clientY: r.top + y, button: 0, pointerId: 1 }));
-    const drag = (tool, x1, y1, x2, y2) => { w.querySelector(`[data-tool=${tool}]`).click(); ev('pointerdown', x1, y1); ev('pointermove', x2, y2); ev('pointerup', x2, y2); };
-    drag('rect', r.width * 0.1, r.height * 0.1, r.width * 0.4, r.height * 0.3);
-    drag('ellipse', r.width * 0.5, r.height * 0.1, r.width * 0.8, r.height * 0.4);
-    drag('line', r.width * 0.1, r.height * 0.6, r.width * 0.9, r.height * 0.7);
-    const layers = [...w.querySelectorAll('.vt-layer-list .nm')].map((x) => x.textContent);
-    assert(layers.join() === 'Linha,Elipse,Retângulo', `camadas: ${layers}`);
-    const ed = w.querySelector('.studio').excEditor;
-    const { toSvg } = await import('../studio/vetor-core.js');
-    const { renderPng } = await import('../studio/vetor.js');
-    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
-    const svgPath = `${home}/Documents/ilustracao.svg`, pngPath = `${home}/Documents/ilustracao.png`;
-    await invoke('fs_write_text', { path: svgPath, content: toSvg(ed.getDoc()) });
-    await invoke('studio_write_bytes', { path: pngPath, data: await renderPng(ed.getDoc(), 0.5) });
-    const png = await invoke('studio_read_bytes', { path: pngPath });
-    assert(png.mime === 'image/png' && atob(png.data.slice(0, 8)).slice(1, 4) === 'PNG', 'PNG inválido');
-    await rejects(invoke('studio_write_bytes', { path: `${home}/Documents/x.sh`, data: 'AA==' }), /não permitido/);
-    // reabre pelo Acervo (openFile) numa nova janela do Estúdio
-    const { open } = await import('../windows/wm.js');
-    const w2 = open('studio', { payload: { path: svgPath } }).el;
-    await waitFor(() => w2.querySelectorAll('.vt-layer-list .nm').length === 3, 4000, 'camadas reabertas');
-    for (const x of [w2, w]) {
-      x.querySelector('.win-ctl .c').click();
-      const d = await waitFor(() => !document.body.contains(x) || [...document.querySelectorAll('button')].find((b) => b.textContent === 'Fechar sem salvar'), 3000, 'fechar');
-      if (d !== true && d.click) d.click();
-      await waitFor(() => !document.body.contains(x), 3000, 'janela fechada');
-    }
-    return `3 formas desenhadas; .svg e PNG (${Math.round(png.data.length * 0.75 / 1024)} KB) gravados e reabertos`;
+    const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor do Vetor');
+    await waitFor(() => A.s?.vista.pronta, 4000, 'prancheta na tela');
+    const { COMANDOS, pf } = await import('../studio/vetor/comandos.js');
+    const { paraPdf } = await import('../studio/vetor/io.js');
+    const P = A.casca.palco, r = P.getBoundingClientRect(); P.setPointerCapture = () => {};
+    const arrasta = (t, ...p) => { A.casca.usar(t); [['pointerdown', 0], ['pointermove', 2], ['pointerup', 2]].forEach(([n, i]) => { const [x, y] = A.palco.paraTela(p[i], p[i + 1]); P.dispatchEvent(new PointerEvent(n, { bubbles: true, clientX: r.left + x, clientY: r.top + y, button: 0, pointerId: 1 })); }); };
+    arrasta('rectangle', 100, 100, 250, 220); arrasta('ellipse', 180, 140, 330, 260); arrasta('lineSegment', 100, 400, 400, 420);
+    const f = () => A.d.camadas[0].filhos;
+    assert(f().length === 3 && f()[0].subs[0].p.length === 4, `formas: ${f().length}`);
+    COMANDOS['edit.undo'].run(A); assert(f().length === 2, 'desfazer'); COMANDOS['edit.redo'].run(A); assert(f().length === 3, 'refazer');
+    A.d.sel = f().slice(0, 2).map((o) => o.id); await pf(A, 'unite'); assert(f().length === 2 && f()[0].subs[0].p.some((q) => q.ox !== q.x), 'a união perdeu a curva');
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, '')), svg = `${home}/Documents/ilustracao.svg`;
+    A.s.path = svg; assert(await A.salvar(), 'salvar'); assert(!A.sujo(), 'continua marcado como não salvo');
+    const pdf = await paraPdf(A.d); assert(new TextDecoder().decode(pdf.slice(0, 5)) === '%PDF-', 'PDF inválido'); await A.gravar(`${home}/Documents/ilustracao.pdf`, pdf);
+    await rejects(A.gravar(`${home}/Documents/x.sh`, 'a'), /não/);
+    const { open } = await import('../windows/wm.js'), w2 = open('studio', { payload: { path: svg } }).el;
+    await waitFor(() => w2.querySelector('.studio')?.excEditor?.A.d?.camadas[0].filhos.length === 2, 6000, 'ilustração reaberta');
+    for (const x of [w2, w]) { x.querySelector('.win-ctl .c').click(); await waitFor(() => !document.body.contains(x), 3000, 'janela fechada'); }
+    return `3 formas; união com curvas; .svg reaberto; PDF de ${Math.round(pdf.length / 1024)} KB`;
+  });
+
+  await step('Estúdio › Foto: pincel, camada, ajuste, filtro, desfazer e .psd de ida e volta', async () => {
+    const w = await focusApp('Estúdio');
+    (await waitFor(() => w.querySelector('[aria-label="Novo Foto"]'), 4000, 'bloco Foto')).click();
+    const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor da Foto');
+    const D = await import('../studio/foto/doc.js'), { COMANDOS } = await import('../studio/foto/comandos.js'), { filtrar } = { filtrar: (id, d, v) => A.processar('filtro', id, d, A.d.w, A.d.h, v) };
+    A.abrirDoc(D.novoDoc({ w: 320, h: 200 })); await waitFor(() => A.s.vista.pronta, 4000, 'imagem na tela'); COMANDOS['x.novaDireta'].run(A); A.cor('fg', '#ff0000');
+    const P = A.casca.palco, r = P.getBoundingClientRect(); P.setPointerCapture = () => {}; A.casca.usar('brush'); A.op.brush.r = 15;
+    for (const [n, x, y] of [['pointerdown', 60, 100], ['pointermove', 160, 100], ['pointerup', 160, 100]]) { const [a, b] = A.palco.paraTela(x, y); P.dispatchEvent(new PointerEvent(n, { bubbles: true, clientX: r.left + a, clientY: r.top + b, button: 0, pointerId: 1, pressure: 0.5 })); }
+    const cor = () => [...D.compor(A.d, 100, 100, 1, 1)].join(); await waitFor(() => cor() === '255,0,0,255', 3000, `traço vermelho (${cor()})`);
+    const n = A.s.hist.i; COMANDOS['edit.undo'].run(A); assert(cor() === '255,255,255,255', `desfazer: ${cor()}`); A.ir(n);
+    const { FILTROS, padraoFiltro } = await import('../studio/foto/filtros.js'), id = Object.keys(FILTROS).find((k) => /gauss/i.test(k)), borrado = await filtrar(id, D.compor(A.d), padraoFiltro(id)); assert(borrado.length === 320 * 200 * 4, 'filtro no Worker');
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, '')); A.s.path = `${home}/Documents/foto.psd`; assert(await A.salvar(), 'salvar .psd');
+    const c = A.d.camadas.length; A.docs.length = 0; A.i = -1; await A.abrir(`${home}/Documents/foto.psd`); assert(A.d?.camadas.length === c && cor() === '255,0,0,255', `reaberto: ${A.d?.camadas.length} camadas, ${cor()}`);
+    w.querySelector('.win-ctl .c').click(); await waitFor(() => !document.body.contains(w), 3000, 'janela fechada');
+    return `${c} camadas no .psd; pincel, desfazer e filtro conferidos`;
+  });
+
+  await step('Estúdio › Página: texto encadeado, nota de rodapé, alterações, mestre com número, PDF e .pagina de ida e volta', async () => {
+    const w = await focusApp('Estúdio');
+    (await waitFor(() => w.querySelector('[aria-label="Novo Página"]'), 4000, 'bloco Página')).click();
+    const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor da Página');
+    await waitFor(() => A.s?.vista.pronta, 4000, 'página na tela');
+    const D = await import('../studio/pagina/doc.js'), T = await import('../studio/pagina/texto.js'), { paraPdf } = await import('../studio/pagina/io.js');
+    const P = A.casca.palco, r = P.getBoundingClientRect(); P.setPointerCapture = () => {};
+    const gesto = (...p) => [['pointerdown', 0], ['pointermove', 2], ['pointerup', 2]].forEach(([n, i]) => { const [x, y] = A.palco.paraTela(p[i], p[i + 1]); P.dispatchEvent(new PointerEvent(n, { bubbles: true, clientX: r.left + x, clientY: r.top + y, button: 0, pointerId: 1 })); });
+    A.casca.usar('type'); gesto(60, 60, 260, 160); const ta = await waitFor(() => P.querySelector('.es-foco-txt'), 2000, 'cursor de texto');
+    ta.value = 'Texto que corre de um quadro para o outro. '.repeat(20); ta.dispatchEvent(new InputEvent('input', { bubbles: true })); const mt = A.te.mt; assert(D.compor(A.d, mt, A.ger).sobra, 'devia sobrar texto');
+    A.E.fechar(); A.casca.usar('selection'); const s = A.portas(D.indice(A.d, A.ger).get(A.d.mat[mt].qs[0])).s; gesto(...s, ...s); assert(A.carga(), 'a porta de saída não carregou o cursor'); gesto(60, 300, 60, 300);
+    assert(A.d.mat[mt].qs.length === 2 && !D.compor(A.d, mt, A.ger).sobra, 'encadeamento'); A.rodar('edit.undo'); assert(A.d.mat[mt].qs.length === 1, 'desfazer'); A.rodar('edit.redo'); assert(A.d.mat[mt].qs.length === 2, 'refazer');
+    A.casca.usar('type'); A.E.abrir(D.indice(A.d, A.ger).get(A.d.mat[mt].qs[0])); A.E.ir(5); A.rodar('type.footnote.insert'); A.E.digitar('Nota do autoteste'); const nt = D.compor(A.d, mt, A.ger).areas[0].n; assert(nt.length === 1 && nt[0].l.length, 'nota de rodapé');
+    A.E.abrir(D.indice(A.d, A.ger).get(A.d.mat[mt].qs[0])); A.E.ir(0); A.rodar('type.track.story'); A.E.digitar('NOVO '); assert(T.alteracoes(A.d.mat[mt].ps).length === 1, 'alteração marcada'); A.E.ir(2); A.rodar('type.track.reject'); assert(!T.texto(A.d.mat[mt].ps).includes('NOVO'), 'alteração rejeitada'); A.rodar('type.track.story'); A.E.fechar(); A.casca.usar('selection');
+    D.entrarMestre(A.d, A.d.mestres[0].id); const q = D.quadroDe(A.d, { x: A.d.pr[A.d.pr.length - 1].x + 40, y: 800, w: 100, h: 20 }); A.d.mat[q.mt].ps = [T.P(T.X.pagina)]; A.d.camadas[0].filhos.push(q); D.sairMestre(A.d); A.mudou(); A.rodar('layout.pages.add'); A.rodar('layout.pages.add');
+    assert(A.d.pr.length === 3 && D.compor(A.d, q.mt, A.ger, 2).areas[0].l[0].pc[0].t === '3', 'número da página pela mestre');
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, '')), arq = `${home}/Documents/revista.pagina`; const pdf = await paraPdf(A.d); assert(new TextDecoder().decode(pdf.slice(0, 5)) === '%PDF-' && !pdf.semFonte.length, `PDF sem a fonte ${pdf.semFonte}`); await A.gravar(`${home}/Documents/revista.pdf`, pdf);
+    A.s.path = arq; assert(await A.salvar() && !A.sujo(), 'salvar .pagina'); A.docs.length = 0; A.i = -1; await A.abrir(arq); assert(A.d?.pr.length === 3 && Object.keys(A.d.notas).length === 1 && Object.values(A.d.mat).some((m) => m.qs.length === 2), 'reaberto');
+    w.querySelector('.win-ctl .c').click(); await waitFor(() => !document.body.contains(w), 3000, 'janela fechada');
+    return `3 páginas, 2 quadros encadeados; PDF de ${Math.round(pdf.length / 1024)} KB com texto`;
+  });
+
+  await step('Estúdio › comum: corretor do macOS, ação gravada e repetida, texto encadeado salvo e reaberto', async () => {
+    const r = await invoke('studio_ortografia', { texto: 'Uma frase com erroo de digitaçao.', idioma: 'pt_BR' }), erradas = r.erros.map(([a, b]) => 'Uma frase com erroo de digitaçao.'.slice(a, a + b));
+    assert(erradas.includes('erroo') && !erradas.includes('frase'), `corretor: ${JSON.stringify(erradas)}`); const sug = await invoke('studio_sugestoes', { palavra: 'erroo', idioma: 'pt_BR' }); assert(sug.includes('erro'), `sugestões: ${sug.slice(0, 5)}`);
+    const w = await focusApp('Estúdio');
+    (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova ilustração'), 4000, 'botão Nova ilustração')).click();
+    const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor do Vetor'); await waitFor(() => A.s?.vista.pronta, 4000, 'prancheta na tela');
+    const D = await import('../studio/vetor/doc.js'), C = await import('../studio/caminho.js'), { executar } = await import('../studio/shell-core.js'), { tocar } = await import('../studio/acoes.js');
+    const q = (x) => D.obj({ ...D.AP, tipo: 'cam', subs: C.retangulo(x, 40, 30, 30) }), a = q(40), b = q(90); A.inserir(a, 'a'); A.inserir(b, 'b'); A.d.sel = [a.id, b.id];
+    A.acoes.gravando = { i: 0, passos: [] }; await executar(A, A.cmds, { id: 'object.group' }); const passos = A.acoes.gravando.passos; A.acoes.gravando = null; assert(passos.length === 1, 'passo gravado');
+    A.rodar('edit.undo'); A.d.sel = [a.id, b.id]; await tocar(A, A.cmds, { nome: 'Agrupar', passos }); assert(D.selecionados(A.d)[0]?.tipo === 'grupo', 'ação repetida');
+    const t = { ...D.AP, ...D.TXT, tipo: 'texto', fill: '#000000', stroke: null, tam: 12 }, t1 = D.obj({ ...t, t: 'Texto que corre de um quadro para o outro. '.repeat(12), m: [1, 0, 0, 1, 40, 120], larg: 160, alt: 60 }), t2 = D.obj({ ...t, t: '', m: [1, 0, 0, 1, 240, 120], larg: 160, alt: 300 });
+    A.inserir(t1, 'a'); A.inserir(t2, 'b'); A.d.sel = [t1.id, t2.id]; A.rodar('text.thread.create'); D.fluir(A.d); assert(t1.prox === t2.id && t2._t.length > 0, 'texto passou para o segundo quadro');
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, '')), arq = `${home}/Documents/fios.svg`; A.s.path = arq; assert(await A.salvar(), 'salvar .svg');
+    A.docs.length = 0; A.i = -1; await A.abrir(arq); const ts = [...D.todos(A.d.camadas)].filter((o) => o.tipo === 'texto'), h = ts.find((o) => o.prox); assert(h && ts.some((o) => o.ant === h.id), 'encadeamento reaberto');
+    w.querySelector('.win-ctl .c').click(); await waitFor(() => !document.body.contains(w), 3000, 'janela fechada');
+    return `corretor marcou “erroo” e sugeriu “erro”; ação repetida; ${ts.length} quadros encadeados no .svg`;
   });
 
   await step('Conta, PIN e tela de bloqueio', async () => {
@@ -1100,7 +1163,8 @@ export async function runUi() {
     const pdfs = await invoke('fs_list', { path: `${home}/Documents/Documentos/PDFs` });
     assert(pdfs.some((e) => e.name === 'Relatorio.pdf'), 'PDF no lugar');
     assert((await invoke('org_undo', { batch })) === 2, 'desfazer');
-    assert((await invoke('fs_list', { path: `${home}/Desktop` })).length === 2, 'voltaram para a Mesa');
+    const mesa = (await invoke('fs_list', { path: `${home}/Desktop` })).map((e) => e.name);
+    assert(mesa.length === 2, 'voltaram para a Mesa: ' + mesa.join(', '));
     const big = 'excalibur '.repeat(300);
     await invoke('fs_write_text', { path: `${home}/Downloads/foto.txt`, content: big });
     await invoke('fs_write_text', { path: `${home}/Desktop/foto cópia.txt`, content: big });
@@ -1142,7 +1206,7 @@ export async function runUi() {
     document.querySelectorAll('#windows .win[aria-label="Acervo"] .win-ctl .c').forEach((b) => b.click());
     await sleep(300);
     const w = await focusApp('Acervo');
-    const item = await waitFor(() => [...w.querySelectorAll('.list-item')].find((x) => x.textContent.startsWith('iCloud Drive')), 4000, 'iCloud Drive na seção Nuvem');
+    const item = await waitFor(() => [...w.querySelectorAll('.ac-lugar')].find((x) => x.textContent.startsWith('iCloud Drive')), 4000, 'iCloud Drive na seção Nuvem');
     item.click();
     await waitFor(() => w.textContent.includes('no iCloud.txt'), 4000, 'arquivo do iCloud listado');
     return 'iCloud Drive e Google Drive (com a conta) na seção Nuvem; pasta abre no Acervo';
@@ -1486,23 +1550,33 @@ export async function runUi() {
     return `legenda “${[...trilha.cues][0].text}”; captura ${fotos[0].name}`;
   });
 
-  await step('Albion: hora no centro, seis abas reais, calculadora, anotar vira compromisso e Esc fecha', async () => {
+  await step('Albion: lupa, hora no centro e energia, cinco abas com nome, menu do sistema, menus do app na Dock, calculadora, anotar vira compromisso e Esc fecha', async () => {
     const toca = document.querySelector('.mb-notch'), r = toca.getBoundingClientRect();
     const h = document.querySelector('.mb-clock').getBoundingClientRect();
     assert(Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && Math.abs(h.left + h.width / 2 - innerWidth / 2) < 2, `fora do centro: ${r.left + r.width / 2} / ${h.left + h.width / 2}`);
+    // notch fechada: lupa à esquerda, energia à direita; a energia abre o menu do sistema sem abrir o painel
+    const lupa = toca.querySelector('.mb-acao[aria-label^="Buscar"]'), pw = toca.querySelector('.mb-acao[aria-haspopup]');
+    assert(lupa && pw && lupa.getBoundingClientRect().right <= h.left && pw.getBoundingClientRect().left >= h.right, 'lupa e energia nos lados da hora');
+    pw.click();
+    await waitFor(() => [...document.querySelectorAll('.menu .it')].some((x) => x.textContent.includes('Suspender')), 2000, 'energia da notch fechada abre o menu do sistema');
+    assert(!document.getElementById('notch'), 'a energia abriu o painel');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await waitFor(() => !document.querySelector('.menu'), 2000, 'Esc fecha o menu do sistema');
     await focusApp('Taliesin'); await sleep(200);
     document.querySelector('.mb-clock').click();
     const n = await waitFor(() => document.getElementById('notch'), 4000, 'painel da notch');
     const abrir = async (a) => { n.querySelector(`[data-aba=${a}]`).click(); await sleep(350); };
-    await abrir('menus');
-    assert(n.querySelectorAll('.nt-acao').length >= 4, 'poucas ações do app');
-    n.querySelector('.nt-todos').click();
-    const nomes = [...n.querySelectorAll('.nt-nomes button')].map((b) => b.textContent);
-    for (const x of ['Excalibur OS', 'Taliesin', 'Arquivo', 'Editar', 'Reprodução', 'Janela', 'Ajuda']) assert(nomes.includes(x), `menu "${x}" sumiu: ${nomes}`);
-    assert(n.querySelector('.nt-mi'), 'menu sem itens');
+    const abas = [...n.querySelectorAll('.nt-aba')].map((b) => b.textContent);
+    assert(abas.join(',') === 'Hoje,Controles,Arquivos,Copiados,Calculadora', `abas: ${abas}`);
+    // menu do sistema no botão de energia (decisão #110)
+    n.querySelector('[aria-label^="Sistema"]').click();
+    await waitFor(() => [...document.querySelectorAll('.menu .it')].some((x) => x.textContent.includes('Bloquear a tela')), 2000, 'menu do sistema abre no botão de energia');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); // o menu escuta na janela; a Albion, no documento
+    await waitFor(() => !document.querySelector('.menu'), 2000, 'Esc fecha o menu');
+    assert(document.getElementById('notch'), 'fechar o menu fechou a Albion');
     await abrir('controles');
-    await waitFor(() => n.querySelectorAll('.nt-bola').length >= 3, 8000, 'controles');
-    await abrir('arquivos'); assert(n.querySelector('.nt-cartoes[aria-label="Estante"] .extra'), 'estante');
+    await waitFor(() => n.querySelectorAll('.nt-bola .nt-rot').length >= 3, 8000, 'controles com nome');
+    await abrir('arquivos'); await waitFor(() => n.querySelector('.nt-bloco[aria-label="Estante"] .nt-link') && n.querySelector('.nt-bloco[aria-label="Downloads"]'), 4000, 'seções Estante e Downloads');
     await abrir('copiados');
     await abrir('calculadora');
     for (const t of ['C', '2', '0', '0', '+', '1', '0', '%']) n.querySelector(`.nt-teclas [data-t="${t}"]`).click();
@@ -1510,7 +1584,7 @@ export async function runUi() {
     n.querySelector('.nt-teclas .igual').click();
     assert(n.querySelector('.nt-conta').value === '220' && n.querySelector('.nt-antes button'), 'igual');
     await abrir('hoje');
-    n.querySelector('.nt-mais').click();
+    [...n.querySelectorAll('.nt-sec .nt-link')].find((b) => b.textContent === '+ Novo').click();
     setInput(n.querySelector('.nt-novo input'), 'reunião da notch amanhã às 11h');
     n.querySelector('form.nt-novo').requestSubmit();
     await waitFor(() => /notch/i.test(n.querySelector('.nt-lista').textContent), 5000, 'compromisso na lista do dia');
@@ -1521,7 +1595,12 @@ export async function runUi() {
     document.dispatchEvent(new CustomEvent('exc-apply', { detail: st })); await sleep(50);
     assert(/\d{4} \| \d\d:\d\d$/.test(document.querySelector('.mb-clock').textContent), 'data ao lado da hora');
     document.dispatchEvent(new CustomEvent('exc-apply', { detail: await invoke('settings_set', { patch: { albion_date: false } }) }));
-    return nomes.join(' · ');
+    // os menus do app (Arquivo, Reprodução…) saíram da barra e ficam no clique direito do ícone na Dock
+    document.querySelector('#dock button[aria-label="Taliesin"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: innerHeight - 40 }));
+    const nomes = await waitFor(() => { const l = [...document.querySelectorAll('.menu .it')].map((x) => x.textContent); return l.some((t) => t.includes('Reprodução')) && l; }, 2000, 'menu Reprodução na Dock');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await waitFor(() => !document.querySelector('.menu'), 2000, 'Esc fecha o menu da Dock');
+    return nomes.filter((t) => /Arquivo|Reprodução|Editar/.test(t)).join(' · ');
   });
 
   await step('UI: Cofre — novo login pelo formulário', async () => {
@@ -1840,12 +1919,11 @@ export async function runLeakScenarios() {
     await rejects(invoke('font_face_bytes', { id: '../../etc/passwd' }), /não encontrada/);
     await rejects(invoke('font_file', { family: 'Lora', file: '../../settings.json' }), /fora da família/);
     // Estúdio › Vetor e Escritório › Documento enxergam a família baixada
-    const { renderPng } = await import('../studio/vetor.js');
-    const { fontList, newDoc } = await import('../studio/vetor-core.js');
-    const { libraryFonts } = await import('../fonts/fonts-load.js');
-    assert(fontList((await libraryFonts(true)).map((f) => f.family)).includes('Lora'), 'Lora fora do seletor do Vetor');
-    const txt = (font) => ({ ...newDoc(), w: 400, h: 120, bg: '#ffffff', items: [{ id: 't', type: 'text', x: 10, y: 10, w: 380, h: 80, text: 'Agora Lora', size: 64, font, weight: 'normal', fill: '#000000', stroke: 'none', sw: 0, opacity: 1 }] });
-    assert((await renderPng(txt('Lora'))) !== (await renderPng(txt('Helvetica'))), 'PNG com a Lora igual ao da Helvetica');
+    const { familias } = await import('../studio/fontes.js');
+    const V = await import('../studio/vetor/doc.js');
+    assert((await familias(true)).includes('Lora'), 'Lora fora do seletor do Vetor');
+    const txt = (fonte) => V.caixa(V.obj({ ...V.AP, ...V.TXT, tipo: 'texto', t: 'Agora Lora', tam: 64, fonte, m: [1, 0, 0, 1, 0, 0] })).w;
+    assert(Math.abs(txt('Lora') - txt('Helvetica')) > 1, 'texto em Lora com a largura da Helvetica');
     const { createDocumento } = await import('../office/documento.js');
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;height:600px'; document.body.append(host);
     try { createDocumento(host); await waitFor(() => [...host.querySelectorAll('select[aria-label="Fonte"] option')].some((o) => o.value === 'Lora'), 4000, 'Lora no Documento'); } finally { host.remove(); }

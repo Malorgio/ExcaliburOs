@@ -111,8 +111,28 @@ fn entry_of(p: &Path) -> Option<Entry> {
 pub struct Place {
     pub name: String,
     pub path: String,
+    /// qual pasta é (inicio, mesa, documentos, downloads, imagens, musicas, videos, notas): a interface escolhe o ícone
+    pub id: String,
+    /// pastas padrão que ainda não existem aparecem mesmo assim; o Acervo cria a pasta no primeiro clique
+    pub exists: bool,
 }
 
+/// Pastas padrão do sistema, na ordem do Finder e do Explorador de Arquivos, com os nomes que o macOS e o Windows
+/// mostram em português. `achada` é o que o sistema informa (XDG no Linux, pasta conhecida no Windows); sem ela, o
+/// nome em inglês dentro da pasta pessoal, que é o padrão dos três sistemas.
+pub fn pastas_padrao(casa: &Path, mac: bool, achada: impl Fn(&str) -> Option<PathBuf>) -> Vec<(&'static str, &'static str, PathBuf)> {
+    [
+        ("mesa", "Mesa", "Desktop"),
+        ("documentos", "Documentos", "Documents"),
+        ("downloads", "Downloads", "Downloads"),
+        ("imagens", "Imagens", "Pictures"),
+        ("musicas", "Músicas", "Music"),
+        ("videos", if mac { "Filmes" } else { "Vídeos" }, if mac { "Movies" } else { "Videos" }),
+    ]
+    .into_iter()
+    .map(|(id, nome, en)| (id, nome, achada(id).unwrap_or_else(|| casa.join(en))))
+    .collect()
+}
 /// Libera UM arquivo (ou, com `pasta`, os arquivos diretos de uma pasta, sem subpastas) no protocolo asset, depois de
 /// passar por `scoped`. O tauri.conf.json só libera o cache do Excalibur: nada da home é servido sem este pedido
 /// (decisão #61). Devolve o caminho resolvido, que é o que a interface converte com `convertFileSrc`.
@@ -135,13 +155,20 @@ pub fn asset_liberar(app: tauri::AppHandle, path: String, pasta: Option<bool>) -
 
 #[tauri::command]
 pub fn fs_places() -> Vec<Place> {
-    let mut v = vec![Place { name: "Início".into(), path: home().to_string_lossy().into() }];
-    for (n, d) in [("Documentos", dirs::document_dir()), ("Downloads", dirs::download_dir()), ("Mesa", dirs::desktop_dir()), ("Imagens", dirs::picture_dir())] {
-        if let Some(p) = d.filter(|p| p.exists()) {
-            v.push(Place { name: n.into(), path: p.to_string_lossy().into() });
-        }
-    }
-    v.push(Place { name: "Vault de notas".into(), path: crate::notes::vault_dir().to_string_lossy().into() });
+    let casa = home();
+    let lugar = |id: &str, name: &str, p: PathBuf| Place { name: name.into(), exists: p.is_dir(), path: p.to_string_lossy().into(), id: id.into() };
+    let sistema = |id: &str| match id {
+        "mesa" => dirs::desktop_dir(),
+        "documentos" => dirs::document_dir(),
+        "downloads" => dirs::download_dir(),
+        "imagens" => dirs::picture_dir(),
+        "musicas" => dirs::audio_dir(),
+        _ => dirs::video_dir(),
+    };
+    let mut v = vec![lugar("inicio", "Início", casa.clone())];
+    // uma pasta do sistema fora da pasta pessoal (XDG apontando para outro disco) não entra: o Acervo não a abriria
+    v.extend(pastas_padrao(&casa, cfg!(target_os = "macos"), |id| sistema(id).filter(|p| p.starts_with(&casa))).into_iter().map(|(id, n, p)| lugar(id, n, p)));
+    v.push(lugar("notas", "Notas", crate::notes::vault_dir()));
     v
 }
 
@@ -511,6 +538,18 @@ pub async fn dropbox_upload(state: State<'_, AppState>, local: String, remote_di
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn pastas_padrao_com_nomes_do_sistema() {
+        let casa = Path::new("/Users/ana");
+        let mac = pastas_padrao(casa, true, |_| None);
+        let nomes: Vec<_> = mac.iter().map(|x| x.1).collect();
+        assert_eq!(nomes, ["Mesa", "Documentos", "Downloads", "Imagens", "Músicas", "Filmes"]);
+        assert_eq!(mac[5].2, casa.join("Movies"));
+        let outro = pastas_padrao(casa, false, |id| (id == "imagens").then(|| casa.join("Fotos")));
+        assert_eq!((outro[5].1, outro[5].2.clone()), ("Vídeos", casa.join("Videos")));
+        assert_eq!(outro[3].2, casa.join("Fotos"));
+    }
+
     use super::*;
 
     /// Pasta temporária canônica (no macOS /var -> /private/var).

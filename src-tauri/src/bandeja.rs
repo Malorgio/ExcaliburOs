@@ -3,6 +3,8 @@
 //! nada de rede, nada inventado: o que não dá para ler volta `None` e a barra esconde o ícone.
 //! Ações reais: volume e mudo (osascript), ligar/desligar o Wi‑Fi (networksetup) e abrir o painel certo dos
 //! Ajustes do Sistema. Bluetooth só é lido (ligar/desligar exigiria ferramenta de terceiros): o botão abre os Ajustes.
+//! Brilho da tela embutida pelo DisplayServices do macOS (carregado só quando a Albion pede); monitor externo que não
+//! aceita o comando volta `None` e o controle não aparece.
 
 use serde::Serialize;
 use std::process::Command;
@@ -65,6 +67,8 @@ pub struct Bandeja {
     pub wifi: WiFi,
     pub bluetooth: Option<bool>,
     pub volume: Option<Volume>,
+    /// brilho da tela principal, 0 a 100 (None: monitor que não deixa o macOS mudar o brilho)
+    pub brilho: Option<u8>,
 }
 
 fn rodar(prog: &str, args: &[&str]) -> Option<String> {
@@ -155,6 +159,7 @@ pub async fn tray_status(completo: Option<bool>) -> Result<Bandeja, String> {
         wifi: wifi(),
         bluetooth: bluetooth(forcar),
         volume: rodar("/usr/bin/osascript", &["-e", "get volume settings"]).and_then(|s| ler_volume(&s)),
+        brilho: brilho::ler(),
     })
     .await
     .map_err(|e| e.to_string())
@@ -167,6 +172,73 @@ fn osa(script: &str) -> Result<(), String> {
 #[tauri::command]
 pub fn tray_set_volume(nivel: u8) -> Result<(), String> {
     osa(&format!("set volume output volume {}", nivel.min(100)))
+}
+
+#[tauri::command]
+pub fn tray_set_brightness(nivel: u8) -> Result<(), String> {
+    brilho::mudar(nivel.min(100))
+}
+
+/// Brilho da tela principal pelo DisplayServices (framework do sistema, sem processo externo). Só a tela embutida e
+/// alguns monitores da Apple aceitam; nos outros a leitura falha e a Albion esconde o controle.
+#[cfg(target_os = "macos")]
+mod brilho {
+    use std::ffi::{c_char, c_int, c_void};
+    use std::sync::OnceLock;
+
+    type Ler = unsafe extern "C" fn(u32, *mut f32) -> c_int;
+    type Mudar = unsafe extern "C" fn(u32, f32) -> c_int;
+    extern "C" {
+        fn dlopen(caminho: *const c_char, modo: c_int) -> *mut c_void;
+        fn dlsym(lib: *mut c_void, nome: *const c_char) -> *mut c_void;
+    }
+    #[link(name = "CoreGraphics", kind = "framework")]
+    extern "C" {
+        fn CGMainDisplayID() -> u32;
+    }
+
+    fn funcoes() -> Option<(Ler, Mudar)> {
+        static F: OnceLock<Option<(usize, usize)>> = OnceLock::new();
+        let (l, m) = (*F.get_or_init(|| {
+            // SAFETY: caminho e nomes são C strings constantes; dlopen/dlsym só devolvem ponteiros (nulos se faltar)
+            unsafe {
+                let lib = dlopen(c"/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices".as_ptr(), 1);
+                if lib.is_null() {
+                    return None;
+                }
+                let l = dlsym(lib, c"DisplayServicesGetBrightness".as_ptr());
+                let m = dlsym(lib, c"DisplayServicesSetBrightness".as_ptr());
+                (!l.is_null() && !m.is_null()).then_some((l as usize, m as usize))
+            }
+        }))?;
+        // SAFETY: os símbolos têm essas assinaturas no DisplayServices (id da tela, brilho de 0 a 1)
+        unsafe { Some((std::mem::transmute::<usize, Ler>(l), std::mem::transmute::<usize, Mudar>(m))) }
+    }
+
+    pub fn ler() -> Option<u8> {
+        let (ler, _) = funcoes()?;
+        let mut v = -1.0f32;
+        // SAFETY: função do sistema que escreve um f32 no ponteiro dado
+        let erro = unsafe { ler(CGMainDisplayID(), &mut v) };
+        (erro == 0 && (0.0..=1.0).contains(&v)).then(|| (v * 100.0).round() as u8)
+    }
+
+    pub fn mudar(nivel: u8) -> Result<(), String> {
+        let (_, mudar) = funcoes().ok_or("Este Mac não deixa mudar o brilho por aqui.")?;
+        // SAFETY: função do sistema; o valor vai de 0 a 1
+        let erro = unsafe { mudar(CGMainDisplayID(), f32::from(nivel) / 100.0) };
+        if erro == 0 { Ok(()) } else { Err("Este monitor não deixa o macOS mudar o brilho.".into()) }
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+mod brilho {
+    pub fn ler() -> Option<u8> {
+        None
+    }
+    pub fn mudar(_: u8) -> Result<(), String> {
+        Err("Brilho só no macOS por enquanto.".into())
+    }
 }
 
 #[tauri::command]
@@ -216,6 +288,14 @@ mod tests {
         assert_eq!(ler_volume("output volume:63, input volume:50, alert volume:100, output muted:true"), Some(Volume { nivel: 63, mudo: true }));
         assert_eq!(ler_volume("output volume:7, input volume:50, alert volume:100, output muted:false"), Some(Volume { nivel: 7, mudo: false }));
         assert_eq!(ler_volume("output volume:missing value, output muted:missing value"), None);
+    }
+
+    #[test]
+    fn brilho_le_sem_mudar() {
+        // na tela embutida vem 0–100; em Mac sem tela que aceite, None (e o controle some)
+        let b = super::brilho::ler();
+        println!("brilho: {b:?}");
+        assert!(b.is_none_or(|v| v <= 100));
     }
 
     #[test]

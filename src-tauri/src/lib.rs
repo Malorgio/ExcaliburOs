@@ -332,6 +332,7 @@ pub fn run() {
             xadrez::lichess::xz_lichess_cancelar_busca,
             bandeja::tray_status,
             bandeja::tray_set_volume,
+            bandeja::tray_set_brightness,
             bandeja::tray_set_muted,
             bandeja::tray_wifi_power,
             bandeja::tray_open,
@@ -423,6 +424,7 @@ pub fn run() {
             conta::pin_verify,
             conta::pin_set,
             conta::pin_clear,
+<<<<<<< HEAD
             estudio::studio_write_bytes,
             estudio::studio_read_bytes,
             escritorio::office_engine,
@@ -434,6 +436,14 @@ pub fn run() {
             escritorio::office_print,
             escritorio::office_import,
             escritorio::office_export,
+=======
+            estudio::studio_menu,
+            estudio::studio_ler,
+            estudio::studio_gravar,
+            estudio::studio_ortografia,
+            estudio::studio_sugestoes,
+            estudio::studio_revelar,
+>>>>>>> origin/main
             planilha::sheet_open,
             planilha::sheet_save,
             // Controle (finanças)

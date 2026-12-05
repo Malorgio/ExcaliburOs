@@ -17,3 +17,17 @@ button.ac-pasta:hover { background: var(--s2); color: var(--text); }
 .ac-status { flex: none; display: flex; align-items: center; gap: 8px; padding: 3px 10px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
 .ac-status-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ac-status-b { flex: none; font-size: 11px; color: var(--muted); padding: 2px 6px; border-radius: 4px; } .ac-status-b:hover { background: var(--s2); color: var(--text); }
+/* coluna de lugares (como a do Finder): grupos com título discreto, ícone na cor de destaque, pasta atual marcada */
+.ac-lado { width: 184px; flex: none; display: flex; flex-direction: column; gap: 14px; padding: 10px 8px; overflow: auto; background: var(--panel); border-right: 1px solid var(--border); }
+.ac-grupo { display: flex; flex-direction: column; gap: 1px; }
+.ac-titulo { padding: 0 8px 4px; font-size: 11px; font-weight: 600; color: var(--muted); }
+.ac-lugar { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 4px 8px; border-radius: 6px; text-align: left; font-size: 13px; color: var(--text); }
+.ac-lugar > span:last-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-lugar:hover { background: var(--s2); } .ac-lugar.on { background: var(--accent-soft); }
+.ac-lugar:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ac-lico { flex: none; display: inline-grid; color: var(--accent); } .ac-lico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ac-lugar.falta { color: var(--muted); } .ac-lugar.falta .ac-lico { color: var(--muted); }
+.ac-grupo:last-child .ac-lugar:last-child { color: var(--muted); } .ac-grupo:last-child .ac-lugar:last-child .ac-lico { color: var(--muted); }
+/* grade: ícones grandes em sob-demanda/icones-grandes.css (os mesmos da Albion) */
+.grid-view { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.gi .ico.ig { margin: 0 auto 6px; }

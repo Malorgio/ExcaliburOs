@@ -51,13 +51,27 @@ function move(appId, delta) {
   persist(); render();
 }
 
+// Menus próprios do app (ctx.menus da janela mais à frente dele: Reprodução, Partida, Quadro…), como no clique direito
+// do ícone na Dock do macOS. A Albion não repete esses menus (decisão #110).
+function menusDoApp(ws) {
+  const w = [...ws].sort((a, b) => b.z - a.z)[0];
+  let l = [];
+  try { l = w?.ctx?.menus?.() || []; } catch { l = []; }
+  const ir = (fn) => () => { wm.restore(w.id); wm.focus(w.id); fn?.(); };
+  const comFoco = (items) => (typeof items === 'function' ? items() : items).map((it) => (it === 'sep' ? it
+    : { ...it, action: it.action && ir(it.action), items: it.items && (() => comFoco(it.items)) }));
+  return l.filter((m) => m?.label && m.items).map((m) => ({ label: m.label, items: () => comFoco(m.items) }));
+}
+
 function menuFor(appId, e) {
   const ws = wm.byApp(appId);
   const isPinned = pinned.includes(appId);
   const r = e.currentTarget.getBoundingClientRect();
+  const doApp = menusDoApp(ws);
   popMenu(r.left + r.width / 2 - 100, r.top - 6, [
     { label: ws.length && APPS[appId].single ? 'Mostrar' : 'Nova janela', action: () => (ws.length && APPS[appId].single ? click(appId) : wm.open(appId, { })) },
     ...ws.map((w) => ({ label: `• ${w.titleEl.textContent}`, action: () => { wm.restore(w.id); wm.focus(w.id); } })),
+    ...(doApp.length ? ['sep', ...doApp] : []),
     'sep',
     { label: isPinned ? 'Remover da Dock' : 'Manter na Dock', action: () => togglePin(appId) },
     { label: 'Mover para a esquerda', disabled: !isPinned || pinned.indexOf(appId) === 0, action: () => move(appId, -1) },
@@ -131,6 +145,7 @@ export function setLook(s) {
   dock.dataset.icons = look.icons;
   document.body.dataset.icons = look.icons; // o Merlim segue o mesmo visual
   dock.dataset.bar = look.bar;
+  document.body.dataset.bar = look.bar; // a notch da Albion usa a mesma superfície da Dock
   dock.dataset.size = look.size;
   const root = document.documentElement.style;
   root.setProperty('--dock-h', look.h + 'px'); // as laterais recuam #windows por esta altura
