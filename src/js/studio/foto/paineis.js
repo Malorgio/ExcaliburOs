@@ -18,6 +18,7 @@ import { mascaraCaminho, mascaraDe } from './texto.js';
 import { tracar, limites } from '../caminho.js';
 import { PESOS } from './ferramentas.js';
 import { misturar } from './mistura.js';
+import { paineis3 } from './paineis3.js';
 import { corFonte } from './pintura.js';
 
 const roda = (A, id) => { const c = COMANDOS[id]; if (c && (!c.on || c.on(A))) c.run(A); };
@@ -161,7 +162,7 @@ export function criarPaineis() {
     history: { titulo: 'Histórico', icone: I.histor, montar: historico }, histogram: { titulo: 'Histograma', icone: I.histograma, montar: histo }, info: { titulo: 'Informações', icone: I.info, montar: info }, navigator: { titulo: 'Navegador', icone: I.naveg, montar: naveg },
     brushes: { titulo: 'Pincéis', icone: I.pincel, montar: pinceis }, brushSettings: { titulo: 'Configurações do pincel', icone: I.pincelCfg, montar: cfgPincel },
     character: { titulo: 'Caractere', icone: I.caract, montar: refaz(texto) }, paragraph: { titulo: 'Parágrafo', icone: I.paragr, montar: refaz((A) => { const t = A.c?.txt || A.op.type; return [seg({ valor: t.al, opcoes: [['left', I.txE, 'Alinhar à esquerda'], ['center', I.txC, 'Centralizar'], ['right', I.txD, 'Alinhar à direita']], on: (v) => A.mudarTexto({ al: v }) })]; }) },
-    notes: { titulo: 'Notas', icone: I.notas || I.nota, montar: notas },
+    notes: { titulo: 'Notas', icone: I.notas || I.nota, montar: notas }, ...paineis3(() => COMANDOS),
   };
 }
 export const LAYOUT = { icones: [['history'], ['navigator', 'histogram', 'info'], ['brushes', 'brushSettings'], ['character', 'paragraph']], grupos: [{ abas: ['color', 'swatches', 'gradients', 'patterns'], ativa: 'color' }, { abas: ['properties', 'adjustments'], ativa: 'properties' }, { abas: ['layers', 'channels', 'paths'], ativa: 'layers' }] };

@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 678 itens: 441 feitos, 28 parciais, 209 faltam.
+- Menus: 678 itens: 452 feitos, 29 parciais, 197 faltam.
 - Ferramentas: 63 de 70.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -108,7 +108,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Exportar › Pranchetas em arquivos… |  |  |
 | · | Exportar › Pranchetas em PDF… |  |  |
 | ✓ | Exportar › Camadas em arquivos… |  |  |
-| · | Exportar › Composições de camadas em arquivos… |  |  |
+| ✓ | Exportar › Composições de camadas em arquivos… |  |  |
 | · | Exportar › Tabelas de pesquisa de cores… |  |  |
 | · | Exportar › Conjuntos de dados como arquivos… |  |  |
 | · | Exportar › Demarcadores em arquivo vetorial… |  |  |
@@ -117,7 +117,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Inserir incorporado… |  |  |
 | ✓ | Inserir vinculado… |  |  |
 | · | Empacotar… |  |  |
-| · | Automatizar › Lote… |  |  |
+| ✓ | Automatizar › Lote… |  |  |
 | · | Automatizar › Criar droplet… |  |  |
 | ◐ | Automatizar › Cortar e endireitar fotos |  | Separa as fotos e corta cada uma; não gira. |
 | ✓ | Automatizar › Folha de contato II… |  |  |
@@ -734,7 +734,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Guias › Novas guias a partir da forma |  |  |
 | · | Bloquear fatias |  |  |
 | · | Limpar fatias |  |  |
-| · | Visualização de padrão |  |  |
+| ✓ | Visualização de padrão |  |  |
 | · | Visualização de pixel art |  |  |
 
 ## Janela
@@ -772,36 +772,36 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Espaço de trabalho › Excluir espaço de trabalho… |  |  |
 | ✓ | Espaço de trabalho › Atalhos de teclado… | ⌥⇧⌘K |  |
 | ✓ | Espaço de trabalho › Bloquear espaço de trabalho |  |  |
-| · | Ações | ⌥F9 |  |
+| ◐ | Ações | ⌥F9 | grava comandos de menu e atalhos, com as respostas dos diálogos; gestos de ferramenta no documento não são gravados |
 | ✓ | Ajustes |  |  |
 | ✓ | Configurações do pincel | F5 |  |
 | ✓ | Pincéis |  |  |
 | ✓ | Canais |  |  |
 | ✓ | Caractere |  |  |
-| · | Estilos de caractere |  |  |
-| · | Origem da clonagem |  |  |
+| ✓ | Estilos de caractere |  |  |
+| ✓ | Origem da clonagem |  |  |
 | ✓ | Cor | F6 |  |
-| · | Glifos |  |  |
+| ✓ | Glifos |  |  |
 | ✓ | Degradês |  |  |
 | ✓ | Histograma | F8 |  |
 | ✓ | Histórico |  |  |
 | ✓ | Informações | F8 |  |
-| · | Composições de camadas |  |  |
+| ✓ | Composições de camadas |  |  |
 | ✓ | Camadas | F7 |  |
 | · | Registro de medidas |  |  |
 | · | Teclas modificadoras |  |  |
 | ✓ | Navegador | F8 |  |
 | ✓ | Anotações |  |  |
 | ✓ | Parágrafo |  |  |
-| · | Estilos de parágrafo |  |  |
+| ✓ | Estilos de parágrafo |  |  |
 | ✓ | Demarcadores |  |  |
 | ✓ | Padrões |  |  |
 | ✓ | Propriedades |  |  |
-| · | Formas |  |  |
-| · | Estilos |  |  |
+| ✓ | Formas |  |  |
+| ✓ | Estilos |  |  |
 | ✓ | Amostras | F6 |  |
 | · | Linha do tempo |  |  |
-| · | Predefinições de ferramentas |  |  |
+| ✓ | Predefinições de ferramentas |  |  |
 | ✓ | Opções |  |  |
 | ✓ | Ferramentas |  |  |
 | · | Barra de tarefas contextual |  |  |

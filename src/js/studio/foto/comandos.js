@@ -18,6 +18,7 @@ import * as C from '../caminho.js';
 import { editorNiveis, editorCurvas } from './editores.js';
 import { instalarComum, itensEspacos } from '../comum.js';
 import { verificar } from '../ortografia.js';
+import { COMANDOS3 } from './comandos3.js';
 import { COMANDOS2 } from './comandos2.js';
 import { COMANDOS_SO, anexar, inserir, converter, refazer, mudarFiltros, rasterVm } from './inteligente.js';
 
@@ -133,12 +134,12 @@ const ordem = (f) => (A) => { for (const c of f === 'bringForward' || f === 'bri
 async function estilo(A, foco = 'dropShadow') {
   const c = A.c, ids = Object.keys(EFEITOS); if (c.fundo) return A.aviso('O Plano de Fundo não aceita estilo. Dê duplo clique nele para liberar.'); const antes = c.est ? JSON.parse(JSON.stringify(c.est)) : null, est = JSON.parse(JSON.stringify(c.est || {})); if (foco !== 'blendingOptions') est[foco] = { ...padraoEfeito(foco), ...est[foco], on: true };
   const { el, clear } = await import('../../util.js'), { lista, faixa } = await import('../ui.js'), ui = await import('../ui.js'); let at = foco;
-  const vivo = () => { c.est = { ...est }; A.mudou(); }; const aplica0 = { op: c.op, fill: c.fill, modo: c.modo };
+  let poe; const vivo = () => { c.est = { ...est }; A.mudou(); poe?.({ est, c: { op: c.op, fill: c.fill, modo: c.modo } }); }; const aplica0 = { op: c.op, fill: c.fill, modo: c.modo };
   const lado = el('div', { class: 'es-lista', style: 'width:180px;flex:none;margin:0' }), dir = el('div', { class: 'es-form', style: 'flex:1;min-width:0;align-content:start' });
   const pinta = () => { clear(lado); clear(dir); lado.append(el('div', { class: 'es-li' + (at === 'blendingOptions' ? ' on' : ''), text: 'Opções de mesclagem', onclick: () => { at = 'blendingOptions'; pinta(); } })); for (const k of ids) lado.append(el('label', { class: 'es-li' + (at === k ? ' on' : ''), onclick: (e) => { if (e.target.tagName !== 'INPUT') { e.preventDefault(); at = k; est[k] = { ...padraoEfeito(k), ...est[k], on: true }; vivo(); pinta(); } } }, el('input', { type: 'checkbox', checked: !!est[k]?.on, onchange: (e) => { est[k] = { ...padraoEfeito(k), ...est[k], on: e.target.checked }; at = k; vivo(); pinta(); } }), el('span', { class: 'nm', text: EFEITOS[k].nome })));
     if (at === 'blendingOptions') { dir.append(lista({ rotulo: 'Modo', valor: c.modo, opcoes: MODOS, on: (v) => { c.modo = v; vivo(); } }), faixa({ rotulo: 'Opacidade', valor: Math.round(c.op * 100), sufixo: '%', on: (v) => { c.op = v / 100; vivo(); } }), faixa({ rotulo: 'Preenchimento', valor: Math.round(c.fill * 100), sufixo: '%', on: (v) => { c.fill = v / 100; vivo(); } })); return; }
     const e = (est[at] = { ...padraoEfeito(at), ...est[at] }); for (const k of campos(A, EFEITOS[at].campos, e)) { const b = { ...k, valor: e[k.k], host: A.host, on: (v) => { e[k.k] = typeof e[k.k] === 'number' ? +v : v; vivo(); } }; dir.append(k.tipo === 'custom' ? k.montar({ valor: e[k.k], por: (v) => { e[k.k] = v; vivo(); }, host: A.host }) : k.tipo === 'cor' ? ui.amostra(b) : k.tipo === 'caixa' ? ui.caixa(b) : k.tipo === 'lista' ? lista(b) : faixa(b)); } };
-  pinta(); vivo(); const v = await dialogo(A.host, { titulo: 'Estilo de camada', larg: 560, campos: [{ tipo: 'custom', montar: () => el('div', { style: 'display:flex;gap:14px;min-height:330px' }, lado, dir) }] }); if (!v) { c.est = antes; Object.assign(c, aplica0); A.mudou(); return; } if (!Object.values(est).some((e) => e.on)) c.est = null; A.mudou(); A.registrar('Estilo de camada');
+  pinta(); vivo(); const v = await dialogo(A.host, { titulo: 'Estilo de camada', larg: 560, campos: [{ k: 'e', tipo: 'custom', montar: (o) => { poe = o.por; queueMicrotask(vivo); return el('div', { style: 'display:flex;gap:14px;min-height:330px' }, lado, dir); } }] }); if (v?.e) { for (const k of ids) delete est[k]; Object.assign(est, v.e.est); Object.assign(c, v.e.c); c.est = { ...est }; } if (!v) { c.est = antes; Object.assign(c, aplica0); A.mudou(); return; } if (!Object.values(est).some((e) => e.on)) c.est = null; A.mudou(); A.registrar('Estilo de camada');
 }
 const selAlfa = (A, c, modo = 'novo') => { const d = A.d, b = c.px ? ler(A, c) : D.comporCamada(d, c), m = new Uint8ClampedArray(d.w * d.h); for (let i = 0; i < m.length; i++) m[i] = b[i * 4 + 3]; S.combinar(d, m, modo); A.palco.sobrepor(); A.registrar('Carregar seleção'); };
 reg({
@@ -227,8 +228,8 @@ reg({
 }, doc);
 
 // ---------- janela
-for (const p of ['adjustments', 'brushSettings', 'brushes', 'channels', 'character', 'cloneSource', 'color', 'gradients', 'histogram', 'history', 'info', 'layers', 'navigator', 'notes', 'paragraph', 'paths', 'patterns', 'properties', 'swatches']) C0['window.panel.' + p] = { run: (A) => A.casca.mostrarPainel(p), ck: (A) => !!A.casca?.painelVisivel(p) };
-delete C0['window.panel.cloneSource']; delete C0['window.panel.brushSettings']; reg({ 'window.panel.options': { run: (A) => { const n = A.host.querySelector('.es-opcoes'); n.hidden = !n.hidden; n.style.display = n.hidden ? 'none' : ''; A.palco.medir(); }, ck: (A) => !!A.casca && !A.host.querySelector('.es-opcoes').hidden }, 'window.panel.tools': { run: (A) => { const n = A.host.querySelector('.es-ferr'); n.hidden = !n.hidden; n.style.display = n.hidden ? 'none' : ''; A.palco.medir(); }, ck: (A) => !!A.casca && !A.host.querySelector('.es-ferr').hidden }, 'window.workspace.essentials': { run: (A) => A.casca.redefinir(), ck: () => true }, 'workspace.reset': { run: (A) => A.casca.redefinir() } });
+for (const p of ['adjustments', 'brushSettings', 'brushes', 'channels', 'character', 'cloneSource', 'color', 'actions', 'characterStyles', 'glyphs', 'layerComps', 'paragraphStyles', 'shapes', 'styles', 'toolPresets', 'gradients', 'histogram', 'history', 'info', 'layers', 'navigator', 'notes', 'paragraph', 'paths', 'patterns', 'properties', 'swatches']) C0['window.panel.' + p] = { run: (A) => A.casca.mostrarPainel(p), ck: (A) => !!A.casca?.painelVisivel(p) };
+delete C0['window.panel.brushSettings']; reg({ 'window.panel.options': { run: (A) => { const n = A.host.querySelector('.es-opcoes'); n.hidden = !n.hidden; n.style.display = n.hidden ? 'none' : ''; A.palco.medir(); }, ck: (A) => !!A.casca && !A.host.querySelector('.es-opcoes').hidden }, 'window.panel.tools': { run: (A) => { const n = A.host.querySelector('.es-ferr'); n.hidden = !n.hidden; n.style.display = n.hidden ? 'none' : ''; A.palco.medir(); }, ck: (A) => !!A.casca && !A.host.querySelector('.es-ferr').hidden }, 'window.workspace.essentials': { run: (A) => A.casca.redefinir(), ck: () => true }, 'workspace.reset': { run: (A) => A.casca.redefinir() } });
 C0['window.panel.brushSettings'] = { run: (A) => A.casca.mostrarPainel('brushSettings'), ck: (A) => !!A.casca?.painelVisivel('brushSettings') };
 
 // ---------- comandos sem menu (foto-spec §6.3)
@@ -240,7 +241,8 @@ Object.assign(C0, {
 });
 const nav = (A, s) => { const l = [...D.todas(A.d.camadas)], i = l.indexOf(A.c), n = l[i + s]; if (n) { A.d.ativas = [n.id]; A.alvo = 'px'; A.casca.atualizar(); A.casca.pintarOpcoes(); A.palco.sobrepor(); } };
 Object.assign(C0, COMANDOS_SO); C0['file.openAsSmartObject'] = { run: async (A) => { const n = A.docs.length; await A.abrir(); if (A.docs.length > n) converter(A); } };
-Object.assign(C0, COMANDOS2);
+Object.assign(C0, COMANDOS2, COMANDOS3); delete C0._cmds; COMANDOS3._cmds = () => C0;
+C0['window.panel.actions'] = { ...C0['window.panel.actions'], nota: 'grava comandos de menu e atalhos, com as respostas dos diálogos; gestos de ferramenta no documento não são gravados' };
 // ---------- atalhos, espaços de trabalho, preferências e ortografia (comuns aos três editores)
 const { prefs } = instalarComum(C0, { id: 'foto', ids: { atalhos: 'edit.keyboardShortcuts', novo: 'workspace.new', excluir: 'workspace.delete' }, secoes: ['geral', 'interface', 'espaco', 'ferramentas', 'arquivos', 'exportacao', 'desempenho', 'cursores', 'transparencia', 'unidades', 'guias', 'texto', 'dicionario', 'autocorrecao', 'ortografia'] });
 for (const [k, q] of Object.entries({ general: 'geral', interface: 'interface', workspace: 'espaco', tools: 'ferramentas', fileHandling: 'arquivos', export: 'exportacao', performance: 'desempenho', cursors: 'cursores', transparencyAndGamut: 'transparencia', unitsAndRulers: 'unidades', guidesGridAndSlices: 'guias', type: 'texto' })) C0['edit.preferences.' + k] = { on: () => true, run: (A) => prefs(A, q) };

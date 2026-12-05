@@ -5,7 +5,7 @@ import { el, clear } from '../util.js';
 import { popMenu, closeMenu } from '../desktop/menu.js';
 import { icone, btnIcone } from './ui.js';
 import { porAtalhos, atalhosDe } from './comum.js';
-import { itensMenu, tabelaAtalhos, acharAtalho, ferramentaDaTecla, moverPainel } from './shell-core.js';
+import { executar, itensMenu, tabelaAtalhos, acharAtalho, ferramentaDaTecla, moverPainel } from './shell-core.js';
 
 const EM_CAMPO = (t) => !!t?.closest?.('input:not([type=range]):not([type=checkbox]), textarea:not(.es-foco), select, [contenteditable=true]');
 const SETA = '<path d="M9 6l6 6-6 6"/>';
@@ -173,7 +173,7 @@ export function criarCasca(root, cfg, app) {
     if (campo && !e.metaKey && !e.ctrlKey && !/^F\d/.test(e.key)) return;
     if (e.metaKey && e.code === 'KeyV' && !e.shiftKey && !e.altKey) return; // chega como evento "paste" (com o conteúdo do sistema)
     const i = acharAtalho(tabela, e, cfg.comandos, app);
-    if (i) { e.preventDefault(); e.stopImmediatePropagation(); cfg.comandos[i.id].run(app, i.args); return; }
+    if (i) { e.preventDefault(); e.stopImmediatePropagation(); executar(app, cfg.comandos, i); return; }
     if (i === false) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (campo || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); no.classList.toggle(e.shiftKey ? 'sem-dock' : 'sem-paineis'); cfg.redimensionou?.(); return; }

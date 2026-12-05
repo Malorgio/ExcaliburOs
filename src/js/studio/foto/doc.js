@@ -29,7 +29,7 @@ export function remover(doc, id) { const r = achar(doc, id); if (r) r.lista.spli
 const cp = (o) => (o ? JSON.parse(JSON.stringify(o)) : o);
 const clonarC = (c) => ({ ...c, ...(c.txt ? { txt: cp(c.txt) } : {}), ...(c.forma ? { forma: cp(c.forma) } : {}), ...(c.vm ? { vm: { ...c.vm, subs: cp(c.vm.subs) } } : {}), px: c.px?.clone() || null, mask: c.mask?.clone() || null, trava: { ...c.trava }, ...(c.filhos ? { filhos: c.filhos.map(clonarC) } : {}) });
 /** Cópia rasa para o histórico: ladrilhos de pixel são compartilhados até alguém escrever neles. */
-export const clonar = (d) => ({ ...d, camadas: d.camadas.map(clonarC), ativas: [...d.ativas], sel: d.sel?.clone() || null, alfas: d.alfas.map((a) => ({ ...a, p: a.p.clone() })), guias: d.guias.map((g) => ({ ...g })), caminhos: JSON.parse(JSON.stringify(d.caminhos)), contagem: [...d.contagem], amostras: (d.amostras || []).map((a) => [...a]), notas: d.notas.map((n) => ({ ...n })) });
+export const clonar = (d) => ({ ...d, camadas: d.camadas.map(clonarC), ativas: [...d.ativas], sel: d.sel?.clone() || null, alfas: d.alfas.map((a) => ({ ...a, p: a.p.clone() })), guias: d.guias.map((g) => ({ ...g })), caminhos: JSON.parse(JSON.stringify(d.caminhos)), contagem: [...d.contagem], amostras: (d.amostras || []).map((a) => [...a]), notas: d.notas.map((n) => ({ ...n })), comps: cp(d.comps || []), estTx: cp(d.estTx || []) });
 export function duplicar(c, sufixo = ' copiar') { const q = clonarC(c), r = (x) => { x.id = novoId(); x.filhos?.forEach(r); }; r(q); q.nome += sufixo; if (q.fundo) { q.fundo = false; } return q; }
 
 // ---------- fontes de pixel

@@ -128,17 +128,21 @@ export function formulario(host, campos, v, avisar, colunas) {
   return { no: corpo, nos, rever };
 }
 
+/** Ações: `on` recebe a resposta de cada diálogo; `fila` responde no lugar do usuário. */
+export const gravador = { on: null, fila: null };
 /**
  * Diálogo por campos. campos: { k, tipo: num|faixa|lista|caixa|cor|texto|area|custom|nota|sep, rotulo, … }.
  * `vivo(valores)` roda a cada mudança (prévia); devolve os valores ou null se cancelar.
  */
 export function dialogo(host, { titulo, campos, valores = {}, ok = 'OK', vivo, previa = !!vivo, extra = [], larg, colunas }) {
+  if (gravador.fila?.length) return Promise.resolve({ ...valores, ...gravador.fila.shift() });
+  const diario = gravador.on;
   return new Promise((resolve) => {
     const v = { ...valores };
     let ver = previa, agendado = 0;
     const avisar = () => { if (!vivo) return; cancelAnimationFrame(agendado); agendado = requestAnimationFrame(() => vivo(ver ? v : null)); };
     const { no: corpo, nos, rever } = formulario(host, campos, v, avisar, colunas);
-    const fim = (r) => { cancelAnimationFrame(agendado); removeEventListener('keydown', tecla, true); j.fechar(); if (r === null && vivo) vivo(null); resolve(r); };
+    const fim = (r) => { cancelAnimationFrame(agendado); removeEventListener('keydown', tecla, true); j.fechar(); if (r === null && vivo) vivo(null); if (r && diario) diario.push(JSON.parse(JSON.stringify(r))); resolve(r); };
     const botoes = [
       vivo ? caixa({ rotulo: 'Visualizar', valor: ver, on: (x) => { ver = x; avisar(); } }) : null, el('span', { class: 'grow' }),
       ...extra.map((x) => el('button', { class: 'btn', text: x.rotulo, onclick: () => { x.run(v, (k, y) => { v[k] = y; nos[k]?.definir?.(y); rever(); avisar(); }, fim); } })),

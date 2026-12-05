@@ -31,7 +31,7 @@ const CAMPOS = ['txt', 'forma', 'cheia', 'aj', 'est', 'estVis', 'cor', 'fundo', 
 export function gravarPsd(doc) {
   const e = new Esc(); e.s('8BPS'); e.u16(1); e.bytes(new Uint8Array(6)); e.u16(4); e.u32(doc.h); e.u32(doc.w); e.u16(8); e.u16(3); e.u32(0);
   const plano = [], an = (l) => l.forEach((c) => { if (c.filhos) { plano.push({ fim: true, c }); an(c.filhos); } plano.push({ c }); }); an(doc.camadas);
-  const extra = { versao: 1, doc: { guias: doc.guias, caminhos: doc.caminhos, contagem: doc.contagem, notas: doc.notas }, camadas: plano.map((p) => (p.fim ? null : { ...Object.fromEntries(CAMPOS.filter((k) => p.c[k] !== undefined && p.c[k] !== null).map((k) => [k, p.c[k]])), ...(p.c.so ? { so: guardaSo(p.c.so) } : {}), ...(p.c.vm ? { vm: { ...p.c.vm, p: undefined } } : {}) })) };
+  const extra = { versao: 1, doc: { guias: doc.guias, caminhos: doc.caminhos, contagem: doc.contagem, notas: doc.notas, estTx: doc.estTx || [], comps: (doc.comps || []).map((c) => ({ ...c, c: c.c.map((x) => ({ ...x, id: plano.findIndex((p) => !p.fim && p.c.id === x.id) })) })) }, camadas: plano.map((p) => (p.fim ? null : { ...Object.fromEntries(CAMPOS.filter((k) => p.c[k] !== undefined && p.c[k] !== null).map((k) => [k, p.c[k]])), ...(p.c.so ? { so: guardaSo(p.c.so) } : {}), ...(p.c.vm ? { vm: { ...p.c.vm, p: undefined } } : {}) })) };
   e.bloco(() => {
     const rec = (id, f) => { e.s('8BIM'); e.u16(id); e.u16(0); const p = e.n; e.u32(0); f(); const t = e.n - p - 4; e.b.set([t >>> 24, t >>> 16, t >>> 8, t], p); if (t % 2) e.u8(0); };
     rec(1005, () => { for (let i = 0; i < 2; i++) { e.u16(Math.floor(doc.res)); e.u16(Math.round((doc.res % 1) * 65536)); e.u16(1); e.u16(1); } });
@@ -91,15 +91,16 @@ export function lerPsd(buf) {
     for (const r of recs) { const C = {}; let alfa = null, mk = null; for (const k of r.canais) { const ini = p, f = p + k.tam, m = k.id === -2 ? r.m : r; if (!m || m.w <= 0 || m.h <= 0 || k.tam <= 2) { p = f; continue; } const comp = u16(); let tams; if (comp === 1) { tams = []; for (let y = 0; y < m.h; y++) tams.push(u16()); } const d = canal(m.w, m.h, comp, f, tams); if (k.id === -1) alfa = d; else if (k.id === -2) mk = d; else if (k.id >= 0) C[k.id] = d; p = ini + k.tam; } if (r.w > 0 && r.h > 0) r.px = dePixels(r.w, r.h, juntar(C, r.w * r.h, alfa), 4, r.x, r.y); if (r.m) { r.mask = new Plano(1, r.m.f); if (mk) r.mask.gravar(r.m.x, r.m.y, r.m.w, r.m.h, mk); } }
   } }
   p = fimLM; const pilha = [doc.camadas]; const avisos = [];
+  const feitas = [];
   recs.forEach((r, i) => {
     if (r.sec === 3) { pilha.push([]); return; }
     const x = extra?.camadas?.[i] || {}, base = { nome: r.nome || 'Camada', vis: r.vis, op: r.op, fill: r.fill, modo: r.modo, clip: r.clip, mask: r.mask || null, maskOn: !r.m?.off, ...(r.vm ? { vm: r.vm } : {}), trava: r.tt ? { t: true } : {}, ...x };
     let c; if (r.sec === 1 || r.sec === 2) c = camada({ tipo: 'grupo', aberto: r.sec === 1, ...base, filhos: pilha.length > 1 ? pilha.pop() : [] }); else if (x.aj || r.aj) c = camada({ tipo: 'ajuste', ...base, aj: x.aj || r.aj }); else if (x.cheia) c = camada({ tipo: 'cheia', ...base }); else c = camada({ tipo: x.txt ? 'texto' : x.forma ? 'forma' : 'px', ...base, px: r.px || new Plano(4) });
     if (r.naoLido && !x.aj) avisos.push(`Camada de ajuste “${c.nome}” não pôde ser lida e ficou vazia.`); else if (r.texto && !x.txt) avisos.push(`O texto “${c.nome}” veio como pixels.`);
-    pilha[pilha.length - 1].push(c);
+    feitas[i] = c; pilha[pilha.length - 1].push(c);
   });
   while (pilha.length > 1) pilha[pilha.length - 2].push(...pilha.pop());
   if (!doc.camadas.length) { const comp = u16(), C = []; let t = null; if (comp === 1) { t = []; for (let i = 0; i < nc; i++) { t[i] = []; for (let y = 0; y < h; y++) t[i].push(u16()); } } for (let i = 0; i < nc; i++) C.push(canal(w, h, comp, 0, t?.[i])); const nb = modo === 1 ? 1 : modo === 4 ? 4 : 3; doc.camadas.push(camada({ nome: 'Plano de Fundo', fundo: nc === nb, px: dePixels(w, h, juntar(C, w * h, nc > nb ? C[nb] : null)) })); }
-  if (extra?.doc) Object.assign(doc, extra.doc);
+  if (extra?.doc) { Object.assign(doc, extra.doc); if (doc.comps) doc.comps = doc.comps.map((q) => ({ ...q, c: q.c.filter((z) => feitas[z.id]).map((z) => ({ ...z, id: feitas[z.id].id })) })); }
   doc.ativas = [doc.camadas[doc.camadas.length - 1].id]; doc.avisos = avisos; return doc;
 }

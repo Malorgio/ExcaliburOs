@@ -18,6 +18,9 @@ export function podeRodar(item, cmds, app) {
   try { return c.on ? !!c.on(app, item.args) : true; } catch { return false; }
 }
 
+/** Todo comando de menu ou atalho passa por aqui (as Ações gravam neste ponto). */
+export const executar = (app, cmds, i) => { app.aoExecutar?.(i.id, i.args); return cmds[i.id].run(app, i.args); };
+
 /** Itens no formato de desktop/menu.js. `dinamicos`: { chave: (app) => [itens] } para o que é montado na hora. */
 export function itensMenu(items, cmds, app, dinamicos = {}) {
   const out = [];
@@ -29,7 +32,7 @@ export function itensMenu(items, cmds, app, dinamicos = {}) {
     let label = it.label, checked;
     try { if (on && c.rotulo) label = c.rotulo(app, it.args) || label; } catch { /* fica o rótulo da especificação */ }
     try { if (c?.ck) checked = !!c.ck(app, it.args); } catch { /* sem marca */ }
-    out.push({ label, kbd: it.kbd, disabled: !on, checked, action: () => c.run(app, it.args) });
+    out.push({ label, kbd: it.kbd, disabled: !on, checked, action: () => executar(app, cmds, it) });
   }
   while (out[out.length - 1] === 'sep') out.pop();
   return out;
