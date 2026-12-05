@@ -10,7 +10,7 @@ para integrar sem adaptar. A casca `main.js` só simula esse `ctx`.
 
 **B3 — Comandos com prefixo `bainha_`.** Evita colisão com `vault_*` e outros quando entrar no `lib.rs` do Excalibur.
 
-**B4 — Secret Key (2SKD) além da senha mestra.** É o diferencial de segurança do 1Password e protege backups e cópias
+**B4 — Secret Key (2SKD) além da senha mestra.** É a camada extra que protege backups e cópias
 soltas do arquivo. Sem servidor, a Secret Key mora num arquivo separado. Limite documentado em SEGURANCA.md.
 
 **B5 — Envelope (chave da conta embrulhada).** Trocar a senha mestra re-embrulha 32 bytes em vez de recifrar tudo com

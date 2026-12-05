@@ -57,7 +57,7 @@ flowchart LR
 1. **WebView do sistema** (WebKit no macOS, WebView2 no Windows) em vez de Chromium embutido: nada de 150 MB de runtime por app.
 2. **Uma janela, um WebView de interface**: as "janelas" dos apps são elementos HTML, não processos. Trocar de app é trocar
    de `div`, sem IPC nem novo processo.
-3. **Lazy loading em três níveis**: JS do app só no `import()`; CSS do app no `mount` (meta do Marco 1); Rust pesado
+3. **Lazy loading em três níveis**: JS do app só no `import()`; CSS do app no `mount`; Rust pesado
    (Tor, torrent, Nostr, IMAP, IA) só no primeiro comando que precisa.
 4. **Abas que hibernam**: a cada 15 s, abas paradas há `hibernate_secs` (padrão 180) perdem o WebView e guardam só URL e
    título; aba ativa e aba tocando mídia ficam.

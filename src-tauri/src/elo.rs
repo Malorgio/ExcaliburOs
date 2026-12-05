@@ -4,7 +4,7 @@
 //! Segurança: QR com segredo de 128 bits, uso único, 2 minutos, 5 tentativas; token do aparelho (256 bits) guardado só
 //! como SHA-256 (arquivo 0600); comparações em tempo constante sobre hashes; tudo que vem do celular é validado e
 //! limitado por tipo e tamanho; a interface só mostra texto. O servidor só existe depois que o usuário abre o Elo e
-//! pede para parear ou reconectar, e para com "Desligar" ou ao desvincular (Low Hardware First).
+//! pede para parear ou reconectar, e para com "Desligar" ou ao desvincular (Leveza em Primeiro Lugar).
 
 use crate::state::now_secs;
 use futures_util::{SinkExt, StreamExt};

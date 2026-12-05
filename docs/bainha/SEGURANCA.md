@@ -16,7 +16,7 @@ chave da conta ──AES-256-GCM──► corpo (JSON com cofres e itens)
 - **O que isso protege**: quem copiar só o `bainha.enc` (backup, nuvem, pendrive, a cópia `.anterior`) não consegue
   testar senhas mestras por força bruta, porque falta a Secret Key (128 bits).
 - **O que não protege**: quem tem o disco inteiro deste computador tem os dois arquivos. Aí sobra a senha mestra + Argon2id.
-  É o mesmo modelo do 1Password no dispositivo, sem servidor. A interface não promete mais que isso.
+  É o modelo de derivação em duas chaves (2SKD), todo no dispositivo, sem servidor. A interface não promete mais que isso.
 - **Troca de senha mestra**: sal novo, KEK nova, a chave da conta é re-embrulhada. A Secret Key continua a mesma.
   Backups antigos abrem com a senha antiga.
 

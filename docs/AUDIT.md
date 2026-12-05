@@ -47,11 +47,11 @@ que nunca foi exercitado de verdade · **D** = previsto, não existe.
 | Nova | IA local (Ollama/compatível OpenAI) com agente que age nos apps | A com Ollama · **instável**: o passo do agente com modelo 7B falhou 1 vez em 3 |
 | Acervo · Lixeira · Nuvem | arquivos confinados por `files::scoped`, lixeira própria, pastas de nuvem | A |
 | Notas | vault Markdown com links e etiquetas | A |
-| Leitor · Livreiro | PDF/HTML/imagens; biblioteca EPUB/PDF estilo Kindle com leitor paginado | Leitor A · Livreiro A (abre) / B (estante nova) |
+| Leitor · Livreiro | PDF/HTML/imagens; biblioteca EPUB/PDF com leitor paginado | Leitor A · Livreiro A (abre) / B (estante nova) |
 | Escritório · Editor de Texto | .docx/.xlsx de verdade (docx-rs, calamine, rust_xlsxwriter); texto/código | A |
 | Estúdio · Typo · Mosaico | vetor/foto; gerenciador de fontes; painel de inspirações | A |
 | Código · Repositórios | editor Monaco; git do sistema com hooks desligados | A (sem rede) · publicar/clonar privado: C |
-| Fluxo | quadros estilo Trello (modelos, fundos, checklists, desfazer, atalhos) | A |
+| Fluxo | quadros de tarefas (modelos, fundos, checklists, desfazer, atalhos) | A |
 | Agenda · Controle · Operador · Hub | agenda com .ics; finanças pessoais; ERP leve (folha 2026); CRM | Agenda/Controle/Operador A · Hub B (10 testes Rust, sem passo no autoteste) |
 | Courier | e-mail IMAP/SMTP, pastas, rascunhos, anexos | C (testado contra servidor IMAP falso; nunca com conta real) |
 | Morse · Tavola | contatos + Nostr NIP‑17 + WhatsApp/Telegram web; chamadas WebRTC P2P | B/C (depende de relays e da rede) |
@@ -66,7 +66,7 @@ dos tokens), `selftest.sh` (autoteste de ponta a ponta). Não são plugins: são
 
 ---
 
-## 2. Auditoria "Low Hardware"
+## 2. Auditoria de leveza
 
 ### 2.1 Pontos fortes (já no código)
 - **Sem Electron, sem bundler, sem framework**: WebView do sistema + JS puro em módulos ES. Nada de React/Vue em runtime.
@@ -147,7 +147,7 @@ Sem teste unitário: `browser.rs`, `chat.rs`, `tor.rs` (só o teste ao vivo igno
 
 1. **Medir de verdade e criar `docs/PERF.md`.** Script em `tools/` que abre o app num HOME temporário, espera a Dock e
    registra: RSS de **todos** os processos (Excalibur + WebKit), tempo de boot, CPU média em 60 s parado, e RAM com 1, 5 e
-   10 apps abertos. Sem isso, "low hardware" é promessa. (O CLAUDE.md já exige `PERF.md`; ele não existe.)
+   10 apps abertos. Sem isso, a leveza é promessa. (O CLAUDE.md já exige `PERF.md`; ele não existe.)
 2. **Bandeja sem processos a cada 20 s.** Ler bateria/rede por eventos ou APIs (IOKit/`SCDynamicStore`/`CoreWLAN` via Rust)
    ou, no mínimo, intervalo de 60 s, pausar com a janela sem foco e tirar o `system_profiler` (o mais caro) do ciclo.
    Juntar `get_stats` e `tray_status` num só `tick`.

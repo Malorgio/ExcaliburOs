@@ -1,7 +1,16 @@
-# Pacote de handoff — Excalibur WorkOS
+# Documentação do Excalibur OS
 
-Ordem de leitura: `../CLAUDE.md` → `STATUS.md` → `ROADMAP.md` → `APP-CATALOG.md` → `DESIGN-SYSTEM.md` → `ARCHITECTURE.md` → `specs/NEW-FEATURES.md` → `DECISIONS.md`.
+Excalibur OS é um **Ecossistema de Trabalho Leve**: uma área de trabalho completa, local e sem telemetria, num único app.
 
-- `design/` HTML do design system (**o mais recente**) e protótipo anterior (histórico).
-- `specs/` prompt definitivo (requisitos), prompt original (histórico) e novas funcionalidades.
-Comece pela Fase 0 do roadmap: o código nunca foi compilado.
+| Documento | Para quê |
+|---|---|
+| [STATUS](STATUS.md) | Estado real de cada app e limitações conhecidas |
+| [ROADMAP](ROADMAP.md) | Próximas entregas, a partir do estado atual |
+| [APP-CATALOG](APP-CATALOG.md) | Registro canônico dos apps (id, nome, estado, o que falta) |
+| [ARCHITECTURE](ARCHITECTURE.md) | Camadas, segurança e como adicionar um app |
+| [DESIGN-SYSTEM](DESIGN-SYSTEM.md) | Tokens, temas e componentes da interface |
+| [ECOSSISTEMA](ECOSSISTEMA.md) | Como os apps conversam entre si |
+| [DECISIONS](DECISIONS.md) | Decisões de projeto numeradas |
+| [PERF](PERF.md) · [AUDIT](AUDIT.md) | Medições de desempenho e auditoria técnica |
+
+Quem desenvolve começa por [`../CLAUDE.md`](../CLAUDE.md) (regras do projeto), depois STATUS e ARCHITECTURE.

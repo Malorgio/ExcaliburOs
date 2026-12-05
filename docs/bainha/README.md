@@ -1,6 +1,6 @@
 # Bainha
 
-Gerenciador de senhas do **Excalibur WorkOS**: uma reconstrução local, gratuita e sem telemetria do 1Password.
+Gerenciador de senhas do **Excalibur OS**: local, gratuito e sem telemetria.
 Mesma pilha do Excalibur (**Tauri v2 + Rust + HTML/CSS/JS vanilla**, sem build step) e mesmo design system
 (tokens de `src/styles/tokens.css`, copiados sem alteração).
 
@@ -12,7 +12,7 @@ Este README veio do app avulso: as seções "Rodar" e "Estrutura" abaixo descrev
 
 ## O que já faz
 
-| 1Password | Bainha | Estado |
+| Recurso | Como funciona no Cofre | Estado |
 |---|---|---|
 | Senha mestra + Secret Key (2SKD) | Argon2id(senha) ⊕ HKDF(Secret Key) → chave que embrulha a chave da conta | código ✔ / testes Rust com crates pendentes |
 | Kit de Emergência | Tela + impressão da Secret Key | ✔ |
@@ -21,17 +21,17 @@ Este README veio do app avulso: as seções "Rodar" e "Estrutura" abaixo descrev
 | Campos personalizados e seções | Texto, oculto, e-mail, URL, telefone, data, mês/ano, número, TOTP | ✔ |
 | Senhas de uso único (TOTP) | Código ao vivo com contador, chave Base32 ou `otpauth://` | ✔ (RFC 6238, SHA-1/SHA-256) |
 | Gerador | Aleatória, memorável (palavras em pt-BR), PIN — com entropia real | ✔ |
-| Watchtower | **Sentinela**: fracas, reutilizadas, sem HTTPS, antigas, cartões vencendo | ✔ |
-| Have I Been Pwned | Por botão, com k-anonimato (só 5 caracteres do SHA-1 saem) | ✔ |
+| Auditoria de senhas | **Sentinela**: fracas, reutilizadas, sem HTTPS, antigas, cartões vencendo | ✔ |
+| Senhas vazadas | Consulta ao Have I Been Pwned por botão, com k-anonimato (só 5 caracteres do SHA-1 saem) | ✔ |
 | Favoritos, etiquetas, busca | Busca sem acento, etiquetas aninhadas (`bancos/pj`) | ✔ |
 | Arquivo e Excluídos recentemente | Lixeira de 30 dias, restaurar, apagar de vez | ✔ |
 | Histórico de senhas | Últimas 20, reveladas uma a uma | ✔ |
 | Bloqueio automático | Configurável (1 min–4 h) + ⌘⇧L | ✔ |
 | Área de transferência | Limpa sozinha (10–90 s) se ninguém trocou o conteúdo | ✔ |
-| Importar | CSV do 1Password, Bitwarden, Chrome/Edge/Brave, Firefox | ✔ |
-| Exportar | CSV no formato do 1Password (pede a senha mestra) e backup cifrado | ✔ |
+| Importar | CSV dos gerenciadores de senha e navegadores mais comuns | ✔ |
+| Exportar | CSV compatível com outros gerenciadores (pede a senha mestra) e backup cifrado | ✔ |
 
-### O que o 1Password tem e a Bainha ainda não tem
+### Ainda não disponível
 Preenchimento automático e extensão de navegador · passkeys · sincronização entre dispositivos e compartilhamento
 de cofres · anexos e item "Documento" · agente SSH e geração de chaves · Travel Mode · lista de sites que aceitam 2FA
 (a Sentinela não diz "este site aceita 2FA") · apps móveis. Nada disso é simulado na interface: simplesmente não aparece.

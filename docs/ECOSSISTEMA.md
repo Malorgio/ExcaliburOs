@@ -67,21 +67,21 @@ Análise pedida por Felipe (2026-11-29). Descreve **como os apps conversam**, o 
 - **Sempre com prévia:** lista do que vai mover/apagar → confirmar → relatório; nada em segundo plano sem permissão ligada pelo usuário.
 - Ferramentas da Nova (tool calling do modelo local) com permissão por ferramenta; a Nova continua sem acesso ao Cofre.
 
-### 4.4 Fluxo igual ao Trello + colaboração
-- Paridade de funções do Trello: cartão abre em modal com descrição, checklist, etiquetas coloridas com nome, membros, datas de início/entrega,
+### 4.4 Fluxo completo + colaboração
+- Funções completas de quadro: cartão abre em modal com descrição, checklist, etiquetas coloridas com nome, membros, datas de início/entrega,
   anexos, capa, comentários e atividade; arquivar; filtros; menu do quadro; fundo do quadro; modelos.
 - **Colaboração:** convidar participantes pelo npub (ou link de convite); o quadro é sincronizado como eventos Nostr cifrados (NIP-44) entre os
   membros, via relays escolhidos. **Limite honesto:** depende de relays de terceiros (o conteúdo vai cifrado); sem servidor próprio, edição
   simultânea do mesmo campo resolve "último a salvar vence".
 - Compartilhar painel: somente leitura por link exportado (HTML estático) ou como membro.
 
-### 4.5 Chamada de vídeo como o Teams
+### 4.5 Equipes e chamadas de vídeo
 - Equipes e canais com chat (Nostr, grupos NIP-29 ou mensagens NIP-17 em grupo), conversas 1:1, chamadas de voz e vídeo **a partir do chat**
   (WebRTC; sinalização pelo próprio canal Nostr; servidores STUN/TURN configuráveis — sem TURN próprio algumas redes não conectam).
 - Agendar reunião (Agenda), compartilhar tela, levantar a mão, reações, lista de participantes.
 - O fluxo atual (vdo.ninja/Jitsi) fica como alternativa.
 
-### 4.6 Livreiro (Kindle)
+### 4.6 Livreiro
 - Biblioteca de PDF/EPUB: capas, coleções, progresso, marcações e notas (exportáveis para Notas), modo de leitura com tema/fonte/margem.
 
 ### 4.7 Operador (suíte de gestão, ERP leve)
@@ -98,9 +98,9 @@ Análise pedida por Felipe (2026-11-29). Descreve **como os apps conversam**, o 
   - **MEGA:** SDK/protocolo próprio com criptografia do lado do cliente — avaliar viabilidade (decisão aberta).
 - Download sob demanda, nada sincroniza sozinho sem o usuário ligar.
 
-### 4.9 Editor de código (estilo Visual Studio Code)
-- Base viável: **Monaco** (o editor do VS Code, licença MIT) empacotado localmente, sem CDN; árvore de arquivos, abas, busca no projeto,
-  terminal integrado (pty no Rust), Git (status/diff/commit) e paleta de comandos com os **mesmos atalhos** do VS Code para macOS.
+### 4.9 Editor de código
+- Motor de edição de código aberto (licença MIT) empacotado localmente, sem CDN; árvore de arquivos, abas, busca no projeto,
+  terminal integrado (pty no Rust), Git (status/diff/commit) e paleta de comandos com atalhos padrão do macOS.
 - Extensões do marketplace não entram (licença do marketplace e rede); temas e linguagens embutidos.
 
 ### 4.10 Merlim + utilidades
@@ -109,16 +109,15 @@ Análise pedida por Felipe (2026-11-29). Descreve **como os apps conversam**, o 
 - O que depende de APIs privilegiadas do macOS (volume por app, controle de ventoinha, mouse) exige permissões de Acessibilidade e um helper
   nativo — avaliar caso a caso.
 
-### 4.11 Escritório e Estúdio idênticos aos originais
+### 4.11 Escritório e Estúdio completos
 - Especificações em `docs/office/*-spec.md` e `docs/studio/*-spec.md`; cada módulo implementa menus, atalhos e comportamento item a item.
-- Word: atalhos com fonte oficial; menus/faixa de opções marcados "(não verificado)" onde a Microsoft não publica lista — conferir no Word real.
 
 ## 5. Ordem proposta
 
 1. **Base:** Conta + tela de bloqueio com PIN → barramento de compartilhamento + "Exportar como" → notificações/lembretes.
 2. **Integrações das Notas** (exportar .docx/.pdf, enviar no Morse/Courier, com a Nova) — primeira prova do barramento.
-3. **Fluxo** com paridade do Trello (local) → colaboração Nostr.
-4. **Morse** com telefone + apps externos → **Chamada** estilo Teams.
+3. **Fluxo** completo (local) → colaboração Nostr.
+4. **Morse** com telefone + apps externos → **Tavola** (equipes e chamadas).
 5. **Nova agente** (organizador, duplicatas, lembretes) + **Agenda**.
 6. **Mosaico** + integração Avalon.
 7. **Nuvem** (iCloud primeiro, depois Dropbox/Google/OneDrive).
@@ -131,4 +130,4 @@ Análise pedida por Felipe (2026-11-29). Descreve **como os apps conversam**, o 
   próprio opcional.
 - MEGA e mensageiros externos: só por links oficiais/SDKs; nada de engenharia reversa de protocolos fechados.
 - Folha de pagamento tem implicação legal — tabelas versionadas e aviso claro.
-- "Idêntico" ao Word/Excel/PowerPoint/Acrobat/VS Code cobre estrutura funcional (menus, atalhos, comportamento); marcas, ícones e arte não.
+- Fidelidade de menus e atalhos cobre estrutura funcional; marcas, ícones e arte de terceiros nunca entram.

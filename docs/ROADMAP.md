@@ -1,98 +1,107 @@
-# Roadmap — ExcaliburOs
+# Roadmap — Excalibur OS
 
-Quatro marcos sequenciais. **Cada marco termina numa versão que compila, passa em todos os testes e dá para usar no dia a
-dia.** `[x]` = existe no código e tem evidência (teste, autoteste ou medição); `[ ]` = falta. Ao marcar, cite a evidência.
+Leitura do estado atual (dezembro de 2026) e das próximas entregas. Cada versão só é dada como pronta quando a bateria completa
+passa sem falha: `cargo clippy -- -D warnings` (completo, leve e autoteste), `cargo test`, `tests/rust/puro.sh`,
+`node --test tests/js/*.test.mjs`, `node tools/check-invokes.mjs`, `node tools/contrast.mjs` e `tools/selftest.sh`. Números de
+desempenho novos entram em [`PERF.md`](PERF.md).
 
-Critério de saída de **todo** marco: `cargo clippy -- -D warnings` (padrão, `--no-default-features` e `--features selftest`),
-`cargo test`, `tests/rust/puro.sh`, `node --test tests/js`, `node tools/check-invokes.mjs`, `node tools/contrast.mjs` e
-`tools/selftest.sh` sem falha; números de desempenho atualizados em `docs/PERF.md`.
+`[x]` = feito, com evidência (teste, autoteste ou medição) · `[ ]` = a fazer.
 
 ---
 
-## Marco 1 — Estabilização do Core & Shell  ·  `v0.9`
+## Onde estamos: 0.1 · prévia de desenvolvimento
 
-Casca rápida e previsível; débitos da [auditoria](AUDIT.md) resolvidos.
+A base está pronta e verificada no app real:
 
-**Casca**
-- [x] Gerenciador de janelas com magnetismo, minimizar/maximizar e overlays sobre abas nativas — autoteste "UI: magnetismo"
-- [x] Dock: fixar, reordenar e remover por arraste, visual configurável, sem separadores — autoteste "Dock: …"
-- [x] Barra superior: menus, calendário no centro, bandeja real (bateria, Wi‑Fi, Bluetooth, volume) — testes `bandeja.rs` + `calendario-core`
-- [x] Merlim por categorias (Categoria/Grade/Lista) com Utilidades — autoteste "Merlim: exibição por categoria"
-- [x] Busca universal ⌘K e tela de bloqueio com PIN — autoteste "Conta, PIN e tela de bloqueio"
-- [x] Estado leve: um `AppState` com `Mutex`es pequenos; módulos pesados só no primeiro uso
+- **Casca**: barra superior, Dock, janelas com magnetismo, mesas, busca ⌘K, tela de bloqueio com PIN. Boot em 476 ms, 205 MB de
+  RAM com WebKit, 0,95 % de CPU em repouso (medianas).
+- **31 apps** registrados, carregados só no primeiro uso, cada um com o próprio CSS. Abrir um app leva de 40 a 99 ms.
+- **Escritório** com Documento, Planilha e Apresentação sobre motores dedicados, isolados num processo com sandbox.
+- **Estúdio** com Foto, Vetor e Página.
+- **Segurança**: abas web sem nenhuma permissão, caminhos confinados à pasta pessoal, segredos só no Cofre, zero telemetria.
+- **Qualidade**: 227 testes Rust, 212 testes JS e 108 passos de autoteste de ponta a ponta; integração contínua a cada push.
 
-**Débitos da auditoria**
-- [x] Zero `unwrap()` fora de testes; `expect()` só em constantes (9) — `docs/AUDIT.md`
-- [x] Abas web sem capability (página remota recebe "not allowed") — autoteste "Isolamento"
-- [x] Recompilar quando `src/` muda (autoteste nunca usa interface velha) — `src-tauri/build.rs`
-- [x] `docs/PERF.md` com RSS total (incl. WebKit), boot e CPU em repouso, medido por `tools/perf.sh` — linha de base: boot 543 ms, 209 MB, CPU 1,9 %
-- [x] Bandeja sem disparar processos a cada 20 s: 60 s, só com foco, Wi‑Fi e Bluetooth em cache — CPU em repouso 1,9 % → 0,95 % (`PERF.md`)
-- [x] CSS por app: 175 KB → 72 KB no boot (`tools/css-por-app.py` divide `components.css` regra a regra; o `wm.js` carrega `styles/apps/<app>.css` antes do `mount`). Teste `css-apps.test.mjs` trava o boot abaixo de 80 KB
-- [x] CSS do boot < 40 KB: 72 → 37,6 KB (níveis: boot → `apps/compartilhado.css` → `apps/<app>.css`; calendário, busca, bloqueio, visão geral e caixas coloridas em `sob-demanda/`). O teste trava em 40 KB
-- [x] Escopo do protocolo asset arquivo a arquivo: o config libera só o cache do Excalibur; `asset_liberar` (via `files::scoped`) libera cada arquivo na hora de mostrar. Autoteste prova o bloqueio
-- [x] Capabilities específicas: só `core:event:default`, arrastar/focar janela e `dialog:allow-open`/`allow-save` (o `opener` é usado só pelo Rust); saiu também o `core:default`
-- [x] Captura de quadro do Taliesin por corpo binário do IPC (`tauri::ipc::Request`), nome no cabeçalho `x-nome`
-- [x] CI no GitHub (`.github/workflows/verificar.yml`): clippy completo/leve/autoteste, testes Rust e JS, núcleo do Cofre, check-invokes, check-append-null, contraste e sintaxe
-- [x] CI: build de release e tamanho do binário a cada push na `main`: 14,2 MB, falha acima de 20 MB
+O que separa a prévia de uma versão pública é **distribuição** e **validação com contas e aparelhos reais**.
 
-## Marco 2 — Suíte Essencial v1.0  ·  `v1.0`
+---
 
-Os apps que já existem, integrados e verificados na janela real; troca de contexto sem espera.
+## 0.2 · Distribuível
 
-**Apps verificados de ponta a ponta (autoteste no app real)**
-- [x] Avalon (abas, hibernação, downloads, permissões por site, bloqueio de rastreadores)
-- [x] Acervo, Lixeira, Nuvem · Notas · Leitor · Escritório (.docx/.xlsx) · Editor
-- [x] Cofre (senhas + segredos internos) · Ajustes · Conta
-- [x] Fluxo · Agenda · Controle · Operador · Estúdio · Typo · Mosaico · Código · Repositórios (sem rede)
-- [x] Nova com Ollama (chat e agente) — instável com modelo 7B, ver `STATUS.md`
-- [x] Taliesin (áudio) · Livreiro (abre)
-- [x] Hub com passo no autoteste: lead pelo formulário → conta, contato e oportunidade → etapa no Funil pelo teclado
-- [x] Livreiro: abrir EPUB e marcar destaque pelo autoteste (achou e corrigiu: destaques, links e teclado dentro do livro não funcionavam — decisão #63)
-- [x] Taliesin: vídeo MP4, legenda .srt na tela e captura de quadro salva, no autoteste
-- [ ] Courier com conta real (Gmail/Outlook/iCloud) — roteiro manual em `TESTE-MANUAL-FASE2.md`
-- [ ] Morse/Tavola entre dois computadores reais
-- [x] Torrents com passo no autoteste: .torrent local conferido sem rede, remover com arquivos → Lixeira (achou e corrigiu: a tela não aceitava .torrent local)
+Instalar e atualizar sem ferramentas de desenvolvimento.
 
-**Integração e atalhos**
-- [x] Atalhos no app: ⌘K busca, ⌥Espaço Nova rápida, ⌃⇧L bloquear, atalhos do Trello no Fluxo e do IINA no Taliesin
-- [x] "Enviar para…" entre apps (Morse, Courier, Nova, Notas, Fluxo) e abrir arquivo pelo app certo a partir do Acervo
-- [x] Atalho **global** ⌃⌥Espaço (`tauri-plugin-global-shortcut`, registrado só pelo Rust): traz o Excalibur com a busca aberta; desliga em Ajustes › Geral
-- [x] Medir abrir app em `PERF.md` (`tools/perf.sh --apps`): 15 apps entre 40 e 99 ms a frio e 30–61 ms já carregados — metas de 400/150 ms cumpridas (HOME vazio)
+- [ ] Motores do Escritório empacotados dentro do app (hoje são compilados à parte)
 - [ ] Assinatura e notarização no macOS; instalador `.dmg`
+- [ ] Verificar atualização só sob clique, consultando a página de versões do repositório
+- [ ] Medir boot, RAM e tamanho do app com os motores embutidos e registrar em `PERF.md`
+- [ ] Guia de primeiros passos dentro do app (app **Guia**)
 
-## Marco 3 — Otimização Extrema & Offline-First  ·  `v1.5`
+## 0.3 · Comunicação validada
 
-Nada roda sem precisar; RAM em segundo plano perto de zero.
+Os apps de comunicação saem de 🟡 para 🟢.
 
-- [x] Tudo local por padrão: SQLite, arquivos abertos (Markdown, .docx, .xlsx, .ics, CSV); rede só por ação do usuário
-- [x] Hibernação de abas (padrão 180 s, nunca a aba com mídia) e WebView fechado com a Avalon fechada
-- [x] Rust pesado só no primeiro uso (Tor, torrent, Nostr, IMAP, IA)
-- [x] Consultas periódicas só com a tela à vista (`wm.soVisivel`): Segurança, Torrents, Merlim, Monitor do sistema e tela inicial da Avalon. Autoteste confere coberta, minimizada e outra mesa
-- [x] Build leve oficial (`--no-default-features`): 9,3 MB contra 14,2 MB do completo. O Monaco fica fora do leve em vez de virar download (decisão #67)
-- [x] SQLite em WAL; índices do Fluxo com consultas medidas: 534 → 5 ms num quadro de 1000 cartões
-- [x] Índices dos outros apps revisados por leitura: nenhuma contagem por item sem índice
-- [ ] Listas grandes (Hub, Livreiro, Fluxo): medir com cerca de mil itens e paginar se pesar
-- [ ] Meta de RAM total com Dock + Avalon ociosos documentada e cumprida em máquina de 4–8 GB
+- [ ] Courier com contas reais de e-mail (roteiro manual em `TESTE-MANUAL-FASE2.md`)
+- [ ] Morse e Tavola entre dois computadores reais, inclusive atravessando NAT
+- [ ] App do celular do Elo (Android e iOS): pareamento por QR, notificações, mensagens e área de transferência
+- [ ] Taliesin: vídeo verificado com os formatos mais comuns
+- [ ] Repositórios: publicar e clonar com contas reais
 
-## Marco 4 — Extensibilidade & Plugins  ·  `v2.0`
+## 0.4 · Marketing no Hub
 
-Crescer sem inflar o binário.
+Relacionamento com leads em escala local (até cerca de 50 mil contatos em SQLite).
 
-- [x] Contrato de app estável: módulo ES com `mount(root, ctx)` / `unmount()` / `onOpen()`, carregado por `import()`
-- [x] Verificação automática do contrato IPC (`tools/check-invokes.mjs`) e do contraste (`tools/contrast.mjs`)
-- [ ] Pasta de extensões do usuário (fora do binário) com manifesto (`id`, nome, ícone, comandos que pode chamar)
-- [ ] Extensões em WebView sem capability ou em `iframe sandbox`, falando com o Excalibur por mensagens validadas
-- [ ] Permissões por extensão (arquivos via `files::scoped`, rede só com consentimento), visíveis em Segurança
-- [ ] Scripts de automação do usuário (pasta `tools/`-like no perfil) disparados pela Nova ou por atalhos
-- [ ] Gerador de modelo de app (`tools/novo-app.mjs`) que cria módulo, CSS, teste e entrada no registro
+- [ ] Segmentação com grupos E/OU aninhados e contagem ao vivo
+- [ ] Editor de e-mail por arrastar, com campos de mesclagem e rodapé de descadastro obrigatório
+- [ ] Campanhas com teste A/B, envio de teste e agendamento, por um provedor de e-mail cuja chave fica no Cofre
+- [ ] Relatórios por campanha com exportação CSV e PDF
+- [ ] Ferramentas da Nova para consultar métricas e rascunhar segmentos e e-mails, com registro de auditoria
+
+## 0.5 · Rede e Elo automático
+
+Visão da rede local e sincronização do celular sem fricção.
+
+- [ ] Descoberta de aparelhos na rede local: IP, MAC, nome, fabricante, tipo e histórico de presença
+- [ ] Sincronização automática do Elo ao entrar na rede, depois de um pareamento único com escopo visível, aviso no celular e
+      revogação pelos dois lados
+- [ ] Interface de adaptadores para roteadores com API (banda por aparelho, bloqueio, limites), desabilitada sem equipamento compatível
+- [ ] Ferramentas da Nova para consultar aparelhos e apontar anomalias, com auditoria
+
+## 0.6 · Gestor de USB
+
+Unidades móveis com segurança, no macOS, no Windows e no Linux.
+
+- [ ] Inventário ao vivo de portas e aparelhos USB: fabricante, produto, série, tipo, velocidade, ponto de montagem, sistema de
+      arquivos, capacidade e saúde quando o disco informa
+- [ ] Formatar (exFAT, FAT32, NTFS, ext4, APFS; GPT ou MBR), apagar com sobrescrita e ejetar, com progresso ao vivo; discos internos
+      e do sistema nunca aparecem como formatáveis; confirmação digitando o rótulo
+- [ ] Lista de aparelhos homologados, alerta e ejeção automática do que não está nela; histórico de conexões e de formatações
+- [ ] Relatórios com exportação CSV e PDF; ferramentas da Nova com confirmação e auditoria
+- [ ] Bloqueio real e modo somente leitura aparecem desabilitados e explicados enquanto exigirem extensão de sistema
+
+## 1.0 · Lançamento
+
+- [ ] Acessibilidade revisada app a app (leitor de tela, teclado, foco, contraste)
+- [ ] Listas grandes medidas com cerca de mil itens (Hub, Livreiro, Fluxo) e paginadas onde pesar
+- [ ] Meta de RAM documentada e cumprida numa máquina de 4–8 GB
+- [ ] Itens de menu ainda desabilitados no Estúdio e no Escritório reduzidos ao que não faz sentido no produto
+- [ ] Escritório › PDF: ler, anotar, juntar e assinar
 
 ---
 
-## Histórico (fases anteriores, todas concluídas ou absorvidas pelos marcos)
+## Depois da 1.0
 
-- **Fase 0 — Compilar e abrir**: toolchain, API drift corrigido, ícones, `cargo tauri dev` abrindo (branch `fase-0`).
-- **Fase 1 — Design unificado**: tokens, temas claro/escuro, nomes do APP-CATALOG, magnetismo, Merlim (branch `fase-1`).
-- **Fase 2 — Apps essenciais**: revisão de segurança, testes e autoteste; itens restantes estão no Marco 2.
-- **Fase 3/4 — Novas funcionalidades e produtividade**: Fonte, Repositórios, Mosaico, Fluxo, Agenda, Controle, Operador,
-  Hub, Estúdio, Livreiro, Taliesin, Cofre (decisões #12–#50 em `DECISIONS.md`).
-- **Fase 5 — Qualidade**: virou o Marco 1 (desempenho e segurança) e o Marco 2 (assinatura, acessibilidade).
+- **Extensões**: pasta de extensões do usuário com manifesto, execução isolada e permissões visíveis em Segurança
+- **Estúdio**: Som, Filme e Efeitos
+- **Automação**: scripts do usuário disparados pela Nova ou por atalhos
+- **Outras plataformas**: Windows e Linux (a arquitetura já separa o que é específico do macOS)
+
+## Já entregue (resumo)
+
+| Área | Destaques |
+|---|---|
+| Fundação | Compilação, design system unificado, temas claro/escuro, catálogo de apps |
+| Leveza | CSS por app (boot com 37,6 KB), consultas só com a janela visível, hibernação de abas, motores sob demanda, build leve de 9,3 MB |
+| Segurança | Zero `unwrap()` fora de testes, permissões mínimas, escopo de arquivos por arquivo, abas web isoladas |
+| Apps | Navegador, arquivos, Cofre, Escritório, Estúdio, Notas, Agenda, Fluxo, Controle, Operador, Hub, Código, Repositórios, Gambito, Taliesin, Livreiro, Torrents |
+| Processo | Integração contínua com build de release e limite de tamanho do binário; autoteste no app real a cada entrega |
+
+O histórico completo das decisões está em [`DECISIONS.md`](DECISIONS.md).

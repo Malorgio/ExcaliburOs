@@ -41,5 +41,5 @@ Vocabulário do Excalibur: `real` · `parcial` · `código` · `simulado` · `�
   Gerenciadores de histórico de clipboard de terceiros podem guardar a cópia. (O histórico do Merlim no Excalibur ignora
   cópias marcadas por `mark_sensitive`; na integração, chamar `crate::utils::mark_sensitive` em `copiar_texto`.)
 - Cópias de segredos feitas pelo WebView/serde não são zeradas da memória.
-- Exportar CSV só leva Login, Senha e Nota (limite do formato do 1Password); o backup cifrado leva tudo.
+- Exportar CSV só leva Login, Senha e Nota (limite do formato CSV compatível); o backup cifrado leva tudo.
 - Lista de palavras pequena (480): o padrão do gerador memorável compensa com mais palavras.

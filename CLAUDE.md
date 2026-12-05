@@ -1,8 +1,8 @@
-# Excalibur WorkOS — instruções para o Claude Code
+# Excalibur OS — instruções para o Claude Code
 
-Você vai concluir o **Excalibur WorkOS**: um desktop de produtividade, navegação, comunicação e privacidade em **Tauri v2 + Rust + HTML/CSS/JS Vanilla** (sem React/Vue/Electron). Gratuito, sem telemetria, sem anúncios, 100% local por padrão. Alvo primário: **macOS**; estruturar para Windows, Linux e Android depois.
+Você vai concluir o **Excalibur OS**, um Ecossistema de Trabalho Leve: um desktop de produtividade, navegação, comunicação e privacidade em **Tauri v2 + Rust + HTML/CSS/JS Vanilla** (sem React/Vue/Electron). Gratuito, sem telemetria, sem anúncios, 100% local por padrão. Alvo primário: **macOS**; estruturar para Windows, Linux e Android depois.
 
-Leia este arquivo inteiro e depois `docs/README.md`. Não comece a codar antes de ler `docs/STATUS.md`, `docs/ROADMAP.md` (4 marcos), `docs/AUDIT.md` (débitos e números medidos) e `docs/ARCHITECTURE.md` (camadas e como adicionar um app).
+Leia este arquivo inteiro e depois `docs/README.md`. Não comece a codar antes de ler `docs/STATUS.md`, `docs/ROADMAP.md` (próximas versões), `docs/AUDIT.md` (débitos e números medidos) e `docs/ARCHITECTURE.md` (camadas e como adicionar um app).
 
 ## 1. Fontes de verdade (em ordem de precedência)
 
@@ -10,7 +10,7 @@ Leia este arquivo inteiro e depois `docs/README.md`. Não comece a codar antes d
 2. **`docs/specs/prompt-definitivo-excalibur-os.txt`** — requisitos funcionais, segurança, desempenho, etapas.
 3. **`docs/specs/NEW-FEATURES.md`** — Mosaico (inspirações), Fonte (Google Fonts), Repositórios (Git + GitHub), pedidos depois do prompt definitivo.
 4. `docs/specs/SUPERSEDED-*` e `docs/design/SUPERSEDED-*` — **só histórico**. Não implemente a dock lateral nem a paleta `#10b981` por causa deles.
-5. O código existente em `src/` e `src-tauri/` — compila, tem 164 testes Rust, 106 testes JS e 87 passos de autoteste no app real (2026-12-02). O que ainda não foi verificado está listado em `docs/STATUS.md` e `docs/AUDIT.md`: não afirme mais do que isso.
+5. O código existente em `src/` e `src-tauri/` — compila, tem 227 testes Rust (199 + 28 do núcleo do Cofre), 212 testes JS e 108 passos de autoteste no app real (2026-12-05). O que ainda não foi verificado está listado em `docs/STATUS.md` e `docs/AUDIT.md`: não afirme mais do que isso.
 
 ## 2. O HTML do design system é um protótipo, não uma especificação de código
 
@@ -33,7 +33,7 @@ Ele é um arquivo único, com ~24 blocos `<script>` e ~24 `<style>` acumulados e
 - Operações destrutivas pedem confirmação (`confirmBox`) e passam pela Lixeira do Excalibur quando for arquivo.
 - Não afirme proteção que não existe: Tor só aparece "ativo/protegido" depois de `tor_verify` confirmar `IsTor: true`; E2E só é anunciado onde está efetivamente ativo (hoje: NIP‑17 via nostr-sdk, não auditado).
 
-**Low Hardware First (regra de desempenho; vale para todo código novo)**
+**Leveza em Primeiro Lugar (regra de desempenho; vale para todo código novo)**
 - O alvo é rodar bem em máquina modesta (4–8 GB de RAM). Antes de adicionar algo, pergunte: isso roda quando o usuário não está usando?
 - **Lazy loading absoluto**: cada app é um módulo ES carregado por `import()` no primeiro uso; o CSS do app é injetado no `mount` (não no `index.html`); módulos Rust pesados (Tor, torrent, Nostr, IMAP, IA, Git) só instanciam no primeiro comando. Boot = barra + Dock + Avalon.
 - **Nada de timer sem dono**: todo `setInterval` pertence a um app e é limpo no `unmount`; consulta periódica só com a janela visível; nunca disparar processo do sistema (`Command::new`) em laço de menos de 60 s.
@@ -51,13 +51,13 @@ Ele é um arquivo único, com ~24 blocos `<script>` e ~24 `<style>` acumulados e
 
 ## 4. Como trabalhar
 
-1. **Siga os marcos de `docs/ROADMAP.md` em ordem** (Fase 0–2 já concluídas; o Marco 1 é a estabilização). Marque `[x]` só com evidência (comando, teste, autoteste ou medição).
+1. **Siga as versões de `docs/ROADMAP.md` em ordem** (a 0.1 é o estado atual). Marque `[x]` só com evidência (comando, teste, autoteste ou medição).
 2. Antes de criar um app novo, resolva os débitos do topo de `docs/AUDIT.md` ou justifique em `docs/DECISIONS.md`.
 3. Para adicionar um app, siga o passo a passo de `docs/ARCHITECTURE.md` (núcleo puro + teste, módulo com `mount`/`unmount`, CSS próprio, comandos Rust com `files::scoped`, registro, categoria do Merlim, passo no autoteste).
 4. Ao terminar qualquer entrega: a bateria completa da seção 5 sem falha. Se mudou só JS/CSS, o `build.rs` recompila sozinho para o autoteste.
 5. Registre limitações honestamente em `docs/STATUS.md`. "Concluído" significa funcionando de ponta a ponta, não desenhado.
 6. Se uma decisão for ambígua e cara de desfazer, pergunte ao usuário (Felipe). Se for reversível, decida, anote em `docs/DECISIONS.md` (numerada) e continue.
-7. Código de terceiros: só ideias de projetos GPL (ex.: IINA); MIT/Apache podem ser reaproveitados com crédito. Registre a origem na decisão.
+7. Código de terceiros: só ideias de projetos GPL; MIT/Apache podem ser reaproveitados com crédito. Registre a origem na decisão.
 
 ## 5. Comandos úteis
 
