@@ -67,3 +67,9 @@ const LABEL = {
 };
 /** Nome do tipo em pt-BR (coluna "Tipo" do Acervo). */
 export const fileTypeLabel = (entry) => LABEL[fileCategory(entry)];
+
+/** Extensão curta para o selo do ícone grande (até 4 letras, em maiúsculas); vazio sem extensão. */
+export function fileExt(entry) {
+  const name = String(entry?.name || ''), dot = name.lastIndexOf('.');
+  return entry?.is_dir || dot <= 0 ? '' : name.slice(dot + 1, dot + 5).toUpperCase();
+}

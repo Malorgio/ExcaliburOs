@@ -441,7 +441,25 @@ export async function runUi() {
     alt.click(); assert(getComputedStyle(cam).display !== 'none' && alt.textContent === 'Ocultar caminho', 'exibir caminho');
     cam.querySelector('.ac-pasta').click();
     await waitFor(() => nomes().join('/') === 'Início', 3000, 'clicar em Início no caminho');
-    return `${info.length} linhas com ícone SVG e tipo em pt-BR; caminho embaixo navega e oculta`;
+    // coluna da esquerda: pastas padrão do sistema na ordem do Finder; a que falta é criada no primeiro clique
+    const lugares = () => [...w.querySelectorAll('.ac-grupo[aria-label="Favoritos"] .ac-lugar')];
+    const ordem = lugares().map((x) => x.textContent).join(',');
+    assert(/^Início,Mesa,Documentos,Downloads,Imagens,Músicas,(Filmes|Vídeos)$/.test(ordem), ordem);
+    const mus = lugares().find((x) => x.textContent === 'Músicas');
+    mus.click();
+    await waitFor(() => nomes().join('/') === 'Início/Músicas', 4000, 'abrir Músicas pela coluna');
+    assert(w.querySelector('.ac-lugar.on')?.textContent === 'Músicas' && (await invoke('fs_list', { path: (await invoke('fs_places')).find((p) => p.id === 'musicas').path })), 'Músicas marcada e existente');
+    // grade: pasta, folha com o selo da extensão e miniatura da imagem (SVG de verdade, pelo protocolo asset)
+    await invoke('fs_write_text', { path: `${home}/teste/desenho.svg`, content: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="#3a7"/></svg>' });
+    mod.onOpen({ payload: { path: `${home}/teste` } });
+    await waitFor(() => w.querySelector('tbody')?.textContent.includes('desenho.svg'), 4000, 'svg listado');
+    w.querySelector('.seg-btn[aria-label="Ver em grade"]').click();
+    const g = await waitFor(() => w.querySelector('.grid-view'), 3000, 'grade');
+    const selo = [...g.querySelectorAll('.gi')].find((x) => x.textContent.endsWith('relatorio.pdf'))?.querySelector('.ext')?.textContent;
+    assert(selo === 'PDF', `selo do PDF: ${selo}`);
+    await waitFor(() => [...g.querySelectorAll('.gi')].find((x) => x.textContent.endsWith('desenho.svg'))?.querySelector('.com-mini img')?.naturalWidth > 0, 5000, 'miniatura da imagem');
+    w.querySelector('.seg-btn[aria-label="Ver em lista"]').click();
+    return `${info.length} linhas com ícone SVG e tipo em pt-BR; caminho embaixo navega e oculta; coluna com ${ordem}; grade com selo e miniatura`;
   });
 
   await step('Merlim: exibição por categoria (como o Iniciar do Windows), abrir categoria, lista A–Z', async () => {
@@ -1087,7 +1105,8 @@ export async function runUi() {
     const pdfs = await invoke('fs_list', { path: `${home}/Documents/Documentos/PDFs` });
     assert(pdfs.some((e) => e.name === 'Relatorio.pdf'), 'PDF no lugar');
     assert((await invoke('org_undo', { batch })) === 2, 'desfazer');
-    assert((await invoke('fs_list', { path: `${home}/Desktop` })).length === 2, 'voltaram para a Mesa');
+    const mesa = (await invoke('fs_list', { path: `${home}/Desktop` })).map((e) => e.name);
+    assert(mesa.length === 2, 'voltaram para a Mesa: ' + mesa.join(', '));
     const big = 'excalibur '.repeat(300);
     await invoke('fs_write_text', { path: `${home}/Downloads/foto.txt`, content: big });
     await invoke('fs_write_text', { path: `${home}/Desktop/foto cópia.txt`, content: big });
@@ -1129,7 +1148,7 @@ export async function runUi() {
     document.querySelectorAll('#windows .win[aria-label="Acervo"] .win-ctl .c').forEach((b) => b.click());
     await sleep(300);
     const w = await focusApp('Acervo');
-    const item = await waitFor(() => [...w.querySelectorAll('.list-item')].find((x) => x.textContent.startsWith('iCloud Drive')), 4000, 'iCloud Drive na seção Nuvem');
+    const item = await waitFor(() => [...w.querySelectorAll('.ac-lugar')].find((x) => x.textContent.startsWith('iCloud Drive')), 4000, 'iCloud Drive na seção Nuvem');
     item.click();
     await waitFor(() => w.textContent.includes('no iCloud.txt'), 4000, 'arquivo do iCloud listado');
     return 'iCloud Drive e Google Drive (com a conta) na seção Nuvem; pasta abre no Acervo';

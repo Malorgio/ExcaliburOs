@@ -1,21 +1,40 @@
 // Explorer de Arquivos: pastas locais (restritas à pasta pessoal) e Dropbox como localização integrada.
-import { invoke, arquivoSrc } from '../api.js';
+import { invoke, arquivoSrc, fileSrc } from '../api.js';
 import { el, clear, debounce, toast, errMsg, ask, confirmBox, fmtBytes, fmtDate } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import * as wm from '../windows/wm.js';
 
 let inst = null;
-import { fileIconSvg, fileTypeLabel } from './icons.js';
+import { fileIconSvg, fileTypeLabel, fileCategory, fileExt } from './icons.js';
 import { iconBtn } from '../icons.js';
 
 // ícone SVG estático do registro de formatos (src/js/files/icons.js)
 const icon = (e, cls) => { const s = el('span', { class: cls }); s.innerHTML = fileIconSvg(e); return s; };
+// ícones da coluna de lugares (SVG estático, grade 24, mesmo traço do Dock)
+const LUGAR = {
+  inicio: '<path d="M4 11l8-6.5 8 6.5M6 9.5V19h12V9.5"/><path d="M10 19v-5h4v5"/>',
+  mesa: '<rect x="3.5" y="4.5" width="17" height="11.5" rx="2"/><path d="M9 20h6M12 16v4"/>',
+  documentos: '<path d="M7 3.5h6.5L18 8v10.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM13 3.5V8.5h5M8.5 13h7M8.5 16.5h5"/>',
+  downloads: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v8M8.5 12.5L12 16l3.5-3.5"/>',
+  imagens: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.5"/><path d="M5 17.5l4.5-4 3 2.5 3.5-3.5 4 3.5"/>',
+  musicas: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+  videos: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7.5 5v14M16.5 5v14M3.5 9.5h4M3.5 14.5h4M16.5 9.5h4M16.5 14.5h4"/>',
+  notas: '<path d="M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 6 4.5zM8.5 9h7M8.5 12.5h7M8.5 16h4"/>',
+  lixeira: '<path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/>',
+  nuvem: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4.5 4.5 0 0 1-.5 9z"/>',
+  mais: '<path d="M12 6v12M6 12h12"/>',
+};
+// Ícones grandes da grade, como os do Finder: pasta preenchida, folha com o selo da extensão na cor do tipo e miniatura
+// nas imagens. Desenhados no tamanho em que aparecem (sem ampliar a grade 24), então o traço é o mesmo em todos.
+const PASTA_G = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M3.5 8.5a4 4 0 0 1 4-4h9.8a3 3 0 0 1 2.1.9l2.7 2.7a3 3 0 0 0 2.1.9h16.3a4 4 0 0 1 4 4v19.5a4 4 0 0 1-4 4h-33a4 4 0 0 1-4-4z"/><path class="tampa" d="M3.5 14.5h41"/></svg>';
+const FOLHA_G = '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M9 3.5h16.5l9.5 9.5v29.5a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-37a2 2 0 0 1 2-2z"/><path class="dobra" d="M25.5 3.5V11a2 2 0 0 0 2 2H35"/></svg>';
+const lugarIco = (id) => { const s = el('span', { class: 'ac-lico', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24">${LUGAR[id] || LUGAR.documentos}</svg>`; return s; };
 
 export async function mount(root, ctx) {
   const S = { loc: null, path: null, entries: [], sel: null, view: 'list', sort: ['name', 1], hidden: false, hist: [], fwd: [], clip: null, places: [], dbx: false, clouds: [], query: '', results: null };
   const isDbx = () => S.loc === 'dropbox';
 
-  const side = el('div', { style: 'width:170px;flex:none;background:var(--panel);border-right:1px solid var(--border);padding:8px;overflow:auto' });
+  const side = el('nav', { class: 'ac-lado', 'aria-label': 'Lugares' });
   // barra de caminho embaixo, como no Finder: ícone e nome de cada pasta; exibir/ocultar fica lembrado
   const CHAVE = 'excalibur.acervo.caminho';
   let comCaminho = true;
@@ -79,7 +98,7 @@ export async function mount(root, ctx) {
         : await invoke('fs_list', { path: S.path, showHidden: S.hidden });
     } catch (e) { S.entries = []; toast(errMsg(e), true); }
     renderSide(); paint(); showPreview();
-    ctx.win.setTitle(S.path.split('/').filter(Boolean).pop() || (isDbx() ? 'Dropbox' : 'Início'));
+    ctx.win.setTitle(isDbx() ? S.path.split('/').filter(Boolean).pop() || 'Dropbox' : pastas().at(-1).nome);
   }
 
   // Pastas do caminho atual. Começa no Início: o Acervo não abre nada acima da pasta pessoal.
@@ -88,7 +107,9 @@ export async function mount(root, ctx) {
     const casa = S.places[0]?.path || '';
     const raiz = [casa, '/private' + casa].find((h) => casa && (S.path === h || S.path.startsWith(h + '/')));
     if (!raiz) return [{ nome: S.path.split('/').filter(Boolean).pop() || '/', path: S.path }];
-    return [{ nome: 'Início', path: raiz }, ...S.path.slice(raiz.length).split('/').filter(Boolean).map((nome, i, l) => ({ nome, path: raiz + '/' + l.slice(0, i + 1).join('/') }))];
+    // pastas padrão com o nome que o sistema mostra (Documents aparece como Documentos, como no Finder)
+    const nomeDe = (path, nome) => S.places.find((p) => p.path === path || '/private' + p.path === path)?.name || nome;
+    return [{ nome: 'Início', path: raiz }, ...S.path.slice(raiz.length).split('/').filter(Boolean).map((nome, i, l) => { const path = raiz + '/' + l.slice(0, i + 1).join('/'); return { nome: nomeDe(path, nome), path }; })];
   }
 
   function renderCaminho() {
@@ -115,21 +136,32 @@ export async function mount(root, ctx) {
     renderCaminho();
   }
 
+  // Coluna da esquerda, como a do Finder e a do Explorador de Arquivos: pastas padrão do sistema, as do Excalibur e as nuvens.
+  // A pasta mais funda que contém a atual fica marcada (dentro de Downloads/Excalibur, Downloads continua marcada).
   function renderSide() {
-    clear(side);
-    side.append(el('div', { class: 'muted', style: 'font-size:11px;margin:4px 0', text: 'FAVORITOS' }));
-    S.places.forEach((p) => side.append(el('div', { class: 'list-item' + (!isDbx() && S.path === p.path ? ' active' : ''), text: p.name, onclick: () => go('local', p.path) })));
-    // Nuvem: uma pasta por serviço encontrado (apps oficiais) + Dropbox por API; o app Nuvem gerencia
+    const dentro = (p) => !isDbx() && S.path != null && (S.path === p || S.path.startsWith(p + '/'));
+    const marcada = S.places.filter((p) => p.exists !== false && dentro(p.path)).sort((a, b) => b.path.length - a.path.length)[0]?.path;
+    const item = (id, nome, on, onclick, { title = null, falta = false } = {}) => {
+      return el('button', { type: 'button', class: 'ac-lugar' + (on ? ' on' : '') + (falta ? ' falta' : ''), title, 'aria-current': on ? 'location' : null, onclick },
+        lugarIco(id), el('span', { text: nome }));
+    };
+    const grupo = (nome, ...itens) => el('div', { class: 'ac-grupo', role: 'group', 'aria-label': nome }, el('div', { class: 'ac-titulo', 'aria-hidden': 'true', text: nome }), ...itens);
+    const padrao = S.places.filter((p) => p.id !== 'notas'), notas = S.places.find((p) => p.id === 'notas');
+    // pasta padrão que não existe (HOME novo, Linux sem XDG): aparece apagada e é criada no primeiro clique
+    const abrir = (p) => async () => {
+      if (p.exists === false) {
+        const pai = p.path.replace(/\/[^/]+$/, ''), nome = p.path.split('/').pop();
+        try { await invoke('fs_mkdir', { parent: pai, name: nome }); p.exists = true; toast(`Pasta ${p.name} criada.`); } catch (e) { return toast(errMsg(e), true); }
+      }
+      go('local', p.path);
+    };
     const clouds = S.clouds.filter((c) => c.mode !== 'ausente');
-    side.append(el('div', { class: 'muted', style: 'font-size:11px;margin:12px 0 4px', text: 'NUVEM' }),
-      ...clouds.map((c) => el('div', { class: 'list-item' + ((c.mode === 'api' ? isDbx() : !isDbx() && S.path?.startsWith(c.path)) ? ' active' : ''), title: c.path,
-        onclick: () => (c.mode === 'api' ? openDropbox() : go('local', c.path)) },
-      el('div', { text: c.name }), el('div', { class: 'muted', style: 'font-size:11px', text: c.account || (c.mode === 'api' ? 'conectado por API' : 'sincronizado pelo app oficial') }))),
-      ...(clouds.length ? [] : [el('div', { class: 'muted', style: 'font-size:11px;padding:2px 10px', text: 'Nenhum serviço encontrado.' })]),
-      el('div', { class: 'list-item', onclick: () => ctx.openApp('cloud') }, el('div', { text: 'Gerenciar nuvens…', class: 'muted' })),
-      el('div', { class: 'muted', style: 'font-size:11px;margin:12px 0 4px', text: 'SISTEMA' }),
-      el('div', { class: 'list-item', text: 'Lixeira', onclick: () => ctx.openApp('trash') }),
-      el('div', { class: 'list-item', text: 'Torrents', onclick: () => ctx.openApp('torrents') }));
+    clear(side).append(
+      grupo('Favoritos', ...padrao.map((p) => item(p.id, p.name, p.path === marcada, abrir(p), { title: p.exists === false ? `${p.name} ainda não existe: clique para criar` : p.path, falta: p.exists === false }))),
+      grupo('Excalibur', ...(notas ? [item('notas', notas.name, notas.path === marcada, abrir(notas), { title: notas.path })] : []), item('lixeira', 'Lixeira', false, () => ctx.openApp('trash'))),
+      grupo('Nuvem', ...clouds.map((c) => item('nuvem', c.name, c.mode === 'api' ? isDbx() : dentro(c.path), () => (c.mode === 'api' ? openDropbox() : go('local', c.path)),
+        { title: [c.account, c.mode === 'api' ? 'conectado por API' : 'sincronizado pelo app oficial'].filter(Boolean).join(' · ') })),
+      item('mais', clouds.length ? 'Gerenciar nuvens' : 'Conectar uma nuvem', false, () => ctx.openApp('cloud'))));
   }
 
   async function openDropbox() {
@@ -157,7 +189,8 @@ export async function mount(root, ctx) {
       return n;
     };
     if (S.view === 'grid') {
-      listBox.append(el('div', { class: 'grid-view' }, ...rows.map((e) => bind(el('div', { class: 'gi' + (S.sel?.path === e.path ? ' row-sel' : '') }, icon(e, 'ico'), el('div', { class: 'nm', text: e.name })), e))));
+      listBox.append(el('div', { class: 'grid-view' }, ...rows.map((e) => bind(el('div', { class: 'gi' + (S.sel?.path === e.path ? ' row-sel' : '') }, gradeIco(e), el('div', { class: 'nm', text: e.name })), e))));
+      miniaturas();
       return;
     }
     const th = (label, key) => el('th', { text: label + (S.sort[0] === key ? (S.sort[1] > 0 ? ' ▲' : ' ▼') : ''), onclick: () => { S.sort = [key, S.sort[0] === key ? -S.sort[1] : 1]; bSort.firstChild.textContent = sortLabel(); paint(); } });
@@ -165,6 +198,28 @@ export async function mount(root, ctx) {
       el('thead', {}, el('tr', {}, th('Nome', 'name'), th('Tipo', 'kind'), th('Tamanho', 'size'), th('Modificado', 'modified'), el('th', { text: 'Local' }))),
       el('tbody', {}, ...rows.map((e) => bind(el('tr', { class: S.sel?.path === e.path ? 'row-sel' : '' },
         el('td', { class: 'name-cell' }, icon(e, 'fi'), el('span', { text: e.name })), el('td', { class: 'muted', text: fileTypeLabel(e) }), el('td', { class: 'muted', text: e.is_dir ? '' : fmtBytes(e.size) }), el('td', { class: 'muted', text: fmtDate(e.modified) }), el('td', { class: 'muted', text: e.cloud ? 'Nuvem' : 'Este computador' })), e)))));
+  }
+
+  function gradeIco(e) {
+    const cat = fileCategory(e), s = el('span', { class: 'ico ' + (cat === 'pasta' ? 'g-pasta' : 'g-folha'), 'data-cat': cat });
+    s.innerHTML = cat === 'pasta' ? PASTA_G : FOLHA_G; // SVG estático deste arquivo
+    const ext = fileExt(e);
+    if (ext) s.append(el('span', { class: 'ext', text: ext }));
+    if (cat === 'imagem' && !e.cloud) s.dataset.mini = e.path;
+    return s;
+  }
+  // miniaturas das imagens da pasta: libera a pasta uma vez no protocolo asset (files::scoped) e troca o ícone pela imagem
+  // quando ela carrega (sem `loading: lazy`: a imagem só entra na página depois de carregada)
+  let liberada = '';
+  async function miniaturas() {
+    const alvos = [...listBox.querySelectorAll('.g-folha[data-mini]')].slice(0, 200);
+    if (!alvos.length || isDbx()) return;
+    const pasta = S.path;
+    if (liberada !== pasta) { try { await arquivoSrc(pasta, { pasta: true }); liberada = pasta; } catch { return; } }
+    if (S.path !== pasta) return;
+    for (const a of alvos) {
+      const i = el('img', { alt: '', decoding: 'async', src: fileSrc(a.dataset.mini), onload: () => { a.classList.add('com-mini'); a.replaceChildren(i); } });
+    }
   }
 
   async function open(e) {

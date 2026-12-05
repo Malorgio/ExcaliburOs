@@ -46,7 +46,7 @@ export function intentCard(parsed, onDone = () => {}) {
 export async function mountAgent(box) {
   const S = { places: [], plan: null, sel: new Set(), dups: null, keep: new Map(), lastBatch: null, busy: '' };
   try { S.places = await invoke('fs_places'); } catch { S.places = []; }
-  const place = (n) => S.places.find((p) => p.name === n)?.path;
+  const place = (n) => S.places.find((p) => p.name === n && p.exists !== false)?.path;
   const fsel = (names, on) => el('div', { class: 'row nv-folders', style: 'flex-wrap:wrap' }, ...names.filter(place).map((n) => el('label', { class: 'row', style: 'gap:4px' }, el('input', { type: 'checkbox', checked: on.includes(n), value: place(n) }), el('span', { text: n }))));
   const chosen = (node) => [...node.querySelectorAll('input:checked')].map((i) => i.value);
   const short = (p) => { const h = place('Início') || ''; return p.startsWith(h) ? '~' + p.slice(h.length) : p; };

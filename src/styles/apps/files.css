@@ -17,3 +17,32 @@ button.ac-pasta:hover { background: var(--s2); color: var(--text); }
 .ac-status { flex: none; display: flex; align-items: center; gap: 8px; padding: 3px 10px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
 .ac-status-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ac-status-b { flex: none; font-size: 11px; color: var(--muted); padding: 2px 6px; border-radius: 4px; } .ac-status-b:hover { background: var(--s2); color: var(--text); }
+/* coluna de lugares (como a do Finder): grupos com título discreto, ícone na cor de destaque, pasta atual marcada */
+.ac-lado { width: 184px; flex: none; display: flex; flex-direction: column; gap: 14px; padding: 10px 8px; overflow: auto; background: var(--panel); border-right: 1px solid var(--border); }
+.ac-grupo { display: flex; flex-direction: column; gap: 1px; }
+.ac-titulo { padding: 0 8px 4px; font-size: 11px; font-weight: 600; color: var(--muted); }
+.ac-lugar { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 4px 8px; border-radius: 6px; text-align: left; font-size: 13px; color: var(--text); }
+.ac-lugar > span:last-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-lugar:hover { background: var(--s2); } .ac-lugar.on { background: var(--accent-soft); }
+.ac-lugar:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ac-lico { flex: none; display: inline-grid; color: var(--accent); } .ac-lico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ac-lugar.falta { color: var(--muted); } .ac-lugar.falta .ac-lico { color: var(--muted); }
+.ac-grupo:last-child .ac-lugar:last-child { color: var(--muted); } .ac-grupo:last-child .ac-lugar:last-child .ac-lico { color: var(--muted); }
+/* grade: ícones grandes desenhados no próprio tamanho (traço igual em todos), selo da extensão na cor do tipo, miniatura nas imagens */
+.grid-view { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.gi .ico.g-pasta, .gi .ico.g-folha { position: relative; display: grid; place-items: center; width: 64px; height: 56px; margin: 0 auto 6px; color: inherit; }
+.gi .ico.g-pasta svg { width: 56px; height: 47px; } .gi .ico.g-folha svg { width: 44px; height: 53px; }
+.gi .ico.g-pasta svg, .gi .ico.g-folha svg { stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.gi .ico.g-pasta svg path { fill: color-mix(in srgb, var(--accent) 22%, var(--s1)); stroke: color-mix(in srgb, var(--accent) 75%, var(--fg)); }
+.gi .ico.g-pasta svg .tampa { fill: none; }
+.gi .ico.g-folha svg path { fill: var(--s1); stroke: color-mix(in srgb, var(--fg) 38%, transparent); } .gi .ico.g-folha svg .dobra { fill: var(--s2); }
+.gi .ico .ext { position: absolute; left: 50%; bottom: 9px; transform: translateX(-50%); padding: 1px 5px; border-radius: 4px; font-size: 9.5px; font-weight: 700; letter-spacing: .03em; line-height: 14px;
+  color: #fff; background: var(--c, #5f6875); }
+.gi .ico.g-pasta .ext { display: none; }
+.gi .ico[data-cat="pdf"] { --c: #c0392b; } .gi .ico[data-cat="documento"] { --c: #2b6cb0; } .gi .ico[data-cat="planilha"] { --c: #1d7a5a; }
+.gi .ico[data-cat="apresentacao"] { --c: #b4470f; } .gi .ico[data-cat="codigo"] { --c: #6a4fb0; } .gi .ico[data-cat="html"] { --c: #3e6fa8; }
+.gi .ico[data-cat="markdown"], .gi .ico[data-cat="texto"] { --c: #56606e; } .gi .ico[data-cat="audio"] { --c: #a83e6e; } .gi .ico[data-cat="video"] { --c: #7a3f8f; }
+.gi .ico[data-cat="imagem"] { --c: #2f7d6a; } .gi .ico[data-cat="compactado"] { --c: #8a5a2b; } .gi .ico[data-cat="fonte"] { --c: #4b5a70; }
+.gi .ico[data-cat="pacote"], .gi .ico[data-cat="torrent"] { --c: #5f6875; }
+.gi .ico.com-mini img { max-width: 64px; max-height: 56px; border-radius: 5px; object-fit: contain; box-shadow: 0 0 0 1px var(--bd), 0 2px 6px rgba(0, 0, 0, .18); }
+.gi.row-sel .ico.g-folha svg path { stroke: var(--accent); }
