@@ -860,6 +860,24 @@ export async function runUi() {
     return `3 páginas, 2 quadros encadeados; PDF de ${Math.round(pdf.length / 1024)} KB com texto`;
   });
 
+  await step('Estúdio › comum: corretor do macOS, ação gravada e repetida, texto encadeado salvo e reaberto', async () => {
+    const r = await invoke('studio_ortografia', { texto: 'Uma frase com erroo de digitaçao.', idioma: 'pt_BR' }), erradas = r.erros.map(([a, b]) => 'Uma frase com erroo de digitaçao.'.slice(a, a + b));
+    assert(erradas.includes('erroo') && !erradas.includes('frase'), `corretor: ${JSON.stringify(erradas)}`); const sug = await invoke('studio_sugestoes', { palavra: 'erroo', idioma: 'pt_BR' }); assert(sug.includes('erro'), `sugestões: ${sug.slice(0, 5)}`);
+    const w = await focusApp('Estúdio');
+    (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova ilustração'), 4000, 'botão Nova ilustração')).click();
+    const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor do Vetor'); await waitFor(() => A.s?.vista.pronta, 4000, 'prancheta na tela');
+    const D = await import('../studio/vetor/doc.js'), C = await import('../studio/caminho.js'), { executar } = await import('../studio/shell-core.js'), { tocar } = await import('../studio/acoes.js');
+    const q = (x) => D.obj({ ...D.AP, tipo: 'cam', subs: C.retangulo(x, 40, 30, 30) }), a = q(40), b = q(90); A.inserir(a, 'a'); A.inserir(b, 'b'); A.d.sel = [a.id, b.id];
+    A.acoes.gravando = { i: 0, passos: [] }; await executar(A, A.cmds, { id: 'object.group' }); const passos = A.acoes.gravando.passos; A.acoes.gravando = null; assert(passos.length === 1, 'passo gravado');
+    A.rodar('edit.undo'); A.d.sel = [a.id, b.id]; await tocar(A, A.cmds, { nome: 'Agrupar', passos }); assert(D.selecionados(A.d)[0]?.tipo === 'grupo', 'ação repetida');
+    const t = { ...D.AP, ...D.TXT, tipo: 'texto', fill: '#000000', stroke: null, tam: 12 }, t1 = D.obj({ ...t, t: 'Texto que corre de um quadro para o outro. '.repeat(12), m: [1, 0, 0, 1, 40, 120], larg: 160, alt: 60 }), t2 = D.obj({ ...t, t: '', m: [1, 0, 0, 1, 240, 120], larg: 160, alt: 300 });
+    A.inserir(t1, 'a'); A.inserir(t2, 'b'); A.d.sel = [t1.id, t2.id]; A.rodar('text.thread.create'); D.fluir(A.d); assert(t1.prox === t2.id && t2._t.length > 0, 'texto passou para o segundo quadro');
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, '')), arq = `${home}/Documents/fios.svg`; A.s.path = arq; assert(await A.salvar(), 'salvar .svg');
+    A.docs.length = 0; A.i = -1; await A.abrir(arq); const ts = [...D.todos(A.d.camadas)].filter((o) => o.tipo === 'texto'), h = ts.find((o) => o.prox); assert(h && ts.some((o) => o.ant === h.id), 'encadeamento reaberto');
+    w.querySelector('.win-ctl .c').click(); await waitFor(() => !document.body.contains(w), 3000, 'janela fechada');
+    return `corretor marcou “erroo” e sugeriu “erro”; ação repetida; ${ts.length} quadros encadeados no .svg`;
+  });
+
   await step('Conta, PIN e tela de bloqueio', async () => {
     const a = await invoke('account_set', { patch: { name: 'Teste Excalibur', email: 'Teste@Exemplo.com', phone: '(11) 98765-4321', lockMin: 5 } });
     assert(a.phone === '+5511987654321' && a.email === 'teste@exemplo.com' && a.lock_min === 5, JSON.stringify(a));
