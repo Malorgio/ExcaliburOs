@@ -131,17 +131,19 @@ export function criarFaixa(guias, c, arquivo) {
   }
   const abreMenu = async (nome, i, b) => { const r = b.getBoundingClientRect(); const l = await c.menu(nome, i); if (l?.length) popMenu(r.left, r.bottom + 3, itensMenu(l)); else toast('Nada para mostrar aqui ainda.'); };
 
+  // botões grandes partidos ao meio: a parte de cima age, a seta abre o menu
+  const DIVIDIDO = /^(edit\.paste|slide\.new)$/;
   function botao(i, compacto) {
     const f = formas(i), grande = !!f.g;
     const so = compacto && !grande; // só o ícone
-    const clique = () => (f.s ? c.especial(f.s, i, b) : f.d ? c.caixa(f.d) : f.m && (grande ? !/^edit\.paste$/.test(i.id) : !f.t && !/^(home\.mergeCenter|formulas\.autoSum|home\.accounting|home\.borders)$/.test(i.id)) ? abreMenu(f.m, i, b) : c.agir(i.id, {}));
+    const clique = () => (f.s ? c.especial(f.s, i, b) : f.d ? c.caixa(f.d) : f.m && (grande ? !DIVIDIDO.test(i.id) : !f.t && !/^(home\.mergeCenter|formulas\.autoSum|home\.accounting|home\.borders)$/.test(i.id)) ? abreMenu(f.m, i, b) : c.agir(i.id, {}));
     const campo = f.s && c.campo?.(f.s, i);
     if (campo) return campo;
     const seta = f.m && el('span', { class: 'esc-seta', 'aria-hidden': 'true', text: '⌄' });
     const b = el('button', { class: 'esc-b' + (grande ? ' g' : '') + (so ? ' so' : ''), type: 'button', title: i.falta ? `${i.rotulo}: ainda não disponível` : i.rotulo + (i.kbd ? ` (${i.kbd})` : ''), 'aria-label': i.rotulo, disabled: i.falta || null, 'data-cmd': i.id,
       onmousedown: (e) => e.preventDefault(), onclick: clique }, iconeDe(i.id, grande ? 24 : 17), so ? null : el('span', { class: 'lb', text: i.rotulo }), grande ? seta : null);
     if (f.t) liga.push([i.id, b]);
-    if (!f.m || grande && !/^edit\.paste$/.test(i.id)) return b;
+    if (!f.m || grande && !DIVIDIDO.test(i.id)) return b;
     const ab = el('button', { class: 'esc-mais', type: 'button', 'aria-label': `${i.rotulo}: mais opções`, title: 'Mais opções', onmousedown: (e) => e.preventDefault(), onclick: () => abreMenu(f.m, i, par) }, '⌄');
     if (grande) seta.remove();
     const par = el('span', { class: 'esc-par' + (grande ? ' g' : '') }, b, ab);

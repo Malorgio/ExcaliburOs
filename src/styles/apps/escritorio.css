@@ -135,3 +135,50 @@
 .dc-gradetab { display: grid; grid-template-columns: repeat(10, 16px); gap: 2px; } .dc-gradetab button { width: 16px; height: 16px; border: 1px solid var(--line-strong); border-radius: 2px; background: var(--bg); padding: 0; } .dc-gradetab button.on { background: color-mix(in srgb, var(--accent) 30%, var(--bg)); border-color: var(--accent); }
 .esc-galeria.cores { grid-template-columns: repeat(5, 30px); } .esc-galeria.cores button { width: 30px; } .esc-galeria.cores button:last-child { grid-column: 1 / -1; width: auto; }
 .esc-galeria.estilos { grid-template-columns: repeat(3, 130px); } .esc-galeria.estilos button { height: 40px; background: var(--bg); text-align: left; padding: 0 8px; }
+/* Apresentação: miniaturas à esquerda, slide no centro, anotações embaixo */
+.apresentacao .ap-meio { flex: 1; min-height: 0; display: flex; }
+.ap-minis { width: 188px; flex: none; overflow: auto; padding: 10px 8px 24px 4px; border-right: 1px solid var(--line); background: var(--s1); display: flex; flex-direction: column; gap: 10px; }
+.ap-mini { display: grid; grid-template-columns: 22px 1fr; align-items: start; gap: 4px; padding: 0; text-align: right; }
+.ap-mini .n { color: var(--dim); font-size: 11px; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.ap-mini-cv { display: block; width: 100%; height: auto; background: #fff; border-radius: 4px; box-shadow: 0 0 0 1px var(--line-strong); }
+.ap-mini:hover .ap-mini-cv { box-shadow: 0 0 0 2px var(--line-strong); }
+.ap-mini.marcado .ap-mini-cv { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent); }
+.ap-mini.on .ap-mini-cv { box-shadow: 0 0 0 2px var(--accent); } .ap-mini.on .n { color: var(--accent); font-weight: 600; }
+.ap-mini.oculto .ap-mini-cv { opacity: .45; } .ap-mini.oculto .n { text-decoration: line-through; }
+.ap-mini.alvo { box-shadow: 0 -3px 0 var(--accent); }
+.ap-mini:focus-visible { outline: none; } .ap-mini:focus-visible .ap-mini-cv { box-shadow: 0 0 0 2px var(--accent), 0 0 0 4px var(--accent-soft); }
+.ap-secao { margin: 4px 0 -4px 8px; color: var(--dim); font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-centro { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ap-palco { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 20px 24px; background: color-mix(in srgb, var(--s1) 70%, var(--line)); outline: none; }
+.ap-folha { position: relative; flex: none; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.06); touch-action: none; cursor: default; }
+.ap-folha.desenhando { cursor: crosshair; } .ap-folha.pincel { cursor: copy; }
+.ap-folha.grade { background-image: linear-gradient(rgba(0,0,0,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,.07) 1px, transparent 1px); background-size: 8.33% 14.8%; }
+.ap-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ap-sobre { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ap-moldura { fill: none; stroke: var(--accent); } .ap-moldura.texto { stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.ap-alca { fill: #fff; stroke: var(--accent); } .ap-giro { fill: #fff; stroke: var(--accent); } .ap-ajuste { fill: #FFD54A; stroke: #7a5b00; }
+.ap-faixa { fill: color-mix(in srgb, var(--accent) 30%, transparent); }
+.ap-cursor { stroke: #000; animation: dc-pisca 1.06s steps(1) infinite .5s; }
+.ap-marquee { fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke: var(--accent); stroke-dasharray: 3 2; }
+.ap-previa { fill: none; stroke: var(--accent); stroke-dasharray: 4 3; } .ap-guia { stroke: #E0457B; } .ap-tinta { fill: none; stroke: #1F3A93; stroke-linecap: round; stroke-linejoin: round; }
+.ap-notas { height: 96px; flex: none; border-top: 1px solid var(--line); background: var(--bg); }
+.ap-notas-t { width: 100%; height: 100%; resize: none; border: 0; border-radius: 0; padding: 10px 16px; background: transparent; color: var(--fg); font: inherit; font-size: 13px; }
+.ap-notas-t:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent-soft); }
+.apresentacao.sem-notas .ap-notas { display: none; }
+.apresentacao[data-modo=notas] .ap-notas { height: 45%; }
+.apresentacao[data-modo=sorter] .ap-minis, .apresentacao[data-modo=sorter] .ap-notas, .apresentacao[data-modo=sorter] .ap-folha { display: none; }
+.apresentacao[data-modo=sorter] .ap-palco { place-items: start stretch; }
+.ap-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px 18px; width: 100%; align-content: start; }
+.ap-cartao { display: flex; flex-direction: column; gap: 5px; padding: 0; } .ap-cartao .n { color: var(--dim); font-size: 11px; text-align: left; }
+.ap-cartao.on .ap-mini-cv { box-shadow: 0 0 0 3px var(--accent); }
+.ap-apresentar { margin-left: 8px; height: 26px; padding: 0 12px; font-size: 12px; }
+.ap-sel-it { display: flex; align-items: center; } .ap-sel-it .it { flex: 1; } .ap-sel-it.on .it { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.ap-an { display: grid; grid-template-columns: 20px 1fr auto auto auto; align-items: center; gap: 4px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.ap-an .n { color: var(--dim); font-size: 11px; } .ap-an small { grid-column: 2; color: var(--dim); } .ap-an .icb { width: 22px; height: 22px; }
+.ap-show { position: fixed; inset: 0; z-index: 100030; display: grid; place-items: center; background: #000; outline: none; cursor: none; }
+.ap-show:hover { cursor: default; }
+.ap-show.janela { inset: 40px; border-radius: 10px; box-shadow: var(--shadow-panel); }
+.ap-show-cv { max-width: 100%; max-height: 100%; width: 100%; height: auto; object-fit: contain; }
+.ap-show-dica { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); padding: 5px 12px; border-radius: 8px; background: rgba(0,0,0,.6); color: #ddd; font-size: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.ap-show:hover .ap-show-dica { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .ap-cursor { animation: none; } .ap-show-dica { transition: none; } }

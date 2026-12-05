@@ -8,6 +8,7 @@ use tokio::{io::{AsyncBufReadExt, AsyncWriteExt, BufReader}, process::{Child, Ch
 const ABRE: &[&str] = &[
     "xlsx", "xlsm", "xltx", "xlsb", "xls", "ods", "csv", "tsv", "docx", "docm", "dotx", "doc", "odt", "rtf", "txt", "md", "html", "pptx", "potx", "ppt",
     "png", "jpg", "jpeg", "gif", "bmp", "webp", "svg", "tif", "tiff", "json",
+    "mp4", "mov", "m4v", "mp3", "m4a", "wav",
 ];
 const GRAVA: &[&str] = &["xlsx", "csv", "tsv", "ods", "html", "pdf", "docx", "odt", "rtf", "txt", "md", "pptx", "png", "gif"];
 const LIMITE: u64 = 300 * 1024 * 1024;

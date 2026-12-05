@@ -1,5 +1,6 @@
 //! Motor do Escritório: um processo por janela, aberto só com o app. Uma linha JSON entra, uma linha JSON sai.
 //! Uso: excalibur-escritorio planilha|documento|apresentacao
+mod apresentacao;
 mod documento;
 mod funcoes_pt;
 mod grafico;
@@ -10,7 +11,7 @@ use std::io::{BufRead, Write};
 enum App {
     Planilha(Box<planilha::Planilha>),
     Documento(Box<documento::Documento>),
-    Apresentacao(Box<deckcraft_engine::Session>),
+    Apresentacao(Box<apresentacao::Apresentacao>),
 }
 
 impl App {
@@ -18,7 +19,7 @@ impl App {
         match self {
             App::Planilha(s) => s.chamar(m, p),
             App::Documento(s) => s.chamar(m, p),
-            App::Apresentacao(s) => s.execute(m, p).map_err(|e| e.to_string()),
+            App::Apresentacao(s) => s.chamar(m, p),
         }
     }
 }
@@ -27,7 +28,7 @@ fn main() {
     let mut app = match std::env::args().nth(1).as_deref() {
         Some("planilha") => App::Planilha(Box::new(planilha::Planilha::nova())),
         Some("documento") => App::Documento(Box::new(documento::Documento::novo())),
-        Some("apresentacao") => App::Apresentacao(Box::default()),
+        Some("apresentacao") => App::Apresentacao(Box::new(apresentacao::Apresentacao::nova())),
         _ => {
             eprintln!("uso: excalibur-escritorio planilha|documento|apresentacao");
             std::process::exit(2);

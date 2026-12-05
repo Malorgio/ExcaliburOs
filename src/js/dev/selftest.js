@@ -799,6 +799,64 @@ export async function runUi() {
     return `${back.sheets[0].cells.length} células de volta do .xlsx; =SOMA guardada como SUM; reaberta pelo Acervo`;
   });
 
+  await step('Escritório: apresentação com slides, texto digitado, apresentação de slides, salva em .pptx e reaberta', async () => {
+    if (!(await invoke('office_engine').catch(() => false))) return 'motor do Escritório ausente nesta compilação: passo não se aplica';
+    const w = await focusApp('Escritório');
+    (await waitFor(() => w.querySelector('.office-tile[aria-label="Nova Apresentação"]'), 4000, 'cartão Apresentação')).click();
+    await waitFor(() => w.querySelector('.ap-folha canvas'), 8000, 'slide');
+    const { telas } = await import('../office/apresentacao/tela.js');
+    const api = await waitFor(() => telas.get(w.querySelector('.esc.apresentacao')?.parentElement), 4000, 'tela da apresentação');
+    const m = api.motor, S = api.estado;
+    // clica no título (slide 960×540 pt) e digita como o teclado: beforeinput no campo escondido
+    const clicar = async (x, y) => { for (const tipo of ['down', 'up']) await m.chamar('ponteiro', { tipo, x, y, tol: 3 }); };
+    const digitar = async (texto) => {
+      const entrada = w.querySelector('.dc-entrada');
+      for (const ch of texto) entrada.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: ch, bubbles: true, cancelable: true }));
+      await S.digitos;
+    };
+    await clicar(480, 200); S.e = await m.chamar('estado'); await digitar('Plano 2027');
+    await m.chamar('tecla', { key: 'Escape' });
+    // Novo Slide pela faixa: o botão grande adiciona direto (a seta abre os layouts)
+    w.querySelector('button[data-cmd="slide.new"]').click();
+    await waitFor(() => w.querySelectorAll('.ap-mini').length === 2, 4000, 'segundo slide');
+    await clicar(480, 70); S.e = await m.chamar('estado'); await digitar('Metas');
+    await m.chamar('tecla', { key: 'Escape' });
+    // anotações do orador
+    const notas = w.querySelector('.ap-notas textarea');
+    notas.value = 'Falar das metas'; notas.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 700));
+    // apresentação de slides na janela: avança com →, Esc sai
+    api.apresentar(0, { janela: true });
+    const show = await waitFor(() => document.querySelector('.ap-show'), 4000, 'apresentação de slides');
+    await sleep(300);
+    show.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await sleep(1200); // a transição toca quadro a quadro
+    assert(document.querySelector('.ap-show'), 'a apresentação caiu ao avançar');
+    show.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await waitFor(() => !document.querySelector('.ap-show'), 3000, 'saiu da apresentação');
+    // salva em .pptx (caminho passa pelo files::scoped) e reabre pelo Acervo
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+    const path = `${home}/Documents/plano.pptx`;
+    await m.exportar('file.saveAs', { format: 'pptx' }, path);
+    await rejects(m.exportar('file.saveAs', { format: 'pptx' }, `${home}/.ssh/x.pptx`), /negad|proteg|não permitid|fora/i);
+    w.querySelector('.win-ctl .c').click();
+    const discard = await waitFor(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Fechar sem salvar'), 3000, 'confirmação ao fechar');
+    discard.click();
+    await waitFor(() => !document.body.contains(w), 3000, 'janela fechada');
+    const { openFile } = (await import('../windows/wm.js')).ctxBase;
+    openFile(path);
+    const w2 = await waitFor(() => { const f = focusedWin(); return f?.getAttribute('aria-label') === 'Escritório' && f.querySelectorAll('.ap-mini').length === 2 && f; }, 8000, 'apresentação reaberta');
+    const api2 = telas.get(w2.querySelector('.esc.apresentacao').parentElement);
+    await api2.motor.chamar('slide.go', { index: 1 });
+    const e = await api2.motor.chamar('estado');
+    assert(e.slides === 2 && e.notas === 'Falar das metas', `slides ${e.slides}, notas: ${e.notas}`);
+    for (const t of ['Plano 2027', 'Metas']) assert((await api2.motor.chamar('text.find', { text: t, matchCase: true })).length === 1, `texto digitado "${t}" não voltou do .pptx`);
+    assert(/plano\.pptx/.test(w2.querySelector('.win-title')?.textContent), `título: ${w2.querySelector('.win-title')?.textContent}`);
+    w2.querySelector('.win-ctl .c').click();
+    await waitFor(() => !document.body.contains(w2), 3000, 'segunda janela fechada');
+    return `${e.slides} slides de volta do .pptx; Novo Slide direto; apresentação avançou e saiu com Esc`;
+  });
+
   await step('Estúdio › Vetor: desenhar, salvar .svg e PNG, reabrir', async () => {
     const w = await focusApp('Estúdio');
     (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova ilustração'), 4000, 'botão Nova ilustração')).click();

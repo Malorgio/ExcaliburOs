@@ -1,6 +1,6 @@
 // Escritório: suíte de escritório local (motor próprio, formatos abertos do Office).
-// Hoje: Documento (.docx) e Planilha (.xlsx; abre também .xls/.ods). Apresentação (.pptx) e PDF
-// ainda não existem e aparecem como "em breve", sem fingir que funcionam.
+// Hoje: Documento (.docx), Planilha (.xlsx; abre também .xls/.ods) e Apresentação (.pptx, com o motor). O PDF
+// ainda não existe e não aparece, sem fingir que funciona.
 import { invoke, pickFile } from '../api.js';
 import { el, clear, confirmBox, toast, errMsg } from '../util.js';
 import { createDocumento } from './documento.js';
@@ -9,13 +9,15 @@ import { createPlanilha, SHEET_EXT } from './planilha.js';
 const SHEET_RE = new RegExp(`\\.(${SHEET_EXT.join('|')})$`, 'i');
 const DOC_EXT = ['docx', 'docm', 'dotx', 'doc', 'odt', 'rtf'];
 const DOC_RE = new RegExp(`\\.(${DOC_EXT.join('|')})$`, 'i');
+const SLIDE_EXT = ['pptx', 'potx', 'ppt'];
+const SLIDE_RE = /\.(pptx|potx|ppt)$/i;
 
 const MODULES = [
   { id: 'doc', name: 'Documento', ext: '.docx', desc: 'Textos com layout de página, compatível com Word.', ready: true,
     icon: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 14.5h7M9 18h4"/>' },
   { id: 'sheet', name: 'Planilha', ext: '.xlsx', desc: 'Tabelas e fórmulas, compatível com Excel.', ready: true,
     icon: '<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 9.5h16M4 15h16M10 4v16"/>' },
-  { id: 'slides', name: 'Apresentação', ext: '.pptx', desc: 'Slides, compatível com PowerPoint.', ready: false,
+  { id: 'slides', name: 'Apresentação', ext: '.pptx', desc: 'Slides, compatível com PowerPoint.', ready: true, motor: true,
     icon: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/>' },
   { id: 'pdf', name: 'PDF', ext: '.pdf', desc: 'Ler, anotar, juntar e assinar PDFs.', ready: false,
     icon: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 16v-4h1.5a1.25 1.25 0 0 1 0 2.5H9"/>' },
@@ -66,7 +68,15 @@ export async function mount(root, ctx) {
     editor = createPlanilha(box, { path, onTitle: (t) => ctx.win.setTitle(t) });
     editor.focus();
   }
-  const openAny = (path) => (SHEET_RE.test(path) ? openSheet(path) : openDoc(path));
+  async function openSlides(path) {
+    try {
+      const { criarApresentacao } = await import('./apresentacao/tela.js');
+      const novo = await criarApresentacao(box, { path, onTitle: (t) => ctx.win.setTitle(t), navigate: ctx.navigate, sair: () => sair() });
+      if (fechada) return void novo.fechar();
+      editor = novo; editor.focus();
+    } catch (e) { toast(`O motor da Apresentação não abriu: ${errMsg(e)}`, true); home(); }
+  }
+  const openAny = (path) => (SLIDE_RE.test(path) ? openSlides(path) : SHEET_RE.test(path) ? openSheet(path) : openDoc(path));
 
   function home() {
     editor = null;
@@ -74,21 +84,21 @@ export async function mount(root, ctx) {
     clear(box).append(el('div', { class: 'office-home' },
       el('h2', { text: 'Escritório' }),
       el('p', { class: 'muted', text: 'Tudo fica no seu computador, em formatos que o Word, o Excel e o PowerPoint abrem.' }),
-      el('div', { class: 'office-grid' }, ...MODULES.filter((m) => m.ready).map((m) => el('button', {
+      el('div', { class: 'office-grid' }, ...MODULES.filter((m) => m.ready && (!m.motor || motor)).map((m) => el('button', {
         class: 'office-tile' + (m.ready ? '' : ' soon'), disabled: !m.ready,
-        'aria-label': m.ready ? `${m.id === 'sheet' ? 'Nova' : 'Novo'} ${m.name}` : `${m.name}: em breve`,
-        onclick: () => (m.id === 'doc' ? openDoc(null) : m.id === 'sheet' ? openSheet(null) : null),
+        'aria-label': m.ready ? `${m.id === 'doc' ? 'Novo' : 'Nova'} ${m.name}` : `${m.name}: em breve`,
+        onclick: () => (m.id === 'doc' ? openDoc(null) : m.id === 'sheet' ? openSheet(null) : m.id === 'slides' ? openSlides(null) : null),
       }, svg(m.icon), el('strong', { text: m.name }), el('span', { class: 'muted', text: m.desc }),
       el('small', { class: 'tag', text: m.ready ? m.ext : 'em breve' })))),
       el('div', { class: 'row', style: 'gap:8px;margin-top:18px' },
         el('button', { class: 'btn', text: 'Abrir…', onclick: async () => {
-          const path = await pickFile([{ name: 'Documentos e planilhas', extensions: [...(motor ? DOC_EXT : ['docx']), ...SHEET_EXT] }]).catch(() => null);
+          const path = await pickFile([{ name: 'Documentos, planilhas e apresentações', extensions: [...(motor ? [...DOC_EXT, ...SLIDE_EXT] : ['docx']), ...SHEET_EXT] }]).catch(() => null);
           if (path) openAny(path);
         } }))));
   }
 
   const p = ctx.payload?.path;
-  if (p && ((motor ? DOC_RE : /\.docx$/i).test(p) || SHEET_RE.test(p))) openAny(p); else home();
+  if (p && ((motor ? DOC_RE : /\.docx$/i).test(p) || SHEET_RE.test(p) || (motor && SLIDE_RE.test(p)))) openAny(p); else home();
 }
 
 export function onOpen() {}

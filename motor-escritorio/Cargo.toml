@@ -9,6 +9,8 @@ edition = "2024"
 gridcraft-engine = { git = "https://github.com/storytold/gridcraft", rev = "95580004142411624a289fd64be7c68e5c6fda23" }
 wordcraft-engine = { git = "https://github.com/storytold/wordcraft", rev = "2d9790c3743bd565f8708f85b448b69c93a739bd" }
 deckcraft-engine = { git = "https://github.com/storytold/deckcraft", rev = "352ecf87b7ad492cb793f392f4118959e858c283" }
+deckcraft-anim = { git = "https://github.com/storytold/deckcraft", rev = "352ecf87b7ad492cb793f392f4118959e858c283" }
+deckcraft-text = { git = "https://github.com/storytold/deckcraft", rev = "352ecf87b7ad492cb793f392f4118959e858c283" }
 gridcraft-chart = { git = "https://github.com/storytold/gridcraft", rev = "95580004142411624a289fd64be7c68e5c6fda23" }
 serde_json = "1"
 base64 = "0.22"
