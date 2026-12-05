@@ -35,3 +35,16 @@ test('sumário: número antes, depois ou sem número', async () => {
   const { linhaToc } = await import('../../src/js/studio/pagina/comandos3.js');
   assert.equal(linhaToc({ num: 'depois', sep: 'pontos' }, 'Cap', '7'), 'Cap\t7'); assert.equal(linhaToc({ num: 'antes', sep: 'espaco' }, 'Cap', '7'), '7 Cap'); assert.equal(linhaToc({ num: 'nenhum' }, 'Cap', '7'), 'Cap');
 });
+test('traçado de recorte: bordas contra fundo claro e canal alfa', async () => {
+  const { tracadoRecorte } = await import('../../src/js/studio/pagina/comandos3.js'), w = 20, h = 20, px = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, dentro = x >= 5 && x < 15 && y >= 5 && y < 15; px.set(dentro ? [20, 20, 20, 255] : [255, 255, 255, 255], i); }
+  const s = tracadoRecorte(px, w, h, { t: 'arestas', lim: 25 }, 2); assert.equal(s.length, 1); const xs = s[0].p.map((q) => q.x); assert.ok(Math.min(...xs) >= 9 && Math.max(...xs) <= 31);
+  for (let i = 0; i < w * h; i++) px[i * 4 + 3] = 0; assert.equal(tracadoRecorte(px, w, h, { t: 'alfa', lim: 10 }).length, 0);
+});
+test('ler o arquivo guarda encadeamento, quebra, ativos e não imprimível', async () => {
+  const io = await import('../../src/js/studio/vetor/io.js'), V = await import('../../src/js/studio/vetor/doc.js'), C = await import('../../src/js/studio/caminho.js');
+  const d = V.novoDoc(), a = V.obj({ ...V.AP, ...V.TXT, tipo: 'texto', t: 'x', m: [1, 0, 0, 1, 0, 0], larg: 50, alt: 20 }), b = V.obj({ ...a, id: V.novoId(), t: '' }), r = V.obj({ ...V.AP, tipo: 'cam', subs: C.retangulo(0, 0, 5, 5), quebra: { d: 4, inv: false }, naoImp: true, nota: 'oi' });
+  a.prox = b.id; b.ant = a.id; d.camadas[0].filhos.push(a, b, r); d.ativos = [{ id: 'x', nome: 'Logo', ids: [r.id] }];
+  const n = io.revive(JSON.parse(JSON.stringify(d))), [a2, b2, r2] = n.camadas[0].filhos;
+  assert.equal(a2.prox, b2.id); assert.equal(b2.ant, a2.id); assert.deepEqual(r2.quebra, { d: 4, inv: false }); assert.ok(r2.naoImp); assert.equal(r2.nota, 'oi'); assert.deepEqual(n.ativos[0].ids, [r2.id]);
+});

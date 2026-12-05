@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 400 itens: 343 feitos, 6 parciais, 51 faltam.
+- Menus: 400 itens: 345 feitos, 6 parciais, 49 faltam.
 - Ferramentas: 32 de 32.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -317,8 +317,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Legendas › Configurar legendas… |  |  |
 | ✓ | Legendas › Gerar legenda dinâmica |  |  |
 | ✓ | Legendas › Gerar legenda estática |  |  |
-| · | Traçado de recorte › Opções… | ⌥⇧⌘K |  |
-| · | Traçado de recorte › Converter traçado de recorte em quadro |  |  |
+| ✓ | Traçado de recorte › Opções… | ⌥⇧⌘K |  |
+| ✓ | Traçado de recorte › Converter traçado de recorte em quadro |  |  |
 | ✓ | Caminhos › Unir |  |  |
 | ✓ | Caminhos › Abrir caminho |  |  |
 | ✓ | Caminhos › Fechar caminho |  |  |
