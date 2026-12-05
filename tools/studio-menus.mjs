@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const raiz = fileURLToPath(new URL('../', import.meta.url));
-// nomes de produtos de terceiros não aparecem na interface; traduções que faltavam na especificação entram aqui
+// traduções que faltavam na especificação e itens que não entram na interface
 const TROCAS = JSON.parse(readFileSync(raiz + 'docs/studio/rotulos.json', 'utf8'));
 
 const fora = (id, app) => TROCAS.remover.includes(id) || TROCAS.remover.includes(`${id}@${app}`);
@@ -16,7 +16,7 @@ export function rotulo(pt, en, id, app) {
   const base = pt.replace(/ ?\(nome, não traduzido\)/, '');
   let t = TROCAS[app]?.[id] ?? TROCAS.porArgs[base] ?? base;
   for (const [de, para] of TROCAS.termos) t = t.replaceAll(de, para);
-  return t.replace(/(PhotoCraft|VectorCraft|Photoshop|Illustrator|InDesign|Adobe) ?/g, '').trim() || en;
+  return t.trim() || en;
 }
 
 /** Tabelas de "## 2. Barra de menus" → [{ label, items: [{ label, id, kbd?, args?, items? } | 'sep'] }] */
@@ -28,7 +28,7 @@ export function lerMenus(md, app) {
     const h = /^### (.+?) — (.+)$/.exec(linha);
     if (h) {
       const menu = { label: rotulo(limpo(h[1]), h[2], '>' + h[2], app), en: h[2], items: [] };
-      if (/Craft/.test(menu.en)) { pilha = null; continue; } // o menu do aplicativo do Mac é o do sistema
+      if (/menu do aplicativo/.test(h[1])) { pilha = null; continue; } // o menu do aplicativo do Mac é o do sistema
       menus.push(menu); pilha = [menu.items]; continue;
     }
     if (!pilha || !linha.startsWith('|') || /^\|[-| ]+\|$/.test(linha)) continue;

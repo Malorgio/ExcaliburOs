@@ -1,6 +1,6 @@
 # Página — especificação de UI (menus, ferramentas, atalhos, painéis, diálogos)
 
-> Descreve a interface do editor de diagramação de referência (o InDesign) para reimplementá-la no Estúdio › Página com código e ícones próprios. Nada foi copiado de código. Só o que as fontes públicas abaixo mostram está marcado como verificado.
+> Descreve a interface do editor de diagramação de referência  para reimplementá-la no Estúdio › Página com código e ícones próprios. Nada foi copiado de código. Só o que as fontes públicas abaixo mostram está marcado como verificado.
 
 ## 1. Cabeçalho
 
@@ -8,9 +8,9 @@
 |---|---|
 | Data | 2026-12-03 |
 | Método | comparação automática do nome em inglês de cada item com a lista pública de ações de menu do programa; atalhos conferidos em duas tabelas públicas |
-| **[M]** Menus | lista de ações de menu do InDesign CS5, com área e submenu: <https://indisnip.wordpress.com/wp-content/uploads/2010/08/adobe-indesign-cs5-menuactions-items-list.pdf> |
-| **[A]** Atalhos | <https://shortcut-tools.com/en/shortcuts/indesign/> (277 atalhos, Mac) e <https://www.dualpixel.com.br/labs/wp-content/uploads/2012/11/Atalhos-InDesign.pdf> |
-| Não consultado | a central de ajuda da Adobe (helpx.adobe.com) recusa leitura automática (HTTP 403) |
+| **[M]** Menus | lista de ações de menu de um editor de diagramação profissional, com área e submenu: (fonte pública) |
+| **[A]** Atalhos | (fonte pública) (277 atalhos, Mac) e (fonte pública) |
+| Não consultado | a central de ajuda do fabricante (central de ajuda do fabricante) recusa leitura automática (HTTP 403) |
 
 **Como ler**
 

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Excalibur WorkOS · protótipo</title>
+<title>Excalibur OS · protótipo</title>
 <style>
 :root{--bg:#0d0d0d;--s1:#141414;--s2:#1f1f1f;--fg:#e0e0e0;--dim:#8a8a8a;--ac:#4ade80;--glass:rgba(20,20,20,.72);--bd:rgba(255,255,255,.09);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -74,8 +74,8 @@ kbd{background:var(--s2);border-radius:5px;padding:1px 7px;font-size:11px;color:
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const S={tor:true,limpo:false,ads:true,eph:true,blocked:0,log:[]};
-const KIND={Pasta:['#3b82f6','▣'],PDF:['#ef4444','PDF'],Keynote:['#2563eb','K'],Excel:['#16a34a','X'],Texto:['#9ca3af','T']};
-let FS=[{id:1,n:'Projetos',k:'Pasta',m:'Hoje, 09:24',s:'—'},{id:2,n:'Documentos',k:'Pasta',m:'Ontem, 17:18',s:'—'},{id:3,n:'Notas',k:'Pasta',m:'27/11/2026, 12:10',s:'—'},{id:4,n:'Planejamento Q4.pdf',k:'PDF',m:'27/11/2026, 11:42',s:'2,4 MB'},{id:5,n:'Apresentação_Excalibur.key',k:'Keynote',m:'26/11/2026, 19:20',s:'8,7 MB'},{id:6,n:'Relatório_Mensal.xlsx',k:'Excel',m:'25/11/2026, 16:32',s:'320 KB'},{id:7,n:'Brainstorming.txt',k:'Texto',m:'24/11/2026, 14:22',s:'12 KB'}];
+const KIND={Pasta:['#3b82f6','▣'],PDF:['#ef4444','PDF'],Apresentação:['#2563eb','K'],Planilha:['#16a34a','P'],Texto:['#9ca3af','T']};
+let FS=[{id:1,n:'Projetos',k:'Pasta',m:'Hoje, 09:24',s:'—'},{id:2,n:'Documentos',k:'Pasta',m:'Ontem, 17:18',s:'—'},{id:3,n:'Notas',k:'Pasta',m:'27/11/2026, 12:10',s:'—'},{id:4,n:'Planejamento Q4.pdf',k:'PDF',m:'27/11/2026, 11:42',s:'2,4 MB'},{id:5,n:'Apresentação_Excalibur.pptx',k:'Apresentação',m:'26/11/2026, 19:20',s:'8,7 MB'},{id:6,n:'Relatório_Mensal.xlsx',k:'Planilha',m:'25/11/2026, 16:32',s:'320 KB'},{id:7,n:'Brainstorming.txt',k:'Texto',m:'24/11/2026, 14:22',s:'12 KB'}];
 const AQ={v:'all',sel:4,q:'',ren:null};
 const N={cur:'Bem-vindo',d:{'Bem-vindo':'# Bem-vindo\nEste vault é feito de arquivos .md. Ligue ideias com [[Ideias]] e use #tags.\n- [[Planejamento Q4]]','Ideias':'# Ideias\nVoltar para [[Bem-vindo]]. #rascunho','Planejamento Q4':'# Planejamento Q4\n- Expandir a base de usuários\n- Melhorar a performance\nVeja [[Ideias]].'}};
 const V={locked:true,sel:null,show:false,timer:null,e:[{id:1,t:'GitHub',u:'felipe@exemplo.com',p:'x7!Kq2-Lm9Pz'},{id:2,t:'Banco',u:'felipe',p:'R4#vT8_nWc2Q'}]};
@@ -109,7 +109,7 @@ document.addEventListener('click',e=>{const d=e.target.closest('.di');if(d)go(d.
 function go(k){if(k==='trash'||k==='fav'){AQ.v=k==='fav'?'fav':'trash';AQ.sel=null;openApp('arquivos');upd('arquivos')}else openApp(k)}
 
 /* ---------- Início ---------- */
-function rInicio(b){const on=S.ads||S.tor;b.innerHTML=`<div class="home"><div class="logo">†</div><h1>EXCALIBUR</h1><small>WorkOS</small><h2>${greet()}, Felipe.</h2><p>Seu espaço seguro para criar, trabalhar e ir além.</p>
+function rInicio(b){const on=S.ads||S.tor;b.innerHTML=`<div class="home"><div class="logo">†</div><h1>EXCALIBUR</h1><small>Ecossistema de Trabalho Leve</small><h2>${greet()}, Felipe.</h2><p>Seu espaço seguro para criar, trabalhar e ir além.</p>
  <div class="sr" data-pal><span>Pesquise arquivos, apps ou execute um comando…</span><kbd>⌘K</kbd></div>
  <div class="apps">${[['notas','Notas','✎','#8b5cf6'],['leitor','PDF Reader','▥','#ef4444'],['ai','AI Star','✦','#14b8a6'],['seg','Security','⛨','#16a34a'],['vault','Vault','⚿','#0f766e'],['arquivos','Arquivos','▤','#2f9e6b']].map(a=>`<a data-a="${a[0]}"><i style="background:${a[3]}">${a[2]}</i>${a[1]}</a>`).join('')}</div>
  <div class="pill"><span>${on?'Proteção Ativa':'Proteção desligada'}<small>Navegação segura e privada</small></span><span><em>●</em> Tor Shield<small>${S.tor?'Conectado':'Desligado'}</small></span><span>${S.blocked} rastreadores<small>bloqueados hoje</small></span></div></div>`;

@@ -1,6 +1,6 @@
 # Design system (extraído do HTML unificado)
 
-Fonte: `design/Excalibur-WorkOS-Design-System-Unificado.html` (1490 linhas). O arquivo empilha camadas de CSS; **vale a última** na cascata.
+Fonte: `design/Excalibur-OS-Design-System-Unificado.html` (1490 linhas). O arquivo empilha camadas de CSS; **vale a última** na cascata.
 
 ## ⚠ Correção importante sobre a paleta
 A camada inicial (linha 6) usa verde `#4ade80` sobre preto `#0d0d0d`. **Ela é sobrescrita** nas linhas 1339–1385 por uma paleta **azul‑acinzentada sóbria**. A paleta final (a que o usuário vê) é a abaixo. Não use `#4ade80` nem `#10b981`.

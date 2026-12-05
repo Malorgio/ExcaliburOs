@@ -11,8 +11,8 @@ Você é um engenheiro principal especialista em Rust, Tauri v2 e arquitetura de
 - **Paleta:** Base `#0d0d0d`, Dock/Painéis `#080808`, Cards `#141414`, Bordas `#1f1f1f`, Texto `#e5e5e5`, Secundário `#737373`, Destaque Esmeralda `#10b981`.
 - **Dock Lateral Esquerda (48px):** Espaço superior reservado aos botões nativos (semáforo) do macOS. Ícones SVG minimalistas (traço 1.5px) organizados por contexto:
   - **Navegação:** `[+]` Nova Aba.
-  - **Office & Segundo Cérebro:** `[Obsidian/Doc]`, `[Leitor PDF]`, `[Mail]`, `[Torrents P2P]`.
-  - **Comunicação (WhatsApp/Teams):** `[Chat Criptografado]`, `[Reunião Vídeo/Áudio]`.
+  - **Office & Segundo Cérebro:** `[Notas/Doc]`, `[Leitor PDF]`, `[Mail]`, `[Torrents P2P]`.
+  - **Comunicação:** `[Chat Criptografado]`, `[Reunião Vídeo/Áudio]`.
   - **Segurança & IA (Base da Dock):** `[Cofre Senhas]`, `[Escudo Tor]` (verde quando ativo), `[Modo Limpo Anti-Algoritmo]`, `[Estrela IA]`.
 - **Barra Superior (36px):** Abas compactas e barra de endereços/busca unificada (`Cmd+L`).
 
@@ -26,14 +26,14 @@ Você é um engenheiro principal especialista em Rust, Tauri v2 e arquitetura de
    - Bloqueio nativo de anúncios/trackers, remoção de parâmetros `utm_*`, `fbclid`, `gclid` e `<video autoplay>`, e destruição de cookies/cache ao fechar abas (`Cmd+W`).
    - **Modo Limpo:** Injeta CSS/JS ocultando feeds infinitos (YouTube Home/Shorts, redes sociais) e ativando modo leitura escuro.
    - **Botão Tor:** Alterna proxy SOCKS5 `127.0.0.1:9050` no WebView e inicia o binário `tor` em segundo plano se instalado no macOS.
-3. **Segundo Cérebro Estilo Obsidian & Office (`notes.rs` / `excalibur://notes`):**
-   - Interface em 3 colunas (Pastas/`#tags`, Busca instantânea em Rust, Editor Markdown/Rich-Text em Dark Mode) salvando `.md` puros em `~/Documents/ExcaliburVault` (100% compatível com vaults do Obsidian) + exportação em PDF (`window.print()`).
-   - **Recursos Nativos Obsidian:** Suporte a links bidirecionais `[[Nome da Nota]]` com autocompletar ao digitar `[[`, painel automático de **Backlinks** no rodapé de cada nota e visualização de **Grafo de Conhecimento** desenhado em `<canvas>` HTML5 puro.
+3. **Segundo Cérebro & Office (`notes.rs` / `excalibur://notes`):**
+   - Interface em 3 colunas (Pastas/`#tags`, Busca instantânea em Rust, Editor Markdown/Rich-Text em Dark Mode) salvando `.md` puros em `~/Documents/ExcaliburVault` (Markdown puro) + exportação em PDF (`window.print()`).
+   - **Recursos das Notas:** Suporte a links bidirecionais `[[Nome da Nota]]` com autocompletar ao digitar `[[`, painel automático de **Backlinks** no rodapé de cada nota e visualização de **Grafo de Conhecimento** desenhado em `<canvas>` HTML5 puro.
 4. **Leitor de PDF (`excalibur://pdf`):**
    - Abre PDFs locais ou da web nas abas com opção de Dark Mode (inversão inteligente de cores) e integração direta com o botão de resumo da IA lateral.
-5. **Comunicação Estilo WhatsApp + Teams (`chat.rs` / `excalibur://chat` & `excalibur://meet`):**
+5. **Comunicação (`chat.rs` / `excalibur://chat` & `excalibur://meet`):**
    - **Chat em Grupo Criptografado:** Cliente leve usando crate Rust `nostr-sdk` (chaves `nsec`/`npub` locais salvas no Cofre, zero número de telefone, zero servidor pago) para mensagens diretas e grupos privados.
-   - **Chamadas de Áudio/Vídeo & Tela (Estilo Teams):** Botão de 1 clique que cria sala WebRTC P2P criptografada com senha aleatória (via `vdo.ninja` ou instância aberta Jitsi) com compartilhamento de tela, destruindo permissões de câmera/microfone ao fechar a aba.
+   - **Chamadas de Áudio/Vídeo & Tela :** Botão de 1 clique que cria sala WebRTC P2P criptografada com senha aleatória (via `vdo.ninja` ou instância aberta Jitsi) com compartilhamento de tela, destruindo permissões de câmera/microfone ao fechar a aba.
 6. **Cliente de E-mail, Cofre & Torrent (`mail.rs`, `vault.rs`, `torrent.rs`):**
    - **Mail:** Cliente IMAP/SMTP leve (`async-imap` + `lettre`) com presets para Gmail, Outlook, iCloud e Yahoo, sincronização sob demanda e bloqueio de pixels rastreadores.
    - **Cofre:** Criptografia local protegida por Senha Mestra (`argon2` + `aes-gcm` em `.vault.enc`), gerador de senhas e limpeza automática do clipboard em 30s.

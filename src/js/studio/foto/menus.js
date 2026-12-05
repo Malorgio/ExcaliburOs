@@ -17,7 +17,7 @@ export const MENUS = [{"label":"Arquivo","items":[{"label":"Novo…","id":"file.
 {"label":"Camadas em arquivos…","id":"file.export.layersToFiles"},
 {"label":"Composições de camadas em arquivos…","id":"file.export.layerCompsToFiles"},"sep",{"label":"Tabelas de pesquisa de cores…","id":"file.export.colorLookupTables"},
 {"label":"Conjuntos de dados como arquivos…","id":"file.export.dataSetsAsFiles"},
-{"label":"Demarcadores em arquivo vetorial…","id":"file.export.pathsToIllustrator"},
+{"label":"Demarcadores em arquivo vetorial…","id":"file.export.pathsToVector"},
 {"label":"Renderizar vídeo…","id":"file.export.renderVideo"}]},
 {"label":"Gerar","items":[{"label":"Recursos de imagem","id":"file.generate.imageAssets"}]},"sep",{"label":"Inserir incorporado…","id":"file.placeEmbedded"},
 {"label":"Inserir vinculado…","id":"file.placeLinked"},"sep",{"label":"Empacotar…","id":"file.package"},"sep",{"label":"Automatizar","items":[{"label":"Lote…","id":"file.automate.batch"},

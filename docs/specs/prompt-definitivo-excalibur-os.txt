@@ -152,7 +152,7 @@ Organize os aplicativos nesta ordem:
 2. Excalibur Browser
 3. AI Star
 4. Explorer de Arquivos
-5. Obsidian Notes
+5. Notas
 6. Document Reader
 7. Document Editor
 8. Mail
@@ -373,11 +373,11 @@ O editor deve permitir abrir arquivos locais e documentos do Vault.
 
 ---
 
-# 9. Obsidian Notes — segundo cérebro
+# 9. Notas — segundo cérebro
 
-Desenvolva um aplicativo próprio de notas, compatível com o formato Markdown utilizado pelo Obsidian.
+Desenvolva um aplicativo próprio de notas, compatível com o formato Markdown de vaults de notas.
 
-Não incorporar a aplicação Obsidian pronta.
+Não incorporar aplicação de terceiros pronta.
 
 ## Recursos
 
@@ -674,7 +674,7 @@ Desenvolva o projeto por etapas, mantendo o sistema compilável durante todo o p
 - Explorer de Arquivos.
 - Document Reader.
 - Document Editor.
-- Obsidian Notes.
+- Notas.
 - AI Star.
 - Configurações.
 

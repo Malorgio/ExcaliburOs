@@ -6,7 +6,7 @@ Leia este arquivo inteiro e depois `docs/README.md`. Não comece a codar antes d
 
 ## 1. Fontes de verdade (em ordem de precedência)
 
-1. **`docs/design/Excalibur-WorkOS-Design-System-Unificado.html`** — o mais recente. Define aparência, nomes finais dos apps, comportamento de janelas, Dock, menus, tela de bloqueio, temas. Ele manda sobre qualquer cor/nome/layout dos outros documentos.
+1. **`docs/design/Excalibur-OS-Design-System-Unificado.html`** — o mais recente. Define aparência, nomes finais dos apps, comportamento de janelas, Dock, menus, tela de bloqueio, temas. Ele manda sobre qualquer cor/nome/layout dos outros documentos.
 2. **`docs/specs/prompt-definitivo-excalibur-os.txt`** — requisitos funcionais, segurança, desempenho, etapas.
 3. **`docs/specs/NEW-FEATURES.md`** — Mosaico (inspirações), Fonte (Google Fonts), Repositórios (Git + GitHub), pedidos depois do prompt definitivo.
 4. `docs/specs/SUPERSEDED-*` e `docs/design/SUPERSEDED-*` — **só histórico**. Não implemente a dock lateral nem a paleta `#10b981` por causa deles.

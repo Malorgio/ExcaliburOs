@@ -275,7 +275,7 @@ export const MENUS = [{"label":"Arquivo","items":[{"label":"Novo…","id":"file.
 {"label":"Máscaras de Recorte","id":"select.object.clippingMasks"},
 {"label":"Fatias","id":"select.object.slices"},
 {"label":"Pontos Soltos","id":"select.object.strayPoints"},
-{"label":"Fiapos…","id":"select.object.hairlineSlivers","args":"{\"width\": vectorcraft_engine::HAIRLINE_SLIVER_WIDTH}"},
+{"label":"Fiapos…","id":"select.object.hairlineSlivers","args":"{\"width\": HAIRLINE_SLIVER_WIDTH}"},
 {"label":"Abrir Caminhos","id":"select.object.openPaths"},
 {"label":"Não Alinhado à Grade de Pixels","id":"select.object.notAlignedToPixelGrid"},"sep",{"label":"Todos os Objetos de Texto","id":"select.object.textObjects"},
 {"label":"Objetos de Texto de Ponto","id":"select.object.pointText"},

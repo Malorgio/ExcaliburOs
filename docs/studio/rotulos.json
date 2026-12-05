@@ -32,7 +32,6 @@
  "remover": [
   "help.discord",
   "help.website",
-  "help.artcraftWebsite",
   "help.github",
   "help.appPage",
   "help.reportIssue",
@@ -56,7 +55,7 @@
  ],
  "foto": {
   "file.openAsSmartObject": "Abrir como objeto inteligente…",
-  "file.export.pathsToIllustrator": "Demarcadores em arquivo vetorial…",
+  "file.export.pathsToVector": "Demarcadores em arquivo vetorial…",
   "layer.copyCSS": "Copiar CSS",
   ">Numerals": "Numerais",
   "type.openType.numerals.lining": "Alinhados",

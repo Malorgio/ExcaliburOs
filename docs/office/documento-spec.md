@@ -1,38 +1,38 @@
-# Especificação de interface — Microsoft Word para Mac (Microsoft 365), pt-BR
+# Especificação de interface — Escritório › Documento, pt-BR
 
 > Referência funcional para reimplementar um processador de texto cujos menus, faixa de opções e atalhos
-> correspondam ao Word para Mac. **Só estrutura funcional**: nenhum logotipo, ícone ou marca da Microsoft.
-> Não é interpretação: registra o que o Word faz e como rotula.
+> correspondam ao editor de referência. **Só estrutura funcional**: nenhum logotipo, ícone ou marca do fabricante.
+> Não é interpretação: registra o que o editor de referência faz e como rotula.
 
-- **Produto coberto:** Word para Microsoft 365 para Mac (canal atual, versão 16.x), interface em português do Brasil.
+- **Produto coberto:** editor de texto de referência para Mac (canal atual, versão 16.x), interface em português do Brasil.
 - **Data da pesquisa:** 29/11/2026.
 - **Notação de teclas:** ⌘ Command · ⇧ Shift · ⌥ Option · ⌃ Control · ↩ Return · ⇥ Tab · ⎋ Esc · ⌫ Delete (apagar para trás) · ⌦ Delete para frente · ↖ Home · ↘ End · ⇞ Page Up · ⇟ Page Down · Fn (tecla de função do MacBook).
 - **Marcação de confiabilidade:**
   - Entradas com fonte trazem o código da fonte (S1, S2…).
-  - Entradas sem fonte oficial encontrada, escritas a partir de conhecimento próprio, levam **(não verificado)**. Antes de implementar, confirme no Word real.
-  - `*` em um atalho = a Microsoft avisa que ele **conflita com atalhos padrão do macOS** (S1).
+  - Entradas sem fonte oficial encontrada, escritas a partir de conhecimento próprio, levam **(não verificado)**. Antes de implementar, confirme no editor de referência.
+  - `*` em um atalho = o fabricante avisa que ele **conflita com atalhos padrão do macOS** (S1).
 
 ## 0. Fontes
 
 | Código | Fonte | Uso |
 |---|---|---|
-| S1 | Microsoft Support (pt-BR), "Atalhos de teclado do Word", aba macOS — https://support.microsoft.com/pt-br/office/atalhos-de-teclado-no-word-95ef89dd-7142-4b50-afb2-f762f663ceb2 | Todas as tabelas de atalhos da §4. Na página, o símbolo ⌘ é uma imagem (`mac-cmd.gif`, alt "o botão Comando no macOS"); aqui foi transcrito como ⌘. |
-| S1en | Mesma página em inglês — https://support.microsoft.com/en-us/office/keyboard-shortcuts-in-word-95ef89dd-7142-4b50-afb2-f762f663ceb2 | Conferência linha a linha de S1 (mesmas 160+ linhas; nenhuma divergência de tecla encontrada). |
+| S1 | fabricante Support (pt-BR), "Atalhos de teclado do editor de referência", aba macOS — (página pública de atalhos do editor de referência) | Todas as tabelas de atalhos da §4. Na página, o símbolo ⌘ é uma imagem (`mac-cmd.gif`, alt "o botão Comando no macOS"); aqui foi transcrito como ⌘. |
+| S1en | Mesma página em inglês — (página pública de atalhos do editor de referência) | Conferência linha a linha de S1 (mesmas 160+ linhas; nenhuma divergência de tecla encontrada). |
 | S1win | Mesma página S1, aba Windows | Só para nomes pt-BR das guias da faixa de opções e dos modos de exibição (Windows e Mac usam os mesmos rótulos de guia). |
-| S2 | Microsoft Support (pt-BR), "Usar um leitor de tela para explorar e navegar no Word", seção macOS — https://support.microsoft.com/pt-br/accessibility/word/use-a-screen-reader-to-explore-and-navigate-word | Ordem do foco F6, barra de status, barra de ferramentas de acesso rápido, página inicial (⇧⌘P), Preferências (⌘,), barra de menus. |
-| S3 | Microsoft Support (pt-BR), "Alterar a fonte padrão no Word", aba macOS — https://support.microsoft.com/pt-br/word/change-the-default-font-in-word | Caminho Formatar › Fonte, botão Padrão. |
-| S4 | Microsoft Support (pt-BR), "Mostrar contagem de palavras", aba macOS — https://support.microsoft.com/pt-br/word/training/show-word-count | Contagem na barra de status; Ferramentas › Contagem de Palavras. |
-| S5 | Microsoft Support (pt-BR), "Criar uma lista com marcas ou numerada no Word para Mac" — https://support.microsoft.com/pt-br/word/create-a-bulleted-or-numbered-list-in-word-for-mac | Regras de lista automática, Return duas vezes, Reiniciar numeração. (Página "Aplica-se a Word 2016 para Mac"; texto em pt-PT.) |
-| S6 | Microsoft Support (pt-BR), "Modos de documento no Word" — https://support.microsoft.com/pt-br/word/document-modes-in-word | Modos Edição / Revisar / Visualização (seletor ao lado de Compartilhar). |
-| S7 | Microsoft Support (pt-BR), "Ajuda do Word para Mac" — https://support.microsoft.com/pt-br/word/word-for-mac-help | Confirma que o menu Ajuda da barra de menus tem a busca de recursos/comandos. |
-| W1 | storytold/wordcraft, `docs/typing-parity.md` (reimplementação clean-room; só conferência) — https://github.com/storytold/wordcraft/blob/main/docs/typing-parity.md | Comportamento de listas, Tab/⇧Tab, Enter em item vazio, colar texto. Usado só como confirmação cruzada; o próprio documento marca o que observou no Word para Mac. |
-| W2 | storytold/wordcraft, `docs/ui-parity.md` — https://github.com/storytold/wordcraft/blob/main/docs/ui-parity.md | Conteúdo da barra de status, Foco, Tela Inteira (⌃⌘F). Só conferência. |
+| S2 | fabricante Support (pt-BR), "Usar um leitor de tela para explorar e navegar no editor de referência", seção macOS — (página pública de atalhos do editor de referência) | Ordem do foco F6, barra de status, barra de ferramentas de acesso rápido, página inicial (⇧⌘P), Preferências (⌘,), barra de menus. |
+| S3 | fabricante Support (pt-BR), "Alterar a fonte padrão no editor de referência", aba macOS — (página pública de atalhos do editor de referência) | Caminho Formatar › Fonte, botão Padrão. |
+| S4 | fabricante Support (pt-BR), "Mostrar contagem de palavras", aba macOS — (página pública de atalhos do editor de referência) | Contagem na barra de status; Ferramentas › Contagem de Palavras. |
+| S5 | fabricante Support (pt-BR), "Criar uma lista com marcas ou numerada no editor de referência" — (página pública de atalhos do editor de referência) | Regras de lista automática, Return duas vezes, Reiniciar numeração. (Página "Aplica-se a editor de referência 2016 para Mac"; texto em pt-PT.) |
+| S6 | fabricante Support (pt-BR), "Modos de documento no editor de referência" — (página pública de atalhos do editor de referência) | Modos Edição / Revisar / Visualização (seletor ao lado de Compartilhar). |
+| S7 | fabricante Support (pt-BR), "Ajuda do editor de referência" — (página pública de atalhos do editor de referência) | Confirma que o menu Ajuda da barra de menus tem a busca de recursos/comandos. |
+| W1 | repositório de referência, `docs/typing-parity.md` (reimplementação clean-room; só conferência) — https://repositório de referência/blob/main/docs/typing-parity.md | Comportamento de listas, Tab/⇧Tab, Enter em item vazio, colar texto. Usado só como confirmação cruzada; o próprio documento marca o que observou no editor de referência. |
+| W2 | repositório de referência, `docs/ui-parity.md` — https://repositório de referência/blob/main/docs/ui-parity.md | Conteúdo da barra de status, Foco, Tela Inteira (⌃⌘F). Só conferência. |
 
-**Não encontrado em fonte oficial:** a Microsoft não publica uma lista completa dos itens da barra de menus do macOS nem dos grupos e comandos da faixa de opções do Word para Mac. As §2 e §3 vêm, portanto, quase inteiramente de conhecimento próprio e estão marcadas **(não verificado)**. Atalhos que aparecem nelas e que também estão em S1 levam a fonte S1 na coluna do atalho.
+**Não encontrado em fonte oficial:** o fabricante não publica uma lista completa dos itens da barra de menus do macOS nem dos grupos e comandos da faixa de opções do editor de referência. As §2 e §3 vêm, portanto, quase inteiramente de conhecimento próprio e estão marcadas **(não verificado)**. Atalhos que aparecem nelas e que também estão em S1 levam a fonte S1 na coluna do atalho.
 
 **Observações sobre as fontes:**
-- Várias páginas "pt-br" do suporte usam termos de Portugal ("separador Base", "Tipo de Letra", "friso"). A interface pt-BR do Word usa **guia Página Inicial**, **Fonte** e **faixa de opções**. Esta especificação usa os termos pt-BR.
-- Os nomes das guias de revisão e exibição aparecem de formas diferentes no próprio suporte: S1win diz "guia Revisar" e "guia Exibição"; S2 (macOS) diz "Examinar" e "Exibir". O rótulo pt-BR na interface do Microsoft 365 é **Revisão** e **Exibir** (não verificado). Escolha um e registre em `docs/DECISIONS.md`.
+- Várias páginas "pt-br" do suporte usam termos de Portugal ("separador Base", "Tipo de Letra", "friso"). A interface pt-BR do editor de referência usa **guia Página Inicial**, **Fonte** e **faixa de opções**. Esta especificação usa os termos pt-BR.
+- Os nomes das guias de revisão e exibição aparecem de formas diferentes no próprio suporte: S1win diz "guia Revisar" e "guia Exibição"; S2 (macOS) diz "Examinar" e "Exibir". O rótulo pt-BR na interface do editor de referência é **Revisão** e **Exibir** (não verificado). Escolha um e registre em `docs/DECISIONS.md`.
 
 ---
 
@@ -48,8 +48,8 @@ Ordem do foco ao pressionar **F6** (para frente) e **⇧F6** (para trás), segun
 Outros elementos:
 
 - **Página inicial / Galeria de documentos.** Fica à esquerda um painel de guias e, à direita, o conteúdo da guia escolhida. Nela se cria um documento, se procuram modelos, se abre um existente e se vê a conta. Atalho a partir do documento: **⇧⌘P** (S2).
-- **Preferências do Word:** **⌘,** abre a janela; Esc fecha (S2). Nela estão AutoCorreção, opções da faixa de opções etc. (S2).
-- **Barra de menus do aplicativo:** inclui o menu Arquivo e opções para editar texto e formatar tabelas (S2). No VoiceOver, o foco vai até ela com ⌃⌥M (S2; atalho do VoiceOver, não do Word).
+- **Preferências do editor de referência:** **⌘,** abre a janela; Esc fecha (S2). Nela estão AutoCorreção, opções da faixa de opções etc. (S2).
+- **Barra de menus do aplicativo:** inclui o menu Arquivo e opções para editar texto e formatar tabelas (S2). No VoiceOver, o foco vai até ela com ⌃⌥M (S2; atalho do VoiceOver, não do editor de referência).
 - **Seletor de modo** (canto superior direito, ao lado de Compartilhar): **Edição**, **Revisar**, **Visualização** (S6).
   - **Visualização:** somente leitura.
   - **Revisar:** permite comentários e sugestões, e liga automaticamente "Controlar Alterações — Somente Minhas".
@@ -61,25 +61,25 @@ Outros elementos:
 
 ## 2. Barra de menus do macOS
 
-Todo o conteúdo desta seção é **(não verificado)**, exceto onde a coluna Fonte indica outra coisa. A ordem segue o Word 16.x para Mac. `—` indica um separador. `▸` indica um submenu.
+Todo o conteúdo desta seção é **(não verificado)**, exceto onde a coluna Fonte indica outra coisa. A ordem segue o editor de referência 16.x para Mac. `—` indica um separador. `▸` indica um submenu.
 
-### 2.1 Word (menu do aplicativo)
+### 2.1 editor de referência (menu do aplicativo)
 
 | # | Item | Atalho | Efeito | Fonte |
 |---|---|---|---|---|
-| 1 | Sobre o Microsoft Word | — | Abre a janela de versão e licença | (não verificado) |
+| 1 | Sobre o fabricante editor de referência | — | Abre a janela de versão e licença | (não verificado) |
 | — | — | | | |
-| 2 | Preferências… | ⌘, | Abre a janela Preferências do Word (Criação e Revisão de Texto, Saída e Compartilhamento, Configurações Pessoais) | S2 (atalho); rótulo (não verificado) |
+| 2 | Preferências… | ⌘, | Abre a janela Preferências do editor de referência (Criação e Revisão de Texto, Saída e Compartilhamento, Configurações Pessoais) | S2 (atalho); rótulo (não verificado) |
 | — | — | | | |
-| 3 | Entrar… / Sair (conta) | — | Entra ou sai da conta Microsoft | (não verificado) |
+| 3 | Entrar… / Sair (conta) | — | Entra ou sai da conto fabricante | (não verificado) |
 | — | — | | | |
 | 4 | Serviços ▸ | — | Submenu padrão do macOS | (não verificado) |
 | — | — | | | |
-| 5 | Ocultar Word | ⌘H | Oculta o aplicativo | (não verificado) |
+| 5 | Ocultar editor de referência | ⌘H | Oculta o aplicativo | (não verificado) |
 | 6 | Ocultar Outros | ⌥⌘H | Oculta os outros aplicativos | (não verificado) |
 | 7 | Mostrar Tudo | — | Mostra os aplicativos ocultos | (não verificado) |
 | — | — | | | |
-| 8 | Sair do Word | ⌘Q | Fecha o aplicativo e pergunta sobre documentos não salvos | (não verificado) |
+| 8 | Sair do editor de referência | ⌘Q | Fecha o aplicativo e pergunta sobre documentos não salvos | (não verificado) |
 
 ### 2.2 Arquivo
 
@@ -96,7 +96,7 @@ Todo o conteúdo desta seção é **(não verificado)**, exceto onde a coluna Fo
 | 8 | Salvar como Modelo… | — | Salva como .dotx/.dotm em Modelos Personalizados do Office | (não verificado) |
 | 9 | Procurar Histórico de Versões | — | Abre o painel Histórico de Versões (documentos na nuvem) | (não verificado) |
 | — | — | | | |
-| 10 | Compartilhar ▸ | — | Convidar Pessoas…, Copiar Link, Enviar uma Cópia ▸ (Documento do Word, PDF) | (não verificado) |
+| 10 | Compartilhar ▸ | — | Convidar Pessoas…, Copiar Link, Enviar uma Cópia ▸ (Documento do editor de referência, PDF) | (não verificado) |
 | — | — | | | |
 | 11 | Reduzir Tamanho do Arquivo… | — | Compacta as imagens do documento | (não verificado) |
 | 12 | Senhas… | — | Define a senha de abertura e a de modificação | (não verificado) |
@@ -246,7 +246,7 @@ Todo o conteúdo desta seção é **(não verificado)**, exceto onde a coluna Fo
 | 14.3 | ↳ Editor do Visual Basic | ⌥F11 | Abre o editor VBA | S1 |
 | 15 | Modelos e Suplementos… | — | Modelo anexado, suplementos globais, Organizador | (não verificado) |
 | 16 | Personalizar Teclado… | — | Atribui atalhos a comandos, estilos, macros | (não verificado) |
-| 17 | Suplementos do Word… / Obter Suplementos | — | Suplementos | (não verificado) |
+| 17 | Suplementos do editor de referência… / Obter Suplementos | — | Suplementos | (não verificado) |
 
 ### 2.8 Tabela
 
@@ -292,20 +292,20 @@ Todo o conteúdo desta seção é **(não verificado)**, exceto onde a coluna Fo
 | # | Item | Atalho | Efeito | Fonte |
 |---|---|---|---|---|
 | 1 | Pesquisar (campo) | ⇧⌘/ | Busca recursos, comandos e artigos de ajuda | S7 (existência e função); atalho é o padrão do macOS (não verificado) |
-| 2 | Ajuda do Word | — | Abre o painel de ajuda | (não verificado) |
+| 2 | Ajuda do editor de referência | — | Abre o painel de ajuda | (não verificado) |
 | 3 | Contatar o Suporte | — | Abre o suporte | (não verificado) |
-| 4 | Comentários | — | Envia comentários à Microsoft | (não verificado) |
+| 4 | Comentários | — | Envia comentários à fabricante | (não verificado) |
 | 5 | Mostrar Treinamento | — | Vídeos de treinamento | (não verificado) |
 | 6 | Novidades | — | Notas de versão | (não verificado) |
-| 7 | Verificar Atualizações | — | Abre o Microsoft AutoUpdate | (não verificado) |
+| 7 | Verificar Atualizações | — | Abre o fabricante AutoUpdate | (não verificado) |
 
-> Para reimplementar: o Excalibur não envia nada à Microsoft. Os itens 3–7 viram "Sobre", ajuda local ou são omitidos. O item 1 (busca de comandos) deve existir.
+> Para reimplementar: o Excalibur não envia nada à fabricante. Os itens 3–7 viram "Sobre", ajuda local ou são omitidos. O item 1 (busca de comandos) deve existir.
 
 ---
 
 ## 3. Faixa de opções
 
-Ordem das guias (Word para Mac, documento comum): **Página Inicial · Inserir · Desenhar · Design · Layout · Referências · Correspondências · Revisão · Exibir** (+ Desenvolvedor, desligada por padrão), com o campo **Diga-me / Pesquisar**, **Comentários** e **Compartilhar** à direita.
+Ordem das guias (editor de referência, documento comum): **Página Inicial · Inserir · Desenhar · Design · Layout · Referências · Correspondências · Revisão · Exibir** (+ Desenvolvedor, desligada por padrão), com o campo **Diga-me / Pesquisar**, **Comentários** e **Compartilhar** à direita.
 
 - Fonte dos nomes: S1win lista Página Inicial, Inserir, Design, Layout, Referências, Correspondências, Revisar/Revisão, Exibição/Exibir e Desenvolvedor. S2 confirma Página Inicial, Inserir, Exibir, Compartilhar e Comentários no Mac. A presença e a posição de "Desenhar" e todos os grupos e comandos abaixo são **(não verificado)**.
 - No Mac os grupos **não têm rótulo visível** por padrão. A preferência "Mostrar rótulos de grupo" os liga (não verificado).
@@ -326,7 +326,7 @@ Ordem das guias (Word para Mac, documento comum): **Página Inicial · Inserir �
 | Grupo | Comandos | Atalhos | Fonte |
 |---|---|---|---|
 | Páginas | Folha de Rosto ▾ · Página em Branco · Quebra ▾ (Página, Coluna, Quebra Automática de Texto, Seção: Próxima Página, Contínua, Página Par, Página Ímpar) | ⌘↩ (página), ⇧⌘↩ (coluna), ⇧↩ (linha) | S1 (atalhos); comandos (não verificado) |
-| Tabelas | Tabela ▾ (grade, Inserir Tabela…, Desenhar Tabela, Converter Texto em Tabela…, Planilha do Excel) | — | (não verificado) |
+| Tabelas | Tabela ▾ (grade, Inserir Tabela…, Desenhar Tabela, Converter Texto em Tabela…, Planilha) | — | (não verificado) |
 | Ilustrações | Imagens ▾ · Formas ▾ · Ícones · Modelos 3D ▾ · SmartArt · Gráfico ▾ · Captura de Tela ▾ | — | (não verificado) |
 | Suplementos | Obter Suplementos · Meus Suplementos · Wikipédia | — | (não verificado) |
 | Mídia | Vídeo Online | — | (não verificado) |
@@ -428,12 +428,12 @@ No Painel de Revisão: **⌘↖** vai ao início da lista de comentários e **�
 
 ---
 
-## 4. Atalhos de teclado completos (Word para Mac, conforme a Microsoft)
+## 4. Atalhos de teclado completos (editor de referência, conforme o fabricante)
 
 **Fonte de todas as tabelas desta seção: S1 (aba macOS), conferida com S1en.** As descrições em pt-BR são as de S1, sem alteração além da notação das teclas. `*` = conflita com atalho do macOS (S1). Ao reimplementar, o app pode tratar os `*` como opcionais.
 
 Observações de S1:
-- Muitos atalhos com Ctrl no Windows também funcionam com Control no Word para Mac, mas não todos.
+- Muitos atalhos com Ctrl no Windows também funcionam com Control no editor de referência, mas não todos.
 - F1–F12 podem exigir **Fn**, a menos que "Usar as teclas F1, F2 etc. como teclas de função padrão" esteja ativado no macOS.
 - Para usar a faixa de opções pelo teclado, o macOS deve ter "Acesso total ao teclado" em **Todos os controles** (⌃F7).
 
@@ -577,8 +577,8 @@ S1 dá a regra geral: a combinação que move o cursor, somada a ⇧, seleciona 
 | Aplicar formatação com subscrito. | ⇧⌘- |
 
 Lacunas de S1: a página **não lista** sobrescrito nem itálico/negrito de seleção parcial.
-- Sobrescrito no Word para Mac: **⇧⌘=** (não verificado).
-- Subscrito: S1 diz ⇧⌘-. O Word para Mac costuma usar **⌘=** (não verificado). Teste no Word antes de escolher.
+- Sobrescrito no editor de referência: **⇧⌘=** (não verificado).
+- Subscrito: S1 diz ⇧⌘-. O editor de referência costuma usar **⌘=** (não verificado). Teste no editor de referência antes de escolher.
 - Limpar formatação de caractere **⌃Espaço** e realce **⇧⌘H** (não verificado).
 
 ### 4.8 Inserir caracteres especiais
@@ -716,7 +716,7 @@ Requer que os atalhos estejam habilitados para a fonte de entrada nos Ajustes de
 | F4 | Cola da área de transferência | Repete a última ação Localizar ou Ir para | (S1 repete "Shift+F4" com ⌘; ambíguo) | — | — | — |
 | F5 | Exibe Ir para | Move o cursor para a última alteração | — | Exibe a caixa de diálogo Indicador | — | — |
 | F6 | Alterna documento → painel de tarefas → barra de status → faixa de opções (inclui os painéis de uma janela dividida) | Alterna documento → faixa de opções → barra de status → painel de tarefas | Próxima janela de documento | Janela de documento anterior | — | — |
-| F7 | Ortografia e Gramática | Painel Dicionário de Sinônimos | — | Atualiza informações vinculadas de um documento de origem do Word | Próximo erro ortográfico/gramatical | Abre o Dicionário |
+| F7 | Ortografia e Gramática | Painel Dicionário de Sinônimos | — | Atualiza informações vinculadas de um documento de origem do editor de referência | Próximo erro ortográfico/gramatical | Abre o Dicionário |
 | F8 | Estende a seleção * | Reduz a seleção * | — | Liga/desliga o modo de seleção estendida (as setas estendem) | Caixa de diálogo Macro | — |
 | F9 | Atualiza os campos selecionados * | Alterna código de campo/resultado * | Insere campo vazio | Desvincula o campo atual | Alterna todos os códigos/resultados | Executa GOTOBUTTON/MACROBUTTON |
 | F10 | — | Menu de contexto do item selecionado * | — | — | — | — |
@@ -729,10 +729,10 @@ S1 não documenta a tecla F12 no Mac.
 | Ação | Teclas | Fonte |
 |---|---|---|
 | Ir para a página inicial (Galeria) a partir do documento | ⇧⌘P | S2 |
-| Abrir Preferências do Word | ⌘, | S2 |
+| Abrir Preferências do editor de referência | ⌘, | S2 |
 | Navegar entre as áreas da janela | F6 / ⇧F6 | S2 |
 | Ir para o painel de navegação / alternar painéis | ⌘F6 | S2 (texto pt-PT) |
-| Tela inteira | ⌃⌘F | W2; (não verificado) na Microsoft |
+| Tela inteira | ⌃⌘F | W2; (não verificado) no fabricante |
 | Mostrar/ocultar marcas de formatação | ⌘8 | (não verificado) |
 | Hiperlink | ⌘K | (não verificado) |
 | Caixa de diálogo Parágrafo | ⌘⌥M | (não verificado) |
@@ -752,7 +752,7 @@ S1 não documenta a tecla F12 no Mac.
 
 | Propriedade | Valor | Fonte |
 |---|---|---|
-| Fonte do corpo | Aptos (Corpo). Documentos antigos ou modelos anteriores a 2024: Calibri | (não verificado); a troca Calibri → Aptos é citada em respostas da Microsoft Q&A, sem página de suporte oficial com os valores |
+| Fonte do corpo | Aptos (Corpo). Documentos antigos ou modelos anteriores a 2024: Calibri | (não verificado); a troca Calibri → Aptos é citada em respostas do fabricante Q&A, sem página de suporte oficial com os valores |
 | Tamanho | 12 pt no Mac | (não verificado) |
 | Fonte dos títulos | Aptos Display (antes: Calibri Light) | (não verificado) |
 | Espaçamento entre linhas | Múltiplos 1,15 | (não verificado) |
@@ -766,14 +766,14 @@ S1 não documenta a tecla F12 no Mac.
 ### 5.2 Listas automáticas
 
 Regras com fonte:
-- Começar um parágrafo com `* ` (asterisco + espaço) ou com `1.` cria uma lista com marcadores ou numerada. O Word então mostra o botão **Opções de AutoCorreção**, com "Parar a Criação Automática de Listas com Marcadores" / "Parar a Criação Automática de Listas Numeradas" (S5).
+- Começar um parágrafo com `* ` (asterisco + espaço) ou com `1.` cria uma lista com marcadores ou numerada. O editor de referência então mostra o botão **Opções de AutoCorreção**, com "Parar a Criação Automática de Listas com Marcadores" / "Parar a Criação Automática de Listas Numeradas" (S5).
 - **Return duas vezes** no fim da lista termina a lista (S5).
 - Selecionar linhas e clicar em Marcadores ou Numeração na Página Inicial converte cada linha ou parágrafo em item. Clicar de novo remove a formatação de lista (S5).
 - **Reiniciar Numeração** fica no menu de contexto do item (⌃clique) (S5).
 - **Aumentar Recuo** na Página Inicial desce os itens selecionados de nível (S5).
 - **⇧⌘L** aplica o estilo de Lista com o cursor no início de uma linha (S1).
 
-Regras observadas no Word e registradas por W1 (conferência; marque como "observado por terceiros"):
+Regras observadas no editor de referência e registradas por W1 (conferência; marque como "observado por terceiros"):
 
 | Teclas | Resultado |
 |---|---|
@@ -800,8 +800,8 @@ Regras observadas no Word e registradas por W1 (conferência; marque como "obser
 
 ### 5.4 Recortar e colar inteligentes
 
-- O Word para Mac tem a opção **"Ajustar espaçamento entre frases e palavras automaticamente"** em Preferências › Editar, ligada por padrão. Ao colar ou recortar, ela acrescenta ou remove o espaço entre palavras para não deixar espaço duplo nem palavras grudadas (não verificado).
-- **Colar apenas o texto** (⇧⌘V): o texto assume o estilo do parágrafo de destino e a formatação do texto antes do cursor. Cada linha vira um parágrafo; linhas vazias viram parágrafos vazios; numa lista, viram itens (W1, citando a descrição da Microsoft das opções de colar).
+- O editor de referência tem a opção **"Ajustar espaçamento entre frases e palavras automaticamente"** em Preferências › Editar, ligada por padrão. Ao colar ou recortar, ela acrescenta ou remove o espaço entre palavras para não deixar espaço duplo nem palavras grudadas (não verificado).
+- **Colar apenas o texto** (⇧⌘V): o texto assume o estilo do parágrafo de destino e a formatação do texto antes do cursor. Cada linha vira um parágrafo; linhas vazias viram parágrafos vazios; numa lista, viram itens (W1, citando a descrição do fabricante das opções de colar).
 - Depois de colar, aparece o botão **Opções de Colagem**: Manter Formatação Original, Mesclar Formatação, Manter Somente Texto (não verificado).
 - **Especial (Spike):** ⌘F3 recorta e acumula vários trechos; ⇧⌘F3 cola todos como um grupo (S1).
 
@@ -855,7 +855,7 @@ Clicar com o botão direito (⌃clique) na barra de status abre a lista do que e
 
 ## 6. Núcleo para a primeira versão fiel
 
-Tudo acima continua listado. Para uma primeira versão que "parece Word" para quem já usa Word no Mac, o núcleo é o conjunto abaixo. Ele prioriza o que está em S1 (atalhos com fonte), porque é o que o usuário digita sem olhar.
+Tudo acima continua listado. Para uma primeira versão que "parece editor de referência" para quem já usa editor de referência no Mac, o núcleo é o conjunto abaixo. Ele prioriza o que está em S1 (atalhos com fonte), porque é o que o usuário digita sem olhar.
 
 1. **Arquivo:** Novo (⌘N), Abrir (⌘O), Fechar (⌘W), Salvar (⌘S), Salvar como (⇧⌘S), Imprimir (⌘P), Exportar PDF. A página inicial (⇧⌘P) pode ser uma versão simples.
 2. **Editar:** Desfazer/Refazer (⌘Z/⌘Y), Recortar/Copiar/Colar (⌘X/⌘C/⌘V), Colar apenas o texto (⇧⌘V), Copiar/Colar formatação (⌘⌥C/⌘⌥V), Selecionar Tudo (⌘A), Localizar (⌘F), Localizar e Substituir (⌃H), Ir para (⌘⌥G).
@@ -870,7 +870,7 @@ Tudo acima continua listado. Para uma primeira versão que "parece Word" para qu
 11. **Revisão:** ortografia ao digitar e Ortografia e Gramática (⌘⌥L), Contagem de Palavras, Controlar Alterações (⇧⌘E) com Aceitar/Rejeitar, comentários.
 12. **Exibir:** Layout de Impressão (padrão), Layout da Web, Rascunho, Foco, Régua, Marcas de formatação, Painel de Navegação, zoom (⌘+, ⌘-, ⌘0) e barra de status (§5.5).
 
-**Fica para depois:** Desenhar, Correspondências, Referências avançadas (índices, citações, bibliografia), campos e F9/F11, Estrutura de Tópicos completa, macros/VBA, Especial (Spike), Restringir Permissões, Pesquisa Inteligente/Copilot, Leitura Avançada. No Excalibur, o que depende de rede ou de conta Microsoft é **removido**, não simulado (CLAUDE.md §2).
+**Fica para depois:** Desenhar, Correspondências, Referências avançadas (índices, citações, bibliografia), campos e F9/F11, Estrutura de Tópicos completa, macros/VBA, Especial (Spike), Restringir Permissões, Pesquisa Inteligente/Copilot, Leitura Avançada. No Excalibur, o que depende de rede ou de conto fabricante é **removido**, não simulado (CLAUDE.md §2).
 
 ---
 
