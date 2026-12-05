@@ -7,6 +7,8 @@ import { createDocumento } from './documento.js';
 import { createPlanilha, SHEET_EXT } from './planilha.js';
 
 const SHEET_RE = new RegExp(`\\.(${SHEET_EXT.join('|')})$`, 'i');
+const DOC_EXT = ['docx', 'docm', 'dotx', 'doc', 'odt', 'rtf'];
+const DOC_RE = new RegExp(`\\.(${DOC_EXT.join('|')})$`, 'i');
 
 const MODULES = [
   { id: 'doc', name: 'Documento', ext: '.docx', desc: 'Textos com layout de página, compatível com Word.', ready: true,
@@ -37,7 +39,15 @@ export async function mount(root, ctx) {
   ctx.beforeClose = async () => !editor?.isDirty() || confirmBox('Fechar sem salvar as alterações?', { ok: 'Fechar sem salvar', danger: true });
   ctx.getText = () => (editor ? editor.getText() : '');
 
-  function openDoc(path) {
+  async function openDoc(path) {
+    if (motor) {
+      try {
+        const { criarDocumento } = await import('./documento/tela.js');
+        const novo = await criarDocumento(box, { path, onTitle: (t) => ctx.win.setTitle(t), navigate: ctx.navigate, sair: () => sair() });
+        if (fechada) return void novo.fechar();
+        editor = novo; editor.focus(); return;
+      } catch (e) { toast(`O motor do Documento não abriu: ${errMsg(e)}`, true); }
+    }
     clear(box);
     editor = createDocumento(box, { path, onTitle: (t) => ctx.win.setTitle(t), navigate: ctx.navigate });
     editor.getText = () => editor.paper.innerText;
@@ -72,13 +82,13 @@ export async function mount(root, ctx) {
       el('small', { class: 'tag', text: m.ready ? m.ext : 'em breve' })))),
       el('div', { class: 'row', style: 'gap:8px;margin-top:18px' },
         el('button', { class: 'btn', text: 'Abrir…', onclick: async () => {
-          const path = await pickFile([{ name: 'Documentos e planilhas', extensions: ['docx', ...SHEET_EXT] }]).catch(() => null);
+          const path = await pickFile([{ name: 'Documentos e planilhas', extensions: [...(motor ? DOC_EXT : ['docx']), ...SHEET_EXT] }]).catch(() => null);
           if (path) openAny(path);
         } }))));
   }
 
   const p = ctx.payload?.path;
-  if (p && (/\.docx$/i.test(p) || SHEET_RE.test(p))) openAny(p); else home();
+  if (p && ((motor ? DOC_RE : /\.docx$/i).test(p) || SHEET_RE.test(p))) openAny(p); else home();
 }
 
 export function onOpen() {}

@@ -454,7 +454,7 @@ export async function criarPlanilha(root, opts = {}) {
   const formato = el('select', { class: 'esc-sel formato', 'aria-label': 'Formato de número', title: 'Formato de número', onchange: (e) => { if (e.target.value === '*') caixa('formatar'); else agir('home.numberFormat', { format: e.target.value }); foco(); } }, FORMATOS.map(([v, t]) => el('option', { value: v, text: t })), el('option', { value: '*', text: 'Mais formatos…' }));
   const NOMES_FONTES = new Set(['Calibri', 'Arial', 'Georgia', 'Helvetica Neue', 'Times New Roman', 'Courier New', 'Verdana', 'Menlo']);
   const pintaFontes = (at) => { if (at) NOMES_FONTES.add(at); if (fontes.options.length !== NOMES_FONTES.size) clear(fontes).append(...[...NOMES_FONTES].sort((a, b) => a.localeCompare(b)).map((n) => el('option', { value: n, text: n }))); fontes.value = at || 'Calibri'; };
-  invoke('font_faces').then((l) => { (l || []).forEach((f) => f.family && NOMES_FONTES.add(f.family)); pintaFontes(st()?.font.name); }).catch(() => {});
+  invoke('font_faces', { refresh: false }).then((l) => { (l || []).forEach((f) => f.family && NOMES_FONTES.add(f.family)); pintaFontes(st()?.font.name); }).catch(() => {});
   const ESTILO_T = (pre, ate) => Array.from({ length: ate }, (_, i) => `${pre}${i + 1}`);
   const COR_T = ['#8a8f98', '#536F96', '#C0504D', '#8a8f98', '#E3B341', '#4C9AA8', '#6A9E5B'];
   function especial(n, i, b) {

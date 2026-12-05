@@ -129,7 +129,7 @@ export function criarFaixa(guias, c, arquivo) {
       return { label, action: () => (typeof cmd === 'function' ? cmd() : cmd.startsWith('d:') ? c.caixa(cmd.slice(2), p) : c.agir(cmd, p || {})) };
     });
   }
-  const abreMenu = (nome, i, b) => { const r = b.getBoundingClientRect(); const l = c.menu(nome, i); if (l?.length) popMenu(r.left, r.bottom + 3, itensMenu(l)); else toast('Nada para mostrar aqui ainda.'); };
+  const abreMenu = async (nome, i, b) => { const r = b.getBoundingClientRect(); const l = await c.menu(nome, i); if (l?.length) popMenu(r.left, r.bottom + 3, itensMenu(l)); else toast('Nada para mostrar aqui ainda.'); };
 
   function botao(i, compacto) {
     const f = formas(i), grande = !!f.g;
