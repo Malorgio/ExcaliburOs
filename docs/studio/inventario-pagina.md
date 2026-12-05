@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 400 itens: 345 feitos, 6 parciais, 49 faltam.
+- Menus: 400 itens: 346 feitos, 6 parciais, 48 faltam.
 - Ferramentas: 32 de 32.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -114,7 +114,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Preferências › Geral… | ⌘K |  |
 | ✓ | Preferências › Interface… |  |  |
 | ✓ | Preferências › Texto… |  |  |
-| · | Preferências › Texto avançado… |  |  |
+| ✓ | Preferências › Texto avançado… |  |  |
 | · | Preferências › Composição… |  |  |
 | ✓ | Preferências › Unidades e incrementos… |  |  |
 | ✓ | Preferências › Grades… |  |  |

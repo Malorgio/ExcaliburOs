@@ -48,3 +48,8 @@ test('ler o arquivo guarda encadeamento, quebra, ativos e não imprimível', asy
   const n = io.revive(JSON.parse(JSON.stringify(d))), [a2, b2, r2] = n.camadas[0].filhos;
   assert.equal(a2.prox, b2.id); assert.equal(b2.ant, a2.id); assert.deepEqual(r2.quebra, { d: 4, inv: false }); assert.ok(r2.naoImp); assert.equal(r2.nota, 'oi'); assert.deepEqual(n.ativos[0].ids, [r2.id]);
 });
+test('texto avançado muda o tamanho do sobrescrito', async () => {
+  const D = await import('../../src/js/studio/pagina/doc.js'), T = await import('../../src/js/studio/pagina/texto.js'), d = D.novoDoc({ w: 400, h: 400 }), q = D.quadroDe(d, { x: 20, y: 20, w: 300, h: 200 });
+  d.mat[q.mt].ps = [{ ...T.P('x'), r: [T.RUN('x'), { ...T.RUN('2'), a: { pos: 'sup' } }] }]; d.camadas[0].filhos.push(q);
+  const k = (g) => D.compor(d, q.mt, g).areas[0].l[0].pc.find((z) => z.t === '2').st.k; const a = k(1); d.tav = { supT: 80 }; assert.ok(Math.abs(a - 0.583) < 1e-6 && Math.abs(k(2) - 0.8) < 1e-6);
+});

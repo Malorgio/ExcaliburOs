@@ -17,6 +17,12 @@ export function tracadoRecorte(px, w, h, v, kx = 1, ky = kx) {
   const m = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) { const a = px[i * 4 + 3], l = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2], d = v.t === 'alfa' ? a > v.lim : a > 127 && l < 255 - v.lim; m[i] = d !== !!v.inv ? 1 : 0; }
   return contornosMasc(m, w, h).filter((c) => Math.abs(C.area(c)) >= 6).map((c) => curva(c, 1)).filter(Boolean).map((s) => ({ ...s, p: s.p.map((q) => C.pt(q.x * kx, q.y * ky, q.ix * kx, q.iy * ky, q.ox * kx, q.oy * ky)) }));
 }
+/** Preferências › Texto avançado: tamanho e posição de sobrescrito e subscrito e o tamanho do versalete, valem para o documento. */
+export async function textoAvancado(A) {
+  if (!A.s) return A.aviso('Abra um documento: estas opções são do documento.'); const t = { supT: 58.3, supP: 33.3, subT: 58.3, subP: 33.3, vers: 70, ...A.d.tav }, P = (k, r, min, max) => ({ k, tipo: 'num', rotulo: r, padrao: t[k], min, max, passo: 0.1, sufixo: '%' });
+  const v = await dialogo(A.host, { titulo: 'Preferências: texto avançado', campos: [{ tipo: 'nota', rotulo: 'Sobrescrito' }, P('supT', 'Tamanho', 1, 200), P('supP', 'Posição', -500, 500), { tipo: 'nota', rotulo: 'Subscrito' }, P('subT', 'Tamanho', 1, 200), P('subP', 'Posição', -500, 500), { tipo: 'nota', rotulo: 'Versalete' }, P('vers', 'Tamanho', 1, 200)] }); if (!v) return;
+  A.d.tav = v; A.mudou(); A.registrar('Texto avançado');
+}
 export function instalar3(X, { reg, doc, fim, TX, CX, LI, N }) {
   const img = (A) => (A.s ? V.selecionados(A.d) : []).filter((o) => o.im);
   const H = { TX, CX, LI };

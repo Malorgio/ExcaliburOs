@@ -13,7 +13,7 @@ import { MENUS } from './menus.js';
 import { instalarComum, itensEspacos, guardarPrefs } from '../comum.js';
 import { verificar, editarDicionario } from '../ortografia.js';
 import { instalar, inserirVar } from './comandos2.js';
-import { instalar3, camposToc, deCampos, linhaToc } from './comandos3.js';
+import { instalar3, camposToc, deCampos, linhaToc, textoAvancado } from './comandos3.js';
 
 export const COMANDOS = {}; const doc = (A) => !!A.s, S = (A) => (A.s ? V.selecionados(A.d) : []), ed = (A) => S(A).filter((o) => V.editavel(A.d, o)), sel = (A) => ed(A).length > 0;
 const reg = (o, on = doc) => { for (const [k, v] of Object.entries(o)) COMANDOS[k] = typeof v === 'function' ? { run: v, on } : { on, ...v }; };
@@ -174,7 +174,7 @@ const FAIXA = faixaP; instalar(COMANDOS, { reg, doc, S, ed, sel, te, temTx, fim,
 // ---------- atalhos, espaços de trabalho, preferências e ortografia (comuns aos três editores)
 const { prefs } = instalarComum(COMANDOS, { id: 'pagina', ids: { atalhos: 'edit.keyboardShortcuts', novo: 'window.workspace.new', excluir: 'window.workspace.delete' }, secoes: ['interface', 'espaco', 'ferramentas', 'arquivos', 'desempenho', 'guiasV', 'texto', 'dicionario', 'autocorrecao', 'ortografia'] });
 const PG = { interface: 'interface', texto: 'texto', guias: 'guiasV', dicionario: 'dicionario', ortografia: 'ortografia', autocorrecao: 'autocorrecao', arquivos: 'arquivos' }, P0 = COMANDOS['edit.preferences'];
-COMANDOS['edit.preferences'] = { on: () => true, aceita: (a) => P0.aceita(a) || a?.page in PG, run: (A, a) => (PG[a.page] ? prefs(A, PG[a.page]) : P0.run(A, a)) };
+COMANDOS['edit.preferences'] = { on: () => true, aceita: (a) => P0.aceita(a) || a?.page in PG || a?.page === 'texto-avancado', run: (A, a) => (a?.page === 'texto-avancado' ? textoAvancado(A) : PG[a.page] ? prefs(A, PG[a.page]) : P0.run(A, a)) };
 /** Todos os textos do documento: matérias, células de tabela e notas de rodapé. */
 const lugares = (A) => Object.entries(A.d.mat).flatMap(([mt, M]) => [{ mt, cel: null }, ...M.ps.flatMap((p, k) => (p.tab ? p.tab.lin.flatMap((l, i) => l.cel.map((c, j) => ({ mt, cel: [k, i, j] }))) : [])), ...T.especiais(M.ps, T.X.nota).map((n) => ({ mt, cel: ['n', n.x] }))]).filter((t) => A.E.ps(t));
 const liga = (k) => ({ on: () => true, ck: (A) => A.pref[k], run: (A) => { A.pref[k] = !A.pref[k]; guardarPrefs('pagina', A.pref); A.aoPref(); } });

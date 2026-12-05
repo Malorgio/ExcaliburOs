@@ -4,7 +4,8 @@ import * as T from './texto.js';
 import { X } from './texto.js';
 const QUEBRAS = { [X.coluna]: 'coluna', [X.quadro]: 'quadro', [X.novaPagina]: 'pagina', [X.impar]: 'impar', [X.par]: 'par' };
 export const cssDe = (c, k = 1) => `${c.it ? 'italic ' : ''}${c.peso} ${+(c.tam * k).toFixed(3)}px "${c.fonte}", sans-serif`;
-const escala = (c) => (c.pos === 'normal' ? 1 : 0.583);
+export const TAV = { supT: 58.3, supP: 33.3, subT: 58.3, subP: 33.3, vers: 70 };
+const tav = (d) => ({ ...TAV, ...d?.tav }), escala = (c, d) => (c.pos === 'normal' ? 1 : (c.pos === 'sub' ? tav(d).subT : tav(d).supT) / 100);
 
 export const ON = { ini: 1, est: '1', pref: '', suf: '', esp: 8, ent: 2, regua: true, esq: 0.5, cor: '#000000', larg: 72 };
 const ROM = [[10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
@@ -12,12 +13,12 @@ export const rotN = (d, n) => { const o = { ...ON, ...d.optN }; n += o.ini - 1; 
 /** Parágrafo → peças. Uma palavra pode ter várias peças (estilos diferentes); `fim` diz se a linha pode quebrar depois. */
 function pecas(d, p, env, ctx) { // ctx.n0: notas de rodapé antes deste parágrafo
   const o = []; let pos = 0, nn = ctx.n0 || 0; for (const r of p.r) {
-    const c = T.atrC(d, p, r), k = escala(c), st = { ...(r.alt ? { alt: r.alt } : {}), ...(r.cond ? { cond: r.cond } : {}), c, css: cssDe(c, k), k, ent: c.ent || c.tam * 1.2, dy: c.pos === 'sup' ? -c.tam * 0.333 : c.pos === 'sub' ? c.tam * 0.333 : -c.base };
-    const põe = (t, tipo, x = {}) => { let v = t, s = x.st || st; if (tipo === 'p') { if (c.caixa !== 'normal') { const u = t.toUpperCase(); v = u.length === t.length ? u : t; if (c.caixa === 'versaletes' && /\p{Ll}/u.test(t)) s = { ...st, css: cssDe(c, k * 0.7), k: k * 0.7 }; } } const w = tipo === 'n' || tipo === 'q' ? 0 : (env.medir(s.css, v) * c.eh) / 100 + (v.length * c.trk * c.tam) / 1000; o.push({ t: v, w, pos, n: x.n ?? t.length, tipo, ...x, st: s }); pos += x.n ?? t.length; };
+    const c = T.atrC(d, p, r), k = escala(c, d), st = { ...(r.alt ? { alt: r.alt } : {}), ...(r.cond ? { cond: r.cond } : {}), c, css: cssDe(c, k), k, ent: c.ent || c.tam * 1.2, dy: c.pos === 'sup' ? (-c.tam * tav(d).supP) / 100 : c.pos === 'sub' ? (c.tam * tav(d).subP) / 100 : -c.base };
+    const põe = (t, tipo, x = {}) => { let v = t, s = x.st || st; if (tipo === 'p') { if (c.caixa !== 'normal') { const u = t.toUpperCase(); v = u.length === t.length ? u : t; if (c.caixa === 'versaletes' && /\p{Ll}/u.test(t)) s = { ...st, css: cssDe(c, (k * tav(d).vers) / 100), k: (k * tav(d).vers) / 100 }; } } const w = tipo === 'n' || tipo === 'q' ? 0 : (env.medir(s.css, v) * c.eh) / 100 + (v.length * c.trk * c.tam) / 1000; o.push({ t: v, w, pos, n: x.n ?? t.length, tipo, ...x, st: s }); pos += x.n ?? t.length; };
     const oc = r.alt === 'd' || (r.cond && d.cond?.some((z) => z.id === r.cond && !z.vis)); if (oc) { if (r.t) o.push({ t: '', w: 0, st, pos, n: r.t.length, tipo: 'p' }); pos += r.t.length; continue; }
     for (const m of r.t.matchAll(/ +|\t|\n|[-]||[-]|[-]|[^ \t\n---]+/g)) {
       const t = m[0], f = t[0]; if (f === ' ') for (let i = 0; i < t.length; i++) põe(' ', 'e'); else if (f === '\t' || f === X.tabD) põe('', 't', { n: 1, dir: f === X.tabD }); else if (f === '\n') põe('', 'n', { n: 1 }); else if (QUEBRAS[f]) põe('', 'q', { n: 1, q: QUEBRAS[f] }); else if (f >= X.pagina && f <= X.secao) põe(ctx.marca?.(f) ?? '#', 'p', { n: 1, mk: true });
-      else if (f === X.nota) { const k2 = escala({ pos: 'sup' }); põe(ctx.semN ? '*' : rotN(d, ++nn), 'p', { n: 1, mk: true, nota: r.x, num: nn, st: { ...st, css: cssDe(c, k2), k: k2, dy: -c.tam * 0.333 } }); }
+      else if (f === X.nota) { const k2 = escala({ pos: 'sup' }, d); põe(ctx.semN ? '*' : rotN(d, ++nn), 'p', { n: 1, mk: true, nota: r.x, num: nn, st: { ...st, css: cssDe(c, k2), k: k2, dy: (-c.tam * tav(d).supP) / 100 } }); }
       else if (f === X.ancora) { const b = ctx.ancora?.(r.x); põe('', 'p', { n: 1, mk: true, anc: r.x, alt: b?.h || 0, st: b ? { ...st, ent: Math.max(st.ent, b.h + c.tam * 0.25) } : st, fim: true }); o[o.length - 1].w = b?.w || 0; }
       else if (f === X.variavel) põe(ctx.marca?.(f, r.x) ?? '', 'p', { n: 1, mk: true }); else if (f === X.marca || f === X.recuo) põe('', 'p', { n: 1, mk: true, ...(f === X.recuo ? { recuo: true } : { marca: r.x }) });
       else for (const s of t.match(c.caixa === 'versaletes' ? /[\p{Ll}]+(?:[-–—­])?|[^\p{Ll}\-–—­]+(?:[-–—­])?|[-–—­]/gu : /[^\-–—­]*[-–—­]|[^\-–—­]+/g) || []) { const su = s.endsWith('­'); põe(su ? s.slice(0, -1) : s, 'p', { n: s.length, fim: /[-–—­]$/.test(s), suave: su }); }
