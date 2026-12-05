@@ -42,4 +42,12 @@ X['file.automate.batch'] = { on: () => true, run: async (A) => {
 
 // ---------- visualização de padrão: a imagem se repete em volta para conferir as emendas
 X['view.patternPreview'] = { on: doc, ck: (A) => !!A.ver.padrao, run: (A) => { A.ver.padrao = !A.ver.padrao; A.palco.pedir(); } };
+const NOMES_EF = { dropShadow: 'Sombra projetada', outerGlow: 'Brilho externo', innerShadow: 'Sombra interna', innerGlow: 'Brilho interno', bevelEmboss: 'Chanfro e entalhe', satin: 'Acetinado', colorOverlay: 'Sobreposição de cores', gradientOverlay: 'Sobreposição de degradê', patternOverlay: 'Sobreposição de padrão', stroke: 'Traçado' };
+/** Estilo de camada › Criar camada: cada efeito vira uma camada de pixels; os de dentro ficam recortados na camada. */
+X['layer.layerStyle.createLayer'] = { on: (A) => !!A.c?.est && Object.values(A.c.est).some((e) => e?.on) && !A.c.fundo, run: (A) => {
+  const c = A.c, r = D.efeitos(c), l = A.d.camadas, i = l.indexOf(c); if (i < 0) return A.aviso('Saia do grupo para criar as camadas do estilo.');
+  const nova = (e, clip) => D.camada({ nome: `${c.nome}: ${NOMES_EF[e.n] || 'efeito'}`, px: e.p, x: c.x, y: c.y, modo: e.modo, op: e.op, clip });
+  const sob = r.sob.map((e) => nova(e, false)), dentro = (e) => ['innerShadow', 'innerGlow', 'satin', 'colorOverlay', 'gradientOverlay', 'patternOverlay'].includes(e.n) || (e.n === 'stroke' && c.est.stroke?.pos === 'i'), sobre = r.sobre.map((e) => nova(e, dentro(e))); if (!sob.length && !sobre.length) return A.aviso('O estilo não desenha nada nesta camada.');
+  c.est = null; l.splice(i, 1, ...sob, c, ...sobre); A.mudou(); A.registrar('Criar camadas do estilo');
+} };
 export const COMANDOS3 = X;

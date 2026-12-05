@@ -198,7 +198,7 @@ for (const [k, n, r] of [['border', 'borda', 'Borda'], ['smooth', 'suavizar', 'S
 
 // ---------- filtro
 async function filtrar(A, id, repetir) {
-  const f = FILTROS[id], c = A.c, d = A.d, b0 = c.px.clone(), orig = ler(A), ex = { fg: A.fg, bg: A.bg, semente: (Date.now() % 1e6) | 0 }; let n = 0, v = repetir || { ...padraoFiltro(id), ...(A.fUlt?.[id] || {}) };
+  const f = FILTROS[id], c = A.c, d = A.d, b0 = c.px.clone(), orig = ler(A), ex = { fg: A.fg, bg: A.bg, semente: (Date.now() % 1e6) | 0, ...A.filtroExtra }; A.filtroExtra = null; let n = 0, v = repetir || { ...padraoFiltro(id), ...(A.fUlt?.[id] || {}) };
   const roda = async (x) => { const m = ++n; if (!x) { c.px = b0.clone(); return A.mudou(); } const o = await A.processar('filtro', id, orig.slice(), d.w, d.h, { ...x, ...ex }); if (m !== n) return; c.px = b0.clone(); let q = comSel(A, orig, o); if (c.fundo || c.trava?.t) for (let i = 3; i < q.length; i += 4) q[i] = orig[i]; grava(A, q); A.mudou(); };
   let oc = false, prox; const vivo = (x) => { prox = x ? { ...x } : null; if (!x) n++; if (oc) return; oc = true; (async () => { while (prox !== undefined) { const y = prox; prox = undefined; await roda(y); } oc = false; })().catch((e) => { oc = false; A.erro(e); }); };
   if (f.campos?.length && !repetir) { v = await dialogo(A.host, { titulo: f.nome, larg: f.larg, campos: f.campos, valores: v, vivo }); if (!v) { n++; prox = undefined; c.px = b0; return A.mudou(); } }
@@ -211,6 +211,12 @@ export async function editarFiltro(A, c, j) {
   clearTimeout(A.tSo); if (v) mudarFiltros(A, c, muda(v), a.nome); else { c.so = so0; c.px = px0; A.mudou(); }
 }
 for (const id of Object.keys(FILTROS)) C0['filter.' + id] = { run: (A) => filtrar(A, id), on: pxf };
+C0['filter.blurGallery.fieldBlur'].nota = 'Dois alfinetes, posicionados por números no diálogo, não arrastados na imagem.';
+C0['filter.distort.displace'] = { on: pxf, run: async (A) => { // o mapa vem de um arquivo de imagem, esticado ou repetido no tamanho do documento
+  const p = await pickFile([{ name: 'Mapa de deslocamento', extensions: ['psd', 'png', 'jpg', 'jpeg', 'webp'] }]); if (!p) return; const m = await dialogo(A.host, { titulo: 'Deslocar', ok: 'Continuar', campos: [{ k: 'a', tipo: 'lista', rotulo: 'Mapa', opcoes: [['esticar', 'Esticar para ajustar'], ['lado', 'Lado a lado']] }] }); if (!m) return;
+  try { const b = await lerBytes(p); let c; if (/\.psd$/i.test(p)) { const { lerPsd } = await import('./psd.js'), q = await lerPsd(b); c = paraTela(D.compor(q), q.w, q.h); } else { const u = URL.createObjectURL(new Blob([b])); try { const i = new Image(); i.src = u; await i.decode(); c = i; } finally { URL.revokeObjectURL(u); } }
+    const t = document.createElement('canvas'); t.width = A.d.w; t.height = A.d.h; const g = t.getContext('2d'); if (m.a === 'lado') { g.fillStyle = g.createPattern(c, 'repeat'); g.fillRect(0, 0, A.d.w, A.d.h); } else g.drawImage(c, 0, 0, A.d.w, A.d.h); A.filtroExtra = { mapa: g.getImageData(0, 0, A.d.w, A.d.h).data }; await filtrar(A, 'distort.displace'); } catch (e) { A.filtroExtra = null; A.erro(e); }
+} };
 for (const [id, n] of [['blurGallery.irisBlur', 'Centro fixo no meio da imagem.'], ['blurGallery.tiltShift', 'Faixa horizontal, sem rotação.'], ['blurGallery.spinBlur', 'Centro fixo no meio da imagem.'], ['lensCorrection', 'Só correção manual, sem perfis de lente.'], ['distort.shear', 'Curva de três pontos.'], ['render.lensFlare', 'Um tipo de lente.'], ['render.lightingEffects', 'Uma luz pontual.'], ['render.pictureFrame', 'Três molduras.'], ['cameraRaw', 'Ajustes básicos, detalhe e efeitos; sem curvas, cores por faixa e abertura de arquivos RAW.']]) C0['filter.' + id].nota = n;
 C0['filter.lastFilter'] = { run: (A) => filtrar(A, A.ultimoFiltro.id, A.ultimoFiltro.v), on: (A) => pxl(A) && !!A.ultimoFiltro, rotulo: (A) => FILTROS[A.ultimoFiltro.id].nome };
 C0['file.automate.lensCorrection'] = { ...C0['filter.lensCorrection'] };

@@ -52,13 +52,13 @@ function mascara(c, R) {
 }
 
 /** Planos dos efeitos da camada, em cache enquanto pixels, máscara e estilo não mudam. */
-function efeitos(c) {
+export function efeitos(c) {
   const k = `${c.px.ver}|${c.mask && c.maskOn ? c.mask.ver + ',' + (c.mx - c.x) + ',' + (c.my - c.y) : ''}|${c.vm?.p && c.vm.on !== false ? c.vm.p.ver + ',' + (c.vm.x || 0) + ',' + (c.vm.y || 0) : ''}|${JSON.stringify(c.est)}`;
   if (c._ef?.k === k) return c._ef;
   const l = c.px.limites(); if (!l) return (c._ef = { k, sob: [], sobre: [] });
   const m = margem(c.est), x = l.x - m, y = l.y - m, w = l.w + 2 * m, h = l.h + 2 * m, d = c.px.ler(x, y, w, h), A = new Uint8ClampedArray(w * h), M = mascara(c, { x: x + c.x, y: y + c.y, w, h, passo: 1 });
   for (let i = 0; i < A.length; i++) A[i] = M ? (d[i * 4 + 3] * M[i]) / 255 : d[i * 4 + 3];
-  const r = calcular(A, w, h, c.est, { x: m, y: m, w: l.w, h: l.h }, padrao), emb = (e) => ({ p: dePixels(w, h, e.d, 4, x, y), modo: e.modo, op: e.op });
+  const r = calcular(A, w, h, c.est, { x: m, y: m, w: l.w, h: l.h }, padrao), emb = (e) => ({ n: e.n, p: dePixels(w, h, e.d, 4, x, y), modo: e.modo, op: e.op });
   return (c._ef = { k, sob: r.sob.map(emb), sobre: r.sobre.map(emb) });
 }
 

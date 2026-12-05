@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 678 itens: 452 feitos, 29 parciais, 197 faltam.
+- Menus: 678 itens: 455 feitos, 30 parciais, 193 faltam.
 - Ferramentas: 63 de 70.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -324,7 +324,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Estilo de camada › Colar estilo de camada |  |  |
 | ✓ | Estilo de camada › Limpar estilo de camada |  |  |
 | ◐ | Estilo de camada › Luz global… |  | Aplica o ângulo de uma vez; não fica ligado aos efeitos. |
-| · | Estilo de camada › Criar camada |  |  |
+| ✓ | Estilo de camada › Criar camada |  |  |
 | ✓ | Estilo de camada › Ocultar todos os efeitos |  |  |
 | ✓ | Estilo de camada › Dimensionar efeitos… |  |  |
 | ✓ | Filtro inteligente › Desativar filtros inteligentes |  |  |
@@ -589,15 +589,15 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Desfoque › Desfoque de lente… |  |  |
 | ✓ | Desfoque › Desfoque de movimento… |  |  |
 | ✓ | Desfoque › Desfoque radial… |  |  |
-| · | Desfoque › Desfoque de forma… |  |  |
+| ✓ | Desfoque › Desfoque de forma… |  |  |
 | ✓ | Desfoque › Desfoque inteligente… |  |  |
 | ✓ | Desfoque › Desfoque de superfície… |  |  |
-| · | Galeria de desfoque › Desfoque de campo… |  |  |
+| ◐ | Galeria de desfoque › Desfoque de campo… |  | Dois alfinetes, posicionados por números no diálogo, não arrastados na imagem. |
 | ◐ | Galeria de desfoque › Desfoque de íris… |  | Centro fixo no meio da imagem. |
 | ◐ | Galeria de desfoque › Tilt-shift… |  | Faixa horizontal, sem rotação. |
 | · | Galeria de desfoque › Desfoque de demarcador… |  |  |
 | ◐ | Galeria de desfoque › Desfoque de giro… |  | Centro fixo no meio da imagem. |
-| · | Distorcer › Deslocar… |  |  |
+| ✓ | Distorcer › Deslocar… |  |  |
 | ✓ | Distorcer › Comprimir… |  |  |
 | ✓ | Distorcer › Coordenadas polares… |  |  |
 | ✓ | Distorcer › Encrespar… |  |  |

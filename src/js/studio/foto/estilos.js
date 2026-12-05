@@ -46,21 +46,21 @@ export function pintarDegrade(w, h, v, fora) {
  * `padroes(id)` → { w, h, d } RGBA.
  */
 export function calcular(A, w, h, est, lim, padroes) {
-  const sob = [], sobre = [], N = A.length, E = (k) => (est[k]?.on ? { ...padraoEfeito(k), ...est[k] } : null);
+  const sob = [], sobre = [], N = A.length, E = (k) => { ult = k; return est[k]?.on ? { ...padraoEfeito(k), ...est[k] } : null; }; let ult = '';
   const pinta = (hex, m) => { const c = hex2rgb(hex), o = new Uint8ClampedArray(N * 4); for (let i = 0, p = 0; p < N; i += 4, p++) { o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2]; o[i + 3] = m[p]; } return o; };
   const desloca = (dx, dy, inv) => { const o = new Uint8ClampedArray(N); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = x - dx, Y = y - dy, a = X >= 0 && Y >= 0 && X < w && Y < h ? A[Y * w + X] : 0; o[y * w + x] = inv ? 255 - a : a; } return o; };
   const expande = (m, e) => { const g = new Uint8ClampedArray(N), k = 1 / Math.max(0.01, 1 - e / 100); for (let i = 0; i < N; i++) g[i] = m[i] * k; return g; };
   const des = (v) => { const a = (v.ang * Math.PI) / 180; return [Math.round(-Math.cos(a) * v.dist), Math.round(Math.sin(a) * v.dist)]; };
   let v;
-  if ((v = E('dropShadow'))) { const m = expande(gauss1(desloca(...des(v)), w, h, v.tam / 2), v.esp); if (v.vaza) for (let i = 0; i < N; i++) m[i] = (m[i] * (255 - A[i])) / 255; sob.push({ d: pinta(v.cor, m), modo: v.modo, op: v.op / 100 }); }
-  if ((v = E('outerGlow'))) { const m = expande(gauss1(A, w, h, v.tam / 2), v.esp); for (let i = 0; i < N; i++) m[i] = (Math.min(255, m[i] * 1.6) * (255 - A[i])) / 255; sob.push({ d: pinta(v.cor, m), modo: v.modo, op: v.op / 100 }); }
+  if ((v = E('dropShadow'))) { const m = expande(gauss1(desloca(...des(v)), w, h, v.tam / 2), v.esp); if (v.vaza) for (let i = 0; i < N; i++) m[i] = (m[i] * (255 - A[i])) / 255; sob.push({ n: ult, d: pinta(v.cor, m), modo: v.modo, op: v.op / 100 }); }
+  if ((v = E('outerGlow'))) { const m = expande(gauss1(A, w, h, v.tam / 2), v.esp); for (let i = 0; i < N; i++) m[i] = (Math.min(255, m[i] * 1.6) * (255 - A[i])) / 255; sob.push({ n: ult, d: pinta(v.cor, m), modo: v.modo, op: v.op / 100 }); }
   const dentro = (m) => { for (let i = 0; i < N; i++) m[i] = (m[i] * A[i]) / 255; return m; };
-  if ((v = E('patternOverlay')) && padroes) { const P = padroes(v.pad); if (P) { const o = new Uint8ClampedArray(N * 4), e = 100 / v.esc; for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { const q = ((((y * e) | 0) % P.h) * P.w + (((x * e) | 0) % P.w)) * 4; o[i] = P.d[q]; o[i + 1] = P.d[q + 1]; o[i + 2] = P.d[q + 2]; o[i + 3] = (P.d[q + 3] * A[i / 4]) / 255; } sobre.push({ d: o, modo: v.modo, op: v.op / 100 }); } }
-  if ((v = E('gradientOverlay'))) { const g = pintarDegrade(lim.w, lim.h, v), o = new Uint8ClampedArray(N * 4); for (let y = 0; y < lim.h; y++) for (let x = 0; x < lim.w; x++) { const i = ((y + lim.y) * w + x + lim.x) * 4, q = (y * lim.w + x) * 4; o[i] = g[q]; o[i + 1] = g[q + 1]; o[i + 2] = g[q + 2]; o[i + 3] = (g[q + 3] * A[i / 4]) / 255; } sobre.push({ d: o, modo: v.modo, op: v.op / 100 }); }
-  if ((v = E('colorOverlay'))) sobre.push({ d: pinta(v.cor, A), modo: v.modo, op: v.op / 100 });
-  if ((v = E('satin'))) { const [dx, dy] = des(v), a = gauss1(desloca(dx, dy), w, h, v.tam / 2), b = gauss1(desloca(-dx, -dy), w, h, v.tam / 2), m = new Uint8ClampedArray(N); for (let i = 0; i < N; i++) { const t = Math.abs(a[i] - b[i]); m[i] = v.inv ? 255 - t : t; } sobre.push({ d: pinta(v.cor, dentro(m)), modo: v.modo, op: v.op / 100 }); }
-  if ((v = E('innerGlow'))) { const m = gauss1(v.orig === 'b' ? desloca(0, 0, true) : A, w, h, v.tam / 2); sobre.push({ d: pinta(v.cor, dentro(expande(m, v.esp))), modo: v.modo, op: v.op / 100 }); }
-  if ((v = E('innerShadow'))) sobre.push({ d: pinta(v.cor, dentro(expande(gauss1(desloca(...des(v), true), w, h, v.tam / 2), v.esp))), modo: v.modo, op: v.op / 100 });
+  if ((v = E('patternOverlay')) && padroes) { const P = padroes(v.pad); if (P) { const o = new Uint8ClampedArray(N * 4), e = 100 / v.esc; for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { const q = ((((y * e) | 0) % P.h) * P.w + (((x * e) | 0) % P.w)) * 4; o[i] = P.d[q]; o[i + 1] = P.d[q + 1]; o[i + 2] = P.d[q + 2]; o[i + 3] = (P.d[q + 3] * A[i / 4]) / 255; } sobre.push({ n: ult, d: o, modo: v.modo, op: v.op / 100 }); } }
+  if ((v = E('gradientOverlay'))) { const g = pintarDegrade(lim.w, lim.h, v), o = new Uint8ClampedArray(N * 4); for (let y = 0; y < lim.h; y++) for (let x = 0; x < lim.w; x++) { const i = ((y + lim.y) * w + x + lim.x) * 4, q = (y * lim.w + x) * 4; o[i] = g[q]; o[i + 1] = g[q + 1]; o[i + 2] = g[q + 2]; o[i + 3] = (g[q + 3] * A[i / 4]) / 255; } sobre.push({ n: ult, d: o, modo: v.modo, op: v.op / 100 }); }
+  if ((v = E('colorOverlay'))) sobre.push({ n: ult, d: pinta(v.cor, A), modo: v.modo, op: v.op / 100 });
+  if ((v = E('satin'))) { const [dx, dy] = des(v), a = gauss1(desloca(dx, dy), w, h, v.tam / 2), b = gauss1(desloca(-dx, -dy), w, h, v.tam / 2), m = new Uint8ClampedArray(N); for (let i = 0; i < N; i++) { const t = Math.abs(a[i] - b[i]); m[i] = v.inv ? 255 - t : t; } sobre.push({ n: ult, d: pinta(v.cor, dentro(m)), modo: v.modo, op: v.op / 100 }); }
+  if ((v = E('innerGlow'))) { const m = gauss1(v.orig === 'b' ? desloca(0, 0, true) : A, w, h, v.tam / 2); sobre.push({ n: ult, d: pinta(v.cor, dentro(expande(m, v.esp))), modo: v.modo, op: v.op / 100 }); }
+  if ((v = E('innerShadow'))) sobre.push({ n: ult, d: pinta(v.cor, dentro(expande(gauss1(desloca(...des(v), true), w, h, v.tam / 2), v.esp))), modo: v.modo, op: v.op / 100 });
   if ((v = E('bevelEmboss'))) {
     const T = Math.max(1, v.tam), di = distancia(w, h, (i) => A[i] < 128), de = v.est === 'i' ? null : distancia(w, h, (i) => A[i] >= 128), H = new Float32Array(N);
     for (let i = 0; i < N; i++) { const a = Math.sqrt(di[i]), b = de ? Math.sqrt(de[i]) : 0; H[i] = v.est === 'i' ? Math.min(a, T) : v.est === 'e' ? T - Math.min(b, T) : Math.min(T, Math.max(0, T / 2 + (a || -b))); }
@@ -73,7 +73,7 @@ export function calcular(A, w, h, est, lim, padroes) {
     const m = new Uint8ClampedArray(N), T = v.pos === 'c' ? v.tam / 2 : v.tam;
     if (v.pos !== 'i') { const d = distancia(w, h, (i) => A[i] >= 128); for (let i = 0; i < N; i++) if (A[i] < 255) m[i] = Math.max(0, Math.min(1, T + 1 - Math.sqrt(d[i]))) * 255; }
     if (v.pos !== 'e') { const d = distancia(w, h, (i) => A[i] < 128); for (let i = 0; i < N; i++) if (A[i] >= 128) m[i] = Math.max(m[i], Math.max(0, Math.min(1, T + 1 - Math.sqrt(d[i]))) * A[i]); }
-    sobre.push({ d: pinta(v.cor, m), modo: v.modo, op: v.op / 100 });
+    sobre.push({ n: ult, d: pinta(v.cor, m), modo: v.modo, op: v.op / 100 });
   }
   return { sob, sobre };
 }
