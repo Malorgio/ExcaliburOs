@@ -1,4 +1,4 @@
-//! Excalibur WorkOS — backend Tauri v2.
+//! Excalibur OS — backend Tauri v2.
 //! Nada pesado inicia no boot: Tor, torrent, Nostr, e-mail e o painel IA só nascem no primeiro uso.
 
 mod adblock;
@@ -424,9 +424,12 @@ pub fn run() {
             conta::pin_verify,
             conta::pin_set,
             conta::pin_clear,
-<<<<<<< HEAD
-            estudio::studio_write_bytes,
-            estudio::studio_read_bytes,
+            estudio::studio_menu,
+            estudio::studio_ler,
+            estudio::studio_gravar,
+            estudio::studio_ortografia,
+            estudio::studio_sugestoes,
+            estudio::studio_revelar,
             escritorio::office_engine,
             escritorio::office_start,
             escritorio::office_call,
@@ -436,14 +439,6 @@ pub fn run() {
             escritorio::office_print,
             escritorio::office_import,
             escritorio::office_export,
-=======
-            estudio::studio_menu,
-            estudio::studio_ler,
-            estudio::studio_gravar,
-            estudio::studio_ortografia,
-            estudio::studio_sugestoes,
-            estudio::studio_revelar,
->>>>>>> origin/main
             planilha::sheet_open,
             planilha::sheet_save,
             // Controle (finanças)

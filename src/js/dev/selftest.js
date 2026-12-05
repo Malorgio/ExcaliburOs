@@ -730,6 +730,7 @@ export async function runUi() {
 
   await step('Escritório: documento editado na folha, salvo em .docx e reaberto', async () => {
     const w = await focusApp('Escritório');
+    if (await invoke('office_engine').catch(() => false)) return escritorioMotor(w, 'doc');
     (await waitFor(() => w.querySelector('.office-tile[aria-label="Novo Documento"]'), 4000, 'cartão Documento')).click();
     const paper = await waitFor(() => w.querySelector('.doc-paper'), 4000, 'folha');
     // digita como o usuário: título, parágrafo com negrito, lista numerada
@@ -769,6 +770,7 @@ export async function runUi() {
 
   await step('Escritório: planilha digitada na grade, salva em .xlsx e reaberta', async () => {
     const w = await focusApp('Escritório');
+    if (await invoke('office_engine').catch(() => false)) return escritorioMotor(w, 'sheet');
     const homeBtn = await waitFor(() => w.querySelector('.office-tile[aria-label="Nova Planilha"]'), 4000, 'cartão Planilha');
     homeBtn.click();
     const ed = await waitFor(() => w.querySelector('.sh-edit'), 4000, 'grade');
@@ -1663,6 +1665,60 @@ export async function runUi() {
 // ---------------------------------------------------------------- abas nativas não podem "vazar" para fora do Browser
 const tabState = () => invoke('selftest_tab_state');
 const dockBtn = (label) => document.querySelector(`#dock button[aria-label="${label}"]`);
+/**
+ * Documento e Planilha sobre o motor do Escritório: digita pela tela, salva no formato do Office,
+ * recusa caminho protegido, fecha com confirmação e reabre pelo Acervo conferindo o conteúdo.
+ */
+async function escritorioMotor(w, qual) {
+  const doc = qual === 'doc';
+  (await waitFor(() => w.querySelector(`.office-tile[aria-label="${doc ? 'Novo Documento' : 'Nova Planilha'}"]`), 4000, 'cartão')).click();
+  const { telas } = await import(doc ? '../office/documento/tela.js' : '../office/planilha/tela.js');
+  const api = await waitFor(() => telas.get(w.querySelector(`.esc.${doc ? 'documento' : 'planilha'}`)?.parentElement), 8000, 'tela do motor');
+  const m = api.motor;
+  if (doc) {
+    // digita como o teclado: beforeinput no campo escondido da folha
+    const entrada = w.querySelector('.dc-entrada');
+    const tecla = (data, inputType = 'insertText') => entrada.dispatchEvent(new InputEvent('beforeinput', { inputType, data, bubbles: true, cancelable: true }));
+    for (const ch of 'Relatório anual') tecla(ch);
+    tecla(null, 'insertParagraph');
+    for (const ch of 'Receita cresceu') tecla(ch);
+    await sleep(800); // a digitação vai em fila para o motor
+  } else {
+    await m.chamar('range.setValues', { range: 'A1', values: [['Produto', 'Preço'], ['Café', 12.5], ['Chá', 8], ['Total', '=SUM(B2:B3)']] });
+  }
+  const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+  const path = `${home}/Documents/${doc ? 'relatorio.docx' : 'precos.xlsx'}`;
+  await m.exportar('file.saveAs', {}, path);
+  await rejects(m.exportar('file.saveAs', {}, `${home}/.ssh/x.${doc ? 'docx' : 'xlsx'}`), /negad|proteg|não permitid|fora/i);
+  // deixa alterações para a confirmação ao fechar
+  if (doc) { w.querySelector('.dc-entrada').dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: '!', bubbles: true, cancelable: true })); await sleep(500); }
+  else { await m.chamar('cell.set', { input: 'alterada' }); api.estado.e = await m.chamar('estado'); }
+  w.querySelector('.win-ctl .c').click();
+  const discard = await waitFor(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Fechar sem salvar'), 3000, 'confirmação ao fechar');
+  discard.click();
+  await waitFor(() => !document.body.contains(w), 3000, 'janela fechada');
+  const { openFile } = (await import('../windows/wm.js')).ctxBase;
+  openFile(path);
+  const w2 = await waitFor(() => { const f = focusedWin(); return f?.getAttribute('aria-label') === 'Escritório' && f.querySelector(`.esc.${doc ? 'documento' : 'planilha'}`) && f; }, 8000, 'arquivo reaberto');
+  const api2 = await waitFor(() => telas.get(w2.querySelector('.esc')?.parentElement), 4000, 'tela reaberta');
+  let resumo;
+  if (doc) {
+    const r = await api2.motor.chamar('document.text');
+    const t = typeof r === 'string' ? r : r?.text || '';
+    assert(/Relatório anual/.test(t) && /Receita cresceu/.test(t), `texto: ${t.slice(0, 120)}`);
+    resumo = 'texto digitado voltou do .docx';
+  } else {
+    const c = await api2.motor.chamar('celula', { l: 3, c: 1 });
+    assert(/SUM\(B2:B3\)/i.test(c.editar || '') && /20[.,]5/.test(c.texto), `B4: ${JSON.stringify({ e: c.editar, t: c.texto })}`);
+    const a = await api2.motor.chamar('celula', { l: 1, c: 0 });
+    assert(a.texto === 'Café', `A2: ${a.texto}`);
+    resumo = '=SUM(B2:B3) = 20,5 de volta do .xlsx';
+  }
+  w2.querySelector('.win-ctl .c').click();
+  await waitFor(() => !document.body.contains(w2), 3000, 'segunda janela fechada');
+  return `${resumo}; caminho protegido recusado; reaberto pelo Acervo`;
+}
+
 async function focusApp(label) {
   // clicar no Dock num app que já está em foco minimiza a janela: só clica se precisar
   if (focusedWin()?.getAttribute('aria-label') !== label) {

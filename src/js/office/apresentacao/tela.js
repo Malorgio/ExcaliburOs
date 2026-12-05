@@ -686,7 +686,7 @@ export async function criarApresentacao(root, opts = {}) {
     });
     function saiuTela() { if (!document.fullscreenElement && sh.vivo && !naJanela) sair(); }
     document.addEventListener('fullscreenchange', saiuTela);
-    const obsTela = new ResizeObserver(() => { if (sh.vivo) quadro({ t: 0 }); }); obsTela.observe(tela);
+    const obsTela = new ResizeObserver(() => requestAnimationFrame(() => { if (sh.vivo) quadro({ t: 0 }); })); obsTela.observe(tela);
     await tocar(info);
   }
 
@@ -728,7 +728,8 @@ export async function criarApresentacao(root, opts = {}) {
     const cmd = MAC ? ev.metaKey : ev.ctrlKey, t = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key, f = cmd && LOCAIS[(ev.shiftKey ? 'S+' : '') + t];
     if (f) { ev.preventDefault(); f(); }
   });
-  const obs = new ResizeObserver(() => { if (S.zoom == null && S.e) { escalaFeita = 0; desenhar(); pintar(); } }); obs.observe(palco);
+  // redesenha no quadro seguinte: mudar o tamanho dentro do aviso do ResizeObserver gera o erro de laço
+  let rq = 0; const obs = new ResizeObserver(() => { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => { if (S.zoom == null && S.e) { escalaFeita = 0; desenhar(); pintar(); } }); }); obs.observe(palco);
   await abrir(opts.path || null);
 
   const api = {

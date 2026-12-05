@@ -657,7 +657,7 @@ export async function criarDocumento(root, opts = {}) {
   clear(root).append(no);
   no.addEventListener('keydown', (e) => { if (e.target === entrada) return; const a = acorde(e); if (a && LOCAIS[a] && !e.target.closest('input,textarea,select,[contenteditable]')) { e.preventDefault(); acaoLocal(LOCAIS[a]); } });
   rolagem.addEventListener('pointerdown', (e) => { if (e.target === rolagem || e.target === folhas) { e.preventDefault(); foco(); } });
-  const obs = new ResizeObserver(() => { pintar(); regua(); }); obs.observe(rolagem);
+  let rq = 0; const obs = new ResizeObserver(() => { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => { pintar(); regua(); }); }); obs.observe(rolagem);
   // atalhos do motor (registro): "Mod+B / Ctrl+B" → comando
   m.chamar('comandos').then((l) => { for (const c of l || []) for (const s of String(c.shortcut || '').split(' / ').filter(Boolean)) { const a = normal(s); if (!S.atalhos.has(a)) S.atalhos.set(a, c.id); } }).catch(() => {});
   await abrir(opts.path || null);

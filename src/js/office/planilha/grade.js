@@ -303,7 +303,7 @@ const ro = [S.e.aba, S.e.revisao, S.e.caminho].join();
   }
   let quadro = 0;
   corpo.addEventListener('scroll', () => { if (!S.e) return; mover(); quadro ||= requestAnimationFrame(() => { quadro = 0; atualizar(); }); });
-  new ResizeObserver(() => { if (S.e) { ajustarEspaco(); atualizar(); } }).observe(corpo);
+  let rq = 0; new ResizeObserver(() => { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => { if (S.e) { ajustarEspaco(); atualizar(); } }); }).observe(corpo);
 
   /** Onde fica uma caixa da planilha, em pixels da vista. */
   const naVista = ([x, y, w, h]) => { const k = z(); return [(x < fx() ? x : x - sx()) * k, (y < fy() ? y : y - sy()) * k, w * k, h * k]; };
