@@ -426,6 +426,7 @@ pub fn run() {
             estudio::studio_gravar,
             estudio::studio_ortografia,
             estudio::studio_sugestoes,
+            estudio::studio_revelar,
             planilha::sheet_open,
             planilha::sheet_save,
             // Controle (finanças)

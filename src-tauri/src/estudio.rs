@@ -121,6 +121,24 @@ pub struct Ortografia {
     idiomas: Vec<String>,
 }
 
+/// Arquivo › Mostrar na pasta: abre o Finder com o documento escolhido. Só o que `files::scoped` aceita.
+#[tauri::command]
+pub fn studio_revelar(path: String) -> Result<(), String> {
+    let p = crate::files::scoped(&path)?;
+    if !p.exists() {
+        return Err("O arquivo não está mais nesse lugar.".into());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let ok = std::process::Command::new("/usr/bin/open").arg("-R").arg(&p).status().map_err(|e| e.to_string())?;
+        if ok.success() { Ok(()) } else { Err("O Finder não abriu a pasta.".into()) }
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Err("Mostrar na pasta ainda só existe no macOS.".into())
+    }
+}
+
 #[tauri::command]
 pub fn studio_ortografia(texto: String, idioma: String) -> Result<Ortografia, String> {
     #[cfg(target_os = "macos")]

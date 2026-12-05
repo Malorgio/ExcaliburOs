@@ -41,3 +41,8 @@ test('texto encadeado passa o que não coube para o quadro seguinte', () => {
   const ya = D.linhas(a).map((l) => l.y), tudo = [...D.linhas(a), ...D.linhas(b)].map((l) => l.t.trim()).join(' ');
   assert.ok(Math.max(...ya) <= 40); assert.ok(b._t.length > 0); assert.equal(tudo.split(/\s+/).length, 60);
 });
+test('envelope com objeto superior: o conteúdo ocupa a forma', async () => {
+  const { envelopar } = await import('../../src/js/studio/vetor/envelope.js'), q = cam(C.retangulo(0, 0, 100, 50)), f = C.elipse(200, 0, 100, 100), [n] = envelopar(f, [q]), b = C.limites(n.subs);
+  assert.ok(Math.abs(b.x - 200) < 1 && Math.abs(b.w - 100) < 1 && Math.abs(b.y) < 2 && Math.abs(b.h - 100) < 2, JSON.stringify(b));
+  const meio = n.subs[0].p.filter((p) => Math.abs(p.x - 250) < 3); assert.ok(meio.some((p) => p.y < 3));
+});

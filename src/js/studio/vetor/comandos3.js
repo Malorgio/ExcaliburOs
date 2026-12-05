@@ -3,7 +3,8 @@ import { dialogo } from '../ui.js';
 import * as C from '../caminho.js';
 import * as D from './doc.js';
 import { vetorizar } from './rastreio.js';
-import { pickFile, pickFolder } from '../../api.js';
+import { envelopar } from './envelope.js';
+import { invoke, pickFile, pickFolder } from '../../api.js';
 import { paraSvg } from './io.js';
 import { lerBytes, ext } from '../foto/foto.js';
 
@@ -35,6 +36,9 @@ export function instalar3(X, { reg, doc, ed, folhas, fim, trocar, marcar }) {
     if (a) return vp.run(A, a); const o = tc(A)[0], v = await dialogo(A.host, { titulo: 'Opções de texto em um caminho', campos: [{ k: 'ec', tipo: 'lista', rotulo: 'Efeito', opcoes: EC, padrao: o.ec || 'rainbow' }, { k: 'al', tipo: 'lista', rotulo: 'Alinhar ao caminho', opcoes: [['base', 'Linha de base'], ['asc', 'Ascendente'], ['desc', 'Descendente'], ['centro', 'Centro']], padrao: o.alC || 'base' }, N('trk', 'Espaçamento', o.trk || 0, { min: -1000, max: 10000 }), { k: 'inv', tipo: 'caixa', rotulo: 'Inverter', padrao: false }] }); if (!v) return;
     for (const t of tc(A)) { t.ec = v.ec; t.alC = v.al; t.trk = v.trk; t.base = { base: 0, asc: -t.tam * 0.75, desc: t.tam * 0.22, centro: -t.tam * 0.27 }[v.al]; if (v.inv) t.cam = t.cam.map(C.inverterSub).reverse(); } fim(A, 'Opções de texto em um caminho');
   } };
+  const envs = (A) => ed(A).filter((g) => g.envO), rel0 = X['object.envelope.release'], exp0 = X['object.envelope.expand'];
+  X['object.envelope.release'] = { ...rel0, on: (A) => envs(A).length > 0 || rel0.on(A), run: (A) => { if (!envs(A).length) return rel0.run(A); const n = []; for (const g of envs(A)) { const l = [...g.envO.resto, g.envO.topo].map((o) => JSON.parse(JSON.stringify(o))); for (const o of l) for (const x of D.todos([o])) x.id = D.novoId(); trocar(A, [g], l); n.push(...l); } marcar(A, n); fim(A, 'Liberar envelope'); } };
+  X['object.envelope.expand'] = { ...exp0, on: (A) => envs(A).length > 0 || exp0.on(A), run: (A) => { if (!envs(A).length) return exp0.run(A); for (const g of envs(A)) { delete g.envO; g.nome = 'Envelope expandido'; } fim(A, 'Expandir envelope'); } };
   X['imageTrace.make'] = criar(false); X['imageTrace.makeAndExpand'] = criar(true);
   reg({
     'imageTrace.release': { on: (A) => rast(A).length > 0, run: (A) => { const n = []; for (const g of rast(A)) { const o = { ...g.rast.img, id: D.novoId() }; trocar(A, [g], [o]); n.push(o); } marcar(A, n); fim(A, 'Liberar rastreamento'); } },
@@ -59,6 +63,12 @@ export function instalar3(X, { reg, doc, ed, folhas, fim, trocar, marcar }) {
     'object.textWrap.options': { on: (A) => ed(A).length > 0, run: async (A) => { const q = ed(A).find((o) => o.quebra)?.quebra || { d: 6 }, v = await dialogo(A.host, { titulo: 'Opções de quebra de texto', campos: [N('d', 'Deslocamento', q.d, { min: -500, max: 500, sufixo: 'pt' }), { k: 'inv', tipo: 'caixa', rotulo: 'Inverter quebra', padrao: !!q.inv }, { tipo: 'nota', rotulo: 'O texto contorna a caixa do objeto. Inverter faz o objeto parar de empurrar sem perder a configuração.' }] }); if (!v) return; for (const o of ed(A)) o.quebra = { d: v.d, inv: v.inv }; fim(A, 'Opções de quebra de texto'); } },
     'view.textThreads': { on: (A) => !!A.s, ck: (A) => !!A.ver?.semFios, run: (A) => { A.ver.semFios = !A.ver.semFios; A.palco.sobrepor(); } },
     'assets.add': { on: (A) => ed(A).length > 0, aceita: (a) => typeof a?.multiple === 'boolean', run: (A, a) => { const l = ed(A), n = (A.d.ativos || []).length, nome = (o, i) => o.nome || `Ativo ${n + i + 1}`; A.d.ativos = [...(A.d.ativos || []), ...(a.multiple ? l.map((o, i) => ({ id: D.novoId(), nome: nome(o, i), ids: [o.id] })) : [{ id: D.novoId(), nome: nome(l.length === 1 ? l[0] : {}, 0), ids: l.map((o) => o.id) }])]; A.casca.mostrarPainel('assetExport', false); fim(A, 'Coletar para exportação'); } },
+    'object.envelope.makeWithTopObject': { on: (A) => ed(A).length > 1, run: (A) => {
+      const ord = [...D.todos(A.d.camadas)], l = [...ed(A)].sort((a, b) => ord.indexOf(a) - ord.indexOf(b)), topo = l[l.length - 1], resto = l.slice(0, -1), cs = resto.flatMap((o) => [...D.todos([o])]).filter((o) => o.tipo === 'cam');
+      if (topo.tipo !== 'cam' || !topo.subs.some((x) => x.f)) return A.aviso('O objeto de cima precisa ser um caminho fechado.'); if (!cs.length) return A.aviso('Só caminhos entram no envelope. Crie contornos dos textos antes.');
+      const n = envelopar(topo.subs, cs); if (!n) return A.aviso('A forma de cima não tem área.'); const g = D.obj({ tipo: 'grupo', nome: 'Envelope', envO: JSON.parse(JSON.stringify({ topo, resto })), filhos: n }); trocar(A, l, [g]); fim(A, 'Envelope com objeto superior');
+    } },
+    'file.reveal': { on: (A) => !!A.s?.path, run: async (A) => { try { await invoke('studio_revelar', { path: A.s.path }); } catch (e) { A.erro(e); } } },
     'x.substituirImagem': { on: (A) => img(A).length === 1, run: async (A) => { try { if (await substituirImagem(A, img(A)[0])) fim(A, 'Substituir vínculo'); } catch (e) { A.erro(e); } } },
   }, doc);
 }

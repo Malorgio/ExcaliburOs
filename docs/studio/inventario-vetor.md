@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 719 itens: 558 feitos, 15 parciais, 146 faltam.
+- Menus: 719 itens: 560 feitos, 15 parciais, 144 faltam.
 - Ferramentas: 55 de 61.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -82,7 +82,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Abrir… | ⌘O |  |
 | ✓ | Abrir Arquivos Recentes › (lista do documento) | | |
 | ✓ | Abrir Arquivos Recentes › Limpar Arquivos Recentes |  |  |
-| · | Mostrar na Pasta |  |  |
+| ✓ | Mostrar na Pasta |  |  |
 | ✓ | Fechar Arquivo | ⌘W |  |
 | ✓ | Fechar Tudo | ⌥⌘W |  |
 | ✓ | Salvar | ⌘S |  |
@@ -262,7 +262,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Distorção de Envelope › Redefinir com Distorção… |  |  |
 | · | Distorção de Envelope › Criar com Malha… | ⌥⌘M |  |
 | · | Distorção de Envelope › Redefinir com Malha… |  |  |
-| · | Distorção de Envelope › Criar com Objeto Superior | ⌥⌘C |  |
+| ✓ | Distorção de Envelope › Criar com Objeto Superior | ⌥⌘C |  |
 | ✓ | Distorção de Envelope › Liberar |  |  |
 | · | Distorção de Envelope › Opções do Envelope… |  |  |
 | ✓ | Distorção de Envelope › Expandir |  |  |
