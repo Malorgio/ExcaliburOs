@@ -70,7 +70,8 @@ export async function mount(root, ctx) {
     if (!grupos.length) { grid.append(el('div', { class: 'empty', text: 'Nenhum app encontrado.' })); return; }
     if (exib === 'grade' || (exib === 'categoria' && term)) {
       // com busca, a categoria mostra direto os cartões (como no Iniciar: o resultado importa mais que a pasta)
-      for (const g of grupos) for (const id of g.apps) grid.append(cartao(id, running));
+      // em ordem alfabética (pt-BR, "Á" junto de "A"), a mesma da Lista
+      for (const { apps } of porLetra(APPS, term)) for (const id of apps) grid.append(cartao(id, running));
       return;
     }
     if (exib === 'lista') {
