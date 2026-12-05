@@ -15,8 +15,8 @@ CREATE TABLE IF NOT EXISTS tl_history(path TEXT PRIMARY KEY, name TEXT NOT NULL,
   dur REAL NOT NULL DEFAULT 0, ts INTEGER NOT NULL);
 ";
 
-const MIDIA: &[&str] = &["mp4", "m4v", "mov", "webm", "mp3", "m4a", "aac", "wav", "flac", "aif", "aiff", "caf", "mkv", "avi", "wmv", "flv", "mpg", "mpeg", "ts", "m2ts", "ogg", "ogv", "oga", "opus", "wma", "3gp"];
-const AUDIO: &[&str] = &["mp3", "m4a", "aac", "wav", "flac", "aif", "aiff", "caf", "ogg", "oga", "opus", "wma"];
+pub(crate) const MIDIA: &[&str] = &["mp4", "m4v", "mov", "webm", "mp3", "m4a", "aac", "wav", "flac", "aif", "aiff", "caf", "mkv", "avi", "wmv", "flv", "mpg", "mpeg", "ts", "m2ts", "ogg", "ogv", "oga", "opus", "wma", "3gp"];
+pub(crate) const AUDIO: &[&str] = &["mp3", "m4a", "aac", "wav", "flac", "aif", "aiff", "caf", "ogg", "oga", "opus", "wma"];
 const LEGENDA: &[&str] = &["srt", "vtt", "ass", "ssa"];
 const MAX_LEGENDA: u64 = 2 * 1024 * 1024;
 const MAX_PNG: usize = 40 * 1024 * 1024;
@@ -94,8 +94,8 @@ pub struct Info {
 }
 
 #[tauri::command]
-pub fn tl_info(path: String) -> Result<Info, String> {
-    let p = crate::files::scoped(&path)?;
+pub fn tl_info(app: AppHandle, path: String) -> Result<Info, String> {
+    let p = crate::taliesin_lib::midia_scoped(&app, &path)?;
     if !tem_ext(&p, MIDIA) {
         return Err("Não é um arquivo de áudio ou vídeo.".into());
     }
@@ -112,8 +112,8 @@ pub fn tl_info(path: String) -> Result<Info, String> {
 
 /// Áudios e vídeos de uma pasta (só ela, sem subpastas), para montar a fila.
 #[tauri::command]
-pub fn tl_scan(dir: String) -> Result<Vec<String>, String> {
-    let d = crate::files::scoped(&dir)?;
+pub fn tl_scan(app: AppHandle, dir: String) -> Result<Vec<String>, String> {
+    let d = crate::taliesin_lib::midia_scoped(&app, &dir)?;
     if !d.is_dir() {
         return Err("Escolha uma pasta.".into());
     }
@@ -121,8 +121,8 @@ pub fn tl_scan(dir: String) -> Result<Vec<String>, String> {
 }
 
 #[tauri::command]
-pub fn tl_sub(path: String) -> Result<String, String> {
-    let p = crate::files::scoped(&path)?;
+pub fn tl_sub(app: AppHandle, path: String) -> Result<String, String> {
+    let p = crate::taliesin_lib::midia_scoped(&app, &path)?;
     if !tem_ext(&p, LEGENDA) {
         return Err("Legenda precisa ser .srt, .vtt, .ass ou .ssa.".into());
     }
@@ -155,16 +155,17 @@ pub fn tl_history(app: AppHandle) -> Result<Vec<Hist>, String> {
 /// Guarda onde parou (perto do fim conta como visto: posição volta a 0).
 #[tauri::command]
 pub fn tl_history_save(app: AppHandle, path: String, pos: f64, dur: f64) -> Result<(), String> {
-    let p = crate::files::scoped(&path)?;
+    let p = crate::taliesin_lib::midia_scoped(&app, &path)?;
     let (pos, dur) = (if pos.is_finite() { pos.max(0.0) } else { 0.0 }, if dur.is_finite() { dur.max(0.0) } else { 0.0 });
-    let pos = if dur > 0.0 && (dur - pos < 20.0 || pos / dur > 0.97) { 0.0 } else { pos };
+    let fim = dur > 0.0 && (dur - pos < 20.0 || pos / dur > 0.97);
+    let pos = if fim { 0.0 } else { pos };
     let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let kind = if tem_ext(&p, AUDIO) { "audio" } else { "video" };
     with(&app, |c| {
         c.execute(
-            "INSERT INTO tl_history(path, name, kind, pos, dur, ts) VALUES(?1,?2,?3,?4,?5,?6)
-             ON CONFLICT(path) DO UPDATE SET pos=?4, dur=?5, ts=?6",
-            params![texto(&p), name, kind, pos, dur, now_secs() as i64],
+            "INSERT INTO tl_history(path, name, kind, pos, dur, ts, visto) VALUES(?1,?2,?3,?4,?5,?6,?7)
+             ON CONFLICT(path) DO UPDATE SET pos=?4, dur=?5, ts=?6, visto=MAX(visto, ?7)",
+            params![texto(&p), name, kind, pos, dur, now_secs() as i64, fim as i64],
         )
         .map(|_| ())
     })

@@ -532,7 +532,6 @@ pub struct Resultado {
 
 struct Sel {
     num: u64,
-    id: u32,
     codec: Codec,
     prefixo: Vec<u8>,
     tam_nal: usize,
@@ -608,7 +607,6 @@ pub fn mkv_para_mp4(origem: &Path, destino: &Path, progresso: &dyn Fn(u32), canc
         };
         v_sel = Some(Sel {
             num: t.track_number().get(),
-            id: 1,
             codec,
             prefixo: prefixo_de(t)?,
             tam_nal,
@@ -650,7 +648,6 @@ pub fn mkv_para_mp4(origem: &Path, destino: &Path, progresso: &dyn Fn(u32), canc
             };
             Some(Sel {
                 num: t.track_number().get(),
-                id: 2,
                 codec,
                 prefixo: prefixo_de(t)?,
                 tam_nal: 0,
@@ -840,20 +837,20 @@ mod tests {
 
     #[test]
     fn tempos_com_quadros_b() {
-        // ordem de decodificação I P B B (PTS 0, 3, 1, 2) a 1 unidade por quadro
+        // ordem de decodificação I P B B (PTS 0, 3, 1, 2): DTS = 0,1,2,3 e o atraso d = 1 deixa todo ctts ≥ 0
         let (durs, ctts, d) = tempos_video(&[0, 3, 1, 2], 1);
         assert_eq!(durs, [1, 1, 1, 1]);
-        // DTS = 0,1,2,3 (menos o atraso); CTS - DTS ≥ 0
-        assert_eq!(d, 0);
-        assert_eq!(ctts, [0, 2, 0, 0].map(|x: u32| x)); // P em DTS 1 aparece em 3
-        let (_, ctts, d) = tempos_video(&[0, 2, 1], 1);
-        assert_eq!((d, ctts), (0, vec![0, 1, 0]));
-        let (_, ctts, d) = tempos_video(&[2, 0, 1], 1); // começa com PTS > DTS mínimo: precisa de atraso
-        assert!(ctts.iter().all(|_| true));
-        assert_eq!(d, 0);
-        let (_, c2, d2) = tempos_video(&[1, 0, 2], 1);
-        assert_eq!(d2, 1);
-        assert_eq!(c2, [1, 1, 1]);
+        assert_eq!((d, ctts), (1, vec![1, 3, 0, 0]));
+        // apresentação = DTS + ctts = PTS + d em todas as amostras
+        for pts in [vec![0i64, 2, 1], vec![2, 0, 1], vec![1, 0, 2], vec![0, 1, 2]] {
+            let (_, c, d) = tempos_video(&pts, 1);
+            let mut ord = pts.clone();
+            ord.sort();
+            for i in 0..pts.len() {
+                assert_eq!(ord[i] - ord[0] + c[i] as i64, pts[i] - ord[0] + d as i64);
+            }
+        }
+        assert_eq!(tempos_video(&[0, 1, 2], 5), (vec![1, 1, 1], vec![0, 0, 0], 0));
     }
 
     #[test]
@@ -910,10 +907,10 @@ mod tests {
         for t in [b"mvhd", b"trak", b"avc1", b"avcC", b"mp4a", b"esds", b"stss", b"co64", b"elst"] {
             assert!(m.windows(4).any(|w| w == t), "falta {}", String::from_utf8_lossy(t));
         }
-        // duração do filme: 1 s de vídeo (30 × 3000 / 90000)
+        // duração do filme: a maior faixa (áudio: 47 × 1024 / 48000 = 1002 ms + 20 ms de espera)
         let i = m.windows(4).position(|w| w == b"mvhd").unwrap();
         let dur = u32::from_be_bytes([m[i + 20], m[i + 21], m[i + 22], m[i + 23]]);
-        assert_eq!(dur, 1000);
+        assert_eq!(dur, 1022);
     }
 
     #[test]
@@ -926,5 +923,14 @@ mod tests {
         h.extend_from_slice(b"XVID");
         assert_eq!(codec_avi(&h).as_deref(), Some("MPEG-4 Parte 2 (XviD/DivX)"));
         assert_eq!(nome_codec("A_DTS"), "DTS");
+    }
+
+    /// Remux de um arquivo real: `MKV_IN=… MP4_OUT=… cargo test remux_de_arquivo -- --ignored` (o autoteste faz o mesmo no app).
+    #[test]
+    #[ignore]
+    fn remux_de_arquivo() {
+        let (Ok(a), Ok(b)) = (std::env::var("MKV_IN"), std::env::var("MP4_OUT")) else { return };
+        let r = mkv_para_mp4(Path::new(&a), Path::new(&b), &|_| {}, &AtomicBool::new(false)).unwrap();
+        eprintln!("{r:?}");
     }
 }

@@ -49,6 +49,8 @@ mod system;
 mod torrent;
 mod tor;
 mod taliesin;
+mod remux;
+mod taliesin_lib;
 mod bainha;
 mod xadrez;
 mod elo;
@@ -291,6 +293,32 @@ pub fn run() {
             taliesin::tl_history_remove,
             taliesin::tl_history_clear,
             taliesin::tl_snapshot,
+            taliesin_lib::tl_folders,
+            taliesin_lib::tl_folder_add,
+            taliesin_lib::tl_folder_pick,
+            taliesin_lib::tl_folder_remove,
+            taliesin_lib::tl_asset,
+            taliesin_lib::tl_lib_scan,
+            taliesin_lib::tl_watch,
+            taliesin_lib::tl_lib_list,
+            taliesin_lib::tl_lib_groups,
+            taliesin_lib::tl_media_get,
+            taliesin_lib::tl_tags_save,
+            taliesin_lib::tl_thumb_save,
+            taliesin_lib::tl_mark,
+            taliesin_lib::tl_playlists,
+            taliesin_lib::tl_playlist_save,
+            taliesin_lib::tl_playlist_get,
+            taliesin_lib::tl_playlist_delete,
+            taliesin_lib::tl_m3u_save,
+            taliesin_lib::tl_m3u_load,
+            taliesin_lib::tl_play_log,
+            taliesin_lib::tl_stats,
+            taliesin_lib::tl_remux,
+            taliesin_lib::tl_remux_cancel,
+            taliesin_lib::tl_online_capas,
+            taliesin_lib::tl_online_capa,
+            taliesin_lib::tl_online_filme,
             files::asset_liberar,
             atalho::atalho_global_estado,
             // Elo (celular)

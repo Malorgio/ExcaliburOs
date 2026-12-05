@@ -61,6 +61,10 @@ tauri-plugin-global-shortcut = "2"
 chrono = "0.4"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp"] }
 ttf-parser = "0.25"
+# Taliesin (decisão #113): etiquetas de áudio/MP4 (MIT/Apache), leitura de MKV para o remux (MIT/Apache/Zlib), observador de pastas (CC0, FSEvents)
+lofty = "0.25"
+matroska-demuxer = "0.8"
+notify = "8"
 
 # já vêm com o Tauri; usados para fotografar a página da Avalon (foto.rs)
 [target.'cfg(target_os = "macos")'.dependencies]
