@@ -24,3 +24,13 @@ test('rastreamento: quadrado com furo vira dois contornos; cores saem certas', (
   const w = 40, h = 40, m = new Uint8Array(w * h), p = new Uint8ClampedArray(w * h * 4).fill(255); for (let y = 5; y < 35; y++) for (let x = 5; x < 35; x++) if (x < 15 || x >= 25 || y < 15 || y >= 25) { m[y * w + x] = 1; p.set([200, 0, 0, 255], (y * w + x) * 4); }
   assert.equal(contornosMasc(m, w, h).length, 2); const r = vetorizar(p, w, h, { n: 2, t: 1, r: 4, b: true }); assert.equal(r.length, 1); assert.equal(r[0].cor, '#c80000'); const b = C.limites(r[0].subs); assert.ok(Math.abs(b.x - 5) < 1 && Math.abs(b.w - 30) < 1.5, JSON.stringify(b)); assert.equal(r[0].subs.length, 2);
 });
+
+test('varinha mágica: cor com tolerância e atributos ligados', () => {
+  const a = cam(C.retangulo(0, 0, 10, 10), { fill: '#ff0000', sw: 1 }), b = cam(C.retangulo(0, 0, 10, 10), { fill: '#f00a0a', sw: 4 }), c = cam(C.retangulo(0, 0, 10, 10), { fill: '#0000ff' });
+  assert.ok(D.parecido(a, b)); assert.ok(!D.parecido(a, c)); assert.ok(!D.parecido(a, b, { ...D.VARINHA, fill: [true, 5] }));
+  assert.ok(!D.parecido(a, b, { ...D.VARINHA, sw: [true, 2] })); assert.ok(!D.parecido(a, a, { fill: [false], stroke: [false], sw: [false], op: [false], modo: [false] }));
+});
+test('rastreamento ao vivo: a imagem guardada acompanha o grupo', () => {
+  const g = D.obj({ tipo: 'grupo', rast: { img: { tipo: 'img', m: [1, 0, 0, 1, 10, 20], w: 5, h: 5 }, v: {} }, filhos: [cam(C.retangulo(10, 20, 5, 5))] });
+  D.transformar(g, C.mEscala(2, 2)); assert.deepEqual(g.rast.img.m, [2, 0, 0, 2, 20, 40]); assert.equal(C.limites(g.filhos[0].subs).x, 20);
+});

@@ -15,6 +15,8 @@ import { paraSvg, deSvg, paraPdf, efeitosProntos } from './io.js';
 import { px, cssPadrao } from './visual.js';
 import { GRUPOS, criarFerramentas } from './ferramentas.js';
 import { lerPrefs, aplicarPrefs } from '../comum.js';
+import { ligarAcoes } from '../acoes.js';
+import { achatar } from '../shell-core.js';
 import { COMANDOS, ATALHOS, DINAMICOS, UN, colar } from './comandos.js';
 import { criarPaineis, LAYOUT } from './paineis.js';
 import { tela, lerBytes, gravarBytes, bytesDe, ext } from '../foto/foto.js';
@@ -28,6 +30,7 @@ export function criarVetor(root, { path, titulo, novo } = {}, X = {}) {
   const CM = X.comandos || COMANDOS, clonar = X.clonar || D.clonar, K = X.id || 'vetor';
   let am; try { am = JSON.parse(localStorage.getItem(`studio-${K}-amostras`)); } catch { /* padrão */ }
   const A = { pref: lerPrefs(K), docs: [], i: -1, escTraco: true, grade: 12, ver: { smart: true, guias: true, caixa: true, arestas: true, pranchetas: true }, amostras: am || AM, modo: 'normal' };
+  A.cmds = CM; ligarAcoes(A, K, (id, a) => { const m = achatar(X.menus || MENUS).find((i) => i.id === id && JSON.stringify(i.args ?? null) === JSON.stringify(a ?? null)) || achatar(X.menus || MENUS).find((i) => i.id === id); return m?.label || id; });
   Object.defineProperties(A, { s: { get: () => A.docs[A.i] }, d: { get: () => A.docs[A.i]?.doc }, v: { get: () => A.docs[A.i]?.vista || novaVista() }, host: { get: () => A.casca.no } });
   const erro = (A.erro = (e) => toast(String(e?.message || e), 'error')); A.aviso = (t) => toast(t); A.rodar = (id, a) => { const c = CM[id]; if (c && (!c.on || c.on(A, a))) c.run(A, a); }; A.alinhar = (x) => COMANDOS['object.align'].run(A, x);
   A.guardaAm = () => localStorage.setItem(`studio-${K}-amostras`, JSON.stringify(A.amostras)); A.amostrasPadrao = () => { A.amostras = AM; A.guardaAm(); A.casca.atualizar(); };

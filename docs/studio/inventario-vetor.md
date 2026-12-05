@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 719 itens: 539 feitos, 15 parciais, 165 faltam.
+- Menus: 719 itens: 548 feitos, 14 parciais, 157 faltam.
 - Ferramentas: 55 de 61.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -205,7 +205,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Mostrar Tudo | ⌥⌘3 |  |
 | ✓ | Expandir… |  |  |
 | ✓ | Expandir Aparência |  |  |
-| · | Recortar Imagem |  |  |
+| ✓ | Recortar Imagem |  |  |
 | ✓ | Rasterizar… |  |  |
 | · | Criar Malha de Gradiente… |  |  |
 | ✓ | Criar Mosaico de Objetos… |  |  |
@@ -276,10 +276,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Pintura ao Vivo › Liberar |  |  |
 | · | Pintura ao Vivo › Opções de Lacuna… |  |  |
 | ✓ | Pintura ao Vivo › Expandir |  |  |
-| ◐ | Rastreamento de Imagem › Criar |  | O resultado são caminhos comuns, sem voltar a ajustar depois. |
+| ✓ | Rastreamento de Imagem › Criar |  |  |
 | ✓ | Rastreamento de Imagem › Criar e Expandir |  |  |
-| · | Rastreamento de Imagem › Liberar |  |  |
-| · | Rastreamento de Imagem › Expandir |  |  |
+| ✓ | Rastreamento de Imagem › Liberar |  |  |
+| ✓ | Rastreamento de Imagem › Expandir |  |  |
 | · | Quebra de Texto › Criar |  |  |
 | · | Quebra de Texto › Liberar |  |  |
 | · | Quebra de Texto › Opções de Quebra de Texto… |  |  |
@@ -727,12 +727,12 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Barras de Ferramentas › Nova Barra de Ferramentas… |  |  |
 | · | Barras de Ferramentas › Gerenciar Barras de Ferramentas… |  |  |
 | · | 3D e Materiais |  |  |
-| · | Ações |  |  |
+| ✓ | Ações |  |  |
 | ✓ | Alinhar | ⇧F7 |  |
 | ✓ | Amostras |  |  |
 | ✓ | Aparência | ⇧F6 |  |
 | · | Aprender |  |  |
-| · | Atributos | ⌘F11 |  |
+| ✓ | Atributos | ⌘F11 |  |
 | · | Bibliotecas |  |  |
 | ✓ | Camadas | F7 |  |
 | · | Console de scripts |  |  |
@@ -745,7 +745,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Informações | ⌘F8 |  |
 | ✓ | Informações do Documento |  |  |
 | · | Interatividade SVG |  |  |
-| · | Links |  |  |
+| ✓ | Links |  |  |
 | ✓ | Pathfinder | ⇧⌘F9 |  |
 | ✓ | Pranchetas |  |  |
 | · | Mesclar |  |  |
@@ -755,7 +755,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Production Preflight |  |  |
 | ✓ | Propriedades |  |  |
 | ✓ | Propriedades CSS |  |  |
-| · | Rastreamento de Imagem |  |  |
+| ✓ | Rastreamento de Imagem |  |  |
 | · | Redigitar |  |  |
 | · | Roda de Cores |  |  |
 | ✓ | Símbolos | ⇧⌘F11 |  |
@@ -771,7 +771,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Transformar | ⇧F8 |  |
 | ✓ | Transparência | ⇧⌘F10 |  |
 | · | Variáveis |  |  |
-| · | Varinha Mágica |  |  |
+| ✓ | Varinha Mágica |  |  |
 | · | Visualização de Separações |  |  |
 | · | Visualização do Achatamento |  |  |
 | ✓ | Bibliotecas de Amostras › Amostras Padrão |  |  |

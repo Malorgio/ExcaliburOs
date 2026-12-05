@@ -56,8 +56,16 @@ function moverQuadro(o, m, noGrupo) {
   const so = !m[1] && !m[2] && m[0] > 0 && m[3] > 0, mexe = !so || quadros.escala || noGrupo, desloca = m[0] === 1 && m[3] === 1; if (o.im && (mexe || desloca)) o.im = { ...o.im, m: C.mult(m, o.im.m) };
   if (o.q === 'texto' && mexe && !desloca) { const t = C.mult([...m.slice(0, 4), 0, 0], [...(o.t || [1, 0, 0, 1]), 0, 0]), a = Math.atan2(t[1], t[0]), s = t[0] * t[3] - t[1] * t[2] < 0 ? -1 : 1, k = quadros.escala || noGrupo ? Math.sqrt(Math.abs(t[0] * t[3] - t[1] * t[2])) : Math.hypot(...(o.t || [1, 0]).slice(0, 2)); o.t = [Math.cos(a) * k, Math.sin(a) * k, -Math.sin(a) * k * s, Math.cos(a) * k * s]; }
 }
+export const VARINHA = { fill: [true, 20], stroke: [false, 20], sw: [false, 5], op: [false, 5], modo: [false] };
+const rgbDe = (c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : null);
+/** Varinha mágica: `b` parece com `a` nos atributos ligados em `v`, dentro da tolerância de cada um. */
+export function parecido(a, b, v = VARINHA) {
+  const cor = (x, y, t) => { const p = rgbDe(x), q = rgbDe(y); return p && q ? p.every((c, i) => Math.abs(c - q[i]) <= t) : JSON.stringify(x ?? null) === JSON.stringify(y ?? null); };
+  if (!v.fill[0] && !v.stroke[0] && !v.sw[0] && !v.op[0] && !v.modo[0]) return false;
+  return (!v.fill[0] || cor(a.fill, b.fill, v.fill[1])) && (!v.stroke[0] || cor(a.stroke, b.stroke, v.stroke[1])) && (!v.sw[0] || Math.abs((a.sw || 0) - (b.sw || 0)) <= v.sw[1]) && (!v.op[0] || Math.abs((a.op ?? 1) - (b.op ?? 1)) * 100 <= v.op[1]) && (!v.modo[0] || (a.modo || 'normal') === (b.modo || 'normal'));
+}
 export function transformar(o, m, escTraco = true) {
-  for (const x of todos([o])) { if (x.sim) x.sim = { ...x.sim, m: C.mult(m, x.sim.m) }; if (x.filhos) continue; if (x.q) moverQuadro(x, m, x !== o); if (x.tipo === 'cam') { x.subs = C.transformar(x.subs, m); if (escTraco) x.sw = x.sw * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || x.sw; } else x.m = C.mult(m, x.m); }
+  for (const x of todos([o])) { if (x.rast) x.rast.img.m = C.mult(m, x.rast.img.m); if (x.sim) x.sim = { ...x.sim, m: C.mult(m, x.sim.m) }; if (x.filhos) continue; if (x.q) moverQuadro(x, m, x !== o); if (x.tipo === 'cam') { x.subs = C.transformar(x.subs, m); if (escTraco) x.sw = x.sw * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || x.sw; } else x.m = C.mult(m, x.m); }
 }
 /** Degradê em coordenadas do documento (a, b são guardados de 0 a 1 na caixa do objeto). */
 export const tinta = (p, b) => (p && typeof p === 'object' ? { ...p, a: [b.x + p.a[0] * b.w, b.y + p.a[1] * b.h], b: [b.x + p.b[0] * b.w, b.y + p.b[1] * b.h] } : p);
