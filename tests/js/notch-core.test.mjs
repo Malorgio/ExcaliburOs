@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { proximo, falta, blocos, posicao, semana, linkDe, tipoCopia, anel } from '../../src/js/desktop/notch-core.js';
+import { proximo, emQuanto, semana, linkDe, tipoCopia, anel } from '../../src/js/desktop/notch-core.js';
 
 const ev = (a, b, x = {}) => ({ title: a, occ_start: a, occ_end: b, all_day: false, ...x });
 
@@ -10,18 +10,7 @@ test('próximo compromisso: ignora dia todo e os que já passaram', () => {
   assert.equal(proximo(l, agora).min, 12);
   assert.equal(proximo([ev('2026-12-03T09:55')], agora).min, -5);
   assert.equal(proximo([], agora), null);
-  assert.deepEqual([0, 12, 59, 60, 1439, 2880].map(falta), ['agora', '12', '59', '1h', '24h', '2d']);
-});
-
-test('linha do tempo: blocos e marca de agora dentro de 0–100%', () => {
-  const d = '2026-12-03';
-  const l = blocos([ev(d + 'T08:00', d + 'T14:00'), ev(d + 'T06:00', d + 'T07:00'), ev('2026-12-02T23:00', d + 'T20:00'), ev(d + 'T22:00', '2026-12-04T01:00')], d);
-  const [a, c] = l;
-  assert.equal(l.length, 2); // às 6h e às 22h ficam fora da faixa de 8 a 20h
-  assert.deepEqual([a.x, a.l], [0, 50]);
-  assert.deepEqual([c.x, c.l], [0, 100]);
-  assert.equal(posicao(new Date('2026-12-03T14:00')), 50);
-  assert.equal(posicao(new Date('2026-12-03T22:00')), null);
+  assert.deepEqual([-5, 0, 12, 60, 90, 1439, 1440, 2880].map(emQuanto), ['Agora', 'Agora', 'Em 12 min', 'Em 1 h', 'Em 1 h 30 min', 'Em 23 h 59 min', 'Em 1 dia', 'Em 2 dias']);
 });
 
 test('semana atravessa o mês', () => {

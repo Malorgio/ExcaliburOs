@@ -1,11 +1,11 @@
 // Explorer de Arquivos: pastas locais (restritas à pasta pessoal) e Dropbox como localização integrada.
 import { invoke, arquivoSrc, fileSrc } from '../api.js';
-import { el, clear, debounce, toast, errMsg, ask, confirmBox, fmtBytes, fmtDate } from '../util.js';
+import { el, clear, debounce, toast, errMsg, ask, confirmBox, fmtBytes, fmtDate, usarCss } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import * as wm from '../windows/wm.js';
 
 let inst = null;
-import { fileIconSvg, fileTypeLabel, fileCategory, fileExt } from './icons.js';
+import { fileIconSvg, fileTypeLabel, iconeGrande } from './icons.js';
 import { iconBtn } from '../icons.js';
 
 // ícone SVG estático do registro de formatos (src/js/files/icons.js)
@@ -24,13 +24,10 @@ const LUGAR = {
   nuvem: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4.5 4.5 0 0 1-.5 9z"/>',
   mais: '<path d="M12 6v12M6 12h12"/>',
 };
-// Ícones grandes da grade, como os do Finder: pasta preenchida, folha com o selo da extensão na cor do tipo e miniatura
-// nas imagens. Desenhados no tamanho em que aparecem (sem ampliar a grade 24), então o traço é o mesmo em todos.
-const PASTA_G = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M3.5 8.5a4 4 0 0 1 4-4h9.8a3 3 0 0 1 2.1.9l2.7 2.7a3 3 0 0 0 2.1.9h16.3a4 4 0 0 1 4 4v19.5a4 4 0 0 1-4 4h-33a4 4 0 0 1-4-4z"/><path class="tampa" d="M3.5 14.5h41"/></svg>';
-const FOLHA_G = '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M9 3.5h16.5l9.5 9.5v29.5a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-37a2 2 0 0 1 2-2z"/><path class="dobra" d="M25.5 3.5V11a2 2 0 0 0 2 2H35"/></svg>';
 const lugarIco = (id) => { const s = el('span', { class: 'ac-lico', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24">${LUGAR[id] || LUGAR.documentos}</svg>`; return s; };
 
 export async function mount(root, ctx) {
+  usarCss('sob-demanda/icones-grandes'); // ícones grandes da grade, os mesmos da Albion
   const S = { loc: null, path: null, entries: [], sel: null, view: 'list', sort: ['name', 1], hidden: false, hist: [], fwd: [], clip: null, places: [], dbx: false, clouds: [], query: '', results: null };
   const isDbx = () => S.loc === 'dropbox';
 
@@ -201,18 +198,15 @@ export async function mount(root, ctx) {
   }
 
   function gradeIco(e) {
-    const cat = fileCategory(e), s = el('span', { class: 'ico ' + (cat === 'pasta' ? 'g-pasta' : 'g-folha'), 'data-cat': cat });
-    s.innerHTML = cat === 'pasta' ? PASTA_G : FOLHA_G; // SVG estático deste arquivo
-    const ext = fileExt(e);
-    if (ext) s.append(el('span', { class: 'ext', text: ext }));
-    if (cat === 'imagem' && !e.cloud) s.dataset.mini = e.path;
+    const s = iconeGrande(e, el, 'ico');
+    if (s.dataset.cat === 'imagem' && !e.cloud) s.dataset.mini = e.path;
     return s;
   }
   // miniaturas das imagens da pasta: libera a pasta uma vez no protocolo asset (files::scoped) e troca o ícone pela imagem
   // quando ela carrega (sem `loading: lazy`: a imagem só entra na página depois de carregada)
   let liberada = '';
   async function miniaturas() {
-    const alvos = [...listBox.querySelectorAll('.g-folha[data-mini]')].slice(0, 200);
+    const alvos = [...listBox.querySelectorAll('.ig-folha[data-mini]')].slice(0, 200);
     if (!alvos.length || isDbx()) return;
     const pasta = S.path;
     if (liberada !== pasta) { try { await arquivoSrc(pasta, { pasta: true }); liberada = pasta; } catch { return; } }

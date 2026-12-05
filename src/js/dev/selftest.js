@@ -1492,26 +1492,33 @@ export async function runUi() {
     return `legenda “${[...trilha.cues][0].text}”; captura ${fotos[0].name}`;
   });
 
-  await step('Albion: hora no centro, cinco abas com nome, menus no rodapé, calculadora, anotar vira compromisso e Esc fecha', async () => {
+  await step('Albion: lupa, hora no centro e energia, cinco abas com nome, menu do sistema, menus do app na Dock, calculadora, anotar vira compromisso e Esc fecha', async () => {
     const toca = document.querySelector('.mb-notch'), r = toca.getBoundingClientRect();
     const h = document.querySelector('.mb-clock').getBoundingClientRect();
     assert(Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && Math.abs(h.left + h.width / 2 - innerWidth / 2) < 2, `fora do centro: ${r.left + r.width / 2} / ${h.left + h.width / 2}`);
+    // notch fechada: lupa à esquerda, energia à direita; a energia abre o menu do sistema sem abrir o painel
+    const lupa = toca.querySelector('.mb-acao[aria-label^="Buscar"]'), pw = toca.querySelector('.mb-acao[aria-haspopup]');
+    assert(lupa && pw && lupa.getBoundingClientRect().right <= h.left && pw.getBoundingClientRect().left >= h.right, 'lupa e energia nos lados da hora');
+    pw.click();
+    await waitFor(() => [...document.querySelectorAll('.menu .it')].some((x) => x.textContent.includes('Suspender')), 2000, 'energia da notch fechada abre o menu do sistema');
+    assert(!document.getElementById('notch'), 'a energia abriu o painel');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await waitFor(() => !document.querySelector('.menu'), 2000, 'Esc fecha o menu do sistema');
     await focusApp('Taliesin'); await sleep(200);
     document.querySelector('.mb-clock').click();
     const n = await waitFor(() => document.getElementById('notch'), 4000, 'painel da notch');
     const abrir = async (a) => { n.querySelector(`[data-aba=${a}]`).click(); await sleep(350); };
     const abas = [...n.querySelectorAll('.nt-aba')].map((b) => b.textContent);
     assert(abas.join(',') === 'Hoje,Controles,Arquivos,Copiados,Calculadora', `abas: ${abas}`);
-    const nomes = [...n.querySelectorAll('.nt-barra .nt-menu')].map((b) => b.textContent);
-    for (const x of ['Excalibur', 'Taliesin', 'Arquivo', 'Editar', 'Reprodução', 'Janela', 'Ajuda']) assert(nomes.includes(x), `menu "${x}" sumiu: ${nomes}`);
-    [...n.querySelectorAll('.nt-menu')].find((b) => b.textContent === 'Janela').click();
-    await waitFor(() => [...document.querySelectorAll('.menu .it')].some((x) => x.textContent.includes('Minimizar')), 2000, 'menu Janela abre do rodapé');
+    // menu do sistema no botão de energia (decisão #110)
+    n.querySelector('[aria-label^="Sistema"]').click();
+    await waitFor(() => [...document.querySelectorAll('.menu .it')].some((x) => x.textContent.includes('Bloquear a tela')), 2000, 'menu do sistema abre no botão de energia');
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); // o menu escuta na janela; a Albion, no documento
     await waitFor(() => !document.querySelector('.menu'), 2000, 'Esc fecha o menu');
     assert(document.getElementById('notch'), 'fechar o menu fechou a Albion');
     await abrir('controles');
     await waitFor(() => n.querySelectorAll('.nt-bola .nt-rot').length >= 3, 8000, 'controles com nome');
-    await abrir('arquivos'); assert(n.querySelector('.nt-cartoes[aria-label="Estante"] .extra'), 'estante');
+    await abrir('arquivos'); await waitFor(() => n.querySelector('.nt-bloco[aria-label="Estante"] .nt-link') && n.querySelector('.nt-bloco[aria-label="Downloads"]'), 4000, 'seções Estante e Downloads');
     await abrir('copiados');
     await abrir('calculadora');
     for (const t of ['C', '2', '0', '0', '+', '1', '0', '%']) n.querySelector(`.nt-teclas [data-t="${t}"]`).click();
@@ -1519,7 +1526,7 @@ export async function runUi() {
     n.querySelector('.nt-teclas .igual').click();
     assert(n.querySelector('.nt-conta').value === '220' && n.querySelector('.nt-antes button'), 'igual');
     await abrir('hoje');
-    n.querySelector('.nt-mais').click();
+    [...n.querySelectorAll('.nt-sec .nt-link')].find((b) => b.textContent === '+ Novo').click();
     setInput(n.querySelector('.nt-novo input'), 'reunião da notch amanhã às 11h');
     n.querySelector('form.nt-novo').requestSubmit();
     await waitFor(() => /notch/i.test(n.querySelector('.nt-lista').textContent), 5000, 'compromisso na lista do dia');
@@ -1530,7 +1537,12 @@ export async function runUi() {
     document.dispatchEvent(new CustomEvent('exc-apply', { detail: st })); await sleep(50);
     assert(/\d{4} \| \d\d:\d\d$/.test(document.querySelector('.mb-clock').textContent), 'data ao lado da hora');
     document.dispatchEvent(new CustomEvent('exc-apply', { detail: await invoke('settings_set', { patch: { albion_date: false } }) }));
-    return nomes.join(' · ');
+    // os menus do app (Arquivo, Reprodução…) saíram da barra e ficam no clique direito do ícone na Dock
+    document.querySelector('#dock button[aria-label="Taliesin"]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: innerHeight - 40 }));
+    const nomes = await waitFor(() => { const l = [...document.querySelectorAll('.menu .it')].map((x) => x.textContent); return l.some((t) => t.includes('Reprodução')) && l; }, 2000, 'menu Reprodução na Dock');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await waitFor(() => !document.querySelector('.menu'), 2000, 'Esc fecha o menu da Dock');
+    return nomes.filter((t) => /Arquivo|Reprodução|Editar/.test(t)).join(' · ');
   });
 
   await step('UI: Cofre — novo login pelo formulário', async () => {

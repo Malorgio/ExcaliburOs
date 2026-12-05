@@ -1,18 +1,18 @@
-// Painel da Albion, a notch (decisões #73, #75, #76 e #109). A notch mostra o que acontece agora e os controles rápidos; ir
-// a um app é papel da Dock. No topo, busca, hora com a data e bloqueio; embaixo deles, cinco abas com nome; no rodapé, os
-// menus do sistema e do app em foco, em texto, como numa barra de menus. Tudo lê ou muda algo de verdade. Abre ao parar o mouse na notch e fecha ao sair; com um clique, fica aberto até
-// clicar fora ou Esc. Dois dedos para os lados trocam de aba; para cima e para baixo, no topo, mudam o volume.
+// Painel da Albion, a notch (decisões #73, #75, #76, #109 e #110). A notch mostra o que acontece agora e os controles rápidos;
+// ir a um app (e os menus de cada app) é papel da Dock. No topo, busca, hora com a data e o menu do sistema (energia);
+// embaixo, cinco abas com nome. Tudo lê ou muda algo de verdade. Abre ao parar o mouse na notch e fecha ao sair; com um
+// clique, fica aberto até clicar fora ou Esc. Dois dedos para os lados trocam de aba; para cima e para baixo, no topo,
+// mudam o volume.
 import { invoke, arquivoSrc } from '../api.js';
-import { el, clear, toast, errMsg } from '../util.js';
+import { el, clear, toast, errMsg, usarCss } from '../util.js';
 import * as wm from '../windows/wm.js';
-import { APPS } from '../windows/registry.js';
 import { icon } from '../icons.js';
-import { fileIconSvg, fileCategory } from '../files/icons.js';
+import { fileCategory, iconeGrande } from '../files/icons.js';
 import { siteDe } from '../workspace/sites.js';
 import { closeMenu, popMenu } from './menu.js';
 import { gradeMes, somarMeses, ymd, diaSemana, MESES, DIAS_SEMANA } from './calendario-core.js';
 import { calcular, formatar } from './calculo.js';
-import { proximo, falta, blocos, posicao, semana, linkDe, tipoCopia, anel } from './notch-core.js';
+import { proximo, emQuanto, semana, linkDe, tipoCopia, anel } from './notch-core.js';
 
 const ico = (d) => { const s = el('span', { class: 'nt-ic', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24">${d}</svg>`; return s; }; // SVG estático deste arquivo
 const IC = {
@@ -20,6 +20,8 @@ const IC = {
   controles: '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
   arquivos: '<path d="M12 4v9M8.5 9.5L12 13l3.5-3.5M4 13.5V17a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 17v-3.5"/>',
   copiados: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 8.5v-2A2.5 2.5 0 0 0 13 4H6.5A2.5 2.5 0 0 0 4 6.5V13a2.5 2.5 0 0 0 2.5 2.5h2"/>',
+  energia: '<path d="M12 4v7.5"/><path d="M7.4 7a7 7 0 1 0 9.2 0"/>',
+  sol: '<circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18"/>',
   busca: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
   cadeado: '<rect x="5.5" y="11" width="13" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
   wifi: '<path d="M3 9.5a13.5 13.5 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9 16.2a4.6 4.6 0 0 1 6 0M12 19.5h.01"/>',
@@ -50,7 +52,7 @@ const hm = (s) => String(s).slice(11, 16);
 export const estaAberta = () => !!aberto;
 export function alternar(api, qual) {
   if (!aberto) return abrir(api, true, qual);
-  if (!aberto.preso) { aberto.preso = true; aberto.node.querySelector('.nt-aba.on')?.focus(); } else fechar(true);
+  if (!aberto.preso) { aberto.preso = true; if (api.clock.matches(':focus-visible')) aberto.node.querySelector('.nt-aba.on')?.focus(); } else fechar(true);
 }
 
 export function fechar(devolverFoco = false) {
@@ -96,9 +98,16 @@ export function abrir(api, preso = false, qual = '') {
   const hora = el('button', { class: 'nt-hora', 'aria-label': `${data}, ${api.clock.textContent.slice(-5)}: fechar o painel`, onclick: () => alternar(api) },
     el('b', { text: api.clock.textContent.slice(-5) }), el('span', { text: data }));
   const linha = el('div', { class: 'nt-dica', 'aria-hidden': 'true' });
-  const topo = el('div', { class: 'nt-topo' }, ib(IC.busca, 'Buscar  ⌘K', ir(api.openSearch), 'nt-canto'), hora, ib(IC.cadeado, 'Bloquear a tela  ⌃⇧L', ir(api.lock), 'nt-canto'));
-  const barra = barraDeMenus(api);
-  const node = el('div', { id: 'notch', role: 'dialog', 'aria-label': 'Albion' }, topo, abas, corpo, el('div', { class: 'nt-pe' }, barra, linha));
+  // energia: bloquear, suspender, desligar, janelas e mesas, atalhos e ajustes (o menu do sistema; decisão #110)
+  const energia = ib(IC.energia, 'Sistema: bloquear, desligar e ajustes', (e) => {
+    aberto.preso = true;
+    const r = e.currentTarget.getBoundingClientRect();
+    energia.setAttribute('aria-expanded', 'true');
+    popMenu(r.right - 230, r.bottom + 6, fechando(api.sistema()), { onClose: () => energia.setAttribute('aria-expanded', 'false') });
+  }, 'nt-canto');
+  energia.setAttribute('aria-haspopup', 'menu'); energia.setAttribute('aria-expanded', 'false');
+  const topo = el('div', { class: 'nt-topo' }, ib(IC.busca, 'Buscar  ⌘K', ir(api.openSearch), 'nt-canto'), hora, energia);
+  const node = el('div', { id: 'notch', role: 'dialog', 'aria-label': 'Albion' }, topo, abas, corpo, linha);
   const digitando = () => { const a = document.activeElement; return node.contains(a) && a.matches('input:not([type=range]):not([type=checkbox])') && !!a.value; };
   const noMenu = (t) => t instanceof Element && !!t.closest('.menu');
   const fora = (e) => { if (!node.contains(e.target) && !noMenu(e.target)) fechar(); };
@@ -131,7 +140,8 @@ export function abrir(api, preso = false, qual = '') {
   document.body.append(node);
   const inicio = [qual, api.cfg().albion_tab, aba].find((k) => NOMES[k]) || 'hoje'; // "menus" virou o rodapé (decisão #109)
   mostrar(inicio);
-  if (preso) abas.querySelector('.on')?.focus();
+  // o foco vai para as abas só quando a Albion foi aberta pelo teclado (pelo mouse, nenhum anel de foco aparece)
+  if (preso && api.clock.matches(':focus-visible')) abas.querySelector('.on')?.focus();
 }
 
 function mostrar(id) {
@@ -158,32 +168,9 @@ function mostrar(id) {
 // cor de cada controle no visual de caixas da Dock (mesma família das cores das categorias do Merlim)
 const COR = { wifi: '#3b82c4', bt: '#3f63b8', cafe: '#b7791f', tema: '#6a4fb0', escudo: '#2f7d4f', captura: '#5f6875', tocar: '#a83e6e', pausar: '#a83e6e' };
 
-/** Rodapé: os menus do sistema e do app em foco em texto, como numa barra de menus; cada um abre o menu de sempre. */
-function barraDeMenus(api) {
-  const barra = el('div', { class: 'nt-barra', role: 'menubar', 'aria-label': 'Menus' });
-  const f = wm.focusedWin(), nomeApp = f && APPS[f.appId].title;
-  const abrirMenu = (b, m) => {
-    const r = b.getBoundingClientRect();
-    if (aberto) aberto.preso = true;
-    b.setAttribute('aria-expanded', 'true');
-    popMenu(r.left, r.bottom + 4, fechando(typeof m.items === 'function' ? m.items() : m.items), { onClose: () => b.setAttribute('aria-expanded', 'false') });
-  };
-  // escolher um item fecha a Albion antes de agir (a janela ou o diálogo do item fica à vista)
-  const fechando = (l) => l.map((it) => (it === 'sep' ? it : { ...it, action: it.action && (() => { fechar(); it.action(); }),
-    items: it.items && (typeof it.items === 'function' ? () => fechando(it.items()) : fechando(it.items)) }));
-  const todos = api.menus();
-  barra.append(...todos.map((m, i) => {
-    const b = el('button', { class: 'nt-menu' + (m.label === nomeApp || (!i && !nomeApp) ? ' forte' : ''), role: 'menuitem', 'aria-haspopup': 'menu', 'aria-expanded': 'false', tabIndex: i ? -1 : 0, text: m.label === 'Excalibur OS' ? 'Excalibur' : m.label,
-      onclick: () => abrirMenu(b, m) });
-    return b;
-  }));
-  barra.addEventListener('keydown', (e) => {
-    const l = [...barra.children], i = l.indexOf(document.activeElement), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-    if (!d || i < 0) return;
-    e.preventDefault(); l[i].tabIndex = -1; const n = l[(i + d + l.length) % l.length]; n.tabIndex = 0; n.focus();
-  });
-  return barra;
-}
+// escolher um item de menu fecha a Albion antes de agir (a janela ou o diálogo do item fica à vista)
+const fechando = (l) => l.map((it) => (it === 'sep' ? it : { ...it, action: it.action && (() => { fechar(); it.action(); }),
+  items: it.items && (() => fechando(typeof it.items === 'function' ? it.items() : it.items)) }));
 
 /** Clique faz; segurar ou clicar com o botão direito mostra os detalhes. */
 function segurar(b, detalhes) {
@@ -197,12 +184,13 @@ function segurar(b, detalhes) {
 }
 
 const ABAS = {
-  // ---------- próximo compromisso, linha do tempo, semana (o mês abre com um clique) e o que há no dia
+  // ---------- o próximo compromisso numa linha de texto, a semana (o mês abre com um clique) e a lista do dia escolhido
   hoje(box) {
     const agora = new Date(), hoje = ymd(agora);
     let sel = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()), vis = { ano: sel.getFullYear(), mes: sel.getMonth() }, mes = false;
-    const prox = el('div', { class: 'nt-prox' }), linha = el('div', { class: 'nt-tempo' }), dias = el('div', { class: 'nt-dias' }), lista = el('div', { class: 'nt-lista', 'aria-live': 'polite' });
-    const campo = el('input', { placeholder: 'dentista sexta às 10h', 'aria-label': 'Novo compromisso ou lembrete', autocomplete: 'off' });
+    const prox = el('div', { class: 'nt-prox' }), dias = el('div', { class: 'nt-dias' }), lista = el('div', { class: 'nt-lista', 'aria-live': 'polite' });
+    const titulo = el('h3'), novo = el('button', { class: 'nt-link', type: 'button', 'aria-expanded': 'false', text: '+ Novo' });
+    const campo = el('input', { placeholder: 'Ex.: dentista sexta às 10h', 'aria-label': 'Novo compromisso ou lembrete', autocomplete: 'off' });
     const form = el('form', { class: 'nt-novo', hidden: true, onsubmit: async (e) => {
       e.preventDefault();
       const t = campo.value.trim();
@@ -213,61 +201,60 @@ const ABAS = {
       else if (p.at.includes('T') && isIntent(t) === false) p.kind = 'event'; // "dentista sexta às 10h": tem hora, é compromisso
       await tentar(async () => {
         await criarPedido({ ...p, title: p.title || t });
-        campo.value = ''; form.hidden = true;
+        campo.value = ''; abrirNovo(false);
         const [y, m, d] = p.at.slice(0, 10).split('-').map(Number);
         ver(new Date(y, m - 1, d)); cabeca();
       })();
-    } }, campo);
+    } }, campo, el('small', { text: 'Com hora vira compromisso na Agenda; sem hora, lembrete.' }));
+    const abrirNovo = (on) => { form.hidden = !on; novo.setAttribute('aria-expanded', String(on)); if (on) { aberto.preso = true; campo.focus(); } };
+    novo.onclick = () => abrirNovo(form.hidden);
     const ver = (d) => { sel = d; vis = { ano: d.getFullYear(), mes: d.getMonth() }; pintar(); encher(); };
 
     const cabeca = async () => {
       const amanha = ymd(new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 2));
       const p = proximo(await invoke('agenda_range', { from: hoje + 'T00:00', to: amanha + 'T00:00' }).catch(() => []), new Date());
       const link = p && linkDe(p.ev);
-      const num = el('span', { class: 'nt-falta', text: p ? falta(p.min) : '' });
       clear(prox).append(...[
-        el('span', { class: 'nt-anel' + (p ? '' : ' vazio') }, svg(anel(p ? 1 - p.min / 60 : 0)), p ? num : ico(IC.hoje)),
-        p ? el('button', { class: 'nt-titulo', 'data-dica': `${hm(p.ev.occ_start)}${p.min > 0 && p.min < 60 ? `, em ${p.min} min` : ''}`, onclick: ir(() => wm.open('agenda')), text: p.ev.title }) : el('span', { class: 'nt-titulo' }),
-        link ? ib(icon('play', { filled: true }), 'Entrar: ' + new URL(link).hostname, ir(() => wm.ctxBase.navigate(link)), 'cheio') : null,
-        ib(icon('plus'), 'Anotar', () => { form.hidden = !form.hidden; if (!form.hidden) { aberto.preso = true; campo.focus(); } }, 'nt-mais'),
+        p ? el('button', { class: 'nt-prox-ev', 'aria-label': `Próximo: ${p.ev.title}, ${emQuanto(p.min)}, às ${hm(p.ev.occ_start)}. Abrir a Agenda`, onclick: ir(() => wm.open('agenda')) },
+          el('span', { class: 'nt-quando', text: emQuanto(p.min) }), el('span', { class: 'nt-titulo', text: p.ev.title }), el('span', { class: 'h', text: hm(p.ev.occ_start) }))
+          : el('span', { class: 'nt-prox-vazio', text: 'Nenhum compromisso nas próximas horas' }),
+        link ? el('button', { class: 'btn primary', type: 'button', text: 'Entrar', title: 'Entrar na reunião: ' + new URL(link).hostname, onclick: ir(() => wm.ctxBase.navigate(link)) }) : null,
       ].filter(Boolean));
     };
     const botaoDia = (d, cls, rotulo) => {
       const k = ymd(d);
-      return el('button', { class: [cls, k === hoje && 'hoje', k === ymd(sel) && 'sel'].filter(Boolean).join(' '), 'data-dia': k, 'aria-current': k === hoje ? 'date' : null,
+      return el('button', { class: [cls, k === hoje && 'hoje', k === ymd(sel) && 'sel'].filter(Boolean).join(' '), 'data-dia': k, 'aria-current': k === hoje ? 'date' : null, 'aria-pressed': String(k === ymd(sel)),
         'aria-label': d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), onclick: () => ver(d) }, rotulo ? el('small', { text: rotulo }) : null, el('span', { text: String(d.getDate()) }));
     };
     const pintar = async () => {
-      const abre = ib(IC.hoje, mes ? 'Mostrar só a semana' : 'Mostrar o mês', () => { mes = !mes; pintar(); });
-      abre.setAttribute('aria-expanded', String(mes));
+      const troca = el('button', { class: 'nt-link', type: 'button', 'aria-expanded': String(mes), text: mes ? 'Semana' : 'Mês', onclick: () => { mes = !mes; pintar(); } });
       const nav = (n) => () => { vis = somarMeses(vis, n); pintar(); };
       const datas = mes ? gradeMes(vis.ano, vis.mes).map((c) => new Date(c.ano, c.mes, c.dia)) : semana(sel);
       clear(dias).append(...(mes
-        ? [el('div', { class: 'nt-cab' }, ib(icon('back'), 'Mês anterior', nav(-1)), el('span', { text: `${MESES[vis.mes]} ${vis.ano}` }), ib(icon('forward'), 'Mês seguinte', nav(1)), abre),
+        ? [el('div', { class: 'nt-cab' }, ib(icon('back'), 'Mês anterior', nav(-1)), el('span', { text: `${MESES[vis.mes]} ${vis.ano}` }), ib(icon('forward'), 'Mês seguinte', nav(1)), troca),
           el('div', { class: 'nt-grade' }, ...datas.map((d) => botaoDia(d, d.getMonth() !== vis.mes ? 'fora' : '')))]
-        : [el('div', { class: 'nt-semana' }, ...datas.map((d) => botaoDia(d, '', DIAS_SEMANA[d.getDay()][0])), abre)]));
+        : [el('div', { class: 'nt-semana' }, ...datas.map((d) => botaoDia(d, '', DIAS_SEMANA[d.getDay()].slice(0, 3))), troca)]));
       // pontinho nos dias com compromisso
       const occ = await invoke('agenda_range', { from: ymd(datas[0]) + 'T00:00', to: ymd(datas.at(-1)) + 'T23:59' }).catch(() => []);
       for (const o of occ || []) dias.querySelector(`[data-dia="${String(o.occ_start).slice(0, 10)}"]`)?.classList.add('tem');
     };
     const encher = async () => {
       const k = ymd(sel), seg = ymd(new Date(sel.getFullYear(), sel.getMonth(), sel.getDate() + 1));
+      titulo.textContent = k === hoje ? 'Hoje' : sel.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
       const [occ, rem] = await Promise.all([invoke('agenda_range', { from: k + 'T00:00', to: seg + 'T00:00' }).catch(() => []), invoke('reminders_list').catch(() => [])]);
       if (k !== ymd(sel)) return;
-      const x = k === hoje ? posicao(new Date()) : null;
-      clear(linha).append(...blocos(occ, k).map((b) => el('button', { class: `bl ag-c-${b.ev.color || 'azul'}`, style: `left:${b.x}%;width:${b.l}%`, 'data-dica': `${hm(b.ev.occ_start)}  ${b.ev.title}`, 'aria-label': `${hm(b.ev.occ_start)} ${b.ev.title}`, onclick: ir(() => wm.open('agenda')) })),
-        ...(x === null ? [] : [el('span', { class: 'agora', style: `left:${x}%` })]));
       // em "hoje" entram também os lembretes atrasados e os sem data
       const meus = (rem || []).filter((r) => !r.done && (k === hoje ? !r.at || r.at.slice(0, 10) <= k : r.at?.slice(0, 10) === k));
-      const linhas = [...(occ || []).map((o) => [o.all_day ? '' : hm(o.occ_start), el('button', { class: 'nt-item', onclick: ir(() => wm.open('agenda')) },
-        el('span', { class: `cor ag-c-${o.color || 'azul'}` }), el('span', { class: 't', text: o.title }), el('span', { class: 'h', text: o.all_day ? '' : hm(o.occ_start) }))]),
-      ...meus.map((r) => { const tarde = r.at && r.at.slice(0, 10) < hoje; return [r.at?.slice(11, 16) || '', el('label', { class: 'nt-item', 'data-dica': tarde ? 'Atrasado' : null },
-        el('input', { type: 'checkbox', 'aria-label': `Concluir ${r.title}`, onchange: tentar(async () => { await invoke('reminder_save', { reminder: { ...r, done: true } }); encher(); }) }),
-        el('span', { class: 't', text: r.title }), el('span', { class: 'h' + (tarde ? ' mal' : ''), text: tarde ? '!' : r.at?.slice(11, 16) || '' }))]; })]
+      const linhas = [...(occ || []).map((o) => [o.all_day ? '' : hm(o.occ_start), el('button', { class: 'nt-item', type: 'button', onclick: ir(() => wm.open('agenda')) },
+        el('span', { class: 'h', text: o.all_day ? 'dia todo' : hm(o.occ_start) }), el('span', { class: 't', text: o.title }))]),
+      ...meus.map((r) => { const tarde = r.at && r.at.slice(0, 10) < hoje; return [r.at?.slice(11, 16) || '', el('label', { class: 'nt-item' },
+        el('span', { class: 'h' + (tarde ? ' mal' : ''), text: tarde ? 'atrasado' : r.at?.slice(11, 16) || '' }),
+        el('span', { class: 't', text: r.title }),
+        el('input', { type: 'checkbox', 'aria-label': `Concluir ${r.title}`, onchange: tentar(async () => { await invoke('reminder_save', { reminder: { ...r, done: true } }); encher(); }) }))]; })]
         .sort((a, b) => a[0].localeCompare(b[0])).map((l) => l[1]);
-      clear(lista).append(...linhas);
+      clear(lista).append(...(linhas.length ? linhas : [el('p', { class: 'nt-vazio-t', text: 'Nada marcado.' })]));
     };
-    box.append(prox, form, linha, dias, lista);
+    box.append(prox, dias, el('div', { class: 'nt-sec' }, titulo, novo), form, lista);
     cabeca(); pintar(); encher();
   },
 
@@ -315,6 +302,14 @@ const ABAS = {
         } });
         faixa.append(el('div', { class: 'nt-vol' + (v.mudo ? ' mudo' : '') }, barra, segurar(ib(v.mudo ? IC.mudo : IC.som, v.mudo ? 'Ligar o som' : 'Sem som', mexer(() => invoke('tray_set_muted', { mudo: !v.mudo }))), sistema('som'))));
       }
+      if (typeof b?.brilho === 'number') {
+        let espera = 0;
+        const luz = el('input', { type: 'range', min: '0', max: '100', value: String(b.brilho), 'aria-label': 'Brilho da tela', style: `--v:${b.brilho}%`, oninput: () => {
+          luz.style.setProperty('--v', luz.value + '%'); dica(`Brilho ${luz.value}%`);
+          clearTimeout(espera); espera = setTimeout(tentar(() => invoke('tray_set_brightness', { nivel: Number(luz.value) })), 60);
+        } });
+        faixa.append(el('div', { class: 'nt-vol nt-luz' }, luz, el('span', { class: 'nt-ib' }, ico(IC.sol))));
+      }
       if (bat) {
         const t = `Bateria ${bat.percentual}%${bat.carregando ? ', carregando' : bat.na_tomada ? ', na tomada' : bat.restante ? `, ${bat.restante} restantes` : ''}`;
         faixa.append(el('button', { class: 'nt-anel nt-bat' + (bat.percentual <= 15 && !bat.na_tomada ? ' mal' : ''), 'data-dica': t, 'aria-label': t, onclick: sistema('bateria') }, svg(anel(bat.percentual / 100)), el('span', { class: 'nt-falta', text: String(bat.percentual) })));
@@ -324,15 +319,18 @@ const ABAS = {
     if (fila.isConnected) pintar(true); // relê o Bluetooth, que é mais lento
   },
 
-  // ---------- estante (arquivos à mão) e downloads recentes
+  // ---------- estante (arquivos à mão), abertos há pouco e downloads, com os mesmos ícones da grade do Acervo
   async arquivos(box, api) {
     api.visto?.();
-    const cartao = (f, nome, onclick, { selo = null, tirar = null, estado = '' } = {}) => {
-      const cara = svg(fileIconSvg(f), 'cara');
-      if (fileCategory(f) === 'imagem' && f.path && f.exists !== false && !estado) arquivoSrc(f.path).then((u) => { const i = el('img', { src: u, alt: '', onload: () => cara.replaceChildren(i) }); }).catch(() => {});
-      return el('div', { class: 'nt-cartao' }, el('button', { class: 'nt-abre', 'data-dica': estado ? `${nome}: ${estado}` : nome, 'aria-label': estado ? `${nome}: ${estado}` : nome, disabled: !onclick, onclick }, cara, selo, el('span', { class: 't', text: nome })), tirar);
+    usarCss('sob-demanda/icones-grandes');
+    const cartao = (f, nome, onclick, { estado = '', tirar = null } = {}) => {
+      const cara = iconeGrande(f, el);
+      if (fileCategory(f) === 'imagem' && f.path && f.exists !== false && !estado) arquivoSrc(f.path).then((u) => { const i = el('img', { src: u, alt: '', onload: () => { cara.classList.add('com-mini'); cara.replaceChildren(i); } }); }).catch(() => {});
+      return el('div', { class: 'nt-cartao' }, el('button', { class: 'nt-abre', type: 'button', title: nome, 'aria-label': estado ? `${nome}: ${estado}` : nome, disabled: !onclick, onclick },
+        cara, el('span', { class: 't', text: nome }), el('span', { class: 'nt-estado' + (estado === 'falhou' ? ' mal' : ''), text: estado })), tirar);
     };
-    const extra = (icone, nome, onclick) => el('div', { class: 'nt-cartao' }, el('button', { class: 'nt-abre extra', 'data-dica': nome, 'aria-label': nome, onclick }, icon(icone, { size: 22 })));
+    const secao = (titulo, acao, itens, vazio) => el('section', { class: 'nt-bloco', 'aria-label': titulo }, el('div', { class: 'nt-sec' }, el('h3', { text: titulo }), acao),
+      itens.length ? el('div', { class: 'nt-cartoes' }, ...itens) : el('p', { class: 'nt-vazio-t', text: vazio }));
     const pintar = async () => {
       const [est, dl] = await Promise.all([invoke('util_shelf').catch(() => []), invoke('downloads_list').catch(() => [])]);
       if (!box.isConnected || aba !== 'arquivos') return;
@@ -343,14 +341,16 @@ const ABAS = {
         if (l.length) { await invoke('util_shelf_add', { paths: l }); pintar(); }
       });
       const abre = (f) => ir(() => (f.is_dir ? wm.open('files', { payload: { path: f.path } }) : wm.ctxBase.openFile(f.path)));
-      const dls = (dl || []).slice().sort((a, b) => b.started - a.started).slice(0, 5);
-      const SELO = { baixando: () => svg(anel(0.3, { gira: true }), 'selo'), 'concluído': () => el('span', { class: 'selo ok' }, icon('check', { size: 12 })), falhou: () => el('span', { class: 'selo mal', text: '!' }) };
+      const rec = (api.recentes?.() || []).slice(0, 6).map((path) => ({ path, name: path.split('/').pop(), is_dir: false }));
+      const dls = (dl || []).slice().sort((a, b) => b.started - a.started).slice(0, 6);
+      const link = (texto, onclick) => el('button', { class: 'nt-link', type: 'button', text: texto, onclick });
       clear(box).append(
-        el('section', { class: 'nt-cartoes', 'aria-label': 'Estante' }, ...(est || []).map((f) => cartao(f, f.name, f.exists ? abre(f) : null, { estado: f.exists ? '' : 'foi movido',
-          tirar: el('button', { class: 'nt-tira', 'data-dica': 'Tirar da estante', 'aria-label': `Tirar ${f.name} da estante`, onclick: tentar(async () => { await invoke('util_shelf_remove', { path: f.path }); pintar(); }) }, icon('close', { size: 12 })) })),
-        extra('plus', 'Pôr um arquivo na estante', juntar)),
-        el('section', { class: 'nt-cartoes', 'aria-label': 'Downloads' }, ...dls.map((d) => cartao(d, d.name, d.status === 'concluído' ? abre(d) : null, { estado: d.status === 'concluído' ? '' : d.status, selo: SELO[d.status]?.() })),
-          extra('folder', 'Pasta de downloads', ir(async () => { const l = await invoke('fs_places').catch(() => []); if (l[0]) wm.open('files', { payload: { path: l[0].path + '/Downloads/Excalibur' } }); }))));
+        secao('Estante', link('+ Adicionar', juntar), (est || []).map((f) => cartao(f, f.name, f.exists ? abre(f) : null, { estado: f.exists ? '' : 'foi movido',
+          tirar: el('button', { class: 'nt-tira', type: 'button', title: 'Tirar da estante', 'aria-label': `Tirar ${f.name} da estante`, onclick: tentar(async () => { await invoke('util_shelf_remove', { path: f.path }); pintar(); }) }, icon('close', { size: 12 })) })),
+        'Ponha aqui os arquivos que você usa sempre.'),
+        ...(rec.length ? [secao('Abertos há pouco', null, rec.map((f) => cartao(f, f.name, abre(f))), '')] : []),
+        secao('Downloads', link('Abrir a pasta', ir(async () => { const l = await invoke('fs_places').catch(() => []); if (l[0]) wm.open('files', { payload: { path: l[0].path + '/Downloads/Excalibur' } }); })),
+          dls.map((d) => cartao(d, d.name, d.status === 'concluído' ? abre(d) : null, { estado: d.status === 'concluído' ? '' : d.status })), 'Nenhum download ainda.'));
     };
     aberto.repintar = pintar;
     await pintar();
@@ -397,8 +397,8 @@ const ABAS = {
       const site = k.tipo === 'site' ? siteDe(k.host) : null;
       const b = el('button', { class: 'nt-clipe ' + k.tipo, 'data-dica': curto, 'aria-label': `Copiar de novo: ${curto}`, onclick: tentar(async () => { await invoke('util_clip_copy', { id: c.id }); fechar(); toast('Copiado. Cole com ⌘V.'); }) },
         site ? el('span', { class: 'logo', style: `color:${site.cor}` }, site.logo ? svg(`<svg viewBox="0 0 24 24">${site.logo}</svg>`) : icon('link')) : null,
-        k.tipo === 'cor' ? null : el('span', { class: 't', text: site ? k.host : k.inicio }), c.pinned ? el('span', { class: 'fixo' }, icon('bookmark', { size: 13, filled: true })) : null);
-      if (k.tipo === 'cor') b.style.backgroundColor = k.cor;
+        k.tipo === 'cor' ? el('span', { class: 'amostra' }) : null, el('span', { class: 't', text: site ? k.host : k.tipo === 'cor' ? k.cor : k.inicio }), c.pinned ? el('span', { class: 'fixo' }, icon('bookmark', { size: 13, filled: true })) : null);
+      if (k.tipo === 'cor') b.querySelector('.amostra').style.backgroundColor = k.cor; // cor validada por tipoCopia
       return b;
     };
     const encher = async () => {

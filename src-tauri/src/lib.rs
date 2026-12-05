@@ -330,6 +330,7 @@ pub fn run() {
             xadrez::lichess::xz_lichess_cancelar_busca,
             bandeja::tray_status,
             bandeja::tray_set_volume,
+            bandeja::tray_set_brightness,
             bandeja::tray_set_muted,
             bandeja::tray_wifi_power,
             bandeja::tray_open,
