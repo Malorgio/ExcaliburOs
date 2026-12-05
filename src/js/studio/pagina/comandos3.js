@@ -3,6 +3,7 @@ import { dialogo } from '../ui.js';
 import * as C from '../caminho.js';
 import * as V from '../vetor/doc.js';
 import { contornosMasc, curva } from '../vetor/rastreio.js';
+import { guardarPrefs } from '../comum.js';
 
 
 const SEP = [['pontos', 'Tabulação com pontos'], ['tab', 'Tabulação'], ['espaco', 'Espaço']], NUM = [['depois', 'Depois da entrada'], ['antes', 'Antes da entrada'], ['nenhum', 'Sem número']];
@@ -16,6 +17,18 @@ export const linhaToc = (o, t, n) => (o.num === 'nenhum' ? t : o.num === 'antes'
 export function tracadoRecorte(px, w, h, v, kx = 1, ky = kx) {
   const m = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) { const a = px[i * 4 + 3], l = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2], d = v.t === 'alfa' ? a > v.lim : a > 127 && l < 255 - v.lim; m[i] = d !== !!v.inv ? 1 : 0; }
   return contornosMasc(m, w, h).filter((c) => Math.abs(C.area(c)) >= 6).map((c) => curva(c, 1)).filter(Boolean).map((s) => ({ ...s, p: s.p.map((q) => C.pt(q.x * kx, q.y * ky, q.ix * kx, q.iy * ky, q.ox * kx, q.oy * ky)) }));
+}
+/** Preferências › Notas e › Controlar alterações: valem para o app inteiro, como no original. */
+export const MARCAS0 = { notaCor: '#f2a900', altIns: true, altCor: '#28a05a', altBarra: true, altBarCor: '#1fa3c4', altBarLado: 'esq' };
+export const marcasPref = (p) => Object.fromEntries(Object.keys(MARCAS0).map((k) => [k, p?.[k] ?? MARCAS0[k]]));
+/** Linhas com alteração (inserida ou excluída) numa área composta: os índices das linhas que recebem barra. */
+export const linhasAlteradas = (a) => a.l.flatMap((L, i) => (L.pc.some((z) => z.st?.alt) ? [i] : []));
+export async function prefsMarcas(A, pg) {
+  const p = marcasPref(A.pref), cor = (k, rotulo) => ({ k, tipo: 'cor', rotulo, padrao: p[k] }), cx = (k, rotulo) => ({ k, tipo: 'caixa', rotulo, padrao: p[k] });
+  const campos = pg === 'notas' ? [cor('notaCor', 'Cor da nota'), { tipo: 'nota', rotulo: 'Marca a posição de cada nota no texto quando Exibir › Mostrar notas está ligado.' }]
+    : [cx('altIns', 'Mostrar texto adicionado'), cor('altCor', 'Fundo do texto adicionado'), { tipo: 'sep' }, cx('altBarra', 'Barras de alteração'), cor('altBarCor', 'Cor da barra'), { k: 'altBarLado', tipo: 'lista', rotulo: 'Posição da barra', opcoes: [['esq', 'Margem esquerda'], ['dir', 'Margem direita']], padrao: p.altBarLado }, { tipo: 'nota', rotulo: 'Texto excluído não aparece no layout; a barra marca a linha onde ele estava.' }];
+  const v = await dialogo(A.host, { titulo: pg === 'notas' ? 'Preferências: notas' : 'Preferências: controlar alterações', campos }); if (!v) return;
+  A.pref = { ...A.pref, ...v }; guardarPrefs('pagina', A.pref); A.palco.sobrepor();
 }
 /** Preferências › Texto avançado: tamanho e posição de sobrescrito e subscrito e o tamanho do versalete, valem para o documento. */
 export async function textoAvancado(A) {

@@ -10,6 +10,7 @@ import * as T from './texto.js';
 import * as D from './doc.js';
 import { CEL, ON } from './compor.js';
 import { paraPdf, paraJson } from './io.js';
+import { marcasPref, linhasAlteradas } from './comandos3.js';
 
 export const USUARIO = 'studio-pagina-usuario', semEsp = (t) => t.replace(/[-­]/g, '').replace(/\s+/g, ' ').trim();
 const copia = (s) => (A) => { A.d[s] = { ...A.d[s] }; return A.d[s]; }, mk = copia('mk');
@@ -138,9 +139,9 @@ export function instalar(X, { reg, doc, S, ed, sel, te, temTx, fim, qTxt, qImg, 
 
 /** Sinais que só aparecem na tela: notas, alterações, hiperlinks e texto condicional. */
 export function sobreTexto(A, g, p, m) {
-  const x = A.d, v = A.ver, cond = x.cond?.some((c) => c.vis), z0 = A.v.z; if (!(v.notas || v.links || v.alteracoes || cond) || z0 < 0.2) return; const ix = D.indice(x, A.ger), cores = new Map((x.cond || []).map((c) => [c.id, c.cor]));
-  for (const k of Object.keys(x.mat)) { const r = D.compor(x, k, A.ger); r?.areas.forEach((a, i) => { const o = ix.get(r.ar[i].q); if (!o || !a.l.length) return; const t = C.mult(m, [...(o.t || [1, 0, 0, 1]), 0, 0]), q = C.aplicar(t, r.ar[i].x, r.ar[i].y); if (q[0] > p.w || q[1] > p.h || q[0] < -r.ar[i].w * z0 * 2 || q[1] < -r.ar[i].h * z0 * 2) return; g.save(); g.transform(...t); for (const L of a.l) for (const z of L.pc) {
-    if (v.notas && z.marca && x.mk?.[z.marca]?.k === 'c') { const s = 4 / z0, y = L.y - L.asc; g.fillStyle = '#f2a900'; g.beginPath(); g.moveTo(z.x - s, y); g.lineTo(z.x + s, y); g.lineTo(z.x, y + s * 1.6); g.fill(); g.fillRect(z.x - 0.5 / z0, y, 1 / z0, L.asc); }
-    if (!z.w) continue; if (v.links && z.st.c.link) { g.strokeStyle = 'rgba(30,110,230,.8)'; g.lineWidth = 1 / z0; g.strokeRect(z.x, L.y - L.asc, z.w, L.asc + L.desc); } if (v.alteracoes && z.st.alt === 'i') { g.fillStyle = 'rgba(40,160,90,.22)'; g.fillRect(z.x, L.y - L.asc, z.w, L.asc + L.desc); } if (cond && cores.has(z.st.cond)) { g.fillStyle = cores.get(z.st.cond); g.fillRect(z.x, L.y + L.desc * 0.5, z.w, 1.5 / z0); }
+  const x = A.d, v = A.ver, cond = x.cond?.some((c) => c.vis), z0 = A.v.z; if (!(v.notas || v.links || v.alteracoes || cond) || z0 < 0.2) return; const ix = D.indice(x, A.ger), cores = new Map((x.cond || []).map((c) => [c.id, c.cor])), P = marcasPref(A.pref);
+  for (const k of Object.keys(x.mat)) { const r = D.compor(x, k, A.ger); r?.areas.forEach((a, i) => { const o = ix.get(r.ar[i].q); if (!o || !a.l.length) return; const t = C.mult(m, [...(o.t || [1, 0, 0, 1]), 0, 0]), q = C.aplicar(t, r.ar[i].x, r.ar[i].y); if (q[0] > p.w || q[1] > p.h || q[0] < -r.ar[i].w * z0 * 2 || q[1] < -r.ar[i].h * z0 * 2) return; g.save(); g.transform(...t); const ar = r.ar[i]; if (v.alteracoes && P.altBarra) { g.fillStyle = P.altBarCor; for (const j of linhasAlteradas(a)) { const L = a.l[j]; g.fillRect(P.altBarLado === 'dir' ? ar.x + ar.w + 4 / z0 : ar.x - 6 / z0, L.y - L.asc, 2 / z0, L.asc + L.desc); } } for (const L of a.l) for (const z of L.pc) {
+    if (v.notas && z.marca && x.mk?.[z.marca]?.k === 'c') { const s = 4 / z0, y = L.y - L.asc; g.fillStyle = P.notaCor; g.beginPath(); g.moveTo(z.x - s, y); g.lineTo(z.x + s, y); g.lineTo(z.x, y + s * 1.6); g.fill(); g.fillRect(z.x - 0.5 / z0, y, 1 / z0, L.asc); }
+    if (!z.w) continue; if (v.links && z.st.c.link) { g.strokeStyle = 'rgba(30,110,230,.8)'; g.lineWidth = 1 / z0; g.strokeRect(z.x, L.y - L.asc, z.w, L.asc + L.desc); } if (v.alteracoes && P.altIns && z.st.alt === 'i') { g.fillStyle = P.altCor; g.globalAlpha = 0.25; g.fillRect(z.x, L.y - L.asc, z.w, L.asc + L.desc); g.globalAlpha = 1; } if (cond && cores.has(z.st.cond)) { g.fillStyle = cores.get(z.st.cond); g.fillRect(z.x, L.y + L.desc * 0.5, z.w, 1.5 / z0); }
   } g.restore(); }); }
 }

@@ -53,3 +53,11 @@ test('texto avançado muda o tamanho do sobrescrito', async () => {
   d.mat[q.mt].ps = [{ ...T.P('x'), r: [T.RUN('x'), { ...T.RUN('2'), a: { pos: 'sup' } }] }]; d.camadas[0].filhos.push(q);
   const k = (g) => D.compor(d, q.mt, g).areas[0].l[0].pc.find((z) => z.t === '2').st.k; const a = k(1); d.tav = { supT: 80 }; assert.ok(Math.abs(a - 0.583) < 1e-6 && Math.abs(k(2) - 0.8) < 1e-6);
 });
+
+test('preferências de notas e alterações: padrões e linhas com barra', async () => {
+  const { marcasPref, linhasAlteradas, MARCAS0 } = await import('../../src/js/studio/pagina/comandos3.js');
+  assert.deepEqual(marcasPref({}), MARCAS0);
+  assert.equal(marcasPref({ altBarLado: 'dir', outra: 1 }).altBarLado, 'dir');
+  const a = { l: [{ pc: [{ st: {} }] }, { pc: [{ st: { alt: 'i' } }] }, { pc: [{ st: {} }, { st: { alt: 'd' } }] }] };
+  assert.deepEqual(linhasAlteradas(a), [1, 2]);
+});
