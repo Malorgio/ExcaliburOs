@@ -42,7 +42,7 @@ input[type="color"] { width: 44px; height: 30px; padding: 2px; cursor: pointer; 
 input[type="checkbox"] { accent-color: var(--ac); }
 /* Merlim */
 .merlim { display: flex; flex-direction: column; height: 100%; }
-#dock.drop { outline: 2px dashed var(--accent); outline-offset: 2px; }
+#dock.drop { outline: 1px solid var(--accent); }
 /* Fluxo */
 .fluxo { display: flex; height: 100%; }
 .fc-meta { display: flex; gap: 10px; font-size: 11px; margin-top: 4px; }

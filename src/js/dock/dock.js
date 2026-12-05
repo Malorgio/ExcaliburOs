@@ -213,6 +213,8 @@ function unpinQuiet(id) {
 document.addEventListener('dragover', (e) => { if (dragging) { lastPt = { clientX: e.clientX, clientY: e.clientY }; } });
 dock.addEventListener('dragover', (e) => { if (isAppDrag(e)) { e.preventDefault(); dock.classList.add('drop'); } });
 dock.addEventListener('dragleave', (e) => { if (!dock.contains(e.relatedTarget)) dock.classList.remove('drop'); });
+// soltar sobre um ícone não chega aqui, e um arraste cancelado também não: nos dois casos o contorno sai
+for (const ev of ['drop', 'dragend']) document.addEventListener(ev, () => dock.classList.remove('drop'), true);
 dock.addEventListener('drop', (e) => {
   dock.classList.remove('drop');
   const id = e.dataTransfer.getData(DRAG_TYPE) || dragging;

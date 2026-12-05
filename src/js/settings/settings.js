@@ -20,6 +20,7 @@ const SECTIONS = [
   ['geral', 'Geral', '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>'],
   ['aparencia', 'Aparência', '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/>'],
   ['mesa', 'Mesa e Dock', '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 20.5h10"/><path d="M8 13.5h8"/>'],
+  ['albion', 'Albion', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M8.5 5v2.5a1.5 1.5 0 0 0 1.5 1.5h4a1.5 1.5 0 0 0 1.5-1.5V5"/>'],
   ['notificacoes', 'Notificações', '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>'],
   ['privacidade', 'Privacidade', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'],
   ['conta', 'Conta', '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>'],
@@ -167,6 +168,12 @@ export async function mount(root, ctx) {
       group(el('h3', { text: 'Mesa' }),
         note('Clique com o botão direito na mesa para abrir apps, trocar o papel de parede ou mostrar a mesa.'),
         el('button', { class: 'btn', text: 'Escolher o papel de parede…', onclick: () => current.go('aparencia') })),
+    ],
+    albion: () => [
+      group(note('O painel que desce da hora, no alto da tela.'),
+        toggle('Abrir ao parar o mouse na hora', 'albion_hover', 'Desligado, a Albion abre só com um clique.'),
+        toggle('Mostrar a data ao lado da hora', 'albion_date'),
+        choice('Abrir em', 'albion_tab', '', [['', 'Última aba usada'], ['hoje', 'Hoje'], ['menus', 'Menus'], ['controles', 'Controles'], ['arquivos', 'Arquivos'], ['copiados', 'Copiados'], ['calculadora', 'Calculadora']])),
     ],
     notificacoes: () => [
       group(el('h3', { text: 'Notificações do sistema' }),

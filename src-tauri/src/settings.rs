@@ -31,6 +31,10 @@ pub struct Settings {
     pub dock_bar: String,
     /// Tamanho dos ícones da Dock: "small" | "medium" (padrão) | "large"
     pub dock_size: String,
+    /// Albion (painel do topo): abre ao parar o mouse, mostra a data fechada, aba ao abrir ("" = a última usada)
+    pub albion_hover: bool,
+    pub albion_date: bool,
+    pub albion_tab: String,
     pub hibernate_secs: u64,
     pub ai_endpoint: String,
     pub ai_model: String,
@@ -57,6 +61,9 @@ impl Default for Settings {
             dock_icons: "plain".into(),
             dock_bar: "solid".into(),
             dock_size: "medium".into(),
+            albion_hover: true,
+            albion_date: false,
+            albion_tab: String::new(),
             hibernate_secs: 180,
             // Ollama (local). Qualquer endpoint compatível com a API /v1 de chat pode ser usado.
             ai_endpoint: "http://127.0.0.1:11434/v1".into(),
@@ -159,6 +166,9 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
         s.dock_position = "bottom".into();
     }
     dock_look(&mut s);
+    if !["", "hoje", "menus", "controles", "arquivos", "copiados", "calculadora"].contains(&s.albion_tab.as_str()) {
+        s.albion_tab.clear();
+    }
     if !(30..=86_400).contains(&s.hibernate_secs) {
         return Err("Tempo de hibernação deve ficar entre 30s e 24h.".into());
     }
@@ -207,6 +217,7 @@ mod tests {
         // settings.json antigo, sem os campos novos: entra com o padrão
         let old: super::Settings = serde_json::from_str(r#"{"theme":"dark"}"#).unwrap();
         assert_eq!(old.dock_icons, "plain");
+        assert!(old.albion_hover && !old.albion_date);
     }
 
     #[test]

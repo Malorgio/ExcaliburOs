@@ -27,6 +27,8 @@ function waitEvent(name, pred, ms) {
 }
 
 export async function run() {
+  // o mouse de quem está no Mac não participa: parado na hora, ele abriria a Albion por cima dos passos
+  addEventListener('pointerenter', (e) => { if (e.isTrusted) e.stopImmediatePropagation(); }, true);
   const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
 
   await step('HOME é temporário (não toca dados reais)', async () => {
@@ -58,7 +60,7 @@ export async function run() {
     return fora.length ? `build leve, sem: ${fora.join(', ')}` : 'build completo';
   });
 
-  await step('Ajustes: barra lateral com as 8 seções e Sobre com a versão', async () => {
+  await step('Ajustes: barra lateral com as 9 seções e Sobre com a versão', async () => {
     const a = await invoke('system_about');
     assert(/^\d+\.\d+\.\d+/.test(a.version), JSON.stringify(a));
     await rejects(invoke('system_power', { action: 'formatar' }), /inválida/); // nunca suspende/desliga de verdade no teste
@@ -66,7 +68,7 @@ export async function run() {
     wm.open('settings', { payload: { section: 'sobre' } });
     const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Ajustes' && x.querySelector('.st-nav-btn')), 5000, 'Ajustes');
     const names = [...w.querySelectorAll('.st-nav-btn')].map((b) => b.textContent);
-    assert(names.join('|') === 'Geral|Aparência|Mesa e Dock|Notificações|Privacidade|Conta|Rede|Sobre', names.join('|'));
+    assert(names.join('|') === 'Geral|Aparência|Mesa e Dock|Albion|Notificações|Privacidade|Conta|Rede|Sobre', names.join('|'));
     await waitFor(() => w.querySelector('.st-page h2')?.textContent === 'Sobre' && w.querySelector('.st-hero'), 3000, 'seção Sobre');
     [...w.querySelectorAll('.st-nav-btn')].find((b) => b.textContent === 'Mesa e Dock').click();
     await waitFor(() => w.querySelector('.st-page input.sw[role="switch"]'), 3000, 'chave deslizante');
@@ -1471,7 +1473,7 @@ export async function runUi() {
     return `legenda “${[...trilha.cues][0].text}”; captura ${fotos[0].name}`;
   });
 
-  await step('Notch: hora no centro, abre com o mouse, cinco abas reais, anotar vira compromisso e Esc fecha', async () => {
+  await step('Albion: hora no centro, seis abas reais, calculadora, anotar vira compromisso e Esc fecha', async () => {
     const toca = document.querySelector('.mb-notch'), r = toca.getBoundingClientRect();
     const h = document.querySelector('.mb-clock').getBoundingClientRect();
     assert(Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && Math.abs(h.left + h.width / 2 - innerWidth / 2) < 2, `fora do centro: ${r.left + r.width / 2} / ${h.left + h.width / 2}`);
@@ -1489,6 +1491,11 @@ export async function runUi() {
     await waitFor(() => n.querySelectorAll('.nt-bola').length >= 3, 8000, 'controles');
     await abrir('arquivos'); assert(n.querySelector('.nt-cartoes[aria-label="Estante"] .extra'), 'estante');
     await abrir('copiados');
+    await abrir('calculadora');
+    for (const t of ['C', '2', '0', '0', '+', '1', '0', '%']) n.querySelector(`.nt-teclas [data-t="${t}"]`).click();
+    assert(n.querySelector('.nt-res').textContent === '220', `200 + 10% = ${n.querySelector('.nt-res').textContent}`);
+    n.querySelector('.nt-teclas .igual').click();
+    assert(n.querySelector('.nt-conta').value === '220' && n.querySelector('.nt-antes button'), 'igual');
     await abrir('hoje');
     n.querySelector('.nt-mais').click();
     setInput(n.querySelector('.nt-novo input'), 'reunião da notch amanhã às 11h');
@@ -1496,6 +1503,11 @@ export async function runUi() {
     await waitFor(() => /notch/i.test(n.querySelector('.nt-lista').textContent), 5000, 'compromisso na lista do dia');
     n.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     assert(!document.getElementById('notch'), 'Esc não fechou');
+    const st = await invoke('settings_set', { patch: { albion_date: true, albion_tab: 'inventada' } });
+    assert(st.albion_date && st.albion_hover && st.albion_tab === '', JSON.stringify(st));
+    document.dispatchEvent(new CustomEvent('exc-apply', { detail: st })); await sleep(50);
+    assert(/\d{4} \| \d\d:\d\d$/.test(document.querySelector('.mb-clock').textContent), 'data ao lado da hora');
+    document.dispatchEvent(new CustomEvent('exc-apply', { detail: await invoke('settings_set', { patch: { albion_date: false } }) }));
     return nomes.join(' · ');
   });
 

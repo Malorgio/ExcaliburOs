@@ -1,8 +1,9 @@
 // Busca universal (⌘K): aplicativos, notas, arquivos, histórico/favoritos e web.
 import { invoke } from '../api.js';
-import { el, clear, debounce, usarCss } from '../util.js';
+import { el, clear, debounce, toast, usarCss } from '../util.js';
 import { APPS } from '../windows/registry.js';
 import * as wm from '../windows/wm.js';
+import { calcular, ehConta, formatar } from './calculo.js';
 
 const root = document.getElementById('spot');
 let input, results, items = [], sel = 0, open = false, actions = null;
@@ -40,6 +41,8 @@ async function run() {
   const groups = [];
   const apps = Object.entries(APPS).filter(([, a]) => !ql || a.title.toLowerCase().includes(ql))
     .map(([id, a]) => ({ label: a.title, sub: 'Aplicativo', go: () => actions.openApp(id) }));
+  if (ql && 'calculadora'.startsWith(ql)) apps.unshift({ label: 'Calculadora', sub: 'Albion', go: () => document.dispatchEvent(new CustomEvent('albion', { detail: 'calculadora' })) });
+  if (ehConta(q)) { const r = formatar(calcular(q)); groups.push(['CONTA', [{ label: `${q} = ${r}`, sub: 'Copiar', go: () => navigator.clipboard?.writeText(r).then(() => toast('Resultado copiado.')) }]]); }
   if (apps.length) groups.push(['APLICATIVOS', apps.slice(0, 6)]);
   if (q) {
     groups.push(['WEB', [{ label: `Pesquisar “${q}” no DuckDuckGo`, sub: 'Navegador', go: () => actions.navigate(q) }]]);
