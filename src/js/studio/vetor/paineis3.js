@@ -5,7 +5,7 @@ import { I } from '../icones.js';
 import * as C from '../caminho.js';
 import * as D from './doc.js';
 import { painelAcoes } from '../acoes.js';
-import { RAS0, tracar, substituirImagem } from './comandos3.js';
+import { RAS0, tracar, substituirImagem, exportarAtivos } from './comandos3.js';
 
 const S = (A) => (A.s ? D.selecionados(A.d) : []), folhas = (A) => S(A).flatMap((o) => [...D.todos([o])]).filter((o) => !o.filhos), nota = (t) => el('p', { class: 'muted es-nota', text: t });
 const pe = (...b) => el('div', { class: 'es-pe' }, ...b);
@@ -47,4 +47,13 @@ function varinha(no, A) {
   return {};
 }
 
-export const PAINEIS3 = { actions: ['Ações', '<path d="M8 5l11 7-11 7z"/>', (no, A) => painelAcoes(A.acoes?.id || 'vetor', () => A.cmds)(no, A)], attributes: ['Atributos', I.info || I.propr, atributos], links: ['Vínculos', I.elosP || I.elo, vinculos], imageTrace: ['Rastreamento de imagem', I.pincel, rastreio], magicWand: ['Varinha mágica', I.varinha || I.estrela, varinha] };
+// ---------- exportação de ativos
+const ativos = vivo((A) => JSON.stringify([A.i, A.d?.ativos, A.ger || 0]), (A, refaz) => {
+  if (!A.s) return [nota('Sem documento.')]; const por = new Map([...D.todos(A.d.camadas)].map((o) => [o.id, o])), l = (A.d.ativos || []).filter((a) => a.ids.some((i) => por.has(i))), v = (A.atv = A.atv || { f: 'png', e1: true, e2: false, e3: false });
+  const muda = (f, n) => { A.d.ativos = f(A.d.ativos || []); A.mudou(); A.registrar(n); refaz(); };
+  const mini = (a) => { const c = el('canvas', { width: 56, height: 56, style: 'width:28px;height:28px;background:var(--bg-2)' }), it = a.ids.map((i) => por.get(i)).filter(Boolean), b = D.caixas(it, true); if (b) { const g = c.getContext('2d'), k = Math.min(52 / (b.w || 1), 52 / (b.h || 1)); g.setTransform(k, 0, 0, k, 2 - b.x * k + (52 - b.w * k) / 2, 2 - b.y * k + (52 - b.h * k) / 2); D.desenhar(g, it, { z: k }); } return c; };
+  return [el('div', { class: 'es-lista' }, ...(l.length ? l.map((a) => el('div', { class: 'es-li', title: 'Clique seleciona. Duplo clique renomeia.', onclick: () => { A.d.sel = a.ids.filter((i) => por.has(i)); A.mudouSel(); A.palco.pedir(); }, ondblclick: (e) => { const s = e.currentTarget.querySelector('.nm'), i = el('input', { value: a.nome, 'aria-label': 'Nome do ativo', onkeydown: (k) => { if (k.key === 'Enter') i.blur(); }, onblur: () => muda((x) => x.map((q) => (q.id === a.id ? { ...q, nome: i.value.trim() || q.nome } : q)), 'Renomear ativo') }); s.replaceWith(i); i.focus(); i.select(); } }, mini(a), el('span', { class: 'nm', text: a.nome }), btnIcone(I.lixo, 'Remover ativo', (e) => { e.stopPropagation(); muda((x) => x.filter((q) => q.id !== a.id), 'Remover ativo'); }))) : [nota('Escolha objetos e use Objeto › Coletar para exportação, ou o botão +.')])),
+    el('div', { class: 'es-linha' }, lista({ rotulo: 'Formato', valor: v.f, opcoes: [['png', 'PNG'], ['jpg', 'JPEG'], ['svg', 'SVG']], on: (q) => { v.f = q; } }), ...[1, 2, 3].map((e) => caixa({ rotulo: e + 'x', valor: v['e' + e], on: (q) => { v['e' + e] = q; } }))),
+    pe(btnIcone('<path d="M12 5v14M5 12h14"/>', 'Coletar a seleção como ativos', () => A.rodar('assets.add', { multiple: true }), { disabled: !S(A).length || null }), el('button', { class: 'btn', type: 'button', text: 'Exportar…', disabled: !l.length || null, onclick: () => exportarAtivos(A, v) }))];
+});
+export const PAINEIS3 = { assetExport: ['Exportação de ativos', '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', ativos], actions: ['Ações', '<path d="M8 5l11 7-11 7z"/>', (no, A) => painelAcoes(A.acoes?.id || 'vetor', () => A.cmds)(no, A)], attributes: ['Atributos', I.info || I.propr, atributos], links: ['Vínculos', I.elosP || I.elo, vinculos], imageTrace: ['Rastreamento de imagem', I.pincel, rastreio], magicWand: ['Varinha mágica', I.varinha || I.estrela, varinha] };

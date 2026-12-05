@@ -3,7 +3,8 @@ import { dialogo } from '../ui.js';
 import * as C from '../caminho.js';
 import * as D from './doc.js';
 import { vetorizar } from './rastreio.js';
-import { pickFile } from '../../api.js';
+import { pickFile, pickFolder } from '../../api.js';
+import { paraSvg } from './io.js';
 import { lerBytes, ext } from '../foto/foto.js';
 
 export const RAS0 = { m: 'c', n: 6, t: 1, r: 8, b: false };
@@ -21,6 +22,11 @@ export async function substituirImagem(A, o) {
   o.src = u; delete o.bmp; o.nome = p.split('/').pop().replace(/\.\w+$/, ''); return true;
 }
 
+/** Exporta os ativos coletados para uma pasta, nos formatos e escalas pedidos. */
+export async function exportarAtivos(A, v) {
+  const dir = await pickFolder(); if (!dir) return; const por = new Map([...D.todos(A.d.camadas)].map((o) => [o.id, o])); let n = 0;
+  try { for (const a of A.d.ativos || []) { const l = a.ids.map((i) => por.get(i)).filter(Boolean), b = D.caixas(l, true); if (!b) continue; const nome = a.nome.replace(/[/\\:]/g, '-'); for (const e of v.f === 'svg' ? [1] : [1, 2, 3].filter((x) => v['e' + x])) { await A.gravar(`${dir}/${nome}${e > 1 ? `@${e}x` : ''}.${v.f}`, v.f === 'svg' ? paraSvg(A.d, { area: b, itens: l, nativo: false }) : await A.raster(b, e, v.f, v.f === 'jpg' ? '#ffffff' : null, l)); n++; } } A.aviso(`${n} ${n === 1 ? 'arquivo exportado' : 'arquivos exportados'}.`); } catch (e) { A.erro(e); }
+}
 export function instalar3(X, { reg, doc, ed, folhas, fim, trocar, marcar }) {
   const N = (k, rotulo, padrao, x = {}) => ({ k, tipo: 'num', rotulo, padrao, min: -16000, max: 16000, ...x }), img = (A) => folhas(A).filter((o) => o.tipo === 'img'), rast = (A) => ed(A).filter((g) => g.rast);
   const criar = (exp) => ({ on: (A) => img(A).length > 0, run: async (A) => { const o = img(A)[0], v = exp ? { ...RAS0 } : await dialogo(A.host, { titulo: 'Rastreamento de imagem', ok: 'Rastrear', campos: camposRas(N), valores: A.rasV }); if (!v) return; try { A.rasV = v; const f = await tracar(A, o, v); if (!f.length) return A.aviso('Nada para rastrear.'); trocar(A, [o], [D.obj({ tipo: 'grupo', nome: 'Rastreamento de imagem', ...(exp ? {} : { rast: { img: JSON.parse(JSON.stringify(o)), v } }), filhos: f })]); fim(A, 'Rastreamento de imagem'); } catch (e) { A.erro(e); } } });
@@ -48,10 +54,11 @@ export function instalar3(X, { reg, doc, ed, folhas, fim, trocar, marcar }) {
     'text.thread.releaseSelection': { on: (A) => ed(A).some((o) => o.ant || o.prox), run: (A) => { const por = new Map([...D.todos(A.d.camadas)].map((o) => [o.id, o])); for (const o of ed(A).filter((x) => x.ant || x.prox)) { const a = por.get(o.ant), p = por.get(o.prox); if (a) { if (p) { a.prox = p.id; p.ant = a.id; } else delete a.prox; } else if (p) { p.t = o.t; delete p.ant; } o.t = ''; delete o.ant; delete o.prox; } fim(A, 'Liberar seleção do encadeamento'); } },
     'text.thread.remove': { on: (A) => ed(A).some((o) => o.ant || o.prox), run: (A) => { D.fluir(A.d); const por = new Map([...D.todos(A.d.camadas)].map((o) => [o.id, o])), cad = new Set(); for (let o of ed(A).filter((x) => x.ant || x.prox)) { while (o.ant && por.get(o.ant)) o = por.get(o.ant); while (o && !cad.has(o)) { cad.add(o); o = por.get(o.prox); } } for (const o of cad) { const t = o._t ?? o.t, r = o._resto || ''; o.t = r ? t.slice(0, t.length - r.length).replace(/\s+$/, '') : t; if (!o.prox) o.t = t; delete o.ant; delete o.prox; } fim(A, 'Remover encadeamento'); } },
     // quebra de texto: o objeto empurra os textos de área que estão abaixo dele
-    'object.textWrap.make': { on: (A) => ed(A).length > 0, run: (A) => { for (const o of ed(A)) o.quebra = { d: o.quebra?.d ?? 6, inv: false }; fim(A, 'Criar quebra de texto'); }, ck: (A) => A.s && ed(A).some((o) => o.quebra) },
+    'object.textWrap.make': { nota: 'o texto contorna a caixa do objeto, não o contorno exato', on: (A) => ed(A).length > 0, run: (A) => { for (const o of ed(A)) o.quebra = { d: o.quebra?.d ?? 6, inv: false }; fim(A, 'Criar quebra de texto'); }, ck: (A) => A.s && ed(A).some((o) => o.quebra) },
     'object.textWrap.release': { on: (A) => ed(A).some((o) => o.quebra), run: (A) => { for (const o of ed(A)) delete o.quebra; fim(A, 'Liberar quebra de texto'); } },
     'object.textWrap.options': { on: (A) => ed(A).length > 0, run: async (A) => { const q = ed(A).find((o) => o.quebra)?.quebra || { d: 6 }, v = await dialogo(A.host, { titulo: 'Opções de quebra de texto', campos: [N('d', 'Deslocamento', q.d, { min: -500, max: 500, sufixo: 'pt' }), { k: 'inv', tipo: 'caixa', rotulo: 'Inverter quebra', padrao: !!q.inv }, { tipo: 'nota', rotulo: 'O texto contorna a caixa do objeto. Inverter faz o objeto parar de empurrar sem perder a configuração.' }] }); if (!v) return; for (const o of ed(A)) o.quebra = { d: v.d, inv: v.inv }; fim(A, 'Opções de quebra de texto'); } },
     'view.textThreads': { on: (A) => !!A.s, ck: (A) => !!A.ver?.semFios, run: (A) => { A.ver.semFios = !A.ver.semFios; A.palco.sobrepor(); } },
+    'assets.add': { on: (A) => ed(A).length > 0, aceita: (a) => typeof a?.multiple === 'boolean', run: (A, a) => { const l = ed(A), n = (A.d.ativos || []).length, nome = (o, i) => o.nome || `Ativo ${n + i + 1}`; A.d.ativos = [...(A.d.ativos || []), ...(a.multiple ? l.map((o, i) => ({ id: D.novoId(), nome: nome(o, i), ids: [o.id] })) : [{ id: D.novoId(), nome: nome(l.length === 1 ? l[0] : {}, 0), ids: l.map((o) => o.id) }])]; A.casca.mostrarPainel('assetExport', false); fim(A, 'Coletar para exportação'); } },
     'x.substituirImagem': { on: (A) => img(A).length === 1, run: async (A) => { try { if (await substituirImagem(A, img(A)[0])) fim(A, 'Substituir vínculo'); } catch (e) { A.erro(e); } } },
   }, doc);
 }

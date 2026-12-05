@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 719 itens: 556 feitos, 14 parciais, 149 faltam.
+- Menus: 719 itens: 558 feitos, 15 parciais, 146 faltam.
 - Ferramentas: 55 de 61.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -280,7 +280,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Rastreamento de Imagem › Criar e Expandir |  |  |
 | ✓ | Rastreamento de Imagem › Liberar |  |  |
 | ✓ | Rastreamento de Imagem › Expandir |  |  |
-| ✓ | Quebra de Texto › Criar |  |  |
+| ◐ | Quebra de Texto › Criar |  | o texto contorna a caixa do objeto, não o contorno exato |
 | ✓ | Quebra de Texto › Liberar |  |  |
 | ✓ | Quebra de Texto › Opções de Quebra de Texto… |  |  |
 | ✓ | Máscara de Recorte › Criar | ⌘7 |  |
@@ -298,8 +298,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Gráfico › Projeto… |  |  |
 | · | Gráfico › Coluna… |  |  |
 | · | Gráfico › Marcador… |  |  |
-| · | Coletar para Exportação › Como Um Único Ativo |  |  |
-| · | Coletar para Exportação › Como Vários Ativos |  |  |
+| ✓ | Coletar para Exportação › Como Um Único Ativo |  |  |
+| ✓ | Coletar para Exportação › Como Vários Ativos |  |  |
 
 ## Texto
 
@@ -738,7 +738,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Console de scripts |  |  |
 | ✓ | Cor | F6 |  |
 | ✓ | Estilos Gráficos | ⇧F5 |  |
-| · | Exportação de Ativos |  |  |
+| ✓ | Exportação de Ativos |  |  |
 | ✓ | Gradiente | ⌘F9 |  |
 | ✓ | Guia de Cores | ⇧F3 |  |
 | ✓ | Histórico |  |  |
