@@ -33,7 +33,42 @@ const larg = (o, s) => (ctx().measureText(s).width * o.eh) / 100 + ([...s].lengt
 /** Texto vertical: cada caractere é uma "linha"; as colunas vão da direita para a esquerda. */
 function colunas(o, r, e) { const st = o.tam * (1 + o.trk / 1000), N = o.larg ? Math.max(1, Math.floor((o.alt || 1e9) / st)) : Infinity; let c = 0; for (const par of o.t.split('\n')) { const l = [...par]; for (let i = 0; i < Math.max(1, l.length); i += N) { const q = l.slice(i, i + N), H = q.length * st, y0 = o.larg ? o.tam * 0.85 + (o.al === 'center' ? (o.alt - H) / 2 : o.al === 'right' ? o.alt - H : 0) : (o.al === 'center' ? -H / 2 : o.al === 'right' ? -H : 0) + o.tam * 0.85; q.forEach((t, j) => { const w = larg(o, t); r.push({ t, w, just: 0, x: (o.larg ? o.larg - e / 2 : 0) - c * e - w / 2, y: y0 + j * st }); }); c++; } } if (!r.length) r.push({ t: '', w: 1, just: 0, x: 0, y: 0 }); }
 /** Linhas do texto: [{ t, x, y, w }], com quebra automática no texto de área. */
+const oculto = (o, k, v) => Object.defineProperty(o, k, { value: v, writable: true, configurable: true, enumerable: false });
+/** Texto de área com quebra de texto ou encadeado: preenche cada linha nos trechos livres e devolve o que não coube. */
+function fluxo(o, T) {
+  const r = [], e = ent(o), L = o.larg, q = o._q || [], lim = o.prox || o.ant ? o.alt || Infinity : Infinity; let y = o.tam * 0.8;
+  const livres = (y) => { let f = [[0, L]]; for (const b of q) if (y + o.tam * 0.25 > b.y && y - o.tam * 0.8 < b.y + b.h) f = f.flatMap(([a, z]) => [[a, Math.min(z, b.x)], [Math.max(a, b.x + b.w), z]].filter(([u, v]) => v - u > 0.5)); return f; };
+  const pars = T.split('\n');
+  for (let pi = 0; pi < pars.length; pi++) {
+    const pal = pars[pi].split(/(?<=\s)/); let k = 0;
+    if (!pars[pi]) { if (y > lim) return { r, resto: pars.slice(pi).join('\n') }; r.push({ t: '', w: 0, y, x: 0, just: 0 }); y += e; continue; }
+    while (k < pal.length) {
+      if (y > lim || y > 1e6) return { r, resto: [pal.slice(k).join(''), ...pars.slice(pi + 1)].join('\n') };
+      const fs = livres(y);
+      for (const [a, z] of fs) {
+        const W = z - a; let at = '';
+        while (k < pal.length) { const n = at + pal[k]; if (at && larg(o, n.trimEnd()) > W) break; if (!at && fs.length > 1 && larg(o, pal[k].trimEnd()) > W) break; at = n; k++; }
+        if (!at) continue; const w = larg(o, at.trimEnd()), j = o.al === 'justify' && k < pal.length;
+        r.push({ t: j ? at.trimEnd() : at, w, y, x: a + (o.al === 'center' ? (W - w) / 2 : o.al === 'right' ? W - w : 0), just: j ? (W - w) / Math.max(1, at.trimEnd().split(' ').length - 1) : 0 });
+        if (k >= pal.length) break;
+      }
+      y += e;
+    }
+  }
+  return { r, resto: '' };
+}
+/** Prepara quebras de texto e encadeamentos antes de desenhar ou exportar. */
+export function fluir(d) {
+  const l = [...todos(d.camadas)], por = new Map(l.map((o) => [o.id, o])), areas = l.filter((o) => o.tipo === 'texto' && o.larg && !o.vert && !o.cam), qs = l.filter((o) => o.quebra && o.vis !== false);
+  for (const t of areas) {
+    const i = l.indexOf(t), inv = C.inversa(t.m), q = [];
+    for (const w of qs) { if (l.indexOf(w) < i || w === t) continue; const b = caixa(w), m = w.quebra.d || 0, p = [[b.x - m, b.y - m], [b.x + b.w + m, b.y - m], [b.x - m, b.y + b.h + m], [b.x + b.w + m, b.y + b.h + m]].map((z) => C.aplicar(inv, ...z)), X = p.map((z) => z[0]), Y = p.map((z) => z[1]); q.push({ x: Math.min(...X), y: Math.min(...Y), w: Math.max(...X) - Math.min(...X), h: Math.max(...Y) - Math.min(...Y), inv: !!w.quebra.inv }); }
+    oculto(t, '_q', q.filter((b) => !b.inv)); if (t.ant && !por.has(t.ant)) delete t.ant; if (t.prox && !por.has(t.prox)) delete t.prox;
+  }
+  for (const h of areas.filter((o) => o.prox && !o.ant)) { let o = h, T = h.t; const vistos = new Set(); while (o && !vistos.has(o)) { vistos.add(o); oculto(o, '_t', T); linhas(o); T = o._resto; o = o.prox && por.get(o.prox); } }
+}
 export function linhas(o) {
+  if (o.larg && !o.vert && !o.cam && (o._q?.length || o.prox || o.ant)) { const T = o._t ?? o.t, k = ['f', vf, T, css(o), o.ent, o.trk, o.eh, o.al, o.larg, o.alt, !!(o.prox || o.ant), JSON.stringify(o._q)].join('|'); if (o._l?.k === k) return o._l.r; ctx().font = css(o); const { r, resto } = fluxo(o, T); oculto(o, '_resto', resto); oculto(o, '_l', { k, r }); return r; }
   const k = [vf, o.t, css(o), o.ent, o.trk, o.eh, o.al, o.larg, o.vert, o.alt].join('|'); if (o._l?.k === k) return o._l.r; ctx().font = css(o); const r = [], e = ent(o); if (o.vert) { colunas(o, r, e); Object.defineProperty(o, '_l', { value: { k, r }, writable: true, configurable: true, enumerable: false }); return r; } let y = o.larg ? o.tam * 0.8 : 0;
   for (const par of o.t.split('\n')) { const l = []; if (!o.larg) l.push(par); else { let at = ''; for (const p of par.split(/(?<=\s)/)) { if (at && larg(o, (at + p).trimEnd()) > o.larg) { l.push(at); at = p; } else at += p; } l.push(at); } l.forEach((t, i) => { const w = larg(o, t.trimEnd()), L = o.larg || 0, j = o.al === 'justify' && i < l.length - 1 && o.larg; r.push({ t: j ? t.trimEnd() : t, w, y, x: o.al === 'center' ? (L - w) / 2 : o.al === 'right' ? L - w : 0, just: j ? (L - w) / Math.max(1, t.trimEnd().split(' ').length - 1) : 0 }); y += e; }); }
   Object.defineProperty(o, '_l', { value: { k, r }, writable: true, configurable: true, enumerable: false }); return r;

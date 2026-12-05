@@ -13,6 +13,7 @@ const n = (v) => +v.toFixed(3), esc = (s) => String(s).replace(/[\u0000-\u0008\u
 const some = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length; };
 /** area: { x, y, w, h }; nativo grava junto o documento editável (camadas, pranchetas, efeitos). */
 export function paraSvg(d, { area = d.pr[d.pa], itens = d.camadas, nativo = true } = {}) {
+  D.fluir(d);
   const defs = []; let k = 0; const pin = (p, b) => { if (!p) return 'none'; if (typeof p === 'string') return p; const q = D.tinta(p, b), id = 'g' + k++, s = q.ps.map((x) => `<stop offset="${n(x.p)}" stop-color="${x.c}"${(x.a ?? 1) < 1 ? ` stop-opacity="${x.a}"` : ''}/>`).join(''); defs.push(q.t === 'radial' ? `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${n(q.a[0])}" cy="${n(q.a[1])}" r="${n(Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]))}">${s}</radialGradient>` : `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${n(q.a[0])}" y1="${n(q.a[1])}" x2="${n(q.b[0])}" y2="${n(q.b[1])}">${s}</linearGradient>`); return `url(#${id})`; };
   const est = (o) => (o.op != null && o.op < 1 ? ` opacity="${n(o.op)}"` : '') + (o.modo && o.modo !== 'normal' ? ` style="mix-blend-mode:${D.BL[o.modo]}"` : '') + (o.vis === false ? ' display="none"' : ''), tr = (o, b) => ` fill="${pin(o.fill, b)}"` + (o.stroke && o.sw ? ` stroke="${pin(o.stroke, b)}" stroke-width="${n(o.sw)}"${o.cap !== 'butt' ? ` stroke-linecap="${o.cap}"` : ''}${o.join !== 'miter' ? ` stroke-linejoin="${o.join}"` : ` stroke-miterlimit="${o.mit}"`}${o.dash?.length ? ` stroke-dasharray="${o.dash.join(' ')}"` : ''}` : '');
   const um = (o) => {
@@ -97,5 +98,5 @@ export async function pintarPdf(p, l, quadro) {
   }
 }
 export const efeitosProntos = async (l, op) => { const tem = [...D.todos(l)].some((o) => o.ef?.some((e) => e.on !== false && e.id.startsWith('px:'))); if (tem) { await import('./pixel.js'); await px.prontos(l, op); } };
-export async function paraPdf(d, { pranchetas = d.pr } = {}) { await efeitosProntos(d.camadas); const p = new Pdf({ titulo: d.nome.replace(/\.\w+$/, '') }); for (const a of pranchetas) { p.pagina(a.w, a.h); p.salvar(); p.recorte(C.retangulo(0, 0, a.w, a.h)); p.cm([1, 0, 0, 1, -a.x, -a.y]); await pintarPdf(p, d.camadas); p.voltar(); } return p.bytes(); }
+export async function paraPdf(d, { pranchetas = d.pr } = {}) { D.fluir(d); await efeitosProntos(d.camadas); const p = new Pdf({ titulo: d.nome.replace(/\.\w+$/, '') }); for (const a of pranchetas) { p.pagina(a.w, a.h); p.salvar(); p.recorte(C.retangulo(0, 0, a.w, a.h)); p.cm([1, 0, 0, 1, -a.x, -a.y]); await pintarPdf(p, d.camadas); p.voltar(); } return p.bytes(); }
 export { hex2rgb, pixels };

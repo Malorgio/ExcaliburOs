@@ -34,3 +34,10 @@ test('rastreamento ao vivo: a imagem guardada acompanha o grupo', () => {
   const g = D.obj({ tipo: 'grupo', rast: { img: { tipo: 'img', m: [1, 0, 0, 1, 10, 20], w: 5, h: 5 }, v: {} }, filhos: [cam(C.retangulo(10, 20, 5, 5))] });
   D.transformar(g, C.mEscala(2, 2)); assert.deepEqual(g.rast.img.m, [2, 0, 0, 2, 20, 40]); assert.equal(C.limites(g.filhos[0].subs).x, 20);
 });
+test('texto encadeado passa o que não coube para o quadro seguinte', () => {
+  globalThis.document ??= { createElement: () => ({ getContext: () => ({ font: '', measureText: (s) => ({ width: s.length * 5 }) }) }) };
+  const a = D.obj({ ...D.AP, ...D.TXT, tipo: 'texto', t: Array(60).fill('palavra').join(' '), m: [1, 0, 0, 1, 0, 0], larg: 100, alt: 40, tam: 10 }), b = D.obj({ ...a, id: D.novoId(), t: '', m: [1, 0, 0, 1, 200, 0], alt: 1000 });
+  a.prox = b.id; b.ant = a.id; const d = D.novoDoc(); d.camadas[0].filhos.push(a, b); D.fluir(d);
+  const ya = D.linhas(a).map((l) => l.y), tudo = [...D.linhas(a), ...D.linhas(b)].map((l) => l.t.trim()).join(' ');
+  assert.ok(Math.max(...ya) <= 40); assert.ok(b._t.length > 0); assert.equal(tudo.split(/\s+/).length, 60);
+});

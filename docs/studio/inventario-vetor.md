@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 719 itens: 548 feitos, 14 parciais, 157 faltam.
+- Menus: 719 itens: 556 feitos, 14 parciais, 149 faltam.
 - Ferramentas: 55 de 61.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -280,9 +280,9 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Rastreamento de Imagem › Criar e Expandir |  |  |
 | ✓ | Rastreamento de Imagem › Liberar |  |  |
 | ✓ | Rastreamento de Imagem › Expandir |  |  |
-| · | Quebra de Texto › Criar |  |  |
-| · | Quebra de Texto › Liberar |  |  |
-| · | Quebra de Texto › Opções de Quebra de Texto… |  |  |
+| ✓ | Quebra de Texto › Criar |  |  |
+| ✓ | Quebra de Texto › Liberar |  |  |
+| ✓ | Quebra de Texto › Opções de Quebra de Texto… |  |  |
 | ✓ | Máscara de Recorte › Criar | ⌘7 |  |
 | ✓ | Máscara de Recorte › Liberar | ⌥⌘7 |  |
 | ✓ | Máscara de Recorte › Editar Conteúdo |  |  |
@@ -362,14 +362,14 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Texto em um Caminho › Gravidade |  |  |
 | ✓ | Texto em um Caminho › Centralizar em Cima |  |  |
 | ✓ | Texto em um Caminho › Centralizar em Baixo |  |  |
-| · | Texto em um Caminho › Opções de Texto em um Caminho… |  |  |
+| ✓ | Texto em um Caminho › Opções de Texto em um Caminho… |  |  |
 | · | Texto Dinâmico |  |  |
 | · | Predefinições de Texto Dinâmico › Círculo |  |  |
 | · | Predefinições de Texto Dinâmico › Abóbada |  |  |
 | · | Predefinições de Texto Dinâmico › Arco |  |  |
-| · | Texto Encadeado › Criar |  |  |
-| · | Texto Encadeado › Liberar Seleção |  |  |
-| · | Texto Encadeado › Remover Encadeamento |  |  |
+| ✓ | Texto Encadeado › Criar |  |  |
+| ✓ | Texto Encadeado › Liberar Seleção |  |  |
+| ✓ | Texto Encadeado › Remover Encadeamento |  |  |
 | ✓ | Ajustar Manchete |  |  |
 | ✓ | Localizar Fonte… |  |  |
 | · | Fontes compostas… |  |  |
@@ -642,7 +642,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Réguas › Mostrar Réguas de Vídeo |  |  |
 | ✓ | Ocultar Caixa Delimitadora | ⇧⌘B |  |
 | ✓ | Mostrar Grade de Transparência | ⇧⌘D |  |
-| · | Ocultar Fios de Texto | ⇧⌘Y |  |
+| ✓ | Ocultar Fios de Texto | ⇧⌘Y |  |
 | · | Ocultar Anotador de Gradiente | ⌥⌘G |  |
 | · | Ocultar Widget de Canto |  |  |
 | · | Mostrar Lacunas da Pintura ao Vivo |  |  |
