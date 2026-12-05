@@ -65,9 +65,16 @@
 .merlim-cat:hover .merlim-cat-grade { background: color-mix(in srgb, var(--s1) 80%, var(--s2)); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
 .merlim-cat:focus-visible { outline: none; } .merlim-cat:focus-visible .merlim-cat-grade { outline: 2px solid var(--accent); outline-offset: 2px; }
 .merlim-cat-nome { font-size: 13px; text-align: center; }
-.merlim-mini { width: 100%; max-width: 44px; aspect-ratio: 1; border-radius: 24%; display: flex; align-items: center; justify-content: center; color: #fff;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tile) 88%, #fff), color-mix(in srgb, var(--tile) 88%, #000)); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
-.merlim-mini svg { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* miniaturas iguais aos ícones da Dock: sem fundo no visual simples, fundo tingido da cor do app no visual em caixas */
+.merlim-mini { width: 100%; max-width: 44px; aspect-ratio: 1; border-radius: 26%; display: flex; align-items: center; justify-content: center;
+  color: color-mix(in srgb, var(--fg) 80%, transparent); background: var(--s2); }
+.merlim-mini svg { width: 55%; height: 55%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.merlim-mini { --tile-ink: var(--tile); }
+:root[data-theme="light"] .merlim-mini { --tile-ink: color-mix(in srgb, var(--tile) 72%, #000); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]):not([data-theme="light"]) .merlim-mini { --tile-ink: color-mix(in srgb, var(--tile) 72%, #000); } }
+body[data-icons="tiles"] .merlim-mini { color: var(--tile-ink); background: color-mix(in srgb, var(--tile) var(--tile-bg-mix), var(--tile-base));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile) var(--tile-bd-mix), transparent); }
+body[data-icons="tiles"] .merlim-mini svg { width: 50%; height: 50%; stroke-width: 1.6; }
 .merlim-mais { width: 100%; max-width: 44px; aspect-ratio: 1; border-radius: 24%; display: flex; align-items: center; justify-content: center; background: var(--s2); color: var(--muted); font-size: 12px; font-weight: 600; }
 .merlim-cat-grade:has(.merlim-mais) > .merlim-mini:nth-child(4) { display: none; }
 .merlim-cat-cab { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding-bottom: 2px; } .merlim-cat-cab h3 { margin: 0; font-size: 15px; }
