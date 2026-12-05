@@ -122,7 +122,7 @@ function umTexto(g, o) {
 /** op: { vis: retângulo visível, z: escala, contorno: modo contorno, pronto(): pede novo desenho } */
 export function desenhar(g, l, op) {
   for (const o of l) {
-    if (!o.vis) continue; if (!op.contorno && viva(o)) { desenhar(g, visual(o, op), op); continue; } if (o.filhos) {
+    if (!o.vis || (op.saida && o.naoImp)) continue; if (!op.contorno && viva(o)) { desenhar(g, visual(o, op), op); continue; } if (o.filhos) {
       if (op.contorno) { desenhar(g, o.filhos, op); continue; } const iso = (o.op ?? 1) < 1 || (o.modo && o.modo !== 'normal'), F = o.recorte ? o.filhos.slice(0, -1) : o.filhos, R = o.recorte && o.filhos[o.filhos.length - 1]; let G = g, c = null;
       if (iso) { c = document.createElement('canvas'); c.width = g.canvas.width; c.height = g.canvas.height; G = c.getContext('2d'); G.setTransform(g.getTransform()); } G.save(); if (R?.subs) G.clip(caminho(geo(R)), R.regra || 'nonzero'); desenhar(G, F, op); G.restore();
       if (R?.subs && (R.fill || R.stroke)) desenhar(G, [{ ...R, vis: true }], op); if (iso) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = o.op ?? 1; g.globalCompositeOperation = BL[o.modo] || 'source-over'; g.drawImage(c, 0, 0); g.restore(); } continue;

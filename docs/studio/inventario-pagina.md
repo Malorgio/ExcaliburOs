@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 400 itens: 340 feitos, 6 parciais, 54 faltam.
+- Menus: 400 itens: 343 feitos, 6 parciais, 51 faltam.
 - Ferramentas: 32 de 32.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -142,7 +142,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Páginas › Aplicar página-mestre a páginas… |  |  |
 | ✓ | Páginas › Substituir todos os itens da página-mestre | ⌥⇧⌘L |  |
 | ✓ | Margens e colunas… |  |  |
-| · | Guias de régua… |  |  |
+| ✓ | Guias de régua… |  |  |
 | ✓ | Criar guias… |  |  |
 | ✓ | Ajustar layout… |  |  |
 | ✓ | Primeira página | ⇧⌘PageUp |  |
@@ -157,7 +157,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Opções de numeração e seção… |  |  |
 | ✓ | Sumário… |  |  |
 | ✓ | Atualizar sumário |  |  |
-| · | Estilos de sumário… |  |  |
+| ✓ | Estilos de sumário… |  |  |
 
 ## Texto
 
@@ -470,7 +470,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Objeto e layout › Transformar |  |  |
 | ✓ | Páginas | ⌘F12 |  |
 | ✓ | Propriedades |  |  |
-| · | Saída › Atributos |  |  |
+| ✓ | Saída › Atributos |  |  |
 | ✓ | Saída › Comprovação | ⌥⇧⌘F |  |
 | · | Saída › Visualização de separações | ⇧F6 |  |
 | ✓ | Texto e tabelas › Caractere | ⌘T |  |

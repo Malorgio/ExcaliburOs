@@ -54,14 +54,14 @@ function preparar(A, palcoCfg, { ler, url64, status, titulo }) {
   // ---------- desenho
   const op = (g, x, ger, pag, z, pronto) => ({ z, pronto, pag, versao: (o) => o.im || D.compor(x, o.mt, ger, pag), quadro: (c, o, p) => D.pintarQuadro(c, x, o, p, { ger, pag, pronto, disp: typeof ger === 'symbol' ? 'alta' : A.ver.disp }) });
   function mestre(g, x, i, z, vis, ger, pronto) { const p = x.pr[i], m = D.daMestre(x, p, i); if (!m) return; g.save(); g.translate(m.dx, m.dy); V.desenhar(g, m.camadas, { ...op(g, x, ger, i, z, pronto), vis: vis && { ...vis, x: vis.x - m.dx, y: vis.y - m.dy } }); g.restore(); }
-  function pintarPagina(g, x, i, k, { vis, pronto } = {}, ger = A.ger) { const p = x.pr[i]; g.save(); g.scale(k, k); g.translate(-p.x, -p.y); g.beginPath(); g.rect(p.x, p.y, p.w, p.h); g.clip(); g.fillStyle = '#fff'; g.fillRect(p.x, p.y, p.w, p.h); mestre(g, x, i, k, null, ger, pronto); V.desenhar(g, x.camadas, { ...op(g, x, ger, null, k, pronto), vis: vis || { x: p.x, y: p.y, w: p.w, h: p.h } }); g.restore(); } A.pintarPagina = pintarPagina;
+  function pintarPagina(g, x, i, k, { vis, pronto } = {}, ger = A.ger) { const p = x.pr[i]; g.save(); g.scale(k, k); g.translate(-p.x, -p.y); g.beginPath(); g.rect(p.x, p.y, p.w, p.h); g.clip(); g.fillStyle = '#fff'; g.fillRect(p.x, p.y, p.w, p.h); mestre(g, x, i, k, null, ger, pronto); V.desenhar(g, x.camadas, { ...op(g, x, ger, null, k, pronto), saida: true, vis: vis || { x: p.x, y: p.y, w: p.w, h: p.h } }); g.restore(); } A.pintarPagina = pintarPagina;
   const rs = (m, p, r) => [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]].map((q) => p.paraTela(...q, m)), trac = (g, q) => { g.beginPath(); q.forEach((z, i) => (i ? g.lineTo(...z) : g.moveTo(...z))); g.closePath(); g.stroke(); };
   palcoCfg.pintar = (g, p) => {
     const x = d(), z = A.v.z, M = A.ver.modo || 'normal'; if (!A.v.pronta) p.ajustar(x.esp && x.pr[x.pa + 1] && x.pa % 2 ? V.uniao({ ...x.pr[x.pa] }, { ...x.pr[x.pa + 1] }) : x.pr[x.pa], 40, 4); const m = p.m(), k = p.dpr, vis = p.visivel(), pronto = () => p.pedir(), s = M === 'sangria' ? x.sang : 0, perto = (q) => q.x < vis.x + vis.w && q.x + q.w > vis.x && q.y < vis.y + vis.h && q.y + q.h > vis.y;
     g.save(); g.setTransform(k * m[0], k * m[1], k * m[2], k * m[3], k * m[4], k * m[5]); for (const q of x.pr) if (perto(q)) { g.fillStyle = '#fff'; g.fillRect(q.x - s, q.y - s, q.w + 2 * s, q.h + 2 * s); }
     if (M !== 'normal') { g.beginPath(); for (const q of x.pr) g.rect(q.x - s, q.y - s, q.w + 2 * s, q.h + 2 * s); g.clip(); }
     x.pr.forEach((q, i) => { if (!perto(q) || !q.mestre) return; g.save(); g.beginPath(); const b = x.sang || 0, e = x.esp && x.pr.some((o) => o !== q && o.y === q.y), l = e && q.x >= 0 ? 0 : b, r = e && q.x < 0 ? 0 : b; g.rect(q.x - l, q.y - b, q.w + l + r, q.h + 2 * b); g.clip(); mestre(g, x, i, z, vis, A.ger, pronto); g.restore(); });
-    V.desenhar(g, x.camadas, { ...op(g, x, A.ger, null, z, pronto), vis }); g.restore();
+    V.desenhar(g, x.camadas, { ...op(g, x, A.ger, null, z, pronto), saida: M !== 'normal', vis }); g.restore();
     g.lineWidth = 1; g.strokeStyle = M === 'normal' ? 'rgba(0,0,0,.6)' : 'rgba(0,0,0,.2)'; for (const q of x.pr) if (perto(q)) trac(g, rs(m, p, q));
   };
   const sobre0 = palcoCfg.sobre, LS = { p: '¶', l: '¬', t: '»', e: '·' };

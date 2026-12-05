@@ -30,3 +30,8 @@ test('.pagina guarda notas, variáveis, condições, alterações e âncoras', (
 test('traçado de tabela: por lado da célula e diagonal', () => {
   const T0 = { cel: [{ x: 0, y: 0, w: 10, h: 10, b: [null, { w: 3, c: '#ff0000' }, { w: 0 }, null], dg: { t: '\\', w: 1, c: '#00ff00' } }] }, l = tracosTab(T0, TAB(1, 1, 10)); assert.equal(l.length, 4); assert.deepEqual(l.map((x) => x.w), [1, 3, 1, 1]); assert.equal(l[1].c, '#ff0000'); assert.deepEqual([l[3].a, l[3].b], [[0, 0], [10, 10]]);
 });
+
+test('sumário: número antes, depois ou sem número', async () => {
+  const { linhaToc } = await import('../../src/js/studio/pagina/comandos3.js');
+  assert.equal(linhaToc({ num: 'depois', sep: 'pontos' }, 'Cap', '7'), 'Cap\t7'); assert.equal(linhaToc({ num: 'antes', sep: 'espaco' }, 'Cap', '7'), '7 Cap'); assert.equal(linhaToc({ num: 'nenhum' }, 'Cap', '7'), 'Cap');
+});
