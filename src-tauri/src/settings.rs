@@ -166,7 +166,7 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
         s.dock_position = "bottom".into();
     }
     dock_look(&mut s);
-    if !["", "hoje", "menus", "controles", "arquivos", "copiados", "calculadora"].contains(&s.albion_tab.as_str()) {
+    if !["", "hoje", "controles", "arquivos", "copiados", "calculadora"].contains(&s.albion_tab.as_str()) {
         s.albion_tab.clear();
     }
     if !(30..=86_400).contains(&s.hibernate_secs) {

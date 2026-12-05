@@ -131,6 +131,7 @@ export function setLook(s) {
   dock.dataset.icons = look.icons;
   document.body.dataset.icons = look.icons; // o Merlim segue o mesmo visual
   dock.dataset.bar = look.bar;
+  document.body.dataset.bar = look.bar; // a notch da Albion usa a mesma superfície da Dock
   dock.dataset.size = look.size;
   const root = document.documentElement.style;
   root.setProperty('--dock-h', look.h + 'px'); // as laterais recuam #windows por esta altura

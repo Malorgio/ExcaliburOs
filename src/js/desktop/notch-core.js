@@ -49,27 +49,6 @@ export function tipoCopia(texto) {
   return { tipo: 'texto', inicio: t.replace(/\s+/g, ' ').slice(0, 60) };
 }
 
-const ACOES = [
-  [/^desfazer/i, 'undo'], [/^refazer/i, 'redo'], [/^copiar/i, 'copy'], [/^(tocar|reproduzir)\b/i, 'play'], [/^pausar/i, 'pause'],
-  [/^(nov[oa]|criar|adicionar)\b/i, 'plus'], [/^(abrir|importar)/i, 'folder'], [/^salvar/i, 'save'], [/^imprimir/i, 'print'],
-  [/^(exportar|baixar)/i, 'download'], [/^(buscar|procurar|localizar)/i, 'search'], [/^(atualizar|recarregar|sincronizar)/i, 'refresh'],
-  [/^compartilhar/i, 'share'], [/^(renomear|editar)/i, 'edit'], [/^minimizar/i, 'minus'], [/^fechar/i, 'close'],
-];
-/** Até `n` ações diretas dos menus que têm um ícone conhecido, sem repetir ícone: { label, icone, kbd, action }. */
-export function acoes(menus, n = 6) {
-  const fora = [], vistos = new Set();
-  for (const m of menus) {
-    for (const it of typeof m.items === 'function' ? m.items() : m.items) {
-      if (it === 'sep' || it.disabled || it.items || !it.action) continue;
-      const icone = ACOES.find(([r]) => r.test(it.label))?.[1];
-      if (!icone || vistos.has(icone)) continue;
-      vistos.add(icone); fora.push({ ...it, icone });
-      if (fora.length === n) return fora;
-    }
-  }
-  return fora;
-}
-
 /** Anel de progresso em SVG (0 a 1). `gira` = sem porcentagem conhecida. */
 export function anel(parte, { gira = false } = {}) {
   const p = Math.round(Math.min(1, Math.max(0, parte)) * 100);

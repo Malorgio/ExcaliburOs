@@ -1,28 +1,26 @@
-// Painel da Albion, a notch (decisões #73, #75 e #76): seis abas feitas para bater o olho. Ícones, anéis e miniaturas no lugar de
-// textos; o nome de cada coisa aparece na linha de baixo ao passar o mouse (data-dica) e sempre no aria-label.
-// Tudo lê ou muda algo de verdade. Abre ao parar o mouse na notch e fecha ao sair; com um clique, fica aberto até
+// Painel da Albion, a notch (decisões #73, #75, #76 e #109). A notch mostra o que acontece agora e os controles rápidos; ir
+// a um app é papel da Dock. No topo, busca, hora com a data e bloqueio; embaixo deles, cinco abas com nome; no rodapé, os
+// menus do sistema e do app em foco, em texto, como numa barra de menus. Tudo lê ou muda algo de verdade. Abre ao parar o mouse na notch e fecha ao sair; com um clique, fica aberto até
 // clicar fora ou Esc. Dois dedos para os lados trocam de aba; para cima e para baixo, no topo, mudam o volume.
 import { invoke, arquivoSrc } from '../api.js';
 import { el, clear, toast, errMsg } from '../util.js';
 import * as wm from '../windows/wm.js';
-import { APPS, iconSvg } from '../windows/registry.js';
+import { APPS } from '../windows/registry.js';
 import { icon } from '../icons.js';
 import { fileIconSvg, fileCategory } from '../files/icons.js';
 import { siteDe } from '../workspace/sites.js';
 import { closeMenu, popMenu } from './menu.js';
 import { gradeMes, somarMeses, ymd, diaSemana, MESES, DIAS_SEMANA } from './calendario-core.js';
 import { calcular, formatar } from './calculo.js';
-import { proximo, falta, blocos, posicao, semana, linkDe, tipoCopia, acoes, anel } from './notch-core.js';
+import { proximo, falta, blocos, posicao, semana, linkDe, tipoCopia, anel } from './notch-core.js';
 
 const ico = (d) => { const s = el('span', { class: 'nt-ic', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24">${d}</svg>`; return s; }; // SVG estático deste arquivo
 const IC = {
   hoje: '<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
-  menus: '<path d="M4.5 7h15M4.5 12h15M4.5 17h9"/>',
   controles: '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
   arquivos: '<path d="M12 4v9M8.5 9.5L12 13l3.5-3.5M4 13.5V17a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 17v-3.5"/>',
   copiados: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 8.5v-2A2.5 2.5 0 0 0 13 4H6.5A2.5 2.5 0 0 0 4 6.5V13a2.5 2.5 0 0 0 2.5 2.5h2"/>',
   busca: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
-  ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2.1 2.1M15.9 15.9L18 18M18 6l-2.1 2.1M8.1 15.9L6 18"/>',
   cadeado: '<rect x="5.5" y="11" width="13" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
   wifi: '<path d="M3 9.5a13.5 13.5 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9 16.2a4.6 4.6 0 0 1 6 0M12 19.5h.01"/>',
   bt: '<path d="M7 7.5l10 9-5 4.5V3l5 4.5-10 9"/>',
@@ -41,7 +39,7 @@ const IC = {
 
 let aberto = null, aba = 'hoje';
 let conta = ''; const feitas = []; // calculadora: conta em andamento e as últimas feitas (só na memória)
-const NOMES = { hoje: 'Hoje', menus: 'Menus', controles: 'Controles', arquivos: 'Arquivos', copiados: 'Copiados', calculadora: 'Calculadora' };
+const NOMES = { hoje: 'Hoje', controles: 'Controles', arquivos: 'Arquivos', copiados: 'Copiados', calculadora: 'Calculadora' };
 const ORDEM = Object.keys(NOMES);
 const tentar = (f) => async (...a) => { try { return await f(...a); } catch (e) { toast(errMsg(e), true); return undefined; } };
 const svg = (txt, cls = '') => { const s = el('span', { class: cls, 'aria-hidden': 'true' }); s.innerHTML = txt; return s; }; // só SVG estático ou de notch-core
@@ -94,13 +92,13 @@ export function abrir(api, preso = false, qual = '') {
   closeMenu();
   const abas = el('div', { class: 'nt-abas', role: 'tablist', 'aria-label': 'Painel' });
   const corpo = el('div', { class: 'nt-corpo', role: 'tabpanel' });
-  const hora = el('button', { class: 'nt-hora', 'aria-label': 'Fechar o painel', onclick: () => alternar(api) }, el('b', { text: api.clock.textContent.slice(-5) }));
+  const d = new Date(), data = `${diaSemana(d)}, ${d.getDate()} de ${MESES[d.getMonth()]}`;
+  const hora = el('button', { class: 'nt-hora', 'aria-label': `${data}, ${api.clock.textContent.slice(-5)}: fechar o painel`, onclick: () => alternar(api) },
+    el('b', { text: api.clock.textContent.slice(-5) }), el('span', { text: data }));
   const linha = el('div', { class: 'nt-dica', 'aria-hidden': 'true' });
-  const topo = el('div', { class: 'nt-topo' }, abas, hora, el('div', { class: 'nt-acoes' },
-    ib(IC.busca, 'Buscar  ⌘K', ir(api.openSearch)),
-    ib(svg(iconSvg('ai'), 'nt-ic'), 'Nova  ⌥Espaço', ir(() => document.dispatchEvent(new Event('nova-quick')))),
-    ib(IC.ajustes, 'Ajustes da Albion', ir(api.openSettings)), ib(IC.cadeado, 'Bloquear  ⌃⇧L', ir(api.lock))));
-  const node = el('div', { id: 'notch', role: 'dialog', 'aria-label': 'Albion' }, topo, corpo, linha);
+  const topo = el('div', { class: 'nt-topo' }, ib(IC.busca, 'Buscar  ⌘K', ir(api.openSearch), 'nt-canto'), hora, ib(IC.cadeado, 'Bloquear a tela  ⌃⇧L', ir(api.lock), 'nt-canto'));
+  const barra = barraDeMenus(api);
+  const node = el('div', { id: 'notch', role: 'dialog', 'aria-label': 'Albion' }, topo, abas, corpo, el('div', { class: 'nt-pe' }, barra, linha));
   const digitando = () => { const a = document.activeElement; return node.contains(a) && a.matches('input:not([type=range]):not([type=checkbox])') && !!a.value; };
   const noMenu = (t) => t instanceof Element && !!t.closest('.menu');
   const fora = (e) => { if (!node.contains(e.target) && !noMenu(e.target)) fechar(); };
@@ -109,8 +107,7 @@ export function abrir(api, preso = false, qual = '') {
     if (/^[\d(]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey && !(document.activeElement?.isContentEditable || document.activeElement?.matches('input, textarea, select, iframe'))) { e.preventDefault(); aberto.preso = true; conta += e.key; mostrar('calculadora'); } };
   const perdeu = () => { if (!aberto?.preso) fechar(); };
   const baixou = () => { if (aba === 'arquivos') aberto?.repintar?.(); };
-  const d = new Date();
-  aberto = { node, corpo, abas, api, preso, fora, tecla, perdeu, baixou, saida: 0, dica: linha, data: `${diaSemana(d)}, ${d.getDate()} de ${MESES[d.getMonth()]}` };
+  aberto = { node, corpo, abas, api, preso, fora, tecla, perdeu, baixou, saida: 0, dica: linha, data: '' };
   dica('');
   node.addEventListener('pointerleave', () => { clearTimeout(aberto?.saida); if (aberto && !aberto.preso) aberto.saida = setTimeout(() => { if (aberto && !digitando()) fechar(); }, 280); });
   node.addEventListener('pointerenter', () => clearTimeout(aberto?.saida));
@@ -132,7 +129,8 @@ export function abrir(api, preso = false, qual = '') {
   api.clock.setAttribute('aria-expanded', 'true');
   wm.pushOverlay();
   document.body.append(node);
-  mostrar(qual || api.cfg().albion_tab || aba);
+  const inicio = [qual, api.cfg().albion_tab, aba].find((k) => NOMES[k]) || 'hoje'; // "menus" virou o rodapé (decisão #109)
+  mostrar(inicio);
   if (preso) abas.querySelector('.on')?.focus();
 }
 
@@ -141,7 +139,7 @@ function mostrar(id) {
   const { abas, corpo, api } = aberto;
   aberto.repintar = null;
   if (!abas.childElementCount) {
-    abas.append(...ORDEM.map((k) => el('button', { class: 'nt-aba', role: 'tab', 'data-aba': k, 'data-dica': NOMES[k], 'aria-label': NOMES[k], onclick: () => mostrar(k) }, ico(IC[k]))));
+    abas.append(...ORDEM.map((k) => el('button', { class: 'nt-aba', role: 'tab', 'data-aba': k, onclick: () => mostrar(k) }, ico(IC[k]), el('span', { text: NOMES[k] }))));
     abas.addEventListener('keydown', (e) => {
       const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       if (!d) return;
@@ -155,6 +153,36 @@ function mostrar(id) {
   corpo.className = 'nt-corpo ' + id;
   clear(corpo);
   ABAS[id](corpo, api);
+}
+
+// cor de cada controle no visual de caixas da Dock (mesma família das cores das categorias do Merlim)
+const COR = { wifi: '#3b82c4', bt: '#3f63b8', cafe: '#b7791f', tema: '#6a4fb0', escudo: '#2f7d4f', captura: '#5f6875', tocar: '#a83e6e', pausar: '#a83e6e' };
+
+/** Rodapé: os menus do sistema e do app em foco em texto, como numa barra de menus; cada um abre o menu de sempre. */
+function barraDeMenus(api) {
+  const barra = el('div', { class: 'nt-barra', role: 'menubar', 'aria-label': 'Menus' });
+  const f = wm.focusedWin(), nomeApp = f && APPS[f.appId].title;
+  const abrirMenu = (b, m) => {
+    const r = b.getBoundingClientRect();
+    if (aberto) aberto.preso = true;
+    b.setAttribute('aria-expanded', 'true');
+    popMenu(r.left, r.bottom + 4, fechando(typeof m.items === 'function' ? m.items() : m.items), { onClose: () => b.setAttribute('aria-expanded', 'false') });
+  };
+  // escolher um item fecha a Albion antes de agir (a janela ou o diálogo do item fica à vista)
+  const fechando = (l) => l.map((it) => (it === 'sep' ? it : { ...it, action: it.action && (() => { fechar(); it.action(); }),
+    items: it.items && (typeof it.items === 'function' ? () => fechando(it.items()) : fechando(it.items)) }));
+  const todos = api.menus();
+  barra.append(...todos.map((m, i) => {
+    const b = el('button', { class: 'nt-menu' + (m.label === nomeApp || (!i && !nomeApp) ? ' forte' : ''), role: 'menuitem', 'aria-haspopup': 'menu', 'aria-expanded': 'false', tabIndex: i ? -1 : 0, text: m.label === 'Excalibur OS' ? 'Excalibur' : m.label,
+      onclick: () => abrirMenu(b, m) });
+    return b;
+  }));
+  barra.addEventListener('keydown', (e) => {
+    const l = [...barra.children], i = l.indexOf(document.activeElement), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d || i < 0) return;
+    e.preventDefault(); l[i].tabIndex = -1; const n = l[(i + d + l.length) % l.length]; n.tabIndex = 0; n.focus();
+  });
+  return barra;
 }
 
 /** Clique faz; segurar ou clicar com o botão direito mostra os detalhes. */
@@ -243,47 +271,13 @@ const ABAS = {
     cabeca(); pintar(); encher();
   },
 
-  // ---------- menus do sistema e do app em foco
-  menus(box, api) {
-    const todos = api.menus(), f = wm.focusedWin(), nomeApp = f && APPS[f.appId].title;
-    const padrao = ['Arquivo', 'Editar', 'Visualizar', 'Janela'];
-    const proprios = todos.filter((m) => ![...padrao, 'Excalibur OS', nomeApp, 'Ajuda'].includes(m.label));
-    const tudo = el('div', { class: 'nt-menus', hidden: true });
-    const mais = ib(icon('more', { size: 24 }), 'Todos os menus', () => { tudo.hidden = !tudo.hidden; mais.setAttribute('aria-expanded', String(!tudo.hidden)); }, 'nt-acao nt-todos');
-    mais.setAttribute('aria-expanded', 'false');
-    const rapidas = acoes([...proprios, ...padrao.map((n) => todos.find((m) => m.label === n)).filter(Boolean)]);
-    box.append(el('div', { class: 'nt-fila' }, f ? el('span', { class: 'nt-app', role: 'img', 'aria-label': nomeApp, 'data-dica': nomeApp }, svg(iconSvg(f.appId))) : null,
-      ...rapidas.map((a) => ib(icon(a.icone, { size: 24 }), a.label + (a.kbd ? `  ${a.kbd}` : ''), ir(() => a.action()), 'nt-acao')), mais), tudo);
-    const nomes = el('div', { class: 'nt-nomes', role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': 'Menus' }), itens = el('div', { class: 'nt-itens', role: 'menu' });
-    const linhas = (l, nivel = 0) => l.map((it) => {
-      if (it === 'sep') return nivel ? null : el('div', { class: 'sep', role: 'separator' });
-      const sub = Array.isArray(it.items) || typeof it.items === 'function';
-      const b = el('button', { class: 'nt-mi', style: nivel ? `padding-left:${10 + nivel * 14}px` : null, disabled: !!it.disabled, role: typeof it.checked === 'boolean' ? 'menuitemcheckbox' : 'menuitem',
-        'aria-checked': typeof it.checked === 'boolean' ? String(it.checked) : null, 'aria-expanded': sub ? 'false' : null },
-      el('span', { class: 't', text: it.label }), it.kbd ? el('kbd', { text: it.kbd }) : null, it.checked ? el('span', { class: 'h', text: '✓' }) : null, sub ? el('span', { class: 'h seta', text: '›' }) : null);
-      if (!sub) { b.onclick = ir(() => it.action?.()); return b; }
-      // submenu abre no próprio lugar
-      const dentro = el('div', { class: 'nt-sub', hidden: true }), grupo = el('div', {}, b, dentro);
-      b.onclick = () => { const abre = dentro.hidden; if (abre) clear(dentro).append(...linhas(typeof it.items === 'function' ? it.items() : it.items, nivel + 1).filter(Boolean)); dentro.hidden = !abre; b.setAttribute('aria-expanded', String(abre)); };
-      return grupo;
-    });
-    const ver = (m) => {
-      for (const b of nomes.children) { const on = b.textContent === m.label; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }
-      clear(itens).append(...linhas(typeof m.items === 'function' ? m.items() : m.items).filter(Boolean)); itens.scrollTop = 0;
-    };
-    let espera = 0;
-    nomes.append(...todos.map((m) => el('button', { role: 'tab', text: m.label, onclick: () => ver(m), onfocus: () => ver(m),
-      onpointerenter: () => { clearTimeout(espera); espera = setTimeout(() => { if (nomes.isConnected) ver(m); }, 70); }, onpointerleave: () => clearTimeout(espera) })));
-    tudo.append(nomes, itens);
-    // começa pelo menu próprio do app, se ele tiver um; senão, por Arquivo
-    ver(proprios[0] || todos.find((m) => m.label === 'Arquivo') || todos[0]);
-  },
-
   // ---------- rede, som, bateria, energia, tema, privacidade e captura
   async controles(box, api) {
     const fila = el('div', { class: 'nt-fila' }), faixa = el('div', { class: 'nt-faixa' });
     box.append(fila, faixa);
-    const bola = (k, nome, estado, on, onclick, extra) => el('button', { class: 'nt-bola' + (on ? ' on' : ''), 'aria-pressed': on == null ? null : String(!!on), 'data-dica': estado ? `${nome}: ${estado}` : nome, 'aria-label': estado ? `${nome}: ${estado}` : nome, onclick }, ico(IC[k]), extra);
+    // cada controle: caixa com o ícone (na cor do controle quando a Dock usa caixas), nome e estado escritos embaixo
+    const bola = (k, nome, estado, on, onclick, extra) => el('button', { class: 'nt-bola' + (on ? ' on' : ''), style: `--tile:${COR[k] || COR.captura}`, 'aria-pressed': on == null ? null : String(!!on), 'aria-label': estado ? `${nome}: ${estado}` : nome, onclick },
+      el('span', { class: 'nt-cara' }, ico(IC[k]), extra), el('span', { class: 'nt-rot', text: nome }), el('span', { class: 'nt-est', text: estado || ' ' }));
     const sistema = (painel) => ir(() => invoke('tray_open', { painel }).catch((e) => toast(errMsg(e), true)));
     const opcoes = (itens) => (e) => popMenu(e.clientX, e.clientY, itens);
     const pintar = async (completo) => {
@@ -300,13 +294,12 @@ const ABAS = {
         video?.currentSrc ? bola(video.paused ? 'tocar' : 'pausar', video.paused ? 'Tocar' : 'Pausar', wm.byApp('player')?.[0]?.titleEl.textContent, !video.paused, () => { if (video.paused) video.play(); else video.pause(); setTimeout(() => pintar(false), 60); }) : null,
         w.dispositivo ? segurar(bola('wifi', 'Wi‑Fi', !w.ligado ? 'desligado' : w.rede || (w.conectado ? 'conectado' : 'sem rede'), w.ligado, mexer(async () => { await invoke('tray_wifi_power', { ligar: !w.ligado }); await new Promise((r) => setTimeout(r, 1500)); })), sistema('wifi')) : null,
         typeof b?.bluetooth === 'boolean' ? bola('bt', 'Bluetooth', b.bluetooth ? 'ligado' : 'desligado', b.bluetooth, sistema('bluetooth')) : null,
-        acordado ? segurar(bola('cafe', 'Não dormir', !acordado.on ? 'desligado' : ate ? 'até ' + ate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'ligado', acordado.on, mexer(() => invoke('util_awake', { minutes: 0, on: !acordado.on })),
+        acordado ? segurar(bola('cafe', 'Acordado', !acordado.on ? 'desligado' : ate ? 'até ' + ate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'ligado', acordado.on, mexer(() => invoke('util_awake', { minutes: 0, on: !acordado.on })),
           ate ? svg(anel((ate - Date.now()) / 7200000)) : null), opcoes([['30 minutos', 30], ['1 hora', 60], ['2 horas', 120]].map(([label, m]) => ({ label, action: acordar(m) })))) : null,
-        segurar(bola('tema', 'Tema escuro', escuro ? 'ligado' : 'desligado', escuro, mexer(() => api.aplicar({ theme: escuro ? 'light' : 'dark' }))),
+        segurar(bola('tema', 'Tema', escuro ? 'escuro' : 'claro', escuro, mexer(() => api.aplicar({ theme: escuro ? 'light' : 'dark' }))),
           opcoes([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([t, label]) => ({ label, checked: (api.cfg().theme || 'auto') === t, action: () => api.aplicar({ theme: t }) })))),
-        bola('escudo', 'Escudo', st?.tor ? 'rede Tor' : `${bloqueados} bloqueados`, st?.tor, ir(() => wm.open('privacy')), bloqueados ? el('span', { class: 'nt-num', text: bloqueados > 999 ? '999+' : String(bloqueados) }) : null),
-        bola('calculadora', 'Calculadora', '', null, () => mostrar('calculadora')),
-        bola('captura', 'Capturar área', '', null, ir(tentar(async () => {
+        bola('escudo', 'Escudo', st?.tor ? 'rede Tor' : bloqueados ? `${bloqueados > 999 ? '999+' : bloqueados} bloqueados` : 'ativo', st?.tor, ir(() => wm.open('privacy'))),
+        bola('captura', 'Capturar', 'uma área', null, ir(tentar(async () => {
           const p = await invoke('util_screenshot', { mode: 'area' });
           if (p) toast('Captura salva em Imagens.', false, { app: 'files' });
         }))),

@@ -1,5 +1,5 @@
-// Albion (decisões #73, #75 e #76): a notch do alto da tela, no centro, só com a hora. Passar o mouse (ou clicar) abre o painel com as
-// abas Hoje, Menus, Controles, Arquivos e Copiados, que só carrega no primeiro uso (notch.js). Aqui ficam a notch
+// Albion (decisões #73, #75, #76 e #109): a notch do alto da tela, no centro, só com a hora. Passar o mouse (ou clicar) abre o painel com as
+// abas Hoje, Controles, Arquivos, Copiados e Calculadora e os menus no rodapé, que só carrega no primeiro uso (notch.js). Aqui ficam a notch
 // fechada com no máximo um sinal de cada lado, os menus do sistema e do app em foco (como dados) e os atalhos de janela.
 import { invoke, listen } from '../api.js';
 import * as missao from './missao.js';

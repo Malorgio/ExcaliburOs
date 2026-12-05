@@ -173,7 +173,7 @@ export async function mount(root, ctx) {
       group(note('O painel que desce da hora, no alto da tela.'),
         toggle('Abrir ao parar o mouse na hora', 'albion_hover', 'Desligado, a Albion abre só com um clique.'),
         toggle('Mostrar a data ao lado da hora', 'albion_date'),
-        choice('Abrir em', 'albion_tab', '', [['', 'Última aba usada'], ['hoje', 'Hoje'], ['menus', 'Menus'], ['controles', 'Controles'], ['arquivos', 'Arquivos'], ['copiados', 'Copiados'], ['calculadora', 'Calculadora']])),
+        choice('Abrir em', 'albion_tab', '', [['', 'Última aba usada'], ['hoje', 'Hoje'], ['controles', 'Controles'], ['arquivos', 'Arquivos'], ['copiados', 'Copiados'], ['calculadora', 'Calculadora']])),
     ],
     notificacoes: () => [
       group(el('h3', { text: 'Notificações do sistema' }),

@@ -1492,7 +1492,7 @@ export async function runUi() {
     return `legenda “${[...trilha.cues][0].text}”; captura ${fotos[0].name}`;
   });
 
-  await step('Albion: hora no centro, seis abas reais, calculadora, anotar vira compromisso e Esc fecha', async () => {
+  await step('Albion: hora no centro, cinco abas com nome, menus no rodapé, calculadora, anotar vira compromisso e Esc fecha', async () => {
     const toca = document.querySelector('.mb-notch'), r = toca.getBoundingClientRect();
     const h = document.querySelector('.mb-clock').getBoundingClientRect();
     assert(Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && Math.abs(h.left + h.width / 2 - innerWidth / 2) < 2, `fora do centro: ${r.left + r.width / 2} / ${h.left + h.width / 2}`);
@@ -1500,14 +1500,17 @@ export async function runUi() {
     document.querySelector('.mb-clock').click();
     const n = await waitFor(() => document.getElementById('notch'), 4000, 'painel da notch');
     const abrir = async (a) => { n.querySelector(`[data-aba=${a}]`).click(); await sleep(350); };
-    await abrir('menus');
-    assert(n.querySelectorAll('.nt-acao').length >= 4, 'poucas ações do app');
-    n.querySelector('.nt-todos').click();
-    const nomes = [...n.querySelectorAll('.nt-nomes button')].map((b) => b.textContent);
-    for (const x of ['Excalibur OS', 'Taliesin', 'Arquivo', 'Editar', 'Reprodução', 'Janela', 'Ajuda']) assert(nomes.includes(x), `menu "${x}" sumiu: ${nomes}`);
-    assert(n.querySelector('.nt-mi'), 'menu sem itens');
+    const abas = [...n.querySelectorAll('.nt-aba')].map((b) => b.textContent);
+    assert(abas.join(',') === 'Hoje,Controles,Arquivos,Copiados,Calculadora', `abas: ${abas}`);
+    const nomes = [...n.querySelectorAll('.nt-barra .nt-menu')].map((b) => b.textContent);
+    for (const x of ['Excalibur', 'Taliesin', 'Arquivo', 'Editar', 'Reprodução', 'Janela', 'Ajuda']) assert(nomes.includes(x), `menu "${x}" sumiu: ${nomes}`);
+    [...n.querySelectorAll('.nt-menu')].find((b) => b.textContent === 'Janela').click();
+    await waitFor(() => [...document.querySelectorAll('.menu .it')].some((x) => x.textContent.includes('Minimizar')), 2000, 'menu Janela abre do rodapé');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); // o menu escuta na janela; a Albion, no documento
+    await waitFor(() => !document.querySelector('.menu'), 2000, 'Esc fecha o menu');
+    assert(document.getElementById('notch'), 'fechar o menu fechou a Albion');
     await abrir('controles');
-    await waitFor(() => n.querySelectorAll('.nt-bola').length >= 3, 8000, 'controles');
+    await waitFor(() => n.querySelectorAll('.nt-bola .nt-rot').length >= 3, 8000, 'controles com nome');
     await abrir('arquivos'); assert(n.querySelector('.nt-cartoes[aria-label="Estante"] .extra'), 'estante');
     await abrir('copiados');
     await abrir('calculadora');

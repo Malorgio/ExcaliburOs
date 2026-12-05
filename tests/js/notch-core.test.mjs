@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { proximo, falta, blocos, posicao, semana, linkDe, tipoCopia, acoes, anel } from '../../src/js/desktop/notch-core.js';
-import { ICONS } from '../../src/js/icons.js';
+import { proximo, falta, blocos, posicao, semana, linkDe, tipoCopia, anel } from '../../src/js/desktop/notch-core.js';
 
 const ev = (a, b, x = {}) => ({ title: a, occ_start: a, occ_end: b, all_day: false, ...x });
 
@@ -40,10 +39,7 @@ test('link da reunião e tipo da cópia', () => {
   assert.equal(tipoCopia(' Rua\n das  Flores ').inicio, 'Rua das Flores');
 });
 
-test('ações: só itens diretos e ligados, ícones que existem e sem repetir', () => {
-  const action = () => {};
-  const l = acoes([{ items: () => [{ label: 'Nova nota', action }, 'sep', { label: 'Novo caderno', action }, { label: 'Salvar', action, disabled: true }, { label: 'Abrir recente', items: [] }] }, { items: [{ label: 'Desfazer', action }, { label: 'Xyz', action }] }]);
-  assert.deepEqual(l.map((x) => x.label), ['Nova nota', 'Desfazer']);
-  assert.ok(l.every((x) => ICONS.includes(x.icone)));
+test('anel: fração vira o traço do círculo', () => {
   assert.match(anel(0.5), /dasharray="50 100"/);
+  assert.match(anel(2), /dasharray="100 100"/);
 });
