@@ -12,8 +12,9 @@ fn es<E: std::fmt::Display>(e: E) -> String {
     e.to_string()
 }
 
+/// Raiz dos arquivos da conta ativa: a pasta pessoal na conta principal, `~/Excalibur/Contas/<id>` nas outras.
 fn home() -> PathBuf {
-    dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"))
+    crate::contas::raiz()
 }
 
 fn trash_dir() -> PathBuf {
@@ -24,10 +25,12 @@ fn trash_dir() -> PathBuf {
 
 /// Pastas fora do alcance do Acervo: dados do Cofre e do Excalibur, chaves e chaveiros do sistema.
 fn denied() -> Vec<PathBuf> {
-    let mut v = vec![home().join(".ssh"), home().join(".gnupg"), home().join("Library").join("Keychains")];
+    let casa = dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"));
+    let mut v = vec![casa.join(".ssh"), casa.join(".gnupg"), casa.join("Library").join("Keychains")];
+    v.extend(crate::contas::negadas()); // pastas das outras contas e dados do app
     if let Some(d) = dirs::data_dir() {
         v.push(d.join("Excalibur"));
-        v.push(crate::bainha::comandos::pasta());
+        v.push(d.join("Bainha"));
     }
     v
 }
@@ -157,14 +160,8 @@ pub fn asset_liberar(app: tauri::AppHandle, path: String, pasta: Option<bool>) -
 pub fn fs_places() -> Vec<Place> {
     let casa = home();
     let lugar = |id: &str, name: &str, p: PathBuf| Place { name: name.into(), exists: p.is_dir(), path: p.to_string_lossy().into(), id: id.into() };
-    let sistema = |id: &str| match id {
-        "mesa" => dirs::desktop_dir(),
-        "documentos" => dirs::document_dir(),
-        "downloads" => dirs::download_dir(),
-        "imagens" => dirs::picture_dir(),
-        "musicas" => dirs::audio_dir(),
-        _ => dirs::video_dir(),
-    };
+    // pastas da conta ativa (as do sistema na principal; as de ~/Excalibur/Contas/<id> nas outras)
+    let sistema = |id: &str| Some(crate::contas::pasta(id));
     let mut v = vec![lugar("inicio", "Início", casa.clone())];
     // uma pasta do sistema fora da pasta pessoal (XDG apontando para outro disco) não entra: o Acervo não a abriria
     v.extend(pastas_padrao(&casa, cfg!(target_os = "macos"), |id| sistema(id).filter(|p| p.starts_with(&casa))).into_iter().map(|(id, n, p)| lugar(id, n, p)));
@@ -317,17 +314,27 @@ pub struct TrashItem {
 
 /// Envia um caminho já validado por `scoped` para a Lixeira do Excalibur (usado pelas Notas).
 pub fn trash_scoped(p: &Path) -> Result<(), String> {
-    move_to_trash(p, &trash_dir(), &home()).map(|_| ())
+    move_to_trash(p, &trash_dir(), &home(), None).map(|_| ())
+}
+
+/// Lixeira da conta ativa (usada ao remover outra conta: as pastas dela vêm para a Lixeira da principal).
+pub fn lixeira() -> PathBuf {
+    trash_dir()
+}
+
+/// Move um caminho que NÃO passa por `scoped` (dados de uma conta removida) para a Lixeira, com nome legível.
+pub fn para_lixeira(p: &Path, lixo: &Path, nome: &str) -> Result<(), String> {
+    move_to_trash(p, lixo, &home(), Some(nome)).map(|_| ())
 }
 
 #[tauri::command]
 pub fn fs_trash(path: String) -> Result<(), String> {
     let from = scoped(&path)?;
-    move_to_trash(&from, &trash_dir(), &home()).map(|_| ())
+    move_to_trash(&from, &trash_dir(), &home(), None).map(|_| ())
 }
 
 /// Move `from` para `tdir` com um id único e grava o `.meta.json` para restaurar. Devolve o id.
-fn move_to_trash(from: &Path, tdir: &Path, home: &Path) -> Result<String, String> {
+fn move_to_trash(from: &Path, tdir: &Path, home: &Path, nome: Option<&str>) -> Result<String, String> {
     if from == home.canonicalize().unwrap_or_else(|_| home.to_path_buf()) {
         return Err("A pasta pessoal não pode ser enviada à lixeira.".into());
     }
@@ -336,7 +343,10 @@ fn move_to_trash(from: &Path, tdir: &Path, home: &Path) -> Result<String, String
         return Err("A própria Lixeira não pode ser enviada à lixeira.".into());
     }
     let ts = now_secs();
-    let name = from.file_name().ok_or("Nome inválido")?.to_string_lossy().to_string();
+    let name = match nome {
+        Some(n) => n.replace(['/', '\\'], "-"),
+        None => from.file_name().ok_or("Nome inválido")?.to_string_lossy().to_string(),
+    };
     // id = "<ts>[_n]-<nome>": o sufixo evita sobrescrever um item de mesmo nome apagado no mesmo segundo.
     let mut id = format!("{ts}-{name}");
     let mut n = 1;
@@ -507,7 +517,7 @@ pub async fn dropbox_download(state: State<'_, AppState>, path: String) -> Resul
         return Err(format!("Dropbox HTTP {}", r.status()));
     }
     let name = Path::new(&path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "arquivo".into());
-    let dir = dirs::download_dir().unwrap_or_else(std::env::temp_dir).join("Excalibur-Dropbox");
+    let dir = crate::contas::pasta("downloads").join("Excalibur-Dropbox");
     std::fs::create_dir_all(&dir).map_err(es)?;
     let target = unique_target(&dir, std::ffi::OsStr::new(&name));
     std::fs::write(&target, r.bytes().await.map_err(es)?).map_err(es)?;
@@ -594,9 +604,9 @@ mod tests {
         std::fs::create_dir_all(&tdir).unwrap();
         let f = home.join("docs/nota.md");
         std::fs::write(&f, "primeira").unwrap();
-        let id1 = move_to_trash(&f, &tdir, &home).unwrap();
+        let id1 = move_to_trash(&f, &tdir, &home, None).unwrap();
         std::fs::write(&f, "segunda").unwrap();
-        let id2 = move_to_trash(&f, &tdir, &home).unwrap();
+        let id2 = move_to_trash(&f, &tdir, &home, None).unwrap();
         assert_ne!(id1, id2, "mesmo nome no mesmo segundo não pode colidir");
         assert!(!f.exists());
 
@@ -615,8 +625,8 @@ mod tests {
         let home = root.join("home");
         let tdir = home.join(".excalibur-trash");
         std::fs::create_dir_all(&tdir).unwrap();
-        assert!(move_to_trash(&home, &tdir, &home).is_err());
-        assert!(move_to_trash(&tdir, &tdir, &home).is_err());
+        assert!(move_to_trash(&home, &tdir, &home, None).is_err());
+        assert!(move_to_trash(&tdir, &tdir, &home, None).is_err());
         assert!(restore_from("../fora", &tdir, |p| scoped_in(p, &home, &[])).is_err());
     }
 }

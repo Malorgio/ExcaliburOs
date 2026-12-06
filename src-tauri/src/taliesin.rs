@@ -227,7 +227,7 @@ fn salvar_quadro(png: &[u8], name: &str) -> Result<String, String> {
     if png.len() > MAX_PNG || !png.starts_with(b"\x89PNG\r\n\x1a\n") {
         return Err("Imagem inválida.".into());
     }
-    let pasta = dirs::picture_dir().or_else(|| dirs::home_dir().map(|h| h.join("Pictures"))).ok_or("Pasta Imagens não encontrada.")?.join("Taliesin");
+    let pasta = crate::contas::pasta("imagens").join("Taliesin");
     std::fs::create_dir_all(&pasta).map_err(|e| e.to_string())?;
     let base = nome_seguro(name);
     for i in 0..1000 {

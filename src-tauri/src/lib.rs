@@ -13,6 +13,7 @@ mod documento;
 mod escritorio;
 mod estudio;
 mod conta;
+mod contas;
 mod morse;
 mod teams;
 mod agenda;
@@ -81,6 +82,8 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            // primeiro de tudo: qual conta este processo serve (dados, Cofre e pastas dependem disso)
+            contas::iniciar(app.handle())?;
             agenda::start_alerts(app.handle().clone()); // avisos da Agenda (uma consulta a cada 30 s)
             utils::start(app.handle()); // histórico da área de transferência, só se o usuário ligou
             if let Err(e) = atalho::aplicar(app.handle(), settings::load(app.handle()).global_shortcut) {
@@ -104,7 +107,10 @@ pub fn run() {
                 {
                     // sem o tratador nativo de soltar arquivos: no macOS ele engole o `drop` do HTML (Dock, Merlim, Fluxo);
                     // nenhum código usa os eventos nativos de drag-drop do Tauri.
-                    let ui = WebviewBuilder::new("ui", WebviewUrl::App("index.html".into())).auto_resize().disable_drag_drop_handler();
+                    let ui = WebviewBuilder::new("ui", WebviewUrl::App("index.html".into()))
+                        .auto_resize()
+                        .disable_drag_drop_handler()
+                        .initialization_script(contas::script_interface()); // conta ativa + localStorage separado por conta
                     #[cfg(feature = "selftest")]
                     let ui = ui.initialization_script(selftest::FLAG_SCRIPT);
                     ui
@@ -452,6 +458,13 @@ pub fn run() {
             conta::pin_verify,
             conta::pin_set,
             conta::pin_clear,
+            contas::conta_sessao,
+            contas::conta_entrar,
+            contas::conta_reiniciar,
+            contas::contas_listar,
+            contas::conta_criar,
+            contas::conta_renomear,
+            contas::conta_remover,
             estudio::studio_menu,
             estudio::studio_ler,
             estudio::studio_gravar,

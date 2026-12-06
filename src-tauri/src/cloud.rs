@@ -100,7 +100,7 @@ pub(crate) fn all(home: &Path, dropbox_api: bool) -> Vec<Provider> {
 
 #[tauri::command]
 pub fn cloud_providers(state: State<'_, crate::state::AppState>) -> Vec<Provider> {
-    let home = dirs::home_dir().unwrap_or_default();
+    let home = crate::contas::raiz();
     all(&home, crate::files::dropbox_connected(state))
 }
 

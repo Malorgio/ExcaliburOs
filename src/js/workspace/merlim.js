@@ -108,7 +108,7 @@ export async function mount(root, ctx) {
     const power = async (action, msg, ok) => { if (msg && !(await confirmBox(msg, { ok, danger: false }))) return; try { await invoke('system_power', { action }); } catch (err) { toast(errMsg(err), true); } };
     const r = e.currentTarget.getBoundingClientRect();
     popMenu(r.right - 200, r.top - 8, [
-      { label: 'Bloquear tela', kbd: '⌃⇧L', action: () => { if (!lockScreen.lock()) { toast('Defina um PIN em Ajustes › Conta para usar o bloqueio.'); wm.open('settings'); } } },
+      { label: 'Bloquear tela', kbd: '⌃⇧L', action: () => { if (!lockScreen.lock()) { toast('Defina uma senha em Ajustes › Conta para usar o bloqueio.'); wm.open('settings'); } } },
       { label: 'Suspender', action: () => power('sleep') },
       { label: 'Reiniciar…', action: () => power('restart', 'Reiniciar o Mac agora? O macOS pede para salvar o que estiver aberto nos outros apps.', 'Reiniciar') },
       { label: 'Desligar…', action: () => power('shutdown', 'Desligar o Mac agora? O macOS pede para salvar o que estiver aberto nos outros apps.', 'Desligar') },

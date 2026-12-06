@@ -18,7 +18,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | `cloud` | **Nuvem** | Pastas dos serviços de nuvem encontrados no computador | real | Conexão por OAuth além do token |
 | `vault` | **Cofre** | Senhas e segredos internos (chave dupla 2SKD, Argon2id, AES‑256‑GCM), TOTP, gerador, Sentinela | real | Preenchimento automático, passkeys, anexos |
 | `privacy` | **Segurança** | Roteamento pela rede Tor, verificado antes de se declarar ativo; dados de navegação | parcial | Depende do `tor` instalado |
-| `settings` | **Ajustes** | Aparência, Dock, conta, PIN, atalhos, privacidade | real | — |
+| `settings` | **Ajustes** | Aparência, Dock, conta e senha, contas do computador, atalhos, privacidade | real | — |
 
 ## Produtividade
 

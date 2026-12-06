@@ -27,7 +27,7 @@ pub fn with<T>(app: &AppHandle, f: impl FnOnce(&Connection) -> rusqlite::Result<
     let st = app.state::<AppState>();
     let mut g = st.db.lock().map_err(es)?;
     if g.is_none() {
-        let dir = app.path().app_data_dir().map_err(es)?;
+        let dir = crate::contas::dados(app)?;
         std::fs::create_dir_all(&dir).map_err(es)?;
         let c = Connection::open(dir.join("excalibur.db")).map_err(es)?;
         c.execute_batch("PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;").map_err(es)?;

@@ -10,7 +10,7 @@ T=$(mktemp -d /tmp/exc-selftest.XXXX)
 echo "HOME temporário: $T"
 # vídeo de amostra do próprio macOS para o passo de vídeo do Taliesin (H.264/MP4)
 AMOSTRA="/System/Library/PrivateFrameworks/SiriUI.framework/Versions/A/Resources/Siri - 480 x 250 (Dark).mp4"
-if [ -f "$AMOSTRA" ]; then mkdir -p "$T/Movies/escopo" && cp "$AMOSTRA" "$T/Movies/amostra.mp4" && cp "$AMOSTRA" "$T/Movies/escopo/fechado.mp4" \
+if [ -f "$AMOSTRA" ]; then mkdir -p "$T/Movies" "$T/Documents/escopo" && cp "$AMOSTRA" "$T/Movies/amostra.mp4" && cp "$AMOSTRA" "$T/Documents/escopo/fechado.mp4" \
   && printf '1\n00:00:00,000 --> 00:00:30,000\nLegenda do autoteste\n\n' > "$T/Movies/amostra.srt"; fi
 # MKV (H.264 + AAC) feito da mesma amostra, para o passo de conversão do Taliesin (decisão #114)
 if [ -f "$T/Movies/amostra.mp4" ]; then

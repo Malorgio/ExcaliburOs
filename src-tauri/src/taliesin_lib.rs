@@ -63,7 +63,7 @@ fn texto(p: &Path) -> String {
     p.to_string_lossy().into_owned()
 }
 fn cache(sub: &str) -> PathBuf {
-    let d = dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("excalibur").join("taliesin").join(sub);
+    let d = crate::contas::cache_excalibur().join("taliesin").join(sub);
     let _ = std::fs::create_dir_all(&d);
     d
 }
@@ -119,15 +119,23 @@ pub fn titulo_do_nome(nome: &str) -> (String, Option<i64>) {
 }
 
 /// "01 - Faixa", "1. Faixa", "01 Faixa" → "Faixa" (só quando sobra nome).
+#[cfg(test)]
 pub fn titulo_da_faixa(nome: &str) -> String {
+    numero_e_titulo(nome).1
+}
+
+/// "03 Gama" → (Some(3), "Gama"); o número só conta quando há nome depois dele e tem até 3 dígitos.
+pub fn numero_e_titulo(nome: &str) -> (Option<i64>, String) {
+    let digitos = nome.len() - nome.trim_start_matches(|c: char| c.is_ascii_digit()).len();
     let t = nome.trim_start_matches(|c: char| c.is_ascii_digit());
     if t.len() < nome.len() {
         let t = t.trim_start_matches([' ', '-', '.', '_']).trim();
         if !t.is_empty() {
-            return t.to_string();
+            let n = if digitos <= 3 { nome[..digitos].parse().ok() } else { None };
+            return (n, t.to_string());
         }
     }
-    nome.trim().to_string()
+    (None, nome.trim().to_string())
 }
 
 fn xml_escapar(s: &str) -> String {
@@ -310,9 +318,9 @@ fn garantir_padrao(app: &AppHandle) -> Result<(), String> {
     if feito.is_some() {
         return Ok(());
     }
-    let casa = dirs::home_dir().unwrap_or_default();
-    let musica = dirs::audio_dir().unwrap_or_else(|| casa.join("Music"));
-    let filmes = dirs::video_dir().unwrap_or_else(|| casa.join("Movies"));
+    // pastas da conta ativa (decisão #113): na principal, as do sistema; nas outras, as de ~/Excalibur/Contas/<id>
+    let musica = crate::contas::pasta("musicas");
+    let filmes = crate::contas::pasta("videos");
     with(app, |c| {
         for (p, k) in [(musica, "musica"), (filmes, "filmes")] {
             // a pasta pode ainda não existir (conta nova): entra assim mesmo e passa a ser varrida quando aparecer
@@ -356,8 +364,9 @@ pub async fn tl_folder_pick(app: AppHandle, kind: String) -> Result<Option<Strin
     if crate::files::scoped(&texto(&p)).is_ok() {
         return guardar_pasta(&app, &p, &kind, false).map(Some);
     }
+    // a pasta pessoal do sistema inteira fica de fora (lá vale files::scoped, que já recusou), e também as pastas negadas à conta
     let casa = dirs::home_dir().and_then(|h| h.canonicalize().ok()).unwrap_or_default();
-    if !externa_valida(&p, &casa) {
+    if !externa_valida(&p, &casa) || crate::contas::negadas().iter().any(|n| p.starts_with(n)) {
         return Err("Essa pasta é do sistema ou protegida e não pode entrar na biblioteca.".into());
     }
     guardar_pasta(&app, &p, &kind, true).map(Some)
@@ -477,8 +486,12 @@ pub fn ler_arquivo(p: &Path) -> Lido {
             capa = imagem_vizinha(p, &[&format!("{stem}-poster"), &stem, "poster", "folder", "cover"]);
         }
     } else {
+        let (n, t) = numero_e_titulo(&stem);
         if c.title.is_empty() {
-            c.title = titulo_da_faixa(&stem);
+            c.title = t;
+        }
+        if c.track.is_none() {
+            c.track = n;
         }
         if !AUDIO_OK.contains(&e.as_str()) {
             playable = 0;
@@ -1583,6 +1596,9 @@ mod tests {
         assert_eq!(titulo_da_faixa("7. Águas de Março"), "Águas de Março");
         assert_eq!(titulo_da_faixa("1999"), "1999");
         assert_eq!(titulo_da_faixa("01 Alfa"), "Alfa");
+        assert_eq!(numero_e_titulo("03 Gama"), (Some(3), "Gama".into()));
+        assert_eq!(numero_e_titulo("2049 Blade"), (None, "Blade".into()));
+        assert_eq!(numero_e_titulo("1999"), (None, "1999".into()));
     }
 
     #[test]

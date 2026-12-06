@@ -8,7 +8,7 @@ fn es<E: std::fmt::Display>(e: E) -> String {
 }
 
 fn cache_dir() -> PathBuf {
-    let d = dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("excalibur").join("pdf");
+    let d = crate::contas::cache_excalibur().join("pdf");
     let _ = std::fs::create_dir_all(&d);
     d
 }
