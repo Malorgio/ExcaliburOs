@@ -1,5 +1,6 @@
 //! Elo: o celular no Excalibur (decisão #58). Porta para Rust do projeto Elo (pareamento por QR na rede local).
-//! O celular conecta em `ws://<ip-da-lan>:<porta>/phone`; o painel do Excalibur NÃO usa WebSocket: fala por comandos e
+//! O celular abre a página `http://<ip-da-lan>:<porta>/` no navegador (o QR leva a ela; nada para instalar, decisão
+//! #123) e ela conecta em `ws://<ip-da-lan>:<porta>/phone`; o painel do Excalibur NÃO usa WebSocket: fala por comandos e
 //! pelo evento `elo`, então não existe endpoint local que um site aberto pudesse sequestrar.
 //! Segurança: QR com segredo de 128 bits, uso único, 2 minutos, 5 tentativas; token do aparelho (256 bits) guardado só
 //! como SHA-256 (arquivo 0600); comparações em tempo constante sobre hashes; tudo que vem do celular é validado e
@@ -87,7 +88,9 @@ pub struct Sessao {
 
 pub fn nova_sessao(host: &str, porta: u16, agora: u64) -> Sessao {
     let (sid, secret) = (aleatorio(12), aleatorio(16));
-    let uri = format!("elo://pair?h={host}&p={porta}&s={sid}&k={secret}&v=1");
+    // endereço comum que a câmera de qualquer celular abre no navegador; o segredo vai depois do "#", que o navegador
+    // não manda ao servidor (nem aparece em registro de acesso)
+    let uri = format!("http://{host}:{porta}/#s={sid}&k={secret}");
     Sessao { sid, secret, uri, expira: agora + PRAZO_QR_MS, tentativas: 0, usada: false }
 }
 
@@ -122,6 +125,9 @@ pub struct Dispositivo {
     #[serde(rename = "tokenHash")]
     pub token_hash: String,
     pub criado: u64,
+    /// Pareado pela página no navegador do celular (sem app): sem notificações, mensagens nem chamadas.
+    #[serde(default)]
+    pub navegador: bool,
 }
 
 /// Aparelhos pareados (só o hash do token) num JSON 0600.
@@ -149,7 +155,7 @@ impl Dispositivos {
         std::fs::rename(&tmp, &self.arquivo).map_err(|e| e.to_string())
     }
     /// Registra um celular (um só por vez: parear outro substitui) e devolve (id, token). O token vai só ao celular.
-    pub fn registrar(&mut self, nome: &str, plataforma: &str) -> Result<(String, String), String> {
+    pub fn registrar(&mut self, nome: &str, plataforma: &str, navegador: bool) -> Result<(String, String), String> {
         let (id, token) = (aleatorio(9), aleatorio(32));
         let nome: String = nome.chars().filter(|c| !c.is_control()).take(60).collect::<String>().trim().to_string();
         self.lista = vec![Dispositivo {
@@ -158,6 +164,7 @@ impl Dispositivos {
             plataforma: if plataforma == "ios" { "ios".into() } else { "android".into() },
             token_hash: hex(&sha256(&token)),
             criado: now_secs(),
+            navegador,
         }];
         self.gravar()?;
         Ok((id, token))
@@ -177,6 +184,91 @@ impl Dispositivos {
         self.lista.clear();
         self.gravar()
     }
+}
+
+// ------------------------------------------------------------------ página do celular (decisão #123)
+
+/// O que interessa do pedido HTTP: método, caminho (sem consulta), se pede WebSocket e a origem (de navegador).
+#[derive(Debug, PartialEq)]
+pub struct Pedido {
+    pub metodo: String,
+    pub caminho: String,
+    pub websocket: bool,
+    pub origem: Option<String>,
+}
+
+/// Cabeçalho do pedido (até a linha em branco). None se não for HTTP.
+pub fn ler_pedido(cab: &str) -> Option<Pedido> {
+    let mut linhas = cab.split("\r\n");
+    let mut p = linhas.next()?.split(' ');
+    let (metodo, alvo, versao) = (p.next()?, p.next()?, p.next()?);
+    if !versao.starts_with("HTTP/1.") {
+        return None;
+    }
+    let mut websocket = false;
+    let mut origem = None;
+    for l in linhas.take_while(|l| !l.is_empty()) {
+        let Some((k, v)) = l.split_once(':') else { continue };
+        let (k, v) = (k.trim().to_ascii_lowercase(), v.trim());
+        if k == "upgrade" && v.eq_ignore_ascii_case("websocket") {
+            websocket = true;
+        } else if k == "origin" {
+            origem = Some(v.to_string());
+        }
+    }
+    let caminho = alvo.split(['?', '#']).next().unwrap_or("").to_string();
+    Some(Pedido { metodo: metodo.to_string(), caminho, websocket, origem })
+}
+
+/// Origem aceita no WebSocket: sem `Origin` (app nativo) ou a própria página do Elo. Um site aberto em outro lugar não
+/// fala com o servidor do celular.
+pub fn origem_ok(origem: Option<&str>, host: &str, porta: u16) -> bool {
+    origem.map_or(true, |o| o == format!("http://{host}:{porta}") || o == format!("http://127.0.0.1:{porta}"))
+}
+
+const PAGINA_HTML: &str = include_str!("elo_web/index.html");
+const PAGINA_JS: &str = include_str!("elo_web/elo.js");
+const PAGINA_CSS: &str = include_str!("elo_web/elo.css");
+
+/// Resposta HTTP completa para um pedido que não é WebSocket (a página é estática: não leva segredo nenhum).
+pub fn resposta_web(p: &Pedido) -> Vec<u8> {
+    let (status, tipo, corpo) = match (p.metodo.as_str(), p.caminho.as_str()) {
+        ("GET" | "HEAD", "/" | "/index.html") => ("200 OK", "text/html; charset=utf-8", PAGINA_HTML),
+        ("GET" | "HEAD", "/elo.js") => ("200 OK", "text/javascript; charset=utf-8", PAGINA_JS),
+        ("GET" | "HEAD", "/elo.css") => ("200 OK", "text/css; charset=utf-8", PAGINA_CSS),
+        ("GET" | "HEAD", _) => ("404 Not Found", "text/plain; charset=utf-8", "Não encontrado."),
+        _ => ("405 Method Not Allowed", "text/plain; charset=utf-8", "Método não permitido."),
+    };
+    let mut r = format!(
+        "HTTP/1.1 {status}\r\nContent-Type: {tipo}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\
+         Referrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' ws:; \
+         base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\nConnection: close\r\n\r\n",
+        corpo.len()
+    )
+    .into_bytes();
+    if p.metodo != "HEAD" {
+        r.extend_from_slice(corpo.as_bytes());
+    }
+    r
+}
+
+/// Espia o cabeçalho do pedido sem consumir (o WebSocket precisa dele inteiro). (texto, tamanho) ou None.
+async fn espiar_cabecalho(tcp: &tokio::net::TcpStream) -> Option<(String, usize)> {
+    let mut buf = vec![0u8; 8192];
+    for _ in 0..50 {
+        let n = tokio::time::timeout(Duration::from_secs(10), tcp.peek(&mut buf)).await.ok()?.ok()?;
+        if n == 0 {
+            return None;
+        }
+        if let Some(i) = buf[..n].windows(4).position(|w| w == b"\r\n\r\n") {
+            return Some((String::from_utf8_lossy(&buf[..i + 4]).into_owned(), i + 4));
+        }
+        if n == buf.len() {
+            return None; // cabeçalho grande demais
+        }
+        tokio::time::sleep(Duration::from_millis(40)).await;
+    }
+    None
 }
 
 // ------------------------------------------------------------------ protocolo
@@ -291,6 +383,7 @@ pub struct Aparelho {
     pub id: String,
     pub nome: String,
     pub plataforma: String,
+    pub navegador: bool,
 }
 
 fn topo<T: Clone>(lista: &mut Vec<T>, item: T, max: usize, id: impl Fn(&T) -> &str, ts: impl Fn(&T) -> u64) {
@@ -340,8 +433,25 @@ fn publicar(app: &AppHandle) {
     }
 }
 
-async fn atender(app: AppHandle, tcp: tokio::net::TcpStream, de: SocketAddr) {
+async fn atender(app: AppHandle, mut tcp: tokio::net::TcpStream, de: SocketAddr) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio_tungstenite::tungstenite::handshake::server::{ErrorResponse, Request, Response};
+    let Some((cab, tam)) = espiar_cabecalho(&tcp).await else { return };
+    let Some(pedido) = ler_pedido(&cab) else { return };
+    if !pedido.websocket {
+        // a página do celular: lê o pedido inteiro antes de responder (fechar com bytes por ler derruba a resposta)
+        let mut lixo = vec![0u8; tam];
+        if tcp.read_exact(&mut lixo).await.is_ok() {
+            let _ = tcp.write_all(&resposta_web(&pedido)).await;
+            let _ = tcp.shutdown().await;
+        }
+        return;
+    }
+    let (host, porta) = com(|g| (g.host.clone(), g.porta)).unwrap_or_default();
+    if !origem_ok(pedido.origem.as_deref(), &host, porta) {
+        let _ = tcp.write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await;
+        return;
+    }
     #[allow(clippy::result_large_err)] // assinatura imposta pelo callback de handshake do tungstenite
     let caminho_ok = |req: &Request, resp: Response| -> Result<Response, ErrorResponse> {
         if req.uri().path() == "/phone" {
@@ -406,7 +516,7 @@ async fn atender(app: AppHandle, tcp: tokio::net::TcpStream, de: SocketAddr) {
                 g.sessao = None;
                 g.estado = Estado::default(); // aparelho novo: começa limpo
             });
-            let Ok((id, token)) = dispositivos.registrar(m["deviceName"].as_str().unwrap_or(""), m["platform"].as_str().unwrap_or("")) else { return };
+            let Ok((id, token)) = dispositivos.registrar(m["deviceName"].as_str().unwrap_or(""), m["platform"].as_str().unwrap_or(""), m["client"].as_str() == Some("web")) else { return };
             emitir(&app, json!({ "tipo": "pareado" }));
             enviar(json!({ "type": "paired", "deviceId": id, "token": token })); // o token vai só nesta resposta
             dispositivos.autenticar(&id, &token)
@@ -431,7 +541,7 @@ async fn atender(app: AppHandle, tcp: tokio::net::TcpStream, de: SocketAddr) {
             let _ = velho.send(Message::Close(None)); // outro aparelho conectou
         }
         g.celular = Some((g.seq, canal.clone()));
-        g.estado.aparelho = Some(Aparelho { id: ap.id.clone(), nome: ap.nome.clone(), plataforma: ap.plataforma.clone() });
+        g.estado.aparelho = Some(Aparelho { id: ap.id.clone(), nome: ap.nome.clone(), plataforma: ap.plataforma.clone(), navegador: ap.navegador });
         g.estado.conectado = true;
         g.seq
     })
@@ -528,7 +638,7 @@ pub struct Info {
 /// Estado atual sem abrir nada na rede.
 #[tauri::command]
 pub fn elo_info(app: AppHandle) -> Result<Info, String> {
-    let pareado = Dispositivos::abrir(arquivo(&app)?).lista.first().map(|d| Aparelho { id: d.id.clone(), nome: d.nome.clone(), plataforma: d.plataforma.clone() });
+    let pareado = Dispositivos::abrir(arquivo(&app)?).lista.first().map(|d| Aparelho { id: d.id.clone(), nome: d.nome.clone(), plataforma: d.plataforma.clone(), navegador: d.navegador });
     com(|g| Info { ligado: g.servidor.is_some(), host: g.host.clone(), porta: g.porta, pareado, estado: g.estado.clone() })
 }
 
@@ -645,10 +755,37 @@ pub async fn elo_celular_teste() -> Result<String, String> {
 }
 
 #[cfg(feature = "selftest")]
+async fn baixar(porta: u16, caminho: &str) -> Result<String, String> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut t = tokio::net::TcpStream::connect(("127.0.0.1", porta)).await.map_err(|e| e.to_string())?;
+    t.write_all(format!("GET {caminho} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").as_bytes()).await.map_err(|e| e.to_string())?;
+    let mut r = String::new();
+    tokio::time::timeout(Duration::from_secs(5), t.read_to_string(&mut r)).await.map_err(|_| "a página não respondeu")?.map_err(|e| e.to_string())?;
+    Ok(r)
+}
+
+#[cfg(feature = "selftest")]
 async fn celular_teste() -> Result<String, String> {
     let (uri, porta) = com(|g| (g.sessao.as_ref().map(|s| s.uri.clone()), g.porta))?;
     let uri = uri.ok_or("Sem QR aberto.")?;
-    let campo = |k: &str| uri.split(['?', '&']).find_map(|p| p.strip_prefix(&format!("{k}="))).unwrap_or("").to_string();
+    let campo = |k: &str| uri.split(['?', '&', '#']).find_map(|p| p.strip_prefix(&format!("{k}="))).unwrap_or("").to_string();
+    // a página que a câmera do celular abre, servida pelo mesmo endereço do QR
+    let pagina = baixar(porta, "/").await?;
+    if !pagina.starts_with("HTTP/1.1 200") || !pagina.contains("/elo.js") {
+        return Err(format!("página do celular: {}", pagina.lines().next().unwrap_or("")));
+    }
+    if !baixar(porta, "/elo.js").await?.contains("'hello'") {
+        return Err("script da página do celular".into());
+    }
+    // um site de outro endereço não abre o WebSocket do celular
+    {
+        use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+        let mut req = format!("ws://127.0.0.1:{porta}/phone").into_client_request().map_err(|e| e.to_string())?;
+        req.headers_mut().insert("Origin", "http://exemplo.com".parse().map_err(|_| "origem")?);
+        if tokio_tungstenite::connect_async(req).await.is_ok() {
+            return Err("um site de fora abriu o WebSocket do celular".into());
+        }
+    }
     let (mut ws, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{porta}/phone")).await.map_err(|e| e.to_string())?;
     ws.send(Message::text(json!({ "type": "hello", "sid": campo("s"), "secret": campo("k"), "deviceName": "Celular de teste", "platform": "android" }).to_string())).await.map_err(|e| e.to_string())?;
     let r = ws.next().await.ok_or("sem resposta")?.map_err(|e| e.to_string())?;
@@ -699,7 +836,8 @@ mod tests {
     #[test]
     fn qr_uso_unico_prazo_e_tentativas() {
         let mut s = nova_sessao("192.168.0.9", 8787, 1000);
-        assert!(s.uri.starts_with("elo://pair?h=192.168.0.9&p=8787&s="));
+        assert!(s.uri.starts_with("http://192.168.0.9:8787/#s="), "a câmera do celular precisa abrir um endereço comum");
+        assert!(s.uri.contains(&format!("&k={}", s.secret)));
         assert_eq!(conferir(None, "a", "b", 1000), Err("sem-sessao"));
         assert_eq!(conferir(Some(&mut s.clone()), &s.sid, &s.secret, 1000 + PRAZO_QR_MS + 1), Err("expirada"));
         let (sid, sec) = (s.sid.clone(), s.secret.clone());
@@ -718,11 +856,12 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("elo-teste-{}", std::process::id()));
         let arq = dir.join("d.json");
         let mut d = Dispositivos::abrir(arq.clone());
-        let (id, token) = d.registrar("Meu\u{7}Android", "android").unwrap();
+        let (id, token) = d.registrar("Meu\u{7}Android", "android", true).unwrap();
         let bruto = std::fs::read_to_string(&arq).unwrap();
         assert!(!bruto.contains(&token), "token em claro no disco");
         let d2 = Dispositivos::abrir(arq.clone());
         assert_eq!(d2.autenticar(&id, &token).unwrap().nome, "MeuAndroid");
+        assert!(d2.autenticar(&id, &token).unwrap().navegador);
         assert!(d2.autenticar(&id, "outro").is_none());
         assert!(d2.autenticar("x", &token).is_none());
         #[cfg(unix)]
@@ -753,6 +892,27 @@ mod tests {
             aplicar(&mut e, Evento::Notificacao(Notificacao { id: id.into(), app: String::new(), titulo: String::new(), corpo: String::new(), ts }));
         }
         assert_eq!(e.notificacoes.iter().map(|n| (n.id.as_str(), n.ts)).collect::<Vec<_>>(), [("a", 5), ("b", 3)]);
+    }
+
+    #[test]
+    fn pagina_do_celular_e_origem() {
+        let p = ler_pedido("GET /?x=1 HTTP/1.1\r\nHost: 192.168.0.9:8787\r\nUser-Agent: iPhone\r\n\r\n").unwrap();
+        assert_eq!((p.metodo.as_str(), p.caminho.as_str(), p.websocket, p.origem.clone()), ("GET", "/", false, None));
+        let w = ler_pedido("GET /phone HTTP/1.1\r\nUpgrade: WebSocket\r\nOrigin: http://192.168.0.9:8787\r\n\r\n").unwrap();
+        assert!(w.websocket && w.caminho == "/phone");
+        assert!(ler_pedido("\u{16}\u{3}\u{1} lixo").is_none(), "TLS ou lixo não é HTTP");
+        let r = String::from_utf8(resposta_web(&p)).unwrap();
+        assert!(r.starts_with("HTTP/1.1 200 OK") && r.contains("text/html") && r.contains("script-src 'self'") && r.contains("/elo.js"));
+        let js = String::from_utf8(resposta_web(&ler_pedido("GET /elo.js HTTP/1.1\r\n\r\n").unwrap())).unwrap();
+        assert!(js.contains("text/javascript") && js.contains("type: 'hello'"));
+        let head = String::from_utf8(resposta_web(&ler_pedido("HEAD / HTTP/1.1\r\n\r\n").unwrap())).unwrap();
+        assert!(head.ends_with("\r\n\r\n"), "HEAD sem corpo");
+        assert!(String::from_utf8(resposta_web(&ler_pedido("GET /../etc HTTP/1.1\r\n\r\n").unwrap())).unwrap().starts_with("HTTP/1.1 404"));
+        assert!(String::from_utf8(resposta_web(&ler_pedido("POST / HTTP/1.1\r\n\r\n").unwrap())).unwrap().starts_with("HTTP/1.1 405"));
+        assert!(origem_ok(None, "192.168.0.9", 8787));
+        assert!(origem_ok(Some("http://192.168.0.9:8787"), "192.168.0.9", 8787));
+        assert!(!origem_ok(Some("http://exemplo.com"), "192.168.0.9", 8787));
+        assert!(!origem_ok(Some("http://192.168.0.9:8788"), "192.168.0.9", 8787));
     }
 
     #[test]

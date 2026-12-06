@@ -24,7 +24,7 @@ let inst = null;
 
 export async function mount(root, ctx) {
   if (!document.getElementById('elo-css')) document.head.append(el('link', { id: 'elo-css', rel: 'stylesheet', href: 'styles/elo.css' }));
-  const S = { info: null, estado: null, tela: 'inicio', plataforma: 'android', qr: null, aba: 'notificacoes', lidas: new Set(), conversa: null, area: null };
+  const S = { info: null, estado: null, tela: 'inicio', qr: null, aba: 'notificacoes', lidas: new Set(), conversa: null, area: null };
   let vivo = true, relogio = 0;
   const box = el('div', { class: 'elo' });
   root.append(box);
@@ -50,8 +50,8 @@ export async function mount(root, ctx) {
     render();
   });
 
-  async function parear(plataforma) {
-    S.plataforma = plataforma; S.tela = 'pareamento'; S.qr = null; render();
+  async function parear() {
+    S.tela = 'pareamento'; S.qr = null; render();
     try { S.qr = await invoke('elo_parear'); } catch (e) { toast(errMsg(e), true, { app: 'elo' }); S.tela = 'inicio'; }
     render();
   }
@@ -70,15 +70,11 @@ export async function mount(root, ctx) {
     box.append(el('div', { class: 'elo-inicio' }, fig,
       el('h1', { text: 'Seu celular no Excalibur' }),
       el('p', { class: 'muted', text: 'Veja notificações, responda mensagens e acompanhe chamadas sem pegar o celular. A conexão é direta, na sua rede local.' }),
-      el('h2', { text: 'Escolha o celular' }),
-      el('div', { class: 'elo-linha' },
-        el('button', { class: 'btn', text: 'Android', onclick: () => parear('android') }),
-        el('button', { class: 'btn', text: 'iPhone', onclick: () => parear('ios') })),
-      el('p', { class: 'elo-nota', text: 'Precisa do app Elo no celular (em desenvolvimento: veja docs/STATUS.md). Celular e computador no mesmo Wi‑Fi.' })));
+      el('div', { class: 'elo-linha' }, el('button', { class: 'btn primary', text: 'Parear celular', onclick: () => parear() })),
+      el('p', { class: 'elo-nota', text: 'Funciona no navegador do iPhone ou do Android, sem instalar nada. Celular e computador no mesmo Wi‑Fi.' })));
   }
 
   function telaPareamento() {
-    const nome = S.plataforma === 'ios' ? 'iPhone' : 'Android';
     const quadro = el('div', { class: 'elo-qr', role: 'img', 'aria-label': 'Código QR de pareamento' });
     const situacao = el('p', { class: 'muted elo-centro', 'aria-live': 'polite' });
     const pintar = () => {
@@ -88,13 +84,13 @@ export async function mount(root, ctx) {
       novo.hidden = !exp;
     };
     if (S.qr) quadro.innerHTML = S.qr.svg; // SVG gerado no Rust a partir do QR (só <rect>/<path>, sem texto externo)
-    const novo = el('button', { class: 'btn primary elo-novo', text: 'Gerar novo código', hidden: true, onclick: () => parear(S.plataforma) });
+    const novo = el('button', { class: 'btn primary elo-novo', text: 'Gerar novo código', hidden: true, onclick: () => parear() });
     box.append(el('div', { class: 'elo-par' },
       el('button', { class: 'elo-b', 'aria-label': 'Voltar', onclick: () => { invoke('elo_cancelar').catch(() => {}); S.tela = 'inicio'; render(); } }, ico('voltar')),
-      el('h1', { text: `Parear com seu ${nome}` }),
-      el('p', { class: 'muted', text: `O app Elo para ${nome} ainda está em desenvolvimento. Sem ele, a câmera lê o código, mas o celular não conecta.` }),
+      el('h1', { text: 'Parear seu celular' }),
+      el('p', { class: 'muted', text: 'Sem instalar nada: o Elo abre no navegador do celular.' }),
       el('div', { class: 'elo-qr-caixa' }, quadro, novo), situacao,
-      el('ol', { class: 'elo-passos' }, ...['Celular e computador na mesma rede Wi‑Fi', `Abra o app Elo no ${nome} e toque em “Parear com o computador”`, 'Escaneie o código e confirme no celular'].map((t) => el('li', { text: t }))),
+      el('ol', { class: 'elo-passos' }, ...['Celular e computador na mesma rede Wi‑Fi', 'Aponte a câmera do celular para o código', 'Toque no link que aparecer: o Elo abre no navegador e conecta sozinho'].map((t) => el('li', { text: t }))),
       el('p', { class: 'elo-nota', text: 'O código vale uma vez e por 2 minutos. Nada passa por servidores na internet.' })));
     pintar();
     relogio = setInterval(pintar, 1000);
@@ -122,6 +118,13 @@ export async function mount(root, ctx) {
       box.append(el('div', { class: 'elo-area' }, el('span', { text: 'Texto do celular: ' }), el('code', { text: S.area.slice(0, 200) }),
         el('button', { class: 'btn', text: 'Copiar', onclick: () => navigator.clipboard.writeText(S.area).then(() => { S.area = null; render(); }) }),
         el('button', { class: 'elo-link', text: 'Dispensar', onclick: () => { S.area = null; render(); } })));
+    }
+    if (ap?.navegador) {
+      // pela página no navegador, o celular não entrega notificações, mensagens nem chamadas: não mostra abas vazias
+      box.append(el('div', { class: 'elo-sec' }, el('p', { class: 'elo-nota', text: e.conectado
+        ? 'Conectado pelo navegador do celular. Mande texto nos dois sentidos (no celular, a página do Elo; aqui, “Enviar área de transferência”); no Android, a bateria aparece acima. Notificações, mensagens e chamadas o celular não entrega a um site.'
+        : 'Para reconectar, abra no celular a página do Elo (a mesma do código, ou o atalho na Tela de Início) com celular e computador no mesmo Wi‑Fi.' })));
+      return;
     }
     const notifs = e.notificacoes.filter((n) => !S.lidas.has(n.id));
     const perdidas = e.chamadas.filter((c) => c.tipo === 'perdida').length;
@@ -183,7 +186,7 @@ export async function mount(root, ctx) {
   }
 
   ctx.menus = () => [{ label: 'Celular', items: [
-    { label: 'Parear outro celular…', action: () => parear('android') },
+    { label: 'Parear outro celular…', action: () => parear() },
     { label: 'Desligar a conexão', disabled: !S.info?.ligado && !S.estado?.conectado, action: async () => { await invoke('elo_desligar').catch(() => {}); S.info = await invoke('elo_info'); toast('Conexão desligada. O celular continua pareado.', false, { app: 'elo' }); render(); } },
   ] }];
 

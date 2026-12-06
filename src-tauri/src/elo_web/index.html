@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Elo">
+<title>Elo · Excalibur</title>
+<link rel="stylesheet" href="/elo.css">
+<script src="/elo.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Elo</h1>
+    <p id="situacao" role="status" aria-live="polite">Carregando…</p>
+  </header>
+  <section id="aviso" hidden>
+    <p id="aviso-texto"></p>
+  </section>
+  <section id="conectado" hidden>
+    <h2>Enviar texto para o computador</h2>
+    <textarea id="texto" rows="4" maxlength="100000" placeholder="Cole ou escreva aqui" aria-label="Texto para enviar ao computador"></textarea>
+    <button id="enviar" class="primario" type="button">Enviar</button>
+    <div id="recebido" hidden>
+      <h2>Recebido do computador</h2>
+      <pre id="recebido-texto"></pre>
+      <button id="copiar" type="button">Copiar</button>
+    </div>
+    <h2>Neste celular</h2>
+    <ul>
+      <li id="bateria">Bateria: verificando…</li>
+      <li>Notificações, mensagens e chamadas não chegam pelo navegador: o sistema do celular não deixa um site lê-las.</li>
+      <li>Deixe esta página aberta. Para voltar depois, adicione à Tela de Início.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

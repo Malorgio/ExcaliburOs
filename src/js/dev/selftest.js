@@ -1589,13 +1589,13 @@ export async function runUi() {
     return `9 no segmento; A/B 3+3, B para mais 3; ${novos} eventos; aberturas ${st.total.aberturas}, cliques ${st.total.cliques}; 1 descadastro suprimido`;
   });
 
-  await step('Elo: QR de pareamento, celular (cliente WebSocket real) pareia, notificação, mensagem, chamada e resposta rápida', async () => {
+  await step('Elo: QR abre a página do celular (sem app), site de fora recusado; celular (cliente WebSocket real) pareia, notificação, mensagem, chamada e resposta rápida', async () => {
     (await import('../windows/wm.js')).open('elo');
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Elo' && focusedWin(), 4000, 'janela do Elo');
-    const btn = await waitFor(() => [...w.querySelectorAll('.elo-inicio .btn')].find((b) => b.textContent === 'Android'), 4000, 'tela inicial do Elo');
+    const btn = await waitFor(() => [...w.querySelectorAll('.elo-inicio .btn')].find((b) => b.textContent === 'Parear celular'), 4000, 'tela inicial do Elo');
     btn.click();
     const qr = await waitFor(() => w.querySelector('.elo-qr svg path'), 6000, 'QR na tela').catch(async () => { throw new Error(`sem QR (${w.textContent.slice(0, 120)})`); });
-    assert(!w.innerHTML.includes('elo://'), 'o segredo do QR apareceu em texto na tela');
+    assert(!w.innerHTML.includes('#s=') && !w.innerHTML.includes('&k='), 'o segredo do QR apareceu em texto na tela');
     assert(qr.getAttribute('d').length > 200, 'QR vazio');
     const celular = invoke('elo_celular_teste'); // pareia e manda status, notificação, mensagem e chamada; espera a resposta
     await waitFor(() => w.querySelector('.elo-cab') && w.textContent.includes('Celular de teste'), 8000, 'tela conectado');
@@ -1615,7 +1615,7 @@ export async function runUi() {
     await invoke('elo_desvincular');
     assert(!(await invoke('elo_info')).pareado, 'desvincular não apagou o aparelho');
     await invoke('elo_desligar');
-    return `pareado pela LAN (porta ${info.porta}), resposta rápida entregue, desvinculado`;
+    return `página do celular servida, origem de fora recusada, pareado pela LAN (porta ${info.porta}), resposta rápida entregue, desvinculado`;
   });
 
   await step('Rede: liga o módulo, varre a rede local de verdade, acha o roteador e este Mac, apelida, registra e lê o tráfego', async () => {

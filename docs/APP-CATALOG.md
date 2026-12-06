@@ -60,7 +60,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | `mail` | **Courier** | E-mail IMAP/SMTP: pastas, rascunhos, anexos, HTML isolado | parcial | Teste com contas reais |
 | `chat` | **Morse** | Contatos e mensagens cifradas ponta a ponta (Nostr, NIP‑17) | parcial | Grupos, arquivos, teste com relays reais |
 | `meet` | **Tavola** | Equipes, canais e chamadas de vídeo ponto a ponto | parcial | TURN, chamada com a Tavola fechada |
-| `elo` | **Elo** | O celular no computador pela rede local: notificações, mensagens, chamadas, área de transferência | parcial | App do celular (Android e iOS) |
+| `elo` | **Elo** | O celular no computador pela rede local: pelo navegador do celular (sem instalar) texto nos dois sentidos e bateria; notificações, mensagens e chamadas com o app | parcial | App do celular (Android e iOS) para notificações, mensagens e chamadas |
 | `rede` | **Rede** | Aparelhos na rede local (IP, MAC, fabricante, nome, histórico de presença), tráfego deste Mac, Elo automático, registro | parcial | Varredura no app instalado com a permissão de Rede Local do macOS; adaptadores para roteadores com API (MikroTik, UniFi, OpenWrt); aviso e revogação no celular |
 | `torrents` | **Torrents** | BitTorrent com conferência de peças e remoção pela Lixeira | real | Escolher pasta de destino; teste com enxame real |
 
