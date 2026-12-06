@@ -31,7 +31,7 @@ Instalar e atualizar sem ferramentas de desenvolvimento.
 
 - [ ] Motores do Escritório empacotados dentro do app (hoje são compilados à parte)
 - [ ] Assinatura e notarização no macOS; instalador `.dmg`
-- [ ] Verificar atualização só sob clique, consultando a página de versões do repositório
+- [x] Verificar atualização só sob clique, consultando a página de versões do repositório (Ajustes; teste ao vivo `atualizacao_ao_vivo` em 2026-12-06: o GitHub respondeu 404 = nenhuma versão publicada, decisão #127)
 - [ ] Medir boot, RAM e tamanho do app com os motores embutidos e registrar em `PERF.md`
 - [ ] Guia de primeiros passos dentro do app (app **Guia**)
 
