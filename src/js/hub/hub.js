@@ -19,6 +19,7 @@ const SECTIONS = [
   ['contas', 'Contas', '<path d="M4 21V5l8-2v18M12 9h8v12H4"/><path d="M8 8v.01M8 12v.01M8 16v.01M16 13v.01M16 17v.01"/>'],
   ['contatos', 'Contatos', '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="2.6"/><path d="M8 17c.6-2 2.1-3 4-3s3.4 1 4 3"/>'],
   ['atividades', 'Atividades', '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l2.5 2.5L16 9"/>'],
+  ['marketing', 'Marketing', '<path d="M4 10v4h3l6 4V6l-6 4z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/><path d="M7 14l1 5h2.5l-1-4.4"/>'],
 ];
 const svg = (d) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.innerHTML = d; return v; }; // SVG estático
 const money = (c) => fmtMoney(c || 0);
@@ -67,6 +68,7 @@ function formDialog(title, fields, { ok = 'Salvar', width = 480, extra = null } 
 
 let current = null;
 
+let mk = null; // módulo do Marketing, quando aberto
 export async function mount(root, ctx) {
   if (!document.getElementById('op-css')) document.head.append(el('link', { id: 'op-css', rel: 'stylesheet', href: 'styles/operador.css' }));
   if (!document.getElementById('hub-css')) document.head.append(el('link', { id: 'hub-css', rel: 'stylesheet', href: 'styles/hub.css' }));
@@ -457,13 +459,21 @@ export async function mount(root, ctx) {
     return pages[S.sec]();
   }
 
+  // Marketing: módulo próprio, carregado só quando a seção abre (marketing.js)
+  function pageMarketing() {
+    const host = el('div', { class: 'mk' });
+    if (!document.getElementById('mk-css')) document.head.append(el('link', { id: 'mk-css', rel: 'stylesheet', href: 'styles/marketing.css' }));
+    import('./marketing.js').then((m) => { mk = m; return m.render(host, { formDialog, head, table, chip, tabs }); }).catch((e) => toast(errMsg(e), true));
+    return [host];
+  }
+
   // ---------- navegação
-  const pages = { inicio: pageInicio, funil: pageFunil, leads: pageLeads, contas: pageContas, contatos: pageContatos, atividades: pageAtividades };
+  const pages = { inicio: pageInicio, funil: pageFunil, leads: pageLeads, contas: pageContas, contatos: pageContatos, atividades: pageAtividades, marketing: pageMarketing };
   function go(sec) { if (!pages[sec]) return; S.sec = sec; S.detail = null; S.q = ''; paint(); page.parentElement.scrollTop = 0; }
   // Courier (e-mail enviado) e Operador (proposta aceita/recusada) avisam; o Hub recarrega se estiver aberto
   const onChanged = () => { reload(); };
   document.addEventListener('exc-hub-changed', onChanged);
-  current = { go, reload, off: () => document.removeEventListener('exc-hub-changed', onChanged) };
+  current = { go, reload, off: () => { document.removeEventListener('exc-hub-changed', onChanged); mk?.desligar(); } };
   function paint() {
     clear(nav).append(el('div', { class: 'st-nav-title', text: 'Hub' }),
       ...SECTIONS.map(([k, n, d]) => el('button', { class: 'st-nav-btn' + (S.sec === k ? ' on' : ''), 'aria-current': S.sec === k ? 'page' : null, onclick: () => go(k) }, svg(d), el('span', { text: n }))));

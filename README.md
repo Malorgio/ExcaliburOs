@@ -69,7 +69,7 @@ O detalhe de cada app, com limitações conhecidas, está em [`docs/STATUS.md`](
 | **Fluxo** | Quadros de tarefas com listas, cartões, etiquetas, checklists, modelos e atalhos | 🟢 |
 | **Controle** | Finanças pessoais em centavos, categorias, regra 50/30/20, exportação CSV | 🟢 |
 | **Operador** | Gestão leve da empresa: propostas, clientes, financeiro e folha de pagamento | 🟢 |
-| **Hub** | CRM: contas, contatos, leads e funil de oportunidades | 🟢 |
+| **Hub** | CRM: contas, contatos, leads e funil de oportunidades; marketing por e-mail com segmentos, teste A/B e relatórios | 🟢 |
 | **Leitor** · **Livreiro** | Leitura de PDF, HTML e imagens; biblioteca de EPUB e PDF com leitor paginado e destaques | 🟢 |
 | **Nova** | Assistente de IA local que age nos apps, sempre pedindo confirmação no que é sensível | 🟢 com IA local |
 

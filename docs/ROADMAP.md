@@ -19,7 +19,7 @@ A base está pronta e verificada no app real:
 - **Escritório** com Documento, Planilha e Apresentação sobre motores dedicados, isolados num processo com sandbox.
 - **Estúdio** com Foto, Vetor e Página.
 - **Segurança**: abas web sem nenhuma permissão, caminhos confinados à pasta pessoal, segredos só no Cofre, zero telemetria.
-- **Qualidade**: 245 testes Rust, 224 testes JS e 111 passos de autoteste de ponta a ponta; integração contínua a cada push.
+- **Qualidade**: 252 testes Rust, 229 testes JS e 112 passos de autoteste de ponta a ponta; integração contínua a cada push.
 
 O que separa a prévia de uma versão pública é **distribuição** e **validação com contas e aparelhos reais**.
 
@@ -50,11 +50,13 @@ Os apps de comunicação saem de 🟡 para 🟢.
 
 Relacionamento com leads em escala local (até cerca de 50 mil contatos em SQLite).
 
-- [ ] Segmentação com grupos E/OU aninhados e contagem ao vivo
-- [ ] Editor de e-mail por arrastar, com campos de mesclagem e rodapé de descadastro obrigatório
-- [ ] Campanhas com teste A/B, envio de teste e agendamento, por um provedor de e-mail cuja chave fica no Cofre
-- [ ] Relatórios por campanha com exportação CSV e PDF
-- [ ] Ferramentas da Nova para consultar métricas e rascunhar segmentos e e-mails, com registro de auditoria
+- [x] Segmentação com grupos E/OU aninhados e contagem ao vivo — decisão #115, `cargo test` (50 mil leads em 64 ms), autoteste
+- [x] Editor de e-mail por arrastar, com campos de mesclagem e rodapé de descadastro obrigatório — decisão #115, autoteste
+- [x] Campanhas com teste A/B, envio de teste e agendamento, por um provedor de e-mail cuja chave fica no Cofre — Brevo; autoteste com um Brevo de teste em 127.0.0.1
+- [x] Relatórios por campanha com exportação CSV e PDF
+- [x] Ferramentas da Nova para consultar métricas e rascunhar segmentos e e-mails, com registro de auditoria
+- [ ] Marketing: envio e resultados conferidos com uma conta real do Brevo e domínio verificado (SPF/DKIM)
+- [ ] Marketing: outros provedores (Amazon SES, Mailgun) pela mesma interface
 
 ## 0.5 · Rede e Elo automático
 

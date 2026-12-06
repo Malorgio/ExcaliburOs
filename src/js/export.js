@@ -42,7 +42,7 @@ async function savePath(name, ext, label) {
 }
 
 /** Imprime HTML (já escapado) numa folha A4 do Documento; no diálogo do macOS: PDF › Salvar como PDF. */
-async function printHtml(html) {
+export async function printHtml(html) {
   const paper = document.createElement('div');
   paper.className = 'doc-paper print-target export-print';
   paper.innerHTML = html; // saída do renderMarkdown (escapada) — exceção prevista no CLAUDE.md

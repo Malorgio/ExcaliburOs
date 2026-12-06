@@ -52,7 +52,7 @@ que nunca foi exercitado de verdade · **D** = previsto, não existe.
 | Estúdio · Typo · Mosaico | vetor/foto; gerenciador de fontes; painel de inspirações | A |
 | Código · Repositórios | editor Monaco; git do sistema com hooks desligados | A (sem rede) · publicar/clonar privado: C |
 | Fluxo | quadros de tarefas (modelos, fundos, checklists, desfazer, atalhos) | A |
-| Agenda · Controle · Operador · Hub | agenda com .ics; finanças pessoais; ERP leve (folha 2026); CRM | Agenda/Controle/Operador A · Hub B (10 testes Rust, sem passo no autoteste) |
+| Agenda · Controle · Operador · Hub | agenda com .ics; finanças pessoais; ERP leve (folha 2026); CRM | Agenda/Controle/Operador A · Hub B (10 testes Rust + 7 do Marketing; o Marketing tem passo no autoteste) |
 | Courier | e-mail IMAP/SMTP, pastas, rascunhos, anexos | C (testado contra servidor IMAP falso; nunca com conta real) |
 | Morse · Tavola | contatos + Nostr NIP‑17 + WhatsApp/Telegram web; chamadas WebRTC P2P | B/C (depende de relays e da rede) |
 | Cofre | gerenciador de senhas (Argon2id + Secret Key + AES‑256‑GCM) e segredos internos | A |

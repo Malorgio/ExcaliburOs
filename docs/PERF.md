@@ -104,5 +104,10 @@ Não mede o WebKit do app nem memória.
 | redesenhar a tela | 0,9–3,5 ms |
 | guardar um passo do histórico | 0,1 ms |
 
+## Hub › Marketing (2026-12-05)
+
+Contagem de um segmento (origem = site E (domínio começa com d1 OU não abriu nenhum e-mail)) sobre 50 mil leads em SQLite na memória:
+**64 ms** (`cargo test cinquenta_mil_leads_contam_rapido -- --nocapture`, M1). O teste falha acima de 3 s. A contagem roda 250 ms depois da última mudança na regra.
+
 ## Ainda não medido
 Abrir apps com muitos dados na tela (Livreiro com centenas de livros, desenho de quadros grandes do Fluxo), RAM com dados reais, boot e RAM do build leve.

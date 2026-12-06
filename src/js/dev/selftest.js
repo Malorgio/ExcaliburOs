@@ -1523,6 +1523,72 @@ export async function runUi() {
     return `${nome} → conta, contato e oportunidade de R$ 12.500,00; etapa ${antes} → ${depois}`;
   });
 
+  await step('Hub › Marketing: segmento pela tela com contagem ao vivo, e-mail em blocos, campanha A/B pelo Brevo (de teste, em 127.0.0.1), vencedora, resultados e descadastro', async () => {
+    await invoke('bainha_itens').catch(() => invoke('bainha_desbloquear', { mestra: 'senha-mestra-teste', secretKey: null }));
+    await invoke('mk_selftest_provider'); // Brevo de mentira: exige rodapé e List-Unsubscribe; devolve entregas, aberturas, cliques e um descadastro
+    for (let i = 0; i < 9; i++) await invoke('hub_lead_save', { lead: { id: 0, name: `Pessoa Marketing ${i}`, email: `mk${i}@mkteste.com`, source: 'evento', status: 'novo', company: 'Camelot' } });
+    await invoke('mk_settings_save', { sender: { nome: 'Távola Redonda', email: 'contato@tavola.com.br', endereco: 'Rua do Castelo, 1 — Camelot' } });
+    (await import('../windows/wm.js')).open('hub', { payload: { section: 'marketing' } });
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Hub' && focusedWin()?.querySelector('.mk-abas') && focusedWin(), 6000, 'Hub › Marketing');
+    // segmento pela tela: origem = evento E domínio = mkteste.com
+    byText(w, '[role="tab"]', 'Segmentos').click();
+    (await waitFor(() => byText(w, '.btn', 'Novo segmento'), 3000, 'botão Novo segmento')).click();
+    const nome = await waitFor(() => w.querySelector('[aria-label="Nome do segmento"]'), 3000, 'editor de segmento');
+    nome.value = 'Autoteste eventos'; nome.dispatchEvent(new Event('input'));
+    const valor = await waitFor(() => w.querySelector('.mk-cond select[aria-label="Valor"]'), 3000, 'condição inicial');
+    valor.value = 'evento'; valor.dispatchEvent(new Event('change'));
+    byText(w, '.btn', '+ Condição').click();
+    const campos = await waitFor(() => w.querySelectorAll('.mk-cond select[aria-label="Campo"]').length === 2 && w.querySelectorAll('.mk-cond select[aria-label="Campo"]'), 3000, 'segunda condição');
+    campos[1].value = 'dominio'; campos[1].dispatchEvent(new Event('change'));
+    const cmp = await waitFor(() => w.querySelectorAll('.mk-cond select[aria-label="Comparação"]')[1], 3000, 'comparação');
+    cmp.value = 'igual'; cmp.dispatchEvent(new Event('change'));
+    const dom = await waitFor(() => w.querySelectorAll('.mk-cond input[aria-label="Valor"]')[0], 3000, 'valor do domínio');
+    dom.value = 'MKTESTE.com'; dom.dispatchEvent(new Event('input'));
+    await waitFor(() => /^9 pessoa/.test(w.querySelector('.mk-conta')?.textContent || ''), 4000, `contagem ao vivo = 9 (veio “${w.querySelector('.mk-conta')?.textContent}”)`);
+    assert(w.querySelector('.mk-desc').textContent === 'Origem do lead é Evento E Domínio do e-mail é “MKTESTE.com”', w.querySelector('.mk-desc').textContent);
+    byText(w, '.btn', 'Salvar').click();
+    let d;
+    for (let i = 0; i < 30; i++) { d = await invoke('mk_all'); if (d.segments.some((x) => x.name === 'Autoteste eventos')) break; await sleep(150); }
+    const seg = d.segments.find((x) => x.name === 'Autoteste eventos');
+    assert(seg?.count === 9, `segmento salvo: ${JSON.stringify(seg)}`);
+    // e-mails A e B; o editor monta a prévia com o rodapé e aceita bloco novo
+    const bloco = (t) => [{ t: 'titulo', texto: `${t}, {{primeiro_nome}}!` }, { t: 'texto', texto: 'Você está convidado.' }, { t: 'botao', texto: 'Confirmar', url: 'https://tavola.com.br/rsvp' }];
+    const ea = await invoke('mk_email_save', { email: { id: 0, name: 'Autoteste A', subject: 'Convite, {{primeiro_nome}}', preheader: '', blocks: bloco('Olá') } });
+    const eb = await invoke('mk_email_save', { email: { id: 0, name: 'Autoteste B', subject: '{{primeiro_nome}}, guarde a data', preheader: '', blocks: bloco('Oi') } });
+    byText(w, '[role="tab"]', 'E-mails').click();
+    (await waitFor(() => [...w.querySelectorAll('.op-tr')].find((r) => r.textContent.includes('Autoteste A')), 3000, 'e-mail na lista')).click();
+    const frame = await waitFor(() => w.querySelector('.mk-frame[srcdoc]'), 4000, 'prévia do e-mail');
+    assert(frame.getAttribute('sandbox') === '' && frame.getAttribute('srcdoc').includes('Descadastrar') && frame.getAttribute('srcdoc').includes('Olá, Maria!'), 'prévia sem rodapé, sem etiqueta trocada ou sem sandbox');
+    const antes = w.querySelectorAll('.mk-bloco').length;
+    w.querySelector('.mk-peca[aria-label="Adicionar Divisor"]').click();
+    await waitFor(() => w.querySelectorAll('.mk-bloco').length === antes + 1, 2000, 'bloco novo pela paleta');
+    // campanha A/B (25% cada) enviada pela tela
+    const id = await invoke('mk_campaign_save', { campaign: { id: 0, name: 'Autoteste Natal', segment: seg.id, email_a: ea, email_b: eb, ab_pct: 25 } });
+    byText(w, '.btn', '‹ Voltar').click();
+    byText(w, '[role="tab"]', 'Campanhas').click();
+    (await waitFor(() => [...w.querySelectorAll('.op-tr')].find((r) => r.textContent.includes('Autoteste Natal')), 3000, 'campanha na lista')).click();
+    (await waitFor(() => byText(w, '.btn', 'Enviar agora…'), 3000, 'Enviar agora')).click();
+    (await waitFor(() => [...document.querySelectorAll('.card .btn')].find((b) => b.textContent === 'Enviar'), 3000, 'confirmar envio')).click();
+    let st;
+    for (let i = 0; i < 60; i++) { st = await invoke('mk_stats', { id }); if (st.total.enviados + st.total.erros === 6 && !st.total.fila) break; await sleep(200); }
+    assert(st.a.enviados === 3 && st.b.enviados === 3 && !st.total.erros, `teste A/B: ${JSON.stringify(st.total)} a=${st.a.enviados} b=${st.b.enviados}`);
+    (await waitFor(() => byText(w, '.btn', 'Enviar B ao restante…'), 5000, 'botão da vencedora')).click();
+    (await waitFor(() => [...document.querySelectorAll('.card .btn')].find((b) => b.textContent === 'Enviar'), 3000, 'confirmar vencedora')).click();
+    let c;
+    for (let i = 0; i < 60; i++) { c = (await invoke('mk_all')).campaigns.find((x) => x.id === id); if (c.status === 'enviada') break; await sleep(200); }
+    assert(c.status === 'enviada' && c.winner === 'b', `campanha: ${c.status} ${c.winner} ${c.last_error}`);
+    const novos = await invoke('mk_sync', { id });
+    st = await invoke('mk_stats', { id });
+    assert(novos > 9 && st.total.enviados === 9 && st.total.entregues === 9 && st.total.aberturas >= 4 && st.total.cliques >= 2 && st.total.descadastros === 1, `resultados: ${novos} ${JSON.stringify(st.total)}`);
+    assert(st.b.enviados === 6 && st.links[0]?.[0] === 'https://exemplo.com/oferta', `versão B ou links: ${st.b.enviados} ${JSON.stringify(st.links)}`);
+    const sup = await invoke('mk_unsubs_list');
+    assert(sup.some(([, m]) => m === 'descadastro'), 'descadastro não entrou na supressão');
+    assert((await invoke('mk_count', { rule: seg.rule })) === 8, 'quem saiu continua no segmento');
+    const csv = await invoke('mk_report_csv', { what: 'destinatarios', id });
+    assert(csv.trim().split('\n').length === 10, 'CSV de destinatários');
+    return `9 no segmento; A/B 3+3, B para mais 3; ${novos} eventos; aberturas ${st.total.aberturas}, cliques ${st.total.cliques}; 1 descadastro suprimido`;
+  });
+
   await step('Elo: QR de pareamento, celular (cliente WebSocket real) pareia, notificação, mensagem, chamada e resposta rápida', async () => {
     (await import('../windows/wm.js')).open('elo');
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Elo' && focusedWin(), 4000, 'janela do Elo');

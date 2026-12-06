@@ -18,5 +18,7 @@ test('só vão as ferramentas do assunto, contando o que veio antes', () => {
   assert.ok(ferramentas('Gastei 45 reais no almoço').has('add_transaction'));
   assert.ok(!ferramentas('Gastei 45 reais no almoço').has('write_file'));
   assert.ok(ferramentas('muda para as 11', ['marca reunião sexta']).has('update_event'));
+  assert.ok(ferramentas('Como foi a campanha de Natal?').has('mk_metrics'));
+  assert.ok(ferramentas('crie um segmento de leads de eventos').has('mk_segment_create'));
   assert.ok(ferramentas('capital da França').size < 12);
 });

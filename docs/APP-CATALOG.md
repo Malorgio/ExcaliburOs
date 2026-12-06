@@ -31,7 +31,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | `fluxo` | **Fluxo** | Quadros de tarefas: listas, cartões, etiquetas, checklists, modelos e fundos | real | Colaboração entre computadores |
 | `expenses` | **Controle** | Finanças pessoais em centavos, categorias, 50/30/20, CSV | real | Metas por categoria |
 | `ops` | **Operador** | Propostas, cadastros, financeiro e folha de pagamento (férias, 13º, rescisão) | real | Estoque e notas fiscais |
-| `hub` | **Hub** | CRM: contas, contatos, leads com conversão, funil de oportunidades | real | Módulo de Marketing (ROADMAP 0.4) |
+| `hub` | **Hub** | CRM: contas, contatos, leads com conversão, funil de oportunidades; Marketing (segmentos, e-mails em blocos, campanhas A/B pelo Brevo, relatórios) | real | Marketing com conta real do Brevo; outros provedores |
 | `reader` | **Leitor** | PDF, HTML e imagens avulsos | real | Sumário do PDF |
 | `library` | **Livreiro** | Biblioteca de EPUB e PDF com estante, coleções, leitor paginado e destaques | real | — |
 | `ai` | **Nova** | Assistente de IA local que age nos apps com confirmação; nunca lê o Cofre; rosto animado que reage ao pedido | real | Estabilidade com modelos pequenos |

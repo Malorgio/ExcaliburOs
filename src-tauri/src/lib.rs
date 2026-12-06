@@ -14,6 +14,7 @@ mod escritorio;
 mod estudio;
 mod conta;
 mod contas;
+mod marketing;
 mod morse;
 mod teams;
 mod agenda;
@@ -84,6 +85,7 @@ pub fn run() {
         .setup(|app| {
             // primeiro de tudo: qual conta este processo serve (dados, Cofre e pastas dependem disso)
             contas::iniciar(app.handle())?;
+            marketing::iniciar(app.handle()); // envio interrompido fica pausado; agendador só se houver campanha agendada
             agenda::start_alerts(app.handle().clone()); // avisos da Agenda (uma consulta a cada 30 s)
             utils::start(app.handle()); // histórico da área de transferência, só se o usuário ligou
             if let Err(e) = atalho::aplicar(app.handle(), settings::load(app.handle()).global_shortcut) {
@@ -598,6 +600,30 @@ pub fn run() {
             hub::hub_delete,
             hub::hub_account_to_operador,
             hub::hub_opp_to_proposal,
+            marketing::mk_all,
+            marketing::mk_count,
+            marketing::mk_preview_people,
+            marketing::mk_segment_save,
+            marketing::mk_email_save,
+            marketing::mk_campaign_save,
+            marketing::mk_delete,
+            marketing::mk_render,
+            marketing::mk_settings_save,
+            marketing::mk_key_set,
+            marketing::mk_test_send,
+            marketing::mk_send,
+            marketing::mk_send_winner,
+            marketing::mk_pause,
+            marketing::mk_schedule,
+            marketing::mk_sync,
+            marketing::mk_stats,
+            marketing::mk_report_csv,
+            marketing::mk_unsubs_add,
+            marketing::mk_unsubs_list,
+            marketing::mk_unsub_remove,
+            marketing::mk_audit_list,
+            marketing::mk_audit_add,
+            marketing::mk_insights,
             operador::op_company_get,
             operador::op_company_set,
             operador::op_parties,
@@ -674,6 +700,7 @@ pub fn run() {
             repos::repo_publish,
             // autoteste (só funciona com a feature `selftest`)
             selftest::selftest_report,
+            marketing::mk_selftest_provider,
             selftest::selftest_probe_tab,
             selftest::selftest_pin_click,
             selftest::selftest_image_button,

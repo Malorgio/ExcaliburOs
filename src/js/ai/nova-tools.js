@@ -254,6 +254,54 @@ export const TOOLS = [
         `Em aberto: ${e.filter((x) => !x.paid).map((x) => `${x.kind} ${x.description} ${brl(x.amount)} vence ${x.due}`).join('; ') || 'nada'}`,
         `Funcionários ativos: ${f.filter((x) => x.active).length}`].join('\n') };
     }),
+
+  // ---------------------------------------------------------------- Hub › Marketing (nada aqui envia campanha; tudo entra no Registro do Marketing)
+  tool('mk_metrics', 'read', 'Resultados das campanhas de e-mail do Hub (enviados, aberturas, cliques, descadastros, teste A/B). Sem nome, lista as campanhas.', { campaign: S('string', 'nome ou id da campanha (opcional)') }, [],
+    async ({ campaign }) => {
+      const d = await invoke('mk_all');
+      const q = String(campaign || '').trim().toLowerCase();
+      const alvo = q ? d.campaigns.filter((c) => String(c.id) === q || c.name.toLowerCase().includes(q)) : d.campaigns.slice(0, 8);
+      if (!alvo.length) return { text: q ? `Nenhuma campanha com “${campaign}”.` : 'Nenhuma campanha ainda.' };
+      const pc = (a, b) => (b ? `${Math.round((a / b) * 1000) / 10}%` : '—');
+      const linhas = [];
+      for (const c of alvo.slice(0, 8)) {
+        if (!c.started) { linhas.push(`${c.name} [id ${c.id}]: ${c.status}, ainda não enviada`); continue; }
+        const st = await invoke('mk_stats', { id: c.id });
+        const n = st.total;
+        let l = `${c.name} [id ${c.id}]: ${c.status}; enviados ${n.enviados}, entregues ${pc(n.entregues, n.enviados)}, aberturas ${pc(n.aberturas, n.enviados)}, cliques ${pc(n.cliques, n.enviados)}, descadastros ${n.descadastros}, bounces ${n.bounces}`;
+        if (c.email_b) l += `; A: aberturas ${pc(st.a.aberturas, st.a.enviados)}, cliques ${pc(st.a.cliques, st.a.enviados)} · B: aberturas ${pc(st.b.aberturas, st.b.enviados)}, cliques ${pc(st.b.cliques, st.b.enviados)}${st.sugestao ? ` · melhor: ${st.sugestao.toUpperCase()}` : ''}`;
+        if (c.synced) l += `; resultados de ${new Date(c.synced * 1000).toLocaleString('pt-BR')}`;
+        linhas.push(l);
+      }
+      await invoke('mk_audit_add', { action: 'consultou resultados', detail: alvo.map((c) => c.name).join(', ') }).catch(() => {});
+      return { text: linhas.join('\n') + '\n(Números do Brevo até a última vez que você tocou em “Atualizar resultados”.)' };
+    }),
+  tool('mk_segment_count', 'read', 'Conta quantas pessoas (leads e contatos com e-mail, sem descadastrados) uma regra de segmento pega. Regra: {"op":"e"|"ou","itens":[...]} com condições {"campo","cmp","valor"}. Campos: tipo (lead|contato), nome, email, dominio, empresa, cidade, origem (site|indicacao|evento|telefone|email|redes|outro), status (novo|contato|qualificado), criado (cmp ultimos_dias com número, ou antes/depois com AAAA-MM-DD), oportunidade/recebeu/abriu/clicou (cmp sim|nao), abriu_campanha/clicou_campanha (cmp sim|nao, valor = id). Texto: contem, nao_contem, igual, diferente, comeca, termina, vazio, nao_vazio.', { rule: S('object', 'regra do segmento') }, ['rule'],
+    async ({ rule }) => {
+      const n = await invoke('mk_count', { rule });
+      await invoke('mk_audit_add', { action: 'contou segmento', detail: JSON.stringify(rule).slice(0, 300) }).catch(() => {});
+      return { text: `${n} pessoa(s).` };
+    }),
+  tool('mk_segment_create', 'act', 'Cria um segmento no Hub › Marketing (mesma regra de mk_segment_count).', { name: S('string', 'nome do segmento'), rule: S('object', 'regra do segmento') }, ['name', 'rule'],
+    async ({ name, rule }) => {
+      const id = await invoke('mk_segment_save', { segment: { id: 0, name, rule }, actor: 'nova' });
+      const n = await invoke('mk_count', { rule }).catch(() => null);
+      return { text: `Segmento criado (id ${id}${n != null ? `, ${n} pessoa(s)` : ''}).`, say: `🎯 Segmento “${clip(name, 40)}”${n != null ? ` — ${n} pessoa(s)` : ''}`, undo: () => invoke('mk_delete', { kind: 'segmento', id, actor: 'nova' }), open: () => wm.open('hub', { payload: { section: 'marketing' } }) };
+    }),
+  tool('mk_email_create', 'act', 'Cria um rascunho de e-mail de marketing (não envia). Blocos: {"t":"titulo","texto"}, {"t":"texto","texto"} (linha em branco separa parágrafos), {"t":"botao","texto","url":"https://..."}, {"t":"imagem","url":"https://...","alt"}, {"t":"divisor"}, {"t":"espaco"}. Etiquetas: {{primeiro_nome}}, {{nome}}, {{empresa}}, {{email}}, com padrão {{primeiro_nome|cliente}}. O rodapé de descadastro entra sozinho.', {
+    name: S('string', 'nome interno'), subject: S('string', 'assunto'), preheader: S('string', 'pré-cabeçalho (opcional)'), blocks: S('array', 'blocos na ordem', { items: { type: 'object' } }),
+  }, ['name', 'subject', 'blocks'],
+    async ({ name, subject, preheader, blocks }) => {
+      const id = await invoke('mk_email_save', { email: { id: 0, name, subject, preheader: preheader || '', blocks }, actor: 'nova' });
+      return { text: `Rascunho de e-mail criado (id ${id}). Revise e envie um teste no Hub › Marketing › E-mails.`, say: `✉️ Rascunho “${clip(subject, 50)}”`, undo: () => invoke('mk_delete', { kind: 'email', id, actor: 'nova' }), open: () => wm.open('hub', { payload: { section: 'marketing' } }) };
+    }),
+  tool('mk_insights', 'read', 'Cruza campanhas com o Funil do Hub: de quem clicou, quantos têm oportunidade e quanto foi ganho.', {}, [],
+    async () => {
+      const l = await invoke('mk_insights');
+      await invoke('mk_audit_add', { action: 'consultou cruzamento com o Funil', detail: `${l.length} campanha(s)` }).catch(() => {});
+      const brl = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      return { text: l.length ? l.map((i) => `${i.name}: ${i.enviados} enviados, ${i.clicaram} clicaram, ${i.com_oportunidade} com oportunidade, ${brl(i.ganho)} ganho`).join('\n') : 'Nenhuma campanha enviada ainda.' };
+    }),
 ];
 
 export const byName = new Map(TOOLS.map((t) => [t.name, t]));

@@ -54,6 +54,7 @@ const ASSUNTOS = [
   [/\b(arquiv\w*|past(a|as)|document\w*|pdf|codigo|planilh\w*|download\w*|grav(a|e|ar)|script)\b|\.\w{2,4}\b/, ['search_files', 'read_file', 'write_file', 'open_file']],
   [/\b(fluxo|quadro\w*|cart(ao|oes)|taref\w*|kanban)\b/, ['list_boards', 'create_card', 'move_card', 'create_reminder']],
   [/\b(gast\w*|pagu\w*|pag(o|ar)|receb\w*|despes\w*|receit\w*|reais|r\$|dinheiro|financ\w*|controle|compr(a|ei|ar)|sald\w*|custou|propost\w*|empresa|funcionari\w*|operador|contas?)\b|r\$/, ['add_transaction', 'finance_summary', 'business_overview', 'create_reminder']],
+  [/\b(marketing|campanh\w*|segment\w*|newsletter|lead\w*|descadastr\w*|aberturas?|cliques?|taxa\w*|publico|e-?mail marketing|teste a\/?b)\b/, ['mk_metrics', 'mk_segment_count', 'mk_segment_create', 'mk_email_create', 'mk_insights']],
   [/\b(abr(a|e|ir)|janel\w*|site|pesquis\w*|busc\w*|naveg\w*|tema|escur\w*|clar(o|a)|papel de parede|fundo|bloque\w*|internet)\b|https?:/, ['open_app', 'list_windows', 'open_url', 'set_theme', 'set_wallpaper', 'lock_screen']],
 ];
 
