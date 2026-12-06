@@ -2,7 +2,8 @@
 //!
 //! O roteador de casa não tem API, então o que dá para saber vem do próprio Mac:
 //! - **descoberta**: um datagrama UDP de 1 byte para cada endereço da sua sub-rede (porta 9, "discard") faz o macOS
-//!   perguntar por ARP quem tem cada IP; depois lemos a tabela ARP (`arp -an`). Nada sai da rede local;
+//!   perguntar por ARP quem tem cada IP; depois lemos a tabela ARP no próprio processo (sysctl de rotas; o `arp`
+//!   filho não herda a permissão de Rede Local do app e vê a tabela vazia). Nada sai da rede local;
 //! - **fabricante**: os 3 primeiros bytes do MAC na lista pública do IEEE (marcas comuns em casa, `dados/oui.bin`);
 //!   MAC "privado" (aleatório, como o do iPhone e do Android novos) não tem fabricante;
 //! - **nome**: pergunta reversa por mDNS (`dig … @224.0.0.251 -p 5353`), só para aparelhos ainda sem nome;
@@ -503,16 +504,20 @@ async fn varrer_de_fato(app: &AppHandle, actor: &str) -> Result<Resumo, String> 
     Ok(r)
 }
 
-/// `arp -an` inteiro (o arp pode sair com erro por uma entrada e ainda listar as outras).
 pub const SEM_PERMISSAO: &str = "O macOS escondeu os aparelhos da rede do Excalibur. Permita em Ajustes do Sistema › Privacidade e Segurança › Rede Local e varra de novo.";
 
-/// `arp -an` inteiro. Logo depois da sondagem a tabela ainda cresce e o `arp` pode sair sem listar nada: tenta de novo.
+/// A tabela ARP inteira (sysctl no próprio processo; `arp -an` como reserva). Logo depois da sondagem a tabela ainda
+/// cresce e pode vir vazia: tenta de novo.
 /// Vazia de vez (nem o roteador, que o Mac sempre conhece): o macOS está escondendo a tabela porque o app não tem a
 /// permissão de Rede Local — e o Excalibur diz isso em vez de mostrar uma rede vazia.
 fn ler_tabela_arp() -> Result<String, String> {
     for tentativa in 0..3 {
         if tentativa > 0 {
             std::thread::sleep(Duration::from_millis(300));
+        }
+        // primeiro no próprio processo: a permissão de Rede Local é do Excalibur, e o `arp` filho não a herda
+        if let Some(s) = tabela_arp_nativa().filter(|s| !s.trim().is_empty()) {
+            return Ok(s);
         }
         let o = Command::new("/usr/sbin/arp").arg("-an").output().map_err(|e| format!("arp indisponível: {e}"))?;
         let s = String::from_utf8_lossy(&o.stdout).into_owned();
@@ -521,6 +526,83 @@ fn ler_tabela_arp() -> Result<String, String> {
         }
     }
     Err(SEM_PERMISSAO.into())
+}
+
+/// A tabela ARP lida pelo sysctl de rotas (NET_RT_FLAGS + RTF_LLINFO), no mesmo formato de `arp -an` para reaproveitar
+/// `ler_arp`. Entradas incompletas (sem MAC) ficam de fora. `None` se o sysctl falhar.
+#[cfg(target_os = "macos")]
+fn tabela_arp_nativa() -> Option<String> {
+    use std::mem::size_of;
+    let mut mib = [libc::CTL_NET, libc::PF_ROUTE, 0, libc::AF_INET, libc::NET_RT_FLAGS, libc::RTF_LLINFO];
+    let mut buf: Vec<u8> = Vec::new();
+    // a tabela pode crescer entre medir e ler: mede de novo algumas vezes
+    for _ in 0..4 {
+        let mut tam: libc::size_t = 0;
+        // SAFETY: mib válido; ponteiro nulo pede só o tamanho
+        if unsafe { libc::sysctl(mib.as_mut_ptr(), mib.len() as u32, std::ptr::null_mut(), &mut tam, std::ptr::null_mut(), 0) } != 0 {
+            return None;
+        }
+        tam += tam / 4 + 512;
+        buf = vec![0u8; tam];
+        // SAFETY: buf tem `tam` bytes graváveis
+        if unsafe { libc::sysctl(mib.as_mut_ptr(), mib.len() as u32, buf.as_mut_ptr().cast(), &mut tam, std::ptr::null_mut(), 0) } == 0 {
+            buf.truncate(tam);
+            break;
+        }
+        buf.clear();
+        if std::io::Error::last_os_error().raw_os_error() != Some(libc::ENOMEM) {
+            return None;
+        }
+    }
+    let arredonda = |n: usize| if n == 0 { 4 } else { 1 + ((n - 1) | 3) };
+    let mut out = String::new();
+    let mut off = 0usize;
+    while off + size_of::<libc::rt_msghdr>() <= buf.len() {
+        // SAFETY: há bytes suficientes para o cabeçalho; leitura sem exigir alinhamento
+        let rtm: libc::rt_msghdr = unsafe { std::ptr::read_unaligned(buf.as_ptr().add(off).cast()) };
+        let fim = off + rtm.rtm_msglen as usize;
+        if rtm.rtm_msglen == 0 || fim > buf.len() {
+            break;
+        }
+        let ini = off + size_of::<libc::rt_msghdr>();
+        off = fim;
+        if ini + size_of::<libc::sockaddr_in>() > fim {
+            continue;
+        }
+        // SAFETY: dentro da mensagem
+        let sin: libc::sockaddr_in = unsafe { std::ptr::read_unaligned(buf.as_ptr().add(ini).cast()) };
+        if sin.sin_family as i32 != libc::AF_INET {
+            continue;
+        }
+        let ip = Ipv4Addr::from(u32::from_be(sin.sin_addr.s_addr));
+        let dl_ini = ini + arredonda(sin.sin_len as usize);
+        if dl_ini + 8 > fim {
+            continue;
+        }
+        // cabeçalho fixo do sockaddr_dl: len, family, index(2), type, nlen, alen, slen; depois sdl_data
+        let b = &buf[dl_ini..fim];
+        if b[1] as i32 != libc::AF_LINK {
+            continue;
+        }
+        let (indice, nlen, alen) = (u16::from_ne_bytes([b[2], b[3]]), b[5] as usize, b[6] as usize);
+        if alen != 6 || 8 + nlen + alen > b.len() {
+            continue; // incompleta (sem MAC) ou não Ethernet/Wi-Fi
+        }
+        let mac = b[8 + nlen..8 + nlen + 6].iter().map(|x| format!("{x:x}")).collect::<Vec<_>>().join(":");
+        let mut nome = [0 as libc::c_char; libc::IF_NAMESIZE];
+        // SAFETY: nome tem IF_NAMESIZE bytes, como if_indextoname exige
+        if unsafe { libc::if_indextoname(indice as u32, nome.as_mut_ptr()) }.is_null() {
+            continue;
+        }
+        // SAFETY: if_indextoname escreveu uma string terminada em zero
+        let nome = unsafe { std::ffi::CStr::from_ptr(nome.as_ptr()) }.to_string_lossy();
+        out.push_str(&format!("? ({ip}) at {mac} on {nome} ifscope [ethernet]\n"));
+    }
+    Some(out)
+}
+#[cfg(not(target_os = "macos"))]
+fn tabela_arp_nativa() -> Option<String> {
+    None
 }
 
 // ================================================================ tráfego deste Mac
@@ -920,6 +1002,19 @@ mod tests {
         };
         eprintln!("{i:?} {v:?}");
         assert!(v.iter().any(|(ip, _)| ip.to_string() == i.gateway));
+    }
+
+    /// A tabela pelo sysctl, no próprio processo. Precisa da permissão de Rede Local, que o macOS guarda pelo
+    /// identificador: copie o binário de teste, assine com `codesign -f -s - --identifier org.excalibur.workos` e rode
+    /// `<binário> --ignored tabela_nativa --nocapture`. (O `arp` filho continua vendo a tabela vazia: foi esse o defeito.)
+    #[cfg(target_os = "macos")]
+    #[test]
+    #[ignore]
+    fn tabela_nativa() {
+        let i = interface().unwrap();
+        let nativa = ler_arp(&tabela_arp_nativa().unwrap(), &i.nome);
+        eprintln!("{nativa:?}");
+        assert!(nativa.iter().any(|(ip, _)| ip.to_string() == i.gateway), "sem o roteador: falta a permissão de Rede Local");
     }
 
     #[test]
