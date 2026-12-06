@@ -13,7 +13,7 @@ fn es<E: std::fmt::Display>(e: E) -> String {
 pub struct Settings {
     /// Vazio = cor do tema. Caso contrário #RRGGBB.
     pub accent: String,
-    /// "auto" | "light" | "dark"
+    /// "auto" | "light" | "hybrid" (claro com Dock, Albion e colunas da esquerda escuras, decisão #124) | "dark"
     pub theme: String,
     /// "grid" (Pontos, padrão) | "plain" (Cor sólida) | imagem de [`IMAGES`]
     pub wallpaper: String,
@@ -124,6 +124,11 @@ fn dock_look(s: &mut Settings) {
     }
 }
 
+/// Temas aceitos: o Híbrido (decisão #124) é o claro com a Dock, a Albion e as colunas da esquerda escuras.
+fn tema_valido(t: &str) -> bool {
+    ["auto", "light", "hybrid", "dark"].contains(&t)
+}
+
 fn is_hex(c: &str) -> bool {
     c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|c| c.is_ascii_hexdigit())
 }
@@ -151,7 +156,7 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
     if !s.lock_wallpaper.is_empty() && !valid_wallpaper(&s.lock_wallpaper) {
         s.lock_wallpaper.clear();
     }
-    if !["auto", "light", "dark"].contains(&s.theme.as_str()) {
+    if !tema_valido(&s.theme) {
         return Err("Tema inválido.".into());
     }
     if !s.accent.is_empty() && !is_hex(&s.accent) {
@@ -233,6 +238,14 @@ mod tests {
         v["bars_dark"] = serde_json::Value::Bool(true);
         let s: super::Settings = serde_json::from_value(v).unwrap();
         assert!(s.bars_dark && s.theme == "auto");
+    }
+
+    #[test]
+    fn tema_hibrido() {
+        assert!(super::tema_valido("hybrid") && super::tema_valido("auto") && super::tema_valido("light") && super::tema_valido("dark"));
+        assert!(!super::tema_valido("Hybrid") && !super::tema_valido("") && !super::tema_valido("sepia"));
+        let s: super::Settings = serde_json::from_str(r#"{"theme":"hybrid"}"#).unwrap();
+        assert_eq!(s.theme, "hybrid");
     }
 
     #[test]

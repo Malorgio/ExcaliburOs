@@ -21,3 +21,19 @@ for (const [name, t] of Object.entries(themes)) {
   console.log(`\n${name}`);
   for (const [lbl, a, b, min] of rows) { const r = ratio(a, b); console.log(`${r >= min ? 'OK  ' : 'FALHA'} ${r.toFixed(2)}:1 (mín ${min}) ${lbl}`); }
 }
+
+// Dock, Albion e colunas da esquerda escuras no tema claro (barras-escuras.css e tema-hibrido.css, decisões #122 e #124):
+// tokens do escuro com o destaque do escuro (#8BA4C7). O destaque do claro (#536F96) não passaria ali, por isso é trocado.
+{
+  const t = themes.escuro, c = Object.fromEntries(Object.entries(t).map(([k, v]) => [k, typeof v === 'string' ? hex(v) : v]));
+  const soft = mix(c.ac, c.s1, 0.14);
+  const rows = [
+    ['destaque como texto / coluna (bg)', c.ac, c.bg, 4.5], ['destaque como texto / coluna (s1)', c.ac, c.s1, 4.5], ['destaque como texto / hover (s2)', c.ac, c.s2, 4.5],
+    ['destaque como texto / Dock e Albion', c.ac, c.dock, 4.5], ['texto / item escolhido (accent-soft)', c.fg, soft, 4.5], ['texto secundário / item escolhido', c.dim, soft, 4.5],
+    ['tinta sobre destaque (item ativo)', c.acInk, c.ac, 4.5],
+  ];
+  console.log('\nbarras e colunas escuras no tema claro');
+  for (const [lbl, a, b, min] of rows) { const r = ratio(a, b); console.log(`${r >= min ? 'OK  ' : 'FALHA'} ${r.toFixed(2)}:1 (mín ${min}) ${lbl}`); }
+  const claro = ratio(hex(themes.claro.ac), c.s1);
+  console.log(`(o destaque do claro sobre a coluna escura daria ${claro.toFixed(2)}:1: por isso as barras usam o do escuro)`);
+}

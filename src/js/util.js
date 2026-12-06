@@ -1,4 +1,5 @@
 import { APPS, iconSvg } from './windows/registry.js';
+import { chaveLado } from './desktop/tema-core.js';
 // Helpers de DOM seguros: nunca interpolam texto externo em innerHTML.
 
 export function el(tag, attrs = {}, ...kids) {
@@ -28,6 +29,30 @@ export function usarCss(nome) {
   const ref = document.querySelector('link[href="styles/refinamentos.css"]');
   if (ref) document.head.insertBefore(l, ref); else document.head.append(l);
   return l._pronto;
+}
+
+/**
+ * Botão de encolher no alto de uma coluna da esquerda (decisão #124). O estado fica lembrado por app; colunas
+ * redesenhadas a cada pintura podem chamar de novo (lê o estado salvo). Devolve a própria coluna.
+ */
+export function encolhivel(lado, app, rotulo = 'a barra lateral') {
+  usarCss('sob-demanda/encolher');
+  const k = chaveLado(app);
+  let fechado = false;
+  try { fechado = localStorage.getItem(k) === '1'; } catch { /* sem armazenamento */ }
+  const b = el('button', { type: 'button', class: 'lado-encolher' });
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg>'; // SVG estático
+  const aplica = () => {
+    lado.classList.toggle('lado-encolhido', fechado);
+    b.setAttribute('aria-expanded', String(!fechado));
+    b.setAttribute('aria-label', fechado ? `Mostrar ${rotulo}` : `Encolher ${rotulo}`);
+    b.title = fechado ? `Mostrar ${rotulo}` : `Encolher ${rotulo}`;
+  };
+  b.addEventListener('click', () => { fechado = !fechado; try { localStorage.setItem(k, fechado ? '1' : '0'); } catch { /* sem armazenamento */ } aplica(); });
+  lado.prepend(b);
+  lado.botaoEncolher = b; // quem limpa a coluna ao redesenhar põe o botão de volta: clear(lado).append(lado.botaoEncolher, …)
+  aplica();
+  return lado;
 }
 
 export function clear(node) { node.replaceChildren(); return node; }

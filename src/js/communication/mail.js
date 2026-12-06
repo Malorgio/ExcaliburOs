@@ -1,7 +1,7 @@
 // Courier: IMAP/SMTP reais (provedores predefinidos). Senha de app guardada no Cofre; HTML sanitizado, imagens remotas bloqueadas.
 // Pastas vêm do servidor (papéis especiais identificados); rascunhos ficam na pasta de Rascunhos do provedor.
 import { invoke, pickFile } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, fmtBytes } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, fmtBytes, encolhivel } from '../util.js';
 import { getAccount } from '../desktop/lock.js';
 import { iconBtn } from '../icons.js';
 
@@ -148,9 +148,9 @@ export async function mount(root, ctx) {
   }
 
   function sidebar() {
-    return el('nav', { class: 'mail-folders', 'aria-label': 'Pastas' }, ...S.folders.map((f) =>
+    return encolhivel(el('nav', { class: 'mail-folders', 'aria-label': 'Pastas' }, ...S.folders.map((f) =>
       el('button', { class: 'list-item' + (f.name === S.folder ? ' sel' : ''), 'aria-current': f.name === S.folder ? 'true' : null, text: f.label,
-        onclick: () => { if (f.name !== S.folder) { S.folder = f.name; loadList(); } } })));
+        onclick: () => { if (f.name !== S.folder) { S.folder = f.name; loadList(); } } }))), 'courier', 'as pastas');
   }
 
   function list() {

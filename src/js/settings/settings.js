@@ -1,10 +1,11 @@
 // Configurações: valores validados no Rust (settings_set). Segredos (chave de API) NÃO ficam aqui.
 import { invoke } from '../api.js';
-import { el, clear, toast, errMsg, fmtBytes, ask, confirmBox } from '../util.js';
+import { el, clear, toast, errMsg, fmtBytes, ask, confirmBox, encolhivel } from '../util.js';
 import { APPS } from '../windows/registry.js';
 import { setAccount, initials, lock, getSessao, recarregarContas } from '../desktop/lock.js';
 import { avatarConteudo, escolherAvatar, nomeAvatar } from '../desktop/avatar.js';
 import { WALLPAPERS, wallpaperUrl } from '../desktop/wallpapers.js';
+import { TEMAS } from '../desktop/tema-core.js';
 
 /** Grade de miniaturas de papel de parede; `lock_wallpaper` ganha "Igual à mesa". */
 function wpPicker(label, key, cur, save) {
@@ -39,6 +40,7 @@ export async function mount(root, ctx) {
   let sec = ctx?.payload?.section && SECTIONS.some(([k]) => k === ctx.payload.section) ? ctx.payload.section : 'geral';
   let wantCheck = !!ctx?.payload?.check;
   const nav = el('nav', { class: 'st-nav', 'aria-label': 'Seções dos Ajustes' });
+  encolhivel(nav, 'ajustes', 'as seções');
   const box = el('div', { class: 'page col st-page' });
   root.append(el('div', { class: 'st' }, nav, el('div', { class: 'st-scroll' }, box)));
   const icon = (d) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.innerHTML = d; return v; }; // SVG estático
@@ -190,12 +192,12 @@ export async function mount(root, ctx) {
       group(
         el('label', { class: 'col' }, el('span', { text: 'Tema' }),
           el('select', { 'aria-label': 'Tema', onchange: (e) => save({ theme: e.target.value }) },
-            ...[['auto', 'Automático (segue o sistema)'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) => el('option', { value: v, text: n, selected: s.theme === v })))),
+            ...TEMAS.map(([v, n]) => el('option', { value: v, text: n, selected: s.theme === v })))),
         el('div', { class: 'col' }, el('span', { text: 'Cor de destaque' }),
           el('div', { class: 'row' },
             el('input', { type: 'color', value: /^#[0-9a-fA-F]{6}$/.test(s.accent) ? s.accent : '#536F96', 'aria-label': 'Cor de destaque', onchange: (e) => save({ accent: e.target.value }) }),
             el('button', { class: 'btn', text: 'Usar a cor do tema', disabled: !s.accent, onclick: () => save({ accent: '' }) }))),
-        toggle('Dock e Albion escuras no tema claro', 'bars_dark', 'Com o tema claro (ou o automático durante o dia), a Dock e a Albion continuam escuras.')),
+        s.theme === 'hybrid' ? note('No Híbrido, a Dock, a Albion e as colunas da esquerda das janelas já ficam escuras.') : toggle('Dock e Albion escuras no tema claro', 'bars_dark', 'Com o tema claro (ou o automático durante o dia), a Dock e a Albion continuam escuras.')),
       group(wpPicker('Papel de parede da mesa', 'wallpaper', s.wallpaper || 'grid', save),
         el('div', { class: 'col' }, el('span', { text: 'Cor do fundo' }),
           el('div', { class: 'row' },
@@ -280,7 +282,7 @@ export async function mount(root, ctx) {
   };
 
   function paint() {
-    clear(nav).append(el('div', { class: 'st-nav-title', text: 'Sistema' }),
+    clear(nav).append(nav.botaoEncolher, el('div', { class: 'st-nav-title', text: 'Sistema' }),
       ...SECTIONS.map(([k, n, d]) => el('button', { class: 'st-nav-btn' + (sec === k ? ' on' : ''), 'aria-current': sec === k ? 'page' : null, onclick: () => { sec = k; paint(); box.parentElement.scrollTop = 0; } }, icon(d), el('span', { text: n }))));
     clear(box).append(el('h2', { text: SECTIONS.find(([k]) => k === sec)[1] }), ...PAGES[sec]());
   }

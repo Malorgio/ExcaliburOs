@@ -1,7 +1,7 @@
 // Agenda: calendário (Dia, Semana, Mês) com eventos repetidos e avisos, e lembretes. Tudo local (SQLite; ver
 // src-tauri/src/agenda.rs). Importa/exporta .ics. Os avisos chegam como notificação do sistema mesmo com a Agenda fechada.
 import { invoke, pickFile } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, overlayHooks } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, overlayHooks, encolhivel } from '../util.js';
 import { ymd, ymdhm, parse, addDays, startOfDay, sameDay, monthGrid, viewRange, onDay, dayBox, layoutColumns, rangeTitle, timeOf, pad } from './agenda-core.js';
 import { iconBtn } from '../icons.js';
 
@@ -148,10 +148,10 @@ export async function mount(root, ctx) {
     const seg = (v, t, k) => el('button', { class: S.view === v ? 'on' : '', text: t, title: `${t} (${k})`, onclick: () => setView(v) });
     const days = S.view === 'week' ? Array.from({ length: 7 }, (_, i) => addDays(viewRange('week', S.cursor)[0], i)) : [S.cursor];
     clear(box).append(
-      el('aside', { class: 'ag-side' }, el('button', { class: 'btn primary', text: '+ Novo evento', onclick: () => editEvent() }), miniMonth(), remindersPanel(),
+      encolhivel(el('aside', { class: 'ag-side' }, el('button', { class: 'btn primary', text: '+ Novo evento', onclick: () => editEvent() }), miniMonth(), remindersPanel(),
         el('div', { class: 'row', style: 'margin-top:auto;flex-wrap:wrap' },
           iconBtn('upload', 'Importar calendário (.ics)', async () => { const p = await pickFile([{ name: 'Calendário', extensions: ['ics'] }]).catch(() => null); if (p) { const n = await call('agenda_import', { path: p }); toast(`${n} evento(s) importado(s).`); load(); } }),
-          iconBtn('download', 'Exportar calendário (.ics)', async () => { const p = await call('agenda_export'); toast('Exportado para Downloads/Excalibur.'); ctx.openFile?.(p); }))),
+          iconBtn('download', 'Exportar calendário (.ics)', async () => { const p = await call('agenda_export'); toast('Exportado para Downloads/Excalibur.'); ctx.openFile?.(p); }))), 'agenda', 'a coluna do calendário'),
       el('main', { class: 'ag-main' },
         el('header', { class: 'ag-head' },
           el('button', { class: 'btn', text: 'Hoje', title: 'Hoje (T)', onclick: today }),

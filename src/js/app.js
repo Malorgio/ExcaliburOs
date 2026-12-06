@@ -2,6 +2,7 @@
 // Nada pesado inicia aqui: cada app é carregado só quando aberto.
 import { invoke, listen } from './api.js';
 import { applyWallpaper } from './desktop/wallpapers.js';
+import { temaEfetivo } from './desktop/tema-core.js';
 import { toast, errMsg, usarCss } from './util.js';
 import * as wm from './windows/wm.js';
 import { retirar } from './windows/registry.js';
@@ -29,8 +30,10 @@ function inkFor(hex) {
 export function applySettings(s) {
   settings = s;
   const root = document.documentElement;
-  if (s.theme === 'light' || s.theme === 'dark') root.dataset.theme = s.theme; else delete root.dataset.theme;
-  if (s.bars_dark) { usarCss('sob-demanda/barras-escuras'); root.dataset.barras = 'escuras'; } else delete root.dataset.barras; // Dock e Albion escuras no tema claro
+  const t = temaEfetivo(s); // híbrido = claro com barras e colunas escuras (decisões #122 e #124)
+  if (t.tema) root.dataset.theme = t.tema; else delete root.dataset.theme;
+  if (t.barras) { usarCss('sob-demanda/barras-escuras'); root.dataset.barras = 'escuras'; } else delete root.dataset.barras;
+  if (t.laterais) { usarCss('sob-demanda/tema-hibrido'); root.dataset.laterais = 'escuras'; } else delete root.dataset.laterais;
   if (/^#[0-9a-fA-F]{6}$/.test(s.accent || '')) { root.style.setProperty('--ac', s.accent); root.style.setProperty('--ac-ink', inkFor(s.accent)); root.dataset.destaque = 'proprio'; }
   else { root.style.removeProperty('--ac'); root.style.removeProperty('--ac-ink'); delete root.dataset.destaque; } // volta à cor do tema
   applyWallpaper(document.getElementById('desktop'), s.wallpaper, s.desktop_color);

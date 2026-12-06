@@ -1,6 +1,6 @@
 // Explorer de Arquivos: pastas locais (restritas à pasta pessoal) e Dropbox como localização integrada.
 import { invoke, arquivoSrc, fileSrc } from '../api.js';
-import { el, clear, debounce, toast, errMsg, ask, confirmBox, fmtBytes, fmtDate, usarCss } from '../util.js';
+import { el, clear, debounce, toast, errMsg, ask, confirmBox, fmtBytes, fmtDate, usarCss, encolhivel } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import * as wm from '../windows/wm.js';
 
@@ -32,6 +32,7 @@ export async function mount(root, ctx) {
   const isDbx = () => S.loc === 'dropbox';
 
   const side = el('nav', { class: 'ac-lado', 'aria-label': 'Lugares' });
+  encolhivel(side, 'acervo', 'os lugares');
   // barra de caminho embaixo, como no Finder: ícone e nome de cada pasta; exibir/ocultar fica lembrado
   const CHAVE = 'excalibur.acervo.caminho';
   let comCaminho = true;
@@ -153,7 +154,7 @@ export async function mount(root, ctx) {
       go('local', p.path);
     };
     const clouds = S.clouds.filter((c) => c.mode !== 'ausente');
-    clear(side).append(
+    clear(side).append(side.botaoEncolher,
       grupo('Favoritos', ...padrao.map((p) => item(p.id, p.name, p.path === marcada, abrir(p), { title: p.exists === false ? `${p.name} ainda não existe: clique para criar` : p.path, falta: p.exists === false }))),
       grupo('Excalibur', ...(notas ? [item('notas', notas.name, notas.path === marcada, abrir(notas), { title: notas.path })] : []), item('lixeira', 'Lixeira', false, () => ctx.openApp('trash'))),
       grupo('Nuvem', ...clouds.map((c) => item('nuvem', c.name, c.mode === 'api' ? isDbx() : dentro(c.path), () => (c.mode === 'api' ? openDropbox() : go('local', c.path)),

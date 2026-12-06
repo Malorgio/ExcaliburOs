@@ -2,7 +2,7 @@
 // O contexto enviado é sempre o que o usuário adicionou explicitamente (chips removíveis).
 import { criarRosto, juntos } from './nova-rosto.js';
 import { invoke, listen, pickFile } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, fmtDate } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, fmtDate, encolhivel } from '../util.js';
 import { renderMarkdown } from '../md.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from '../desktop/menu.js';
@@ -82,8 +82,8 @@ export async function mount(root, ctx) {
     el('div', { class: 'ai-top' }, modeBtns, el('div', { class: 'grow' }), confBtn),
     msgs, agentBox, conf, aiIn);
   root.append(el('div', { class: 'ai' },
-    el('div', { class: 'ai-side' },
-      el('div', { style: 'padding:10px' }, el('button', { class: 'btn primary', style: 'width:100%', text: '+ Nova conversa', onclick: () => newConv() })), list),
+    encolhivel(el('div', { class: 'ai-side' },
+      el('div', { style: 'padding:10px' }, el('button', { class: 'btn primary', style: 'width:100%', text: '+ Nova conversa', onclick: () => newConv() })), list), 'nova', 'as conversas'),
     main));
 
   ctx.getText = () => S.msgs.map((m) => `${m.role === 'user' ? 'Você' : 'Nova'}: ${m.content}`).join('\n\n');

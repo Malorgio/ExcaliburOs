@@ -628,6 +628,53 @@ export async function runUi() {
     return 'tema claro: Dock e Albion escuras, janelas claras, destaque #8BA4C7, gravado; tema restaurado';
   });
 
+  await step('Tema Híbrido: Dock, Albion e colunas da esquerda escuras com janelas claras; coluna das Notas encolhe e lembra', async () => {
+    const wm = await import('../windows/wm.js');
+    const saved = await invoke('settings_get');
+    const aplica = (s) => document.dispatchEvent(new CustomEvent('exc-apply', { detail: s }));
+    const escuro = (cor) => { const [r, g, b] = (cor.match(/[\d.]+/g) || []).map(Number); return r + g + b < 120; };
+    const fecha = (nome) => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === nome)?.querySelector('.win-ctl .c')?.click();
+    try { localStorage.removeItem('excalibur.lado.notas'); } catch { /* sem armazenamento */ }
+    try {
+      aplica(await invoke('settings_set', { patch: { theme: 'light', accent: '', bars_dark: false } }));
+      wm.open('settings', { payload: { section: 'aparencia' } });
+      const sel = await waitFor(() => [...document.querySelectorAll('#windows .win select')].find((x) => x.getAttribute('aria-label') === 'Tema'), 5000, 'lista de temas');
+      assert([...sel.options].some((o) => o.value === 'hybrid'), 'sem a opção Híbrido');
+      sel.value = 'hybrid'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+      const root = document.documentElement, dk = document.getElementById('dock');
+      await waitFor(() => root.dataset.laterais === 'escuras' && escuro(getComputedStyle(dk).backgroundColor), 4000, 'Híbrido aplicado (CSS sob demanda)')
+        .catch(() => { throw new Error(`Híbrido não aplicou: tema ${root.dataset.theme}, laterais ${root.dataset.laterais}, Dock ${getComputedStyle(dk).backgroundColor}`); });
+      assert(root.dataset.theme === 'light' && (await invoke('settings_get')).theme === 'hybrid', `tema ${root.dataset.theme}, gravado ${(await invoke('settings_get')).theme}`);
+      const nav = document.querySelector('#windows .st-nav');
+      assert(nav && escuro(getComputedStyle(nav).backgroundColor), `coluna dos Ajustes não escureceu: ${nav && getComputedStyle(nav).backgroundColor}`);
+      fecha('Ajustes');
+      wm.open('notes');
+      const lado = await waitFor(() => document.querySelector('#windows .notes > .side'), 5000, 'coluna das Notas');
+      const editor = document.querySelector('#windows .notes .editor');
+      assert(escuro(getComputedStyle(lado).backgroundColor) && !escuro(getComputedStyle(lado).color), `coluna das Notas ${getComputedStyle(lado).backgroundColor} / ${getComputedStyle(lado).color}`);
+      assert(!escuro(getComputedStyle(editor).backgroundColor) || getComputedStyle(editor).backgroundColor === 'rgba(0, 0, 0, 0)', `editor escureceu: ${getComputedStyle(editor).backgroundColor}`);
+      const ac = getComputedStyle(lado).getPropertyValue('--accent').trim();
+      assert(ac.toUpperCase() === '#8BA4C7', `destaque na coluna escura: ${ac}`);
+      const b = lado.querySelector(':scope > .lado-encolher');
+      assert(b && b.getAttribute('aria-label') === 'Encolher as pastas', `botão de encolher: ${b?.getAttribute('aria-label')}`);
+      const w0 = lado.offsetWidth;
+      b.click();
+      await waitFor(() => lado.offsetWidth === 44, 2000, 'coluna encolhida').catch(() => { throw new Error(`não encolheu: ${w0} -> ${lado.offsetWidth}`); });
+      assert(b.getAttribute('aria-expanded') === 'false' && localStorage.getItem('excalibur.lado.notas') === '1', 'estado do botão ou lembrança');
+      fecha('Notas');
+      wm.open('notes');
+      const lado2 = await waitFor(() => document.querySelector('#windows .notes > .side'), 5000, 'Notas reaberta');
+      await waitFor(() => lado2.offsetWidth === 44, 2000, 'reabre encolhida').catch(() => { throw new Error(`não lembrou: ${lado2.offsetWidth}px`); });
+      lado2.querySelector(':scope > .lado-encolher').click();
+      await waitFor(() => lado2.offsetWidth === w0, 2000, 'coluna de volta').catch(() => { throw new Error(`não voltou: ${lado2.offsetWidth}px (antes ${w0}px)`); });
+      fecha('Notas');
+      return `Híbrido: Dock e colunas escuras, janelas claras, destaque #8BA4C7; Notas ${w0}→44px, lembrado ao reabrir e de volta`;
+    } finally {
+      try { localStorage.removeItem('excalibur.lado.notas'); } catch { /* sem armazenamento */ }
+      aplica(await invoke('settings_set', { patch: { theme: saved.theme, accent: saved.accent, bars_dark: saved.bars_dark } }));
+    }
+  });
+
   await step('Fluxo: quadro, cartões e mover entre listas', async () => {
     const id = await invoke('fluxo_board_create', { title: 'Lançamento' });
     let b = await invoke('fluxo_board_get', { id });

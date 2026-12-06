@@ -1,0 +1,14 @@
+/* Colunas da esquerda que encolhem (decisão #124), como a barra lateral do app do Claude: o botão fica no alto da
+   coluna; encolhida, ela vira uma faixa estreita só com o botão. Carregado na primeira coluna que usa. */
+.lado-encolher { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; margin: 0 0 6px auto; border-radius: var(--radius-sm); color: var(--muted); background: transparent; }
+.lado-encolher:hover { background: var(--s2); color: var(--text); }
+.lado-encolher svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.lado-encolhido { width: 44px !important; min-width: 44px !important; padding: 8px !important; overflow: hidden !important; }
+.lado-encolhido > :not(.lado-encolher) { display: none !important; }
+.lado-encolhido > .lado-encolher { margin: 0; }
+/* as colunas que são trilhas de grade: a trilha também encolhe */
+.notes:has(> .side.lado-encolhido) { grid-template-columns: 44px 260px 1fr; }
+.mail-cols:has(> .lado-encolhido) { grid-template-columns: 44px minmax(220px, 34%) 1fr; }
+.ai:has(> .ai-side.lado-encolhido) { grid-template-columns: 44px 1fr; }
+.morse-frame > .morse:has(> .lado-encolhido) { grid-template-columns: 44px 1fr; }
+.win-body > .ag:has(> .lado-encolhido) { grid-template-columns: 44px 1fr; }

@@ -1,6 +1,6 @@
 // Obsidian Notes: vault de .md puros em ~/Documents/ExcaliburVault (compatível com Obsidian).
 import { invoke } from '../api.js';
-import { el, clear, debounce, toast, errMsg, ask, confirmBox } from '../util.js';
+import { el, clear, debounce, toast, errMsg, ask, confirmBox, encolhivel } from '../util.js';
 import { renderMarkdown } from '../md.js';
 import { exportMenuItems } from '../export.js';
 import { share } from '../share.js';
@@ -41,11 +41,11 @@ export async function mount(root, ctx) {
     iconBtn('trash', 'Excluir nota', removeNote));
 
   root.append(el('div', { class: 'notes' },
-    el('div', { class: 'side' },
+    encolhivel(el('div', { class: 'side' },
       el('button', { class: 'btn primary', style: 'width:100%;margin-bottom:10px', text: '+ Nova nota', onclick: newNote }),
       el('div', { class: 'list-item' + '', text: '★ Favoritas', onclick: () => { S.fav = !S.fav; S.folder = null; S.tag = null; paintList(); } }),
       el('div', { class: 'muted', style: 'margin-top:8px', text: 'PASTAS' }), folders,
-      el('div', { class: 'muted', style: 'margin-top:12px', text: 'TAGS' }), tags),
+      el('div', { class: 'muted', style: 'margin-top:12px', text: 'TAGS' }), tags), 'notas', 'as pastas'),
     el('div', {}, search, list),
     el('div', { class: 'editor' }, bar, el('div', { class: 'ed-main' }, area, preview, graphBox, ac), back)));
 
