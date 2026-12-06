@@ -3,7 +3,7 @@
 // a Agenda (atividades com data viram evento ou lembrete) e o Courier (escrever e-mail; o envio vira atividade).
 // Todo texto vindo do banco entra por textContent (el()); nada de HTML guardado.
 import { invoke, pickSave, pickFile } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, overlayHooks } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, overlayHooks, encolhivel } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import { parseMoney, fmtMoney, thisMonth } from '../workspace/controle-core.js';
 import {
@@ -74,6 +74,7 @@ export async function mount(root, ctx) {
   if (!document.getElementById('hub-css')) document.head.append(el('link', { id: 'hub-css', rel: 'stylesheet', href: 'styles/hub.css' }));
   const S = { sec: ctx?.payload?.section || 'inicio', d: { accounts: [], contacts: [], leads: [], opps: [], activities: [] }, detail: null, q: '', leadFilter: 'abertos', actFilter: 'pendentes' };
   const nav = el('nav', { class: 'st-nav', 'aria-label': 'Seções do Hub' });
+  encolhivel(nav, 'hub', 'as seções', { icones: true }); // decisão #132
   const page = el('div', { class: 'page col st-page op-page hub-page' });
   root.append(el('div', { class: 'st op hub' }, nav, el('div', { class: 'st-scroll' }, page)));
 
@@ -475,7 +476,7 @@ export async function mount(root, ctx) {
   document.addEventListener('exc-hub-changed', onChanged);
   current = { go, reload, off: () => { document.removeEventListener('exc-hub-changed', onChanged); mk?.desligar(); } };
   function paint() {
-    clear(nav).append(el('div', { class: 'st-nav-title', text: 'Hub' }),
+    clear(nav).append(nav.botaoEncolher, el('div', { class: 'st-nav-title', text: 'Hub' }),
       ...SECTIONS.map(([k, n, d]) => el('button', { class: 'st-nav-btn' + (S.sec === k ? ' on' : ''), 'aria-current': S.sec === k ? 'page' : null, onclick: () => go(k) }, svg(d), el('span', { text: n }))));
     // a ficha aberta (de qualquer seção) ocupa a página até "‹ Voltar"
     clear(page).append(...(S.detail ? detailView() : pages[S.sec]()).filter(Boolean));

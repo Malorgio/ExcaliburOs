@@ -149,10 +149,27 @@ export async function mount(root, ctx) {
       f);
   }
 
+  // ícone de cada pasta (decisão #132): encolhida, a coluna fica só com eles
+  const PASTA_ICO = {
+    entrada: '<path d="M3.5 13.5h4.5l1.5 2.5h5l1.5-2.5h4.5"/><path d="M5.5 5.5h13l2 8v5h-17v-5z"/>',
+    enviados: '<path d="M20.5 3.5 10 14M20.5 3.5l-6.5 17-4-6.5-6.5-4z"/>',
+    rascunhos: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    lixeira: '<path d="M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13h9l1-13"/>',
+    spam: '<path d="M12 3.5 21 19.5H3z"/><path d="M12 10v4.5M12 17.2v.1"/>',
+    arquivo: '<rect x="3.5" y="4.5" width="17" height="4" rx="1"/><path d="M5 8.5v11h14v-11M10 12.5h4"/>',
+    pasta: '<path d="M3.5 6.5a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/>',
+  };
+  const tipoPasta = (f) => {
+    const t = `${f.name} ${f.label}`.toLowerCase();
+    return /inbox|entrada/.test(t) ? 'entrada' : /sent|enviad/.test(t) ? 'enviados' : /draft|rascunho/.test(t) ? 'rascunhos'
+      : /trash|lixeira|excluíd|deleted/.test(t) ? 'lixeira' : /spam|junk|lixo eletr/.test(t) ? 'spam' : /archive|arquiv|all mail|todos/.test(t) ? 'arquivo' : 'pasta';
+  };
+  const icoPasta = (f) => { const s = el('span', { class: 'mail-pasta-ico', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24">${PASTA_ICO[tipoPasta(f)]}</svg>`; return s; }; // SVG estático
+
   function sidebar() {
     return encolhivel(el('nav', { class: 'mail-folders', 'aria-label': 'Pastas' }, ...S.folders.map((f) =>
-      el('button', { class: 'list-item' + (f.name === S.folder ? ' sel' : ''), 'aria-current': f.name === S.folder ? 'true' : null, text: f.label,
-        onclick: () => { if (f.name !== S.folder) { S.folder = f.name; loadList(); } } }))), 'courier', 'as pastas');
+      el('button', { class: 'list-item' + (f.name === S.folder ? ' sel' : ''), 'aria-current': f.name === S.folder ? 'true' : null,
+        onclick: () => { if (f.name !== S.folder) { S.folder = f.name; loadList(); } } }, icoPasta(f), el('span', { text: f.label })))), 'courier', 'as pastas', { icones: true });
   }
 
   function list() {

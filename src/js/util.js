@@ -34,10 +34,13 @@ export function usarCss(nome) {
 /**
  * Botão de encolher no alto de uma coluna da esquerda (decisão #124). O estado fica lembrado por app; colunas
  * redesenhadas a cada pintura podem chamar de novo (lê o estado salvo). Devolve a própria coluna.
- * Com { icones: true } (decisão #130), encolhida ela mostra só os ícones: o que tiver a classe `lado-texto` some,
- * e cada item precisa de aria-label e title com o nome, porque o texto visível sai.
+ * Com { icones: true } (decisões #130 e #132), encolhida ela mostra só os ícones: o texto (`lado-texto` e os
+ * seletores de cada app em encolher.css) sai da tela mas continua para o leitor de tela, e o nome vira dica ao passar
+ * o mouse; o que não cabe (busca, títulos de grupo: `lado-some`) some. `aoMudar(encolhida)` deixa o app redesenhar.
  */
-export function encolhivel(lado, app, rotulo = 'a barra lateral', { icones = false } = {}) {
+export const ladoEncolhido = (app) => { try { return localStorage.getItem(chaveLado(app)) === '1'; } catch { return false; } };
+
+export function encolhivel(lado, app, rotulo = 'a barra lateral', { icones = false, aoMudar = null } = {}) {
   usarCss('sob-demanda/encolher');
   const k = chaveLado(app);
   let fechado = false;
@@ -50,8 +53,18 @@ export function encolhivel(lado, app, rotulo = 'a barra lateral', { icones = fal
     b.setAttribute('aria-label', fechado ? `Mostrar ${rotulo}` : `Encolher ${rotulo}`);
     b.title = fechado ? `Mostrar ${rotulo}` : `Encolher ${rotulo}`;
   };
-  b.addEventListener('click', () => { fechado = !fechado; try { localStorage.setItem(k, fechado ? '1' : '0'); } catch { /* sem armazenamento */ } aplica(); });
+  b.addEventListener('click', () => { fechado = !fechado; try { localStorage.setItem(k, fechado ? '1' : '0'); } catch { /* sem armazenamento */ } aplica(); aoMudar?.(fechado); });
   lado.classList.toggle('lado-icones', icones);
+  // encolhida só com ícones: o nome do item aparece como dica (o texto saiu da tela)
+  if (icones && !lado._dica) {
+    lado._dica = true;
+    lado.addEventListener('pointerover', (e) => {
+      const it = e.target.closest?.('button, [role="button"], .list-item');
+      if (!it || it === b || !lado.classList.contains('lado-encolhido') || it.title) return;
+      const nome = it.getAttribute('aria-label') || it.textContent.trim().replace(/\s+/g, ' ');
+      if (nome) { it.title = nome; it.dataset.dicaLado = '1'; }
+    });
+  }
   lado.prepend(b);
   lado.botaoEncolher = b; // quem limpa a coluna ao redesenhar põe o botão de volta: clear(lado).append(lado.botaoEncolher, …)
   aplica();

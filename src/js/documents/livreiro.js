@@ -3,7 +3,7 @@
 // (tema, fonte, tamanho, margens), sumário, destaques e notas (exportáveis para as Notas). Os livros ficam onde estão.
 // O capítulo chega do Rust já limpo (src-tauri/src/livreiro.rs) e roda num iframe SEM scripts, com CSP sem rede.
 import { invoke, arquivoSrc } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, ask, overlayHooks } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, ask, overlayHooks, encolhivel, ladoEncolhido } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import { share } from '../share.js';
 import { SECOES, STATUS, ORDENS, filtrar, ordenar, contagens, continuar, tituloSecao, concluido } from './livreiro-core.js';
@@ -133,7 +133,7 @@ export async function mount(root, ctx) {
       svgEl(icone), el('span', { class: 't', text: nome }), el('span', { class: 'n', text: String(n) }));
     const grupo = (rotulo, aberto, alternar, ...itens) => el('div', { class: 'lv-grupo' },
       el('button', { class: 'lv-grupo-cab', 'aria-expanded': String(aberto), onclick: alternar }, el('span', { text: rotulo }), svgEl(LI.seta, 'lv-ic seta' + (aberto ? '' : ' fechada'))),
-      aberto ? el('div', { class: 'lv-grupo-itens' }, ...itens) : null);
+      aberto || ladoEncolhido('livreiro') ? el('div', { class: 'lv-grupo-itens' }, ...itens) : null); // encolhida: só os ícones, sempre à vista
 
     const busca = el('input', { type: 'search', placeholder: 'Pesquisar', value: S.q, 'aria-label': 'Pesquisar título ou autor' });
     busca.addEventListener('input', () => { S.q = busca.value; const p = busca.selectionStart; paintShelf(); const i = box.querySelector('.lv-busca input'); i.focus(); i.setSelectionRange(p, p); });
@@ -144,7 +144,7 @@ export async function mount(root, ctx) {
       oncontextmenu: (e) => { e.preventDefault(); colecaoMenu(e, nome); },
     });
     const ultimo = continuar(S.books);
-    const lateral = el('aside', { class: 'lv-lado', 'aria-label': 'Biblioteca e coleções' },
+    const lateral = encolhivel(el('aside', { class: 'lv-lado', 'aria-label': 'Biblioteca e coleções' },
       el('label', { class: 'lv-busca' }, svgEl(LI.busca), busca),
       el('nav', { class: 'lv-lado-nav' },
         grupo('Biblioteca', S.bibAberta, () => { S.bibAberta = !S.bibAberta; salvarEstante(); paintShelf(); },
@@ -155,7 +155,8 @@ export async function mount(root, ctx) {
           ...Object.keys(cont.colecoes).sort((a, b) => a.localeCompare(b, 'pt-BR')).map((c) => nav('c:' + c, LI.colecao, c, cont.colecoes[c], dropColecao(c))))),
       ultimo ? el('button', { class: 'lv-ultimo', title: 'Continuar lendo', onclick: () => abrir(ultimo) },
         el('span', { class: 'lv-ultimo-capa' }, capa(ultimo)),
-        el('span', { class: 'lv-ultimo-txt' }, el('strong', { text: ultimo.title }), el('span', { class: 'muted', text: ultimo.author || `${Math.round(ultimo.progress * 100)}% lido` }))) : null);
+        el('span', { class: 'lv-ultimo-txt' }, el('strong', { text: ultimo.title }), el('span', { class: 'muted', text: ultimo.author || `${Math.round(ultimo.progress * 100)}% lido` }))) : null),
+      'livreiro', 'a biblioteca', { icones: true, aoMudar: () => paintShelf() }); // decisão #132
 
     const iconeBtn = (icone, rotulo, onclick, ativo = false) => el('button', { class: 'lv-tb' + (ativo ? ' on' : ''), 'aria-label': rotulo, title: rotulo, onclick }, svgEl(icone));
     const menuDe = (opcoes, atual, aplicar) => (e) => { const r = e.currentTarget.getBoundingClientRect(); popMenu(r.right - 220, r.bottom + 4, opcoes.map(([v, t]) => ({ label: t, checked: atual === v, action: () => { aplicar(v); salvarEstante(); paintShelf(); } }))); };

@@ -40,12 +40,24 @@ export async function mount(root, ctx) {
     iconBtn('nova', 'Perguntar à Nova sobre esta nota', () => S.current ? ctx.openApp('ai', { payload: { context: { label: 'Nota: ' + titleEl.textContent, text: area.value } } }) : toast('Abra uma nota primeiro.', true)),
     iconBtn('trash', 'Excluir nota', removeNote));
 
+  // itens da coluna com ícone (decisão #132): encolhida, ela fica só com os ícones; Enter e Espaço também abrem
+  const ICO_LADO = {
+    nova: '<path d="M12 5v14M5 12h14"/>',
+    fav: '<path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/>',
+    todas: '<path d="M6 4.5h9l3 3v12H6z"/><path d="M9 11h6M9 14.5h6"/>',
+    pasta: '<path d="M3.5 6.5a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/>',
+    tag: '<path d="M9 4 7 20M17 4l-2 16M4.5 9h16M3.5 15h16"/>',
+  };
+  const icoLado = (k) => { const s = el('span', { class: 'nt-ico', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24">${ICO_LADO[k]}</svg>`; return s; }; // SVG estático
+  const itemLado = (k, texto, ativo, onclick, extra = null) => el('div', { class: 'list-item nt-item' + (ativo ? ' active' : ''), role: 'button', tabindex: '0', 'aria-current': ativo ? 'true' : null, onclick,
+    onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onclick(); } } }, icoLado(k), el('span', { class: 'lado-texto', text: texto }), extra);
+
   root.append(el('div', { class: 'notes' },
     encolhivel(el('div', { class: 'side' },
-      el('button', { class: 'btn primary', style: 'width:100%;margin-bottom:10px', text: '+ Nova nota', onclick: newNote }),
-      el('div', { class: 'list-item' + '', text: '★ Favoritas', onclick: () => { S.fav = !S.fav; S.folder = null; S.tag = null; paintList(); } }),
-      el('div', { class: 'muted', style: 'margin-top:8px', text: 'PASTAS' }), folders,
-      el('div', { class: 'muted', style: 'margin-top:12px', text: 'TAGS' }), tags), 'notas', 'as pastas'),
+      el('button', { class: 'btn primary nt-nova', 'aria-label': 'Nova nota', onclick: newNote }, icoLado('nova'), el('span', { class: 'lado-texto', 'aria-hidden': 'true', text: 'Nova nota' })),
+      itemLado('fav', 'Favoritas', false, () => { S.fav = !S.fav; S.folder = null; S.tag = null; paintList(); }),
+      el('div', { class: 'muted lado-some', style: 'margin-top:8px', text: 'PASTAS' }), folders,
+      el('div', { class: 'muted lado-some', style: 'margin-top:12px', text: 'TAGS' }), tags), 'notas', 'as pastas', { icones: true }),
     el('div', {}, search, list),
     el('div', { class: 'editor' }, bar, el('div', { class: 'ed-main' }, area, preview, graphBox, ac), back)));
 
@@ -55,10 +67,10 @@ export async function mount(root, ctx) {
   async function refresh() {
     const [ns, fs, ts, names] = await Promise.all([invoke('notes_list'), invoke('notes_folders'), invoke('notes_tags'), invoke('notes_names')]);
     S.notes = ns; S.names = new Set(names.map((n) => n.toLowerCase()));
-    clear(folders).append(el('div', { class: 'list-item' + (S.folder == null && !S.fav ? ' active' : ''), text: 'Todas', onclick: () => { S.folder = null; S.tag = null; S.fav = false; paintList(); } }));
-    fs.forEach((f) => folders.append(el('div', { class: 'list-item' + (S.folder === f ? ' active' : ''), text: f, onclick: () => { S.folder = f; S.tag = null; S.fav = false; paintList(); } })));
+    clear(folders).append(itemLado('todas', 'Todas', S.folder == null && !S.fav, () => { S.folder = null; S.tag = null; S.fav = false; paintList(); }));
+    fs.forEach((f) => folders.append(itemLado('pasta', f, S.folder === f, () => { S.folder = f; S.tag = null; S.fav = false; paintList(); })));
     clear(tags);
-    ts.slice(0, 30).forEach(([t, n]) => tags.append(el('div', { class: 'list-item' + (S.tag === t ? ' active' : ''), onclick: () => { S.tag = S.tag === t ? null : t; S.folder = null; S.fav = false; paintList(); } }, el('span', { class: 'tag', text: '#' + t }), ' ', el('span', { class: 'muted', text: n }))));
+    ts.slice(0, 30).forEach(([t, n]) => tags.append(itemLado('tag', t, S.tag === t, () => { S.tag = S.tag === t ? null : t; S.folder = null; S.fav = false; paintList(); }, el('span', { class: 'muted lado-texto nt-n', text: String(n) }))));
     paintList();
   }
 

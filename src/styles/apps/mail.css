@@ -1,6 +1,10 @@
 /* mail: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
-.mail-folders { overflow: auto; border-right: 1px solid var(--bd); padding: 6px; display: flex; flex-direction: column; gap: 2px; } .mail-folders .list-item { text-align: left; border-radius: var(--radius-sm); } .mail-folders .list-item.sel, .list-item.sel { background: var(--accent-soft); color: var(--text); }
+.mail-folders { overflow: auto; border-right: 1px solid var(--bd); padding: 6px; display: flex; flex-direction: column; gap: 2px; } .mail-folders .list-item { display: flex; align-items: center; gap: 8px; text-align: left; border-radius: var(--radius-sm); } .mail-folders .list-item.sel, .list-item.sel { background: var(--accent-soft); color: var(--text); }
 .att-list { display: flex; flex-wrap: wrap; gap: 6px; } .att-list .chip .x { margin-left: 6px; color: var(--muted); }
 /* Courier: pastas · lista · leitura; em janela estreita as pastas saem e ficam lista e leitura */
 .mail-cols { grid-template-columns: 170px minmax(220px, 34%) 1fr; } .mail-cols > * { min-width: 0; }
 @container (max-width: 640px) { .mail-cols { grid-template-columns: 0 minmax(140px, 42%) 1fr; } .mail-cols > :first-child { overflow: hidden; padding: 0; border: 0; } }
+
+/* ícone de cada pasta (decisão #132) */
+.mail-pasta-ico { flex: none; display: inline-grid; color: var(--accent); } .mail-pasta-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mail-folders .list-item > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

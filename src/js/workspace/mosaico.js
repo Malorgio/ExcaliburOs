@@ -1,7 +1,7 @@
 // Mosaico: referências visuais (estilo Pinterest). Coleções, pins em alvenaria, busca, notas e tags.
 // As miniaturas são locais; abrir a imagem original carrega do site (e o app avisa). Ver src-tauri/src/mosaico.rs.
 import { invoke, pickFile, listen } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, ask, overlayHooks } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, ask, overlayHooks, encolhivel } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 
 let inst = null;
@@ -90,11 +90,12 @@ export async function mount(root, ctx) {
     };
     paintGrid();
     clear(box).append(
-      el('aside', { class: 'mz-side' },
+      encolhivel(el('aside', { class: 'mz-side', 'aria-label': 'Coleções' },
         el('button', { class: 'mz-col' + (S.col == null ? ' on' : ''), onclick: () => { S.col = null; load(); } }, el('span', { text: 'Todos os pins' }), el('small', { text: String(total) })),
         el('div', { class: 'fx-sub', style: 'padding:8px 8px 2px', text: 'Coleções' }),
         ...S.cols.map((c) => el('button', { class: 'mz-col' + (S.col === c.id ? ' on' : ''), onclick: () => { S.col = c.id; load(); }, oncontextmenu: (e) => colMenu(e, c) }, el('span', { text: c.name }), el('small', { text: String(c.count) }))),
         el('button', { class: 'mz-col add', text: '+ Nova coleção', onclick: async () => { const n = await ask('Nome da coleção'); if (n?.trim()) { S.col = await call('mosaic_collection_save', { id: null, name: n }); load(); } } })),
+        'mosaico', 'as coleções'), // decisão #132
       el('main', { class: 'mz-main' },
         el('header', { class: 'mz-head' }, search, el('button', { class: 'btn primary', text: '+ Adicionar', onclick: addMenu })),
         el('div', { class: 'mz-scroll' }, grid)));

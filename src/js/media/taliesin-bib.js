@@ -2,7 +2,7 @@
 // combinados, listas e grades virtuais, seleção múltipla, arrastar para a fila e menu de contexto. Os dados vêm do
 // SQLite pelo Rust (tl_lib_list / tl_lib_groups); nada aqui lê o disco.
 import { invoke, fileSrc, listen } from '../api.js';
-import { el, clear, toast, errMsg, debounce, ask } from '../util.js';
+import { el, clear, toast, errMsg, debounce, ask, encolhivel } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import { fmtTempo, fmtLonga, itemFila } from './taliesin-core.js';
 import { listaVirtual, gradeVirtual } from './taliesin-virtual.js';
@@ -31,7 +31,7 @@ const ROTULO_FILTRO = { artist: 'Artista', album: 'Álbum', genre: 'Gênero', ye
 export function criarBiblioteca(p) {
   const V = { id: 'inicio', filtro: {}, q: '', ordem: '', titulo: 'Início' };
   let itens = [], sel = new Set(), ancora = -1, cursor = 0, virt = null, desligar = [], miniaturas = null;
-  const lado = el('nav', { class: 'tl-lado', 'aria-label': 'Biblioteca' });
+  const lado = encolhivel(el('nav', { class: 'tl-lado', 'aria-label': 'Biblioteca' }), 'taliesin', 'a biblioteca'); // decisão #132
   const titulo = el('h2', { class: 'tl-cab-t' });
   const busca = el('input', { type: 'search', class: 'tl-busca', placeholder: 'Buscar título, artista, álbum, direção…', 'aria-label': 'Buscar na biblioteca', autocomplete: 'off' });
   const chips = el('div', { class: 'tl-chips' });
@@ -47,7 +47,7 @@ export function criarBiblioteca(p) {
   ordem.addEventListener('change', () => { V.ordem = ordem.value; pintarItens(); });
 
   function pintarLado() {
-    clear(lado);
+    clear(lado).append(lado.botaoEncolher);
     for (const [sec, itensNav] of NAV) {
       if (sec) lado.append(el('div', { class: 'tl-lado-sec', text: sec }));
       for (const [id, nome] of itensNav) {

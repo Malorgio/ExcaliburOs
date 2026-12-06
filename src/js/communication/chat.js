@@ -172,7 +172,7 @@ export async function mount(root, ctx) {
       people.length ? el('div', { class: 'col', style: 'gap:2px' }, ...people.map((p) => row(p.id, p.name, fmtPhone(p.phone) || p.email || (p.npub ? 'Morse (npub)' : ''), () => { S.sel = p.id; S.peer = null; paint(); }, S.sel === p.id)))
         : el('div', { class: 'muted', style: 'padding:10px;font-size:12px', text: S.q ? 'Ninguém encontrado.' : 'Nenhum contato ainda. Use + para adicionar.' }),
       others.length ? el('div', { class: 'fx-sub', style: 'padding:10px 6px 2px', text: 'Mensagens de quem não está na agenda' }) : null,
-      ...others.map((npub) => row(npub, short(npub), 'npub fora da agenda', () => { S.sel = null; S.peer = npub; paint(); }, S.peer === npub))), 'morse', 'os contatos');
+      ...others.map((npub) => row(npub, short(npub), 'npub fora da agenda', () => { S.sel = null; S.peer = npub; paint(); }, S.peer === npub))), 'morse', 'os contatos', { icones: true });
   }
 
   // ---------- conversa cifrada (Nostr)

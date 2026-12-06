@@ -1,7 +1,7 @@
 // Operador (ERP leve): Início, Propostas, Clientes e fornecedores, Produtos e serviços, Financeiro, Folha de
 // pagamento e Empresa. Dados no SQLite local (operador.rs); propostas e holerites saem em Word/PDF pelo exportador.
 import { invoke } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, overlayHooks } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, overlayHooks, encolhivel } from '../util.js';
 import { exportMarkdown } from '../export.js';
 import { popMenu } from '../desktop/menu.js';
 import { parseMoney, fmtMoney, thisMonth, today } from '../workspace/controle-core.js';
@@ -64,6 +64,7 @@ export async function mount(root, ctx) {
   if (!document.getElementById('op-css')) document.head.append(el('link', { id: 'op-css', rel: 'stylesheet', href: 'styles/operador.css' }));
   const S = { sec: ctx?.payload?.section || 'inicio', company: {}, parties: [], items: [], proposals: [], entries: [], employees: [], edit: null, finTab: 'receber', month: thisMonth(), pfilter: 'todos', payroll: null };
   const nav = el('nav', { class: 'st-nav', 'aria-label': 'Seções do Operador' });
+  encolhivel(nav, 'operador', 'as seções', { icones: true }); // decisão #132
   const page = el('div', { class: 'page col st-page op-page' });
   root.append(el('div', { class: 'st op' }, nav, el('div', { class: 'st-scroll' }, page)));
 
@@ -462,7 +463,7 @@ export async function mount(root, ctx) {
   const openProposal = (id) => { const p = S.proposals.find((x) => x.id === id); if (!p) return; S.sec = 'propostas'; S.edit = JSON.parse(JSON.stringify(p)); paint(); };
   current = { go, openProposal, load };
   function paint() {
-    clear(nav).append(el('div', { class: 'st-nav-title', text: 'Operador' }),
+    clear(nav).append(nav.botaoEncolher, el('div', { class: 'st-nav-title', text: 'Operador' }),
       ...SECTIONS.map(([k, n, d]) => el('button', { class: 'st-nav-btn' + (S.sec === k ? ' on' : ''), 'aria-current': S.sec === k ? 'page' : null, onclick: () => go(k) }, svg(d), el('span', { text: n }))));
     const pages = { inicio: pageInicio, propostas: pagePropostas, pessoas: pagePessoas, itens: pageItens, financeiro: pageFinanceiro, folha: pageFolha, empresa: pageEmpresa };
     clear(page).append(...pages[S.sec]().filter(Boolean));

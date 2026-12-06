@@ -3,7 +3,7 @@
 // Segredos: a UI nunca recebe senha/CVV/chave TOTP em listas ou no detalhe; só ao clicar "Mostrar", ao editar
 // ou indo direto do Rust para a área de transferência (limpa sozinha).
 import { invoke, pickSave } from '../../api.js';
-import { el, clear, toast, errMsg, confirmBox, debounce, overlayHooks } from '../../util.js';
+import { el, clear, toast, errMsg, confirmBox, debounce, overlayHooks, encolhivel } from '../../util.js';
 import {
   CATEGORIAS, TIPOS_CAMPO, nomeCategoria, secreto, normalizarMestra, forca, nivelPorBits, ROTULOS_FORCA,
   filtrar, ordenar, contagens, agruparPorLetra, iniciais, quando, codigoTotp, mesAno, dataBr, urlSegura,
@@ -244,7 +244,7 @@ export async function mount(root, ctx) {
     clear(raiz);
     if (!S.status.existe) return raiz.append(telaCriar());
     if (!S.status.aberta) return raiz.append(telaBloqueio());
-    side = el('nav', { class: 'bn-side', 'aria-label': 'Cofres e categorias' });
+    side = encolhivel(el('nav', { class: 'bn-side', 'aria-label': 'Cofres e categorias' }), 'cofre', 'as categorias', { icones: true }); // decisão #132
     lista = el('section', { class: 'bn-list', 'aria-label': 'Itens' });
     det = el('section', { class: 'bn-det', 'aria-label': 'Detalhes do item', tabindex: '-1' });
     grade = el('div', { class: 'bn' }, side, lista, det);
@@ -263,7 +263,7 @@ export async function mount(root, ctx) {
         ico(icone), el('span', { class: 't', text: texto }), n ? el('span', { class: 'n' + (alerta ? ' alerta' : ''), text: String(n) }) : null);
     };
     const achados = totalAchados(S.relatorio);
-    side.append(
+    side.append(side.botaoEncolher,
       el('div', { class: 'bn-conta' }, el('div', { class: 'bn-av', 'data-cat': 'login' }, ico('bainha')), el('span', { class: 'nome', text: 'Cofre' })),
       el('div', { style: 'height:8px' }),
       nav({ tipo: 'todos' }, 'todos', 'Todos os itens', c.todos),

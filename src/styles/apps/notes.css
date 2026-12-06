@@ -3,3 +3,8 @@
 .ed-main textarea { flex: 1; border: 0; border-radius: 0; resize: none; padding: 18px 24px; font: 14px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); }
 .backlinks { border-top: 1px solid var(--border); padding: 10px 24px; max-height: 150px; overflow: auto; background: var(--panel); }
 .graph { position: absolute; inset: 0; background: var(--bg); } .graph canvas { width: 100%; height: 100%; display: block; }
+
+/* coluna com ícones (decisão #132) */
+.nt-item { display: flex; align-items: center; gap: 8px; } .nt-item .lado-texto:not(.nt-n) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nt-ico { flex: none; display: inline-grid; color: var(--accent); } .nt-ico svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.nt-nova { width: 100%; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; } .nt-nova .nt-ico { color: inherit; }

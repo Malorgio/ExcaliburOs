@@ -2,7 +2,7 @@
 // Tudo roda no Mac (utils.rs); nada usa rede sozinho. Ver docs/DECISIONS.md.
 import { invoke, arquivoSrc } from '../api.js';
 import * as wm from '../windows/wm.js';
-import { el, clear, toast, errMsg, confirmBox, fmtBytes, overlayHooks } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, fmtBytes, overlayHooks, encolhivel } from '../util.js';
 import { clipPreview, fmtUptime, sumSizes, filterPkgs } from './merlim-utils-core.js';
 
 const T = window.__TAURI__;
@@ -26,7 +26,7 @@ let state = null;
 export async function mount(root, ctx) {
   if (!document.getElementById('mu-css')) document.head.append(el('link', { id: 'mu-css', rel: 'stylesheet', href: 'styles/merlim.css' }));
   const S = { tool: 'clip', timers: [], unlisten: null };
-  const nav = el('nav', { class: 'mu-nav', 'aria-label': 'Utilidades' });
+  const nav = encolhivel(el('nav', { class: 'mu-nav', 'aria-label': 'Utilidades' }), 'utilidades', 'as utilidades', { icones: true }); // decisão #132
   const page = el('div', { class: 'mu-page' });
   root.append(el('div', { class: 'mu' }, nav, page));
   const call = async (cmd, args) => { try { return await invoke(cmd, args); } catch (e) { toast(errMsg(e), true); throw e; } };
@@ -307,7 +307,7 @@ export async function mount(root, ctx) {
   const PAGES = { clip: pageClip, snippets: pageSnippets, capture: pageCapture, url: pageUrl, monitor: pageMonitor, shelf: pageShelf, awake: pageAwake, uninstall: pageUninstall, clean: pageClean, brew: pageBrew };
   async function render() {
     stopTimers(); S.unlisten?.(); S.unlisten = null;
-    clear(nav).append(...TOOLS.map(([k, n, d]) => el('button', { class: 'mu-nav-btn' + (S.tool === k ? ' on' : ''), 'aria-current': S.tool === k ? 'page' : null, onclick: () => { S.tool = k; render(); } }, svg(d), el('span', { text: n }))));
+    clear(nav).append(nav.botaoEncolher, ...TOOLS.map(([k, n, d]) => el('button', { class: 'mu-nav-btn' + (S.tool === k ? ' on' : ''), 'aria-current': S.tool === k ? 'page' : null, onclick: () => { S.tool = k; render(); } }, svg(d), el('span', { text: n }))));
     const tool = S.tool;
     const parts = await PAGES[tool]();
     if (tool !== S.tool) return; // trocou de ferramenta enquanto carregava
