@@ -18,7 +18,7 @@ export async function mount(root, ctx) {
     const found = list.filter((p) => p.mode !== 'ausente'), missing = list.filter((p) => p.mode === 'ausente');
     const dbxApi = found.some((p) => p.mode === 'api');
     const card = (p) => el('div', { class: 'nz-card' + (p.mode === 'ausente' ? ' off' : '') },
-      el('span', { class: 'nz-ico', style: `background:${COLOR[p.id] || 'var(--accent)'}`, text: p.name[0] }),
+      el('span', { class: 'nz-ico', style: `background-color:${COLOR[p.id] || 'var(--accent)'}`, text: p.name[0] }),
       el('div', { class: 'col', style: 'gap:2px;min-width:0;flex:1' },
         el('strong', { text: p.name }),
         el('span', { class: 'muted', text: p.mode === 'pasta' ? (p.account ? `${p.account} · ` : '') + 'sincronizado pelo app oficial' : p.mode === 'api' ? 'conectado por API (token no Cofre)' : 'não instalado neste Mac' }),
@@ -33,7 +33,7 @@ export async function mount(root, ctx) {
       el('h3', { text: found.length ? 'Neste Mac' : 'Nenhum serviço encontrado' }),
       ...found.map(card),
       dbxApi ? null : el('div', { class: 'nz-card' },
-        el('span', { class: 'nz-ico', style: `background:${COLOR.dropbox}`, text: 'D' }),
+        el('span', { class: 'nz-ico', style: `background-color:${COLOR.dropbox}`, text: 'D' }),
         el('div', { class: 'col', style: 'gap:2px;flex:1' }, el('strong', { text: 'Dropbox por API (sem instalar o app)' }),
           el('span', { class: 'muted', text: 'Crie um token de acesso no App Console do Dropbox (permissões files.content.read/write) e cole aqui. Ele fica só no Cofre.' })),
         el('div', { class: 'row' },

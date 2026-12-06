@@ -5,7 +5,7 @@
 .mz-side { padding: 10px 8px; border-right: 1px solid var(--border); background: var(--panel); overflow: auto; display: flex; flex-direction: column; gap: 2px; }
 .mz-col { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; text-align: left; color: var(--text); font-weight: 500; }
 .mz-col span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mz-col small { color: var(--muted); font-weight: 400; }
-.mz-col:hover { background: var(--s2); } .mz-col.on { background: var(--text); color: var(--s1); } .mz-col.on small { color: inherit; opacity: .7; }
+.mz-col:hover { background: var(--s2); } .mz-col.on { background: var(--ac); color: var(--ac-ink, #fff); } .mz-col.on small { color: inherit; opacity: .9; }
 .mz-col.add { color: var(--muted); }
 .mz-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .mz-head { display: flex; gap: 10px; align-items: center; padding: 12px 16px; }

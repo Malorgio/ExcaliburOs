@@ -143,6 +143,17 @@ async function menuJanela(w, botao) {
 // ids antigos: `home` virou parte da Avalon (`browser`)
 const ALIAS = { home: 'browser' };
 
+/** Estado de erro de um app que não abriu: o que houve em português, tentar de novo e o detalhe técnico recolhido. */
+function erroAoAbrir(titulo, e, tentar) {
+  // texto vindo do Rust já é uma frase para a pessoa; exceção de JS é detalhe técnico
+  const doSistema = typeof e === 'string';
+  return el('div', { class: 'app-erro', role: 'alert' },
+    el('h2', { text: `Não foi possível abrir ${titulo}` }),
+    el('p', { class: 'muted', text: doSistema ? e : 'Algo deu errado ao carregar o app. Tente de novo; se continuar, feche e abra o Excalibur.' }),
+    el('button', { class: 'btn primary', text: 'Tentar de novo', onclick: tentar }),
+    doSistema ? '' : el('details', {}, el('summary', { text: 'Detalhes técnicos' }), el('code', { text: errMsg(e) })));
+}
+
 export function open(appId, opts = {}) {
   appId = ALIAS[appId] || appId;
   if (appId === 'code' && AUSENTES.code && opts.payload?.path) appId = 'editor'; // build leve: o arquivo abre no Editor de Texto
@@ -206,7 +217,7 @@ export function open(appId, opts = {}) {
   // CSS: o compartilhado entre apps (uma vez, no primeiro app aberto) e o do próprio app, antes do mount
   win.ready = Promise.all([app.load(), usarCss('apps/compartilhado'), ...(APP_CSS[appId] || []).map(usarCss)])
     .then(([mod]) => { win.mod = mod; return mod.mount(body, win.ctx); })
-    .catch((e) => { body.replaceChildren(el('div', { class: 'page', text: 'Falha ao carregar o aplicativo: ' + errMsg(e) })); });
+    .catch((e) => { body.replaceChildren(erroAoAbrir(app.title, e, () => { close(id, { force: true }).then(() => open(appId, opts)); })); });
   emit('change');
   return win;
 }

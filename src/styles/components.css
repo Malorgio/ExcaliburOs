@@ -1,6 +1,11 @@
 /* Componentes compartilhados e estilos dos aplicativos */
 /* componentes comuns das views */
 .page { padding: 24px; max-width: 980px; margin: 0 auto; }
+/* app que não abriu (wm.js): centrado, como os estados vazios */
+.app-erro { max-width: 440px; margin: 64px auto; padding: 0 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.app-erro h2 { margin: 0; font-size: var(--fs-lg, 16px); } .app-erro p { margin: 0; }
+.app-erro details { align-self: stretch; text-align: left; font-size: 12px; color: var(--muted); } .app-erro summary { cursor: pointer; }
+.app-erro code { display: block; margin-top: 6px; padding: 8px; border-radius: 6px; background: var(--s2); white-space: pre-wrap; word-break: break-word; -webkit-user-select: text; user-select: text; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
 .btn { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; } .btn:hover { border-color: var(--accent); }
 .btn.primary { background: var(--accent); color: var(--ac-ink); border-color: var(--accent); font-weight: 600; }
@@ -29,7 +34,7 @@
 
 .btn.danger { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-fg); } .btn.danger:hover { border-color: var(--danger); }
 .btn:disabled { opacity: .45; pointer-events: none; }
-.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; } .seg button { padding: 4px 10px; color: var(--muted); } .seg button.on { background: var(--accent-soft); color: var(--accent-2); }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; } .seg button { padding: 4px 10px; color: var(--muted); } .seg button.on { background: var(--accent-soft); color: var(--text); font-weight: 600; }
 .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; } .switch input { accent-color: var(--accent); }
 .tab { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: 7px 7px 0 0; color: var(--muted); max-width: 170px; min-width: 80px; flex: 0 1 auto; }
 .tab .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tab.active { background: var(--bg); color: var(--text); } .tab.sleep { opacity: .55; font-style: italic; }

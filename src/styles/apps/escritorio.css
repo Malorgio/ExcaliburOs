@@ -9,8 +9,8 @@
 .esc-faixa { display: flex; overflow-x: auto; min-height: 94px; padding: 6px 4px 0; border-bottom: 1px solid var(--line); background: var(--s1); scrollbar-width: none; }
 .esc-grupo { display: flex; flex-direction: column; flex: none; padding: 0 8px; border-right: 1px solid var(--line); } .esc-grupo:last-child { border: 0; }
 .esc-itens { display: flex; flex: 1; gap: 3px; }
-.esc-grupo footer { display: flex; justify-content: center; align-items: center; gap: 4px; height: 17px; color: var(--dim); font-size: 10.5px; white-space: nowrap; }
-.esc-caixinha { color: var(--dim); font-size: 10px; padding: 0 3px; border-radius: 4px; } .esc-caixinha:hover { background: var(--fill-2); color: var(--fg); }
+.esc-grupo footer { display: flex; justify-content: center; align-items: center; gap: 4px; height: 17px; color: var(--dim); font-size: 11px; white-space: nowrap; }
+.esc-caixinha { color: var(--dim); font-size: 11px; padding: 0 3px; border-radius: 4px; } .esc-caixinha:hover { background: var(--fill-2); color: var(--fg); }
 .esc-col { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, 22px); gap: 1px 3px; }
 .esc-compacto { display: flex; flex-flow: row wrap; align-content: center; gap: 3px 2px; width: 226px; }
 .esc-grupo[aria-label="Alinhamento"] .esc-compacto { width: 186px; } .esc-grupo[aria-label="Número"] .esc-compacto { width: 172px; }

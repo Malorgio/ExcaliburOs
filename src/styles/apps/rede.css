@@ -28,7 +28,7 @@
 .rd-item-txt .muted { font-size: 11px; }
 .rd-pt { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .rd-pt.on { background: #2fbf71; } .rd-pt.off { background: var(--muted); opacity: .5; }
-.rd-novo { font-size: 10px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+.rd-novo { font-size: 11px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
 .rd-det { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--s1); }
 .rd-det.empty { justify-content: center; align-items: center; color: var(--muted); }
 .rd-det-cab { display: flex; align-items: center; gap: 10px; }

@@ -45,7 +45,9 @@ export async function mount(root, ctx) {
     const email = el('input', { type: 'email', placeholder: 'seu@email.com', style: 'width:100%', 'aria-label': 'E-mail', value: getAccount()?.email || '' }); // vem da Conta
     const pw = el('input', { type: 'password', placeholder: 'Senha de app', style: 'width:100%', 'aria-label': 'Senha de app' });
     const sel = el('select', { 'aria-label': 'Provedor' }, ...S.presets.map((p) => el('option', { value: p.id, text: p.name })));
-    return el('div', { class: 'page col', style: 'max-width:420px;margin-top:30px' }, el('h2', { text: 'Courier' }), email, sel, pw,
+    const campo = (rotulo, c) => el('label', { class: 'col', style: 'gap:4px' }, el('span', { text: rotulo }), c);
+    return el('div', { class: 'page col', style: 'max-width:420px;margin-top:30px' }, el('h2', { text: 'Conectar seu e-mail' }),
+      campo('E-mail', email), campo('Provedor', sel), campo('Senha de app', pw),
       el('button', { class: 'btn primary', text: 'Conectar', onclick: async () => {
         try {
           await invoke('mail_save_credentials', { email: email.value.trim(), password: pw.value });

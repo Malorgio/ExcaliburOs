@@ -32,8 +32,8 @@
 .morse-tab:hover { background: var(--s2); color: var(--text); }
 .morse-tab.on { background: var(--ac); color: var(--ac-ink, #fff); }
 .morse-tab:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
-.morse-badge { font-style: normal; font-size: 10.5px; font-weight: 700; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center; background: #e5484d; color: #fff; box-sizing: border-box; }
-.morse-ext { font-size: 11px; opacity: .7; }
+.morse-badge { font-style: normal; font-size: 11px; font-weight: 700; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center; background: #e5484d; color: #fff; box-sizing: border-box; }
+.morse-ext { font-size: 11px; }
 .morse-out { font-size: 12px; }
 .morse-frame > .morse:has(> .morse-stage) { display: flex; }
 .morse-stage { flex: 1; min-height: 0; display: grid; place-items: center; background: var(--bg); }

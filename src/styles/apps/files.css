@@ -4,7 +4,7 @@
 .gi .ico, .name-cell .fi { display: inline-grid; place-items: center; color: color-mix(in srgb, var(--fg) 80%, transparent); }
 .gi .ico svg, .name-cell .fi svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .name-cell { display: flex; align-items: center; gap: 8px; } .name-cell .fi svg { width: 18px; height: 18px; }
-.sort-btn { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; white-space: nowrap; } .sort-btn .caret { font-size: 10px; color: var(--muted); }
+.sort-btn { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; white-space: nowrap; } .sort-btn .caret { font-size: 11px; color: var(--muted); }
 /* barra de caminho (como a do Finder) e rodapé */
 .ac-caminho { flex: none; display: flex; align-items: center; gap: 2px; height: 28px; padding: 0 8px; border-top: 1px solid var(--border); font-size: 12px; overflow: hidden; white-space: nowrap; }
 .ac-caminho[hidden] { display: none; }
@@ -16,7 +16,7 @@ button.ac-pasta:hover { background: var(--s2); color: var(--text); }
 .ac-sep { flex: none; color: var(--muted); }
 .ac-status { flex: none; display: flex; align-items: center; gap: 8px; padding: 3px 10px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
 .ac-status-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ac-status-b { flex: none; font-size: 11px; color: var(--muted); padding: 2px 6px; border-radius: 4px; } .ac-status-b:hover { background: var(--s2); color: var(--text); }
+.ac-status-b { flex: none; min-height: 24px; font-size: 11px; color: var(--muted); padding: 2px 6px; border-radius: 4px; } .ac-status-b:hover { background: var(--s2); color: var(--text); }
 /* coluna de lugares (como a do Finder): grupos com título discreto, ícone na cor de destaque, pasta atual marcada */
 .ac-lado { width: 184px; flex: none; display: flex; flex-direction: column; gap: 14px; padding: 10px 8px; overflow: auto; background: var(--panel); border-right: 1px solid var(--border); }
 .ac-grupo { display: flex; flex-direction: column; gap: 1px; }

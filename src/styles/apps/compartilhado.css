@@ -37,7 +37,7 @@ table.tbl { width: 100%; border-collapse: collapse; } .tbl th { text-align: left
 .office-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); color: var(--text); }
 .office-tile:hover:not(:disabled) { border-color: var(--accent); }
 .office-tile svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.office-tile span { font-size: 12px; } .office-tile .tag { margin-top: 4px; font-size: 10.5px; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 1px 7px; }
+.office-tile span { font-size: 12px; } .office-tile .tag { margin-top: 4px; font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 1px 7px; }
 .office-tile.soon { opacity: .55; cursor: default; }
 
 /* ---------- janelas estreitas: barras quebram linha em vez de cortar botões */
@@ -50,14 +50,14 @@ button.list-item > * { overflow: hidden; text-overflow: ellipsis; white-space: n
 /* ---------- Enviar para… e exportação */
 .share-overlay { position: fixed; inset: 0; z-index: 100010; display: grid; place-items: center; background: rgba(0,0,0,.45); }
 .fx-avatar { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #579dff, #9f8fef); flex: none; border: 2px solid var(--s1); }
-.fx-avatar.sm { width: 24px; height: 24px; font-size: 10px; }
+.fx-avatar.sm { width: 24px; height: 24px; font-size: 11px; }
 .fx-sub { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 4px; }
 .btn.wide { width: 100%; justify-content: center; }
 /* ---------- Livreiro */
 .win-body > .lv { height: 100%; display: flex; flex-direction: column; min-height: 0; overflow: auto; }
 .hm-tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
 .hm-tabs .chip { display: inline-flex; align-items: center; gap: 6px; }
-.hm-n { font-size: 10.5px; min-width: 16px; padding: 0 5px; border-radius: 8px; background: var(--s2); color: var(--text); text-align: center; }
+.hm-n { font-size: 11px; min-width: 16px; padding: 0 5px; border-radius: 8px; background: var(--s2); color: var(--text); text-align: center; }
 .chip.on .hm-n { background: color-mix(in srgb, var(--ac-ink, #fff) 25%, transparent); color: inherit; }
 .home .ib { width: 28px; height: 28px; border-radius: 7px; display: inline-grid; place-items: center; color: var(--muted); background: transparent; font-size: 15px; padding: 0; }
 .home .ib:hover { background: var(--s2); color: var(--text); }
@@ -69,7 +69,7 @@ button.list-item > * { overflow: hidden; text-overflow: ellipsis; white-space: n
 .seg-btn[aria-pressed="true"] { background: var(--s1); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.18); }
 .seg-btn:hover { color: var(--text); } .seg-btn:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
 .st-nav { width: 196px; flex: none; padding: 14px 10px; border-right: 1px solid var(--border); background: var(--s1); display: flex; flex-direction: column; gap: 2px; overflow: auto; }
-.st-nav-title { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 4px 10px 8px; }
+.st-nav-title { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 4px 10px 8px; }
 .st-nav-btn { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; border: 0; background: transparent; color: var(--text); font-size: 13px; text-align: left; cursor: pointer; }
 .st-nav-btn svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
 .st-nav-btn:hover { background: var(--s2); }

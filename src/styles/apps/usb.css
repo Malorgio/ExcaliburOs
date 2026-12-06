@@ -16,7 +16,7 @@
 .ub-item { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--s1); }
 .ub-txt { display: flex; flex-direction: column; min-width: 0; } .ub-txt > * { overflow-wrap: anywhere; } .ub-txt .muted { font-size: 11px; }
 .ub-mono { font-family: Menlo, monospace; font-size: 11px; }
-.ub-tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--danger); color: var(--danger); white-space: nowrap; }
+.ub-tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--danger); color: var(--danger-fg); white-space: nowrap; }
 .ub-tag.ok { border-color: var(--border); color: var(--muted); }
 .ub-disco { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--s1); }
 .ub-disco-cab { display: flex; align-items: center; gap: 12px; }

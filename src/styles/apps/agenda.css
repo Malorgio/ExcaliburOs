@@ -5,11 +5,11 @@
 .ag-side { display: flex; flex-direction: column; gap: 14px; padding: 12px; border-right: 1px solid var(--border); background: var(--panel); overflow: auto; }
 .ag-mini .ib { width: 26px; height: 26px; border-radius: 6px; } .ag-mini strong { font-size: 13px; text-transform: capitalize; }
 .ag-mgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 11px; margin-top: 6px; }
-.ag-md { height: 26px; border-radius: 50%; font-size: 12px; color: var(--text); } .ag-md.out { color: var(--muted); opacity: .6; }
+.ag-md { height: 26px; border-radius: 50%; font-size: 12px; color: var(--text); } .ag-md.out { color: var(--muted); font-weight: 400; }
 .ag-md:hover { background: var(--s2); } .ag-md.today { color: var(--accent-2); font-weight: 700; } .ag-md.sel { background: var(--accent); color: var(--ac-ink); }
 .ag-rem h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 6px; }
 .ag-ritem { display: flex; align-items: flex-start; gap: 8px; padding: 4px 2px; font-size: 13px; } .ag-ritem .muted { font-size: 11px; }
-.ag-ritem.done .ag-rt { text-decoration: line-through; color: var(--muted); } .ag-ritem.late .muted { color: var(--danger); }
+.ag-ritem.done .ag-rt { text-decoration: line-through; color: var(--muted); } .ag-ritem.late .muted { color: var(--danger-fg); }
 .ag-ritem .ib { width: 22px; height: 22px; opacity: 0; } .ag-ritem:hover .ib { opacity: 1; }
 .ag-rem input[type=datetime-local] { flex: 1; min-width: 0; font-size: 12px; }
 .ag-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -33,15 +33,15 @@
 .ag-wday { display: flex; flex-direction: column; align-items: center; padding: 6px 0; color: var(--text); } .ag-wday span { font-size: 11px; color: var(--muted); text-transform: uppercase; }
 .ag-wday strong { font-size: 20px; font-weight: 500; width: 34px; height: 34px; border-radius: 17px; display: grid; place-items: center; }
 .ag-wday.today strong { background: var(--accent); color: var(--ac-ink); }
-.ag-gutter { font-size: 10px; padding: 4px; text-align: right; } .ag-adcell { padding: 3px; display: flex; flex-direction: column; gap: 2px; border-left: 1px solid var(--border); min-width: 0; }
+.ag-gutter { font-size: 11px; padding: 4px; text-align: right; } .ag-adcell { padding: 3px; display: flex; flex-direction: column; gap: 2px; border-left: 1px solid var(--border); min-width: 0; }
 .ag-scroll { flex: 1; min-height: 0; overflow: auto; }
 .ag-tgrid { display: grid; height: 1440px; position: relative; }
-.ag-hours { position: relative; } .ag-hour { height: 60px; font-size: 10px; text-align: right; padding-right: 6px; transform: translateY(-6px); }
+.ag-hours { position: relative; } .ag-hour { height: 60px; font-size: 11px; text-align: right; padding-right: 6px; transform: translateY(-6px); }
 .ag-col { position: relative; border-left: 1px solid var(--border); background: repeating-linear-gradient(to bottom, transparent 0 59px, var(--border) 59px 60px); cursor: cell; }
 .ag-col.today { background-color: color-mix(in srgb, var(--accent) 5%, transparent); }
 .ag-block { position: absolute; padding: 3px 6px; border-radius: 6px; overflow: hidden; text-align: left; display: flex; flex-direction: column; font-size: 11.5px; color: var(--text);
   background: color-mix(in srgb, var(--ag, var(--accent)) 26%, var(--s1)); border-left: 3px solid var(--ag, var(--accent)); box-shadow: 0 0 0 1px var(--s1); cursor: pointer; }
-.ag-block strong { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ag-block span { color: var(--muted); font-size: 10.5px; }
+.ag-block strong { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ag-block span { color: var(--muted); font-size: 11px; }
 .ag-now { position: absolute; left: 0; right: 0; height: 2px; background: #e5484d; pointer-events: none; } .ag-now::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: #e5484d; }
 .ag-dialog { width: min(460px, calc(100vw - 32px)); } .ag-dialog > input:first-child { font-size: 17px; font-weight: 600; }
 .ag-frow { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 8px; font-size: 13px; } .ag-frow > span { color: var(--muted); }

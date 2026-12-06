@@ -17,7 +17,7 @@ export async function mount(root, ctx) {
   const folders = el('div'), tags = el('div'), list = el('div');
   const search = el('input', { placeholder: 'Buscar nas notas…', style: 'width:100%;margin-bottom:8px', 'aria-label': 'Buscar nas notas' });
   const titleEl = el('span', { class: 'grow muted', text: 'Nenhuma nota aberta' });
-  const area = el('textarea', { spellcheck: 'false', placeholder: 'Escreva em Markdown. Use [[Nome]] para ligar notas e #tags.' });
+  const area = el('textarea', { spellcheck: 'false', 'aria-label': 'Texto da nota', placeholder: 'Escreva em Markdown. Use [[Nome]] para ligar notas e #tags.' });
   const preview = el('div', { class: 'preview', hidden: true });
   const back = el('div', { class: 'backlinks', hidden: true });
   const graphBox = el('div', { class: 'graph', hidden: true });

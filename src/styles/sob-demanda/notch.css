@@ -46,7 +46,7 @@ body[data-bar="translucent"] #notch { background: var(--dock-bg-tr); backdrop-fi
 .nt-prox .btn.primary { height: 52px; padding: 0 18px; border-radius: var(--radius-md); }
 .nt-semana { display: grid; grid-template-columns: repeat(7, 1fr) auto; gap: 4px; align-items: center; } .nt-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
 .nt-dias button[data-dia] { position: relative; display: grid; place-items: center; align-content: center; gap: 1px; min-height: 36px; padding: 0 0 7px; border: 1px solid transparent; border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; }
-.nt-semana > button[data-dia] { height: 54px; padding-bottom: 9px; gap: 2px; font-size: 14px; } .nt-dias small { color: var(--muted); font-size: 10.5px; }
+.nt-semana > button[data-dia] { height: 54px; padding-bottom: 9px; gap: 2px; font-size: 14px; } .nt-dias small { color: var(--muted); font-size: 11px; }
 .nt-dias button[data-dia]:hover { background: var(--s2); }
 .nt-dias .fora { color: var(--muted); } .nt-dias .hoje span { font-weight: 700; color: var(--accent); }
 .nt-dias button.sel { background: var(--accent-soft); border-color: var(--accent); } .nt-dias button.sel span { color: var(--text); }
@@ -87,7 +87,7 @@ body[data-icons="tiles"] .nt-bola.on .nt-cara { background: color-mix(in srgb, v
 .nt-abre:hover:not(:disabled) { background: var(--s2); } .nt-abre:disabled { cursor: default; } .nt-abre:disabled .ig { opacity: .5; }
 .nt-abre .ig { --ig: 44px; } .nt-abre .ig .ext { font-size: 8.5px; line-height: 12px; padding: 0 4px; }
 .nt-abre .t { flex: none !important; width: 100%; text-align: center; font-size: 11px; }
-.nt-estado { min-height: 13px; font-size: 10.5px; color: var(--muted); }
+.nt-estado { min-height: 13px; font-size: 11px; color: var(--muted); }
 .nt-tira { position: absolute; right: 2px; top: 2px; width: 20px; height: 20px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--s2); border: 1px solid var(--bd); opacity: 0; } .nt-cartao:hover .nt-tira, .nt-tira:focus-visible { opacity: 1; }
 /* copiados */
 .nt-clipes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-height: 264px; overflow: auto; scrollbar-width: none; }

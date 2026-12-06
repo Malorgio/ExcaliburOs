@@ -49,7 +49,7 @@
 .mu-app:hover { background: var(--s2); }
 .mu-file { gap: 8px; font-size: 12.5px; padding: 3px 0; }
 .mu-warn { padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, #d29922 18%, transparent); font-size: 12.5px; }
-.mu-tag { font-size: 10.5px; padding: 1px 7px; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); }
+.mu-tag { font-size: 11px; padding: 1px 7px; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); }
 .mu-pre { max-height: 200px; overflow: auto; font: 12px/1.45 ui-monospace, Menlo, monospace; background: var(--s2); padding: 10px; border-radius: 8px; margin: 0; white-space: pre-wrap; }
 .mu-busy:empty { display: none; }
 

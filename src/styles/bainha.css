@@ -6,7 +6,7 @@
 
 /* barra lateral */
 .bn-side { display: flex; flex-direction: column; overflow: auto; padding: 8px 8px 12px; border-right: 1px solid var(--bd); background: var(--bg); }
-.bn-label { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; padding: 14px 9px 6px; display: flex; align-items: center; justify-content: space-between; }
+.bn-label { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; padding: 14px 9px 6px; display: flex; align-items: center; justify-content: space-between; }
 .bn-label button { color: var(--dim); font-size: 14px; line-height: 1; width: 20px; height: 20px; border-radius: 5px; }
 .bn-label button:hover { background: var(--s2); color: var(--fg); }
 .bn-nav { display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 9px; border-radius: var(--radius-sm); color: var(--fg); text-align: left; }

@@ -409,7 +409,7 @@ export async function runUi() {
       const w = await waitFor(() => { const f = focusedWin(); return f && f.getAttribute('aria-label') === label && f; }, 4000, `janela ${label}`);
       await sleep(700); // deixa o módulo carregar e fazer as primeiras chamadas
       const body = w.querySelector('.win-body');
-      assert(body.children.length > 0 && !/Falha ao carregar o aplicativo/.test(body.textContent), `corpo vazio ou falha: ${body.textContent.slice(0, 120)}`);
+      assert(body.children.length > 0 && !body.querySelector('.app-erro'), `corpo vazio ou falha: ${body.textContent.slice(0, 120)}`);
       assert(jsErrors.length === e0, `erro de JS: ${jsErrors.slice(e0).join(' | ')}`);
       const toasts = errToasts.slice(t0);
       return toasts.length ? `abriu; aviso(s) de erro: ${toasts.join(' | ')}` : 'abriu sem erros';

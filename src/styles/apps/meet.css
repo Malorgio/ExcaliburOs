@@ -4,7 +4,7 @@
 .win-body > .tm { height: 100%; display: grid; grid-template-columns: 68px 280px 1fr; min-height: 0; }
 @container (max-width: 720px) { .win-body > .tm { grid-template-columns: 60px 200px 1fr; } }
 .tm-rail { display: flex; flex-direction: column; gap: 4px; padding: 8px 6px; background: var(--panel); border-right: 1px solid var(--border); }
-.tm-rail-btn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 8px; font-size: 10.5px; color: var(--muted); }
+.tm-rail-btn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 8px; font-size: 11px; color: var(--muted); }
 .tm-rail-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .tm-rail-btn:hover { background: var(--s2); color: var(--text); }
 .tm-rail-btn.on { color: var(--accent-2); background: var(--accent-soft); } .tm-rail-btn.on::before { content: ""; position: absolute; left: -6px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--accent); }
@@ -31,7 +31,7 @@
 .tm-call svg { width: 22px; height: 22px; fill: none; stroke: var(--accent-2); stroke-width: 1.5; } .tm-call span { flex: 1; font-weight: 600; }
 .tm-composer { display: flex; gap: 8px; align-items: flex-end; padding: 10px 16px 6px; }
 .tm-compose { flex: 1; resize: none; min-height: 40px; max-height: 160px; border-radius: 8px; padding: 10px 12px; font: inherit; border-bottom: 2px solid var(--accent); }
-.tm-foot { font-size: 10.5px; padding: 0 16px 8px; }
+.tm-foot { font-size: 11px; padding: 0 16px 8px; }
 .tm-invite { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent-soft); margin-bottom: 6px; }
 .tm-team { margin-top: 6px; } .tm-team-head { display: flex; align-items: center; gap: 8px; padding: 6px 4px; }
 .tm-team-head .ib { width: 26px; height: 26px; border-radius: 6px; color: var(--muted); } .tm-team-head .ib:hover { background: var(--s2); color: var(--text); }

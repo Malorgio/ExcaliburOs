@@ -55,7 +55,7 @@
 .gf-prev.loading { opacity: .2; }
 .gf-prev.err { opacity: .45; font-style: italic; }
 .gf-remote { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; min-height: 3em; }
-.gf-badge { position: absolute; left: 16px; bottom: 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-2, var(--ac)); }
+.gf-badge { position: absolute; left: 16px; bottom: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-2, var(--ac)); }
 .gf-more { display: block; margin: 16px auto 0; }
 
 .gf-fam-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }

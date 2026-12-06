@@ -42,7 +42,7 @@
 .elo-aba { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px; border-radius: 5px; font-size: 12.5px; color: var(--muted); }
 .elo-aba.on { background: var(--bg); color: var(--text); font-weight: 600; }
 .elo-aba:focus-visible { outline: 2px solid var(--accent); }
-.elo-n { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--ac-ink, #fff); font-size: 10.5px; font-weight: 700; line-height: 18px; }
+.elo-n { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--ac-ink, #fff); font-size: 11px; font-weight: 700; line-height: 18px; }
 .elo-sec { flex: 1; min-height: 0; overflow: auto; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
 .elo-vazio { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; text-align: center; }
 .elo-vazio .elo-ic svg { width: 28px; height: 28px; }
@@ -52,7 +52,7 @@
 .elo-cartao strong { font-size: 13px; }
 .elo-cartao-cab { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }
 .elo-app { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.elo-ini { flex: none; width: 22px; height: 22px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.elo-ini { flex: none; width: 22px; height: 22px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .elo-ini.g { width: 36px; height: 36px; border-radius: 50%; background: var(--s2); color: var(--text); font-size: 12px; }
 .elo-ini.p { width: 36px; height: 36px; border-radius: 50%; background: var(--danger-bg); color: var(--danger-fg); }
 .elo-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }

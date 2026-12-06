@@ -4,5 +4,5 @@
 .nz h3 { margin: 10px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .nz-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--s1); flex-wrap: wrap; }
 .nz-card.off { opacity: .75; } .nz-card .muted { font-size: 12px; }
-.nz-ico { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 700; flex: none; }
+.nz-ico { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 700; flex: none; background-image: linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)); } /* escurece a cor da marca: letra ≥ 4,5:1 */
 .nz-path { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
