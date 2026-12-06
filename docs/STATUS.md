@@ -197,6 +197,8 @@ Limites: segredos internos ficam ilegíveis com a Bainha bloqueada (como antes c
 
 **Tema Híbrido e colunas que encolhem (decisão #124, 2026-12-06):** Ajustes › Aparência › Tema › Híbrido: Dock, Albion e as colunas da esquerda das janelas escuras, o resto das janelas claro. Acervo, Notas, Courier, Nova, Morse, Agenda e Ajustes ganharam o botão de encolher a coluna (lembrado por app). Conferido numa prévia com backend falso (Acervo, Notas, Nova, Agenda e Ajustes; Courier e Morse sem conta não mostram a coluna ali) e no autoteste (Ajustes e Notas). **Não conferido à vista:** as colunas escuras de Cofre, Merlim, Livreiro, Taliesin, Mosaico, Távola, Repositórios, Código e Fluxo (mesmos tokens; uma cor fixa no CSS de algum deles pode destoar).
 
+**Merlim e favicons (decisão #141, 2026-12-06):** Merlim com monograma M na Dock; abas da Avalon com o título e o favicon reais do site (lidos pela página, validados no Rust) e sem ícone quando o site não tem. **Não verificado:** sites cujo favicon vem de outra origem sem CORS ficam sem ícone — comportamento escolhido, não falha.
+
 **Avalon revista (decisão #140, 2026-12-06):** barra com os ícones do sistema numa régua de 32 px, endereço centralizado de 34 px, grupos equilibrados; Início com a busca centralizada (campo de 50 px com lupa) e favoritos numa fileira.
 
 **Maximizada sem aperto (decisão #139, 2026-12-06):** a faixa da notch virou zona do sistema (app e menu à esquerda; documento e –/▢/× à direita, 16 px de respiro na notch, alvos de 24 px) e as ferramentas dos apps voltaram para dentro da janela. **Não verificado:** a aparência ao lado da notch física de um MacBook (o preview e o autoteste usam a notch desenhada pela Albion).

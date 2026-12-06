@@ -15,6 +15,9 @@ pub struct TabInfo {
     /// Mídia tocando (informado pela página): a aba não é hibernada.
     pub playing: bool,
     pub last_active: u64,
+    /// Favicon do próprio site (PNG 32×32 em data URL), lido pela página ao carregar; sem ícone, nada (decisão #141).
+    #[serde(default)]
+    pub icon: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default)]

@@ -3,7 +3,9 @@
 
 const I = {
   home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
-  apps: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+  // Merlim: monograma M (decisão #141, a partir da referência de Felipe) — dois arcos que descem até a haste central e
+  // as pernas de fora soltas, no traço da Dock; a grade de quadrados ficou só para a Visão geral
+  apps: '<path d="M3.5 6h1.8c3.8 0 6.7 3 6.7 6.8v6.7"/><path d="M20.5 6h-1.8c-3.8 0-6.7 3-6.7 6.8"/><path d="M5.2 11v8.5M18.8 11v8.5"/>',
   // Avalon: triângulo com entalhe (a forma é de Felipe, Asset-2.svg), cantos suaves
   browser: '<path d="M10.7 4.9a1.5 1.5 0 0 1 2.6 0l7.3 12.6a1.3 1.3 0 0 1-1.1 2h-4.1L12 15l-3.4 4.5H4.5a1.3 1.3 0 0 1-1.1-2z"/>',
   ai: '<path d="M12 3.2c.7 5.4 3.4 8.1 8.8 8.8-5.4.7-8.1 3.4-8.8 8.8-.7-5.4-3.4-8.1-8.8-8.8 5.4-.7 8.1-3.4 8.8-8.8z"/>',

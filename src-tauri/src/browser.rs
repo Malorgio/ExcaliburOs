@@ -104,6 +104,22 @@ fn handle_bridge(app: &AppHandle, tab_id: &str, u: &Url) {
         }
         // Mosaico: imagem escolhida no modo "Fixar no Mosaico" (código por aba, validado em mosaico.rs)
         "pin" => crate::mosaico::on_bridge(app, tab_id, &key, &payload),
+        // título e favicon da página (decisão #141): nonce de uso único, preso a esta aba
+        "meta" => {
+            let valid = BRIDGE.lock().ok().and_then(|mut b| b.remove(&key)).map(|(k, ts)| k == format!("meta:{tab_id}") && now_secs().saturating_sub(ts) <= 30).unwrap_or(false);
+            if valid {
+                if let Some((titulo, icone)) = meta_da_pagina(&payload) {
+                    let st = app.state::<AppState>();
+                    if let Ok(mut tabs) = st.tabs.lock() {
+                        if let Some(t) = tabs.iter_mut().find(|t| t.id == tab_id) {
+                            if !titulo.is_empty() { t.title = titulo; }
+                            t.icon = icone;
+                        }
+                    }
+                    emit_tabs(app);
+                }
+            }
+        }
         "pagetext" => {
             let valid = BRIDGE.lock().ok().and_then(|mut b| b.remove(&key)).map(|(k, ts)| k == "pagetext" && now_secs().saturating_sub(ts) <= 30).unwrap_or(false);
             if valid && payload.len() <= 2_000_000 {
@@ -112,6 +128,43 @@ fn handle_bridge(app: &AppHandle, tab_id: &str, u: &Url) {
         }
         _ => {}
     }
+}
+
+/// Script que a própria página roda ao terminar de carregar: título real e o favicon que o site declara (ou
+/// /favicon.ico), baixado pela página — mesmo caminho de rede dela, Tor incluído — e reduzido a PNG 32×32.
+/// Ícone de outra origem sem CORS não é lido: a aba fica sem ícone (nada de ícone genérico).
+fn meta_script(nonce: &str) -> String {
+    format!(r#"(async function(){{
+  var N={nonce:?}, t=(document.title||'').trim().slice(0,200), ico='';
+  try {{
+    var ls=[].slice.call(document.querySelectorAll('link[rel~="icon"],link[rel="shortcut icon"],link[rel="apple-touch-icon"]'));
+    var nota=function(l){{ var m=(l.getAttribute('sizes')||'').match(/(\d+)/); var n=m?+m[1]:(/svg/.test(l.type||l.href)?64:16); return (n>=32&&n<=192?0:1000)+Math.abs(n-32); }};
+    ls.sort(function(a,b){{ return nota(a)-nota(b); }});
+    var href=ls.length?ls[0].href:(location.origin+'/favicon.ico');
+    if (/^https?:/.test(href)) {{
+      var r=await fetch(href,{{credentials:'omit'}});
+      var b=r.ok?await r.blob():null;
+      if (b && b.size>0 && b.size<300000) {{
+        var u=URL.createObjectURL(b), img=new Image();
+        await new Promise(function(ok,no){{ img.onload=ok; img.onerror=no; img.src=u; }});
+        var c=document.createElement('canvas'); c.width=c.height=32;
+        c.getContext('2d').drawImage(img,0,0,32,32); ico=c.toDataURL('image/png'); URL.revokeObjectURL(u);
+      }}
+    }}
+  }} catch(e) {{ ico=''; }}
+  location.href='excalibur-bridge://meta/'+N+'#'+encodeURIComponent(JSON.stringify({{t:t,i:ico}}));
+}})();"#)
+}
+
+/// Valida o que a página mandou: título sem controles (até 200 caracteres) e ícone só se for PNG em base64 pequeno.
+fn meta_da_pagina(json: &str) -> Option<(String, Option<String>)> {
+    let v: serde_json::Value = serde_json::from_str(json).ok()?;
+    let titulo: String = v.get("t")?.as_str()?.chars().filter(|c| !c.is_control()).take(200).collect::<String>().trim().to_string();
+    let icone = v.get("i").and_then(|i| i.as_str()).and_then(|i| {
+        let b64 = i.strip_prefix("data:image/png;base64,")?;
+        (b64.len() > 40 && b64.len() <= 24_000 && b64.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'+' || c == b'/' || c == b'=')).then(|| i.to_string())
+    });
+    Some((titulo, icone))
 }
 
 // ---------------------------------------------------------------- criação de WebViews
@@ -181,11 +234,13 @@ fn build_tab_webview(app: &AppHandle, tab_id: &str, url: &str) -> Result<(), Str
                     if let Some(t) = tabs.iter_mut().find(|t| t.id == id_load) {
                         t.url = url.clone();
                         t.title = if host.is_empty() { "Nova aba".into() } else { host.clone() };
+                        t.icon = None; // o da página nova chega pela ponte `meta`
                     }
                 }
                 if st.clean_mode.load(Ordering::Relaxed) {
                     let _ = wv.eval(scripts::clean_mode_script());
                 }
+                let _ = wv.eval(meta_script(&new_bridge(&format!("meta:{id_load}"))));
                 db::history_add(&app_load, &url, &host);
                 emit_tabs(&app_load);
             }
@@ -254,7 +309,7 @@ fn new_tab_info(st: &AppState, input: &str) -> TabInfo {
             url = c.to_string();
         }
     }
-    TabInfo { id: st.seq.fetch_add(1, Ordering::Relaxed).to_string(), url, title: "Carregando…".into(), hibernated: false, playing: false, last_active: now_secs() }
+    TabInfo { id: st.seq.fetch_add(1, Ordering::Relaxed).to_string(), url, title: "Carregando…".into(), hibernated: false, playing: false, last_active: now_secs(), icon: None }
 }
 
 fn close_webview(app: &AppHandle, tab_id: &str) {
@@ -548,4 +603,28 @@ pub async fn suggest(state: State<'_, AppState>, q: String) -> Result<Vec<String
     }
     let v: serde_json::Value = cb.build().map_err(es)?.get("https://duckduckgo.com/ac/").query(&[("q", q.as_str()), ("type", "list")]).send().await.map_err(es)?.json().await.map_err(es)?;
     Ok(v.get(1).and_then(|a| a.as_array()).map(|a| a.iter().filter_map(|s| s.as_str().map(String::from)).take(6).collect()).unwrap_or_default())
+}
+
+#[cfg(test)]
+mod meta_testes {
+    use super::meta_da_pagina;
+
+    #[test]
+    fn aceita_titulo_e_png_pequeno() {
+        let png = format!("data:image/png;base64,{}", "A".repeat(100));
+        let (t, i) = meta_da_pagina(&serde_json::json!({"t": "  GitHub\u{0007} ", "i": png}).to_string()).unwrap();
+        assert_eq!(t, "GitHub");
+        assert_eq!(i.as_deref(), Some(png.as_str()));
+    }
+
+    #[test]
+    fn recusa_icone_que_nao_e_png_base64() {
+        for ruim in ["", "data:image/svg+xml;base64,AAAA", "https://x.com/favicon.ico", "data:image/png;base64,<script>"] {
+            let (_, i) = meta_da_pagina(&serde_json::json!({"t": "x", "i": ruim}).to_string()).unwrap();
+            assert!(i.is_none(), "{ruim}");
+        }
+        let grande = format!("data:image/png;base64,{}", "A".repeat(30_000));
+        assert!(meta_da_pagina(&serde_json::json!({"t": "x", "i": grande}).to_string()).unwrap().1.is_none());
+        assert!(meta_da_pagina("não é json").is_none());
+    }
 }

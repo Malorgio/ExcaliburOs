@@ -206,15 +206,10 @@ export async function mount(root, ctx) {
   };
 
   // ---------- render
-  // Aba com marca própria (decisão #138): a inicial do site num quadradinho de cor fixa por domínio — sem buscar
-  // favicon na rede — e o título da página (ou o domínio sem "www."), nunca o endereço cru em itálico.
+  // Aba (decisões #138 e #141): o favicon do próprio site quando ele tem um (lido pela página ao carregar, validado
+  // no Rust) — sem favicon, sem ícone: nada de marca inventada. Título da página, ou o domínio sem "www.".
   const hostDe = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
-  function marcaAba(t) {
-    const h = hostDe(t.url);
-    if (!h) return el('span', { class: 'fav vazia', 'aria-hidden': 'true' }, svg('estrela'));
-    let n = 0; for (const c of h) n = (n * 31 + c.charCodeAt(0)) % 360;
-    return el('span', { class: 'fav', 'aria-hidden': 'true', style: `--fav-h:${n}`, text: h[0].toUpperCase() });
-  }
+  const marcaAba = (t) => (/^data:image\/png;base64,/.test(t.icon || '') ? el('img', { class: 'fav', src: t.icon, alt: '', draggable: 'false' }) : null);
   function renderTabs() {
     clear(tabsBox);
     for (const t of S.snap.tabs) {

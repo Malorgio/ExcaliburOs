@@ -264,11 +264,19 @@ export async function run() {
     document.querySelector('#dock button[aria-label="Avalon"]').click();
     await sleep(1500);
     const loaded = waitEvent('tabs-changed', (s) => s.tabs.some((t) => t.url.startsWith('https://example.com')), 30000);
+    // decisão #141: o título real chega da página; o ícone só se o site tiver um (nunca um genérico)
+    const meta = waitEvent('tabs-changed', (s) => s.tabs.some((t) => t.url.startsWith('https://example.com') && t.title === 'Example Domain'), 30000);
     const snap = await invoke('tab_new', { url: 'https://example.com' });
     assert(snap.tabs.length >= 1, JSON.stringify(snap));
     await loaded;
+    const m = (await meta).tabs.find((t) => t.title === 'Example Domain');
+    assert(m.icon == null || /^data:image\/png;base64,/.test(m.icon), `ícone inesperado: ${String(m.icon).slice(0, 40)}`);
+    await sleep(300);
+    const aba = [...document.querySelectorAll('.bw-tabs .tab')].find((x) => x.textContent.includes('Example Domain'));
+    assert(aba, 'a aba deveria mostrar o título da página');
+    assert(!!aba.querySelector('img.fav') === !!m.icon && !aba.querySelector('.fav:not(img)'), 'sem favicon do site, a aba não leva ícone');
     results.__tab = snap.active;
-    return `aba ${snap.active}`;
+    return `aba ${snap.active}: “${m.title}”, ${m.icon ? 'favicon do site' : 'sem favicon (o site não tem)'}`;
   });
 
   await step('Isolamento: página web não chama comandos do app', async () => {
