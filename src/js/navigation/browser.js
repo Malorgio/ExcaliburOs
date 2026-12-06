@@ -44,13 +44,32 @@ export async function mount(root, ctx) {
   // página nativa, que cobriria qualquer coisa desenhada dentro de `content`.
   const permBar = el('div', { class: 'perm-bar', role: 'alert', hidden: true });
 
-  root.append(el('div', { class: 'bw' },
-    el('div', { class: 'bw-tabs' }, tabsBox, btn('nova', 'Nova aba (⌘T)', () => newTab())),
-    el('div', { class: 'bw-tool' }, bBack, bFwd, bRel, form, bDl, bMore),
-    permBar,
-    content));
+  const bNova = btn('nova', 'Nova aba (⌘T)', () => newTab());
+  const linhaAbas = el('div', { class: 'bw-tabs' }, tabsBox, bNova);
+  const linhaTool = el('div', { class: 'bw-tool' }, bBack, bFwd, bRel, form, bDl, bMore);
+  // Maximizada (decisão #117): abas e endereço numa linha só, como a barra compacta dos navegadores:
+  // ← → ⟳ | abas (a aba ativa vira o campo de endereço ao clicar ou com ⌘L) + | ☆ ⬇ ⋯
+  const compacta = el('div', { class: 'bw-tool bw-tabs bw-compacta', 'data-cromo': '', role: 'toolbar', 'aria-label': 'Abas e endereço', hidden: true });
+  root.append(el('div', { class: 'bw' }, linhaAbas, linhaTool, compacta, permBar, content));
   content.append(idle);
   url.addEventListener('focus', () => url.select());
+  url.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); url.blur(); } });
+  url.addEventListener('blur', () => { if (!S.compacta) return; editar(false); renderChrome(); });
+  /** Com a barra compacta: troca a fila de abas pelo campo de endereço (ou volta). */
+  function editar(on) {
+    compacta.classList.toggle('editando', on);
+    if (on) { url.focus(); url.select(); }
+  }
+  function arrumar() {
+    const on = !!ctx.win.maximizada?.();
+    if (on === !!S.compacta) return;
+    S.compacta = on;
+    if (on) compacta.append(bBack, bFwd, bRel, tabsBox, form, bNova, bStar, bDl, bMore);
+    else { editar(false); form.append(bStar); linhaAbas.append(tabsBox, bNova); linhaTool.append(bBack, bFwd, bRel, form, bDl, bMore); }
+    compacta.hidden = !on; linhaAbas.hidden = on; linhaTool.hidden = on;
+    renderTabs();
+  }
+  const focarEndereco = () => { if (S.compacta) editar(true); else { url.focus(); url.select(); } };
 
   // ---------- ações
   async function go(input) {
@@ -159,7 +178,7 @@ export async function mount(root, ctx) {
     return [
       { label: 'Arquivo', items: [
         { label: 'Nova aba', kbd: '⌘T', action: () => newTab() },
-        { label: 'Abrir endereço', kbd: '⌘L', action: () => { url.focus(); url.select(); } },
+        { label: 'Abrir endereço', kbd: '⌘L', action: focarEndereco },
         'sep',
         { label: 'Fechar aba', kbd: '⌘W', disabled: !t, action: () => call('tab_close', { id: t.id }) },
       ] },
@@ -189,10 +208,12 @@ export async function mount(root, ctx) {
   function renderTabs() {
     clear(tabsBox);
     for (const t of S.snap.tabs) {
+      const ativa = t.id === S.snap.active;
       tabsBox.append(el('div', {
-        class: 'tab' + (t.id === S.snap.active ? ' active' : '') + (t.hibernated ? ' sleep' : ''), role: 'tab',
-        title: t.hibernated ? `${t.url} (hibernada: recarrega ao focar)` : t.url,
-        onclick: () => call('tab_activate', { id: t.id }),
+        class: 'tab' + (ativa ? ' active' : '') + (t.hibernated ? ' sleep' : ''), role: 'tab', tabindex: '0', 'aria-selected': String(ativa),
+        title: t.hibernated ? `${t.url} (hibernada: recarrega ao focar)` : ativa && S.compacta ? `${t.url} — clique para editar o endereço (⌘L)` : t.url,
+        onclick: () => (ativa && S.compacta ? editar(true) : call('tab_activate', { id: t.id })),
+        onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.click(); } },
         onauxclick: (e) => { if (e.button === 1) call('tab_close', { id: t.id }); },
       }, el('span', { class: 't', text: t.title || t.url }), el('span', { class: 'x', role: 'button', 'aria-label': 'Fechar aba', title: 'Fechar aba (⌘W)', onclick: (e) => { e.stopPropagation(); call('tab_close', { id: t.id }); } }, svg('fechar'))));
     }
@@ -253,7 +274,8 @@ export async function mount(root, ctx) {
     S.raf = setTimeout(async () => {
       const w = wm.topVisible();
       const r = content.getBoundingClientRect();
-      let x1 = Math.max(r.left, 0), y1 = Math.max(r.top, 28), x2 = Math.min(r.right, innerWidth), y2 = Math.min(r.bottom, innerHeight);
+      // abaixo da faixa da Albion; no modo foco a faixa some e só fica a borda de 4 px que traz o cromo de volta
+      let x1 = Math.max(r.left, 0), y1 = Math.max(r.top, document.body.classList.contains('foco') ? 4 : 28), x2 = Math.min(r.right, innerWidth), y2 = Math.min(r.bottom, innerHeight);
       const dock = document.getElementById('dock');
       if (document.body.classList.contains('dock-auto')) y2 = Math.min(y2, innerHeight - 8);
       else {
@@ -272,7 +294,7 @@ export async function mount(root, ctx) {
       invoke('browser_set_rect', { x: x1, y: y1, w: Math.max(0, x2 - x1), h: Math.max(0, y2 - y1), visible: ok }).catch(() => {});
     }, 0);
   }
-  const onGeo = () => sync();
+  const onGeo = () => { arrumar(); sync(); };
   wm.bus.addEventListener('geometry', onGeo);
   wm.bus.addEventListener('change', onGeo);
   const ro = new ResizeObserver(sync); ro.observe(content);
@@ -328,7 +350,7 @@ export async function mount(root, ctx) {
   });
 
   inst = {
-    ctx, newTab, go, focusUrl: () => { url.focus(); },
+    ctx, newTab, go, focusUrl: focarEndereco,
     dbg: () => S.dbg,
     closeActiveTab: () => { const t = active(); if (t) call('tab_close', { id: t.id }); else ctx.win.close(); },
     cleanup: async () => {
@@ -339,6 +361,7 @@ export async function mount(root, ctx) {
     },
   };
 
+  arrumar();
   apply(await call('tabs_snapshot', { restore: true }));
   handle(ctx.payload);
 }

@@ -1,5 +1,6 @@
 // Gerenciador de janelas: abrir, focar, arrastar, redimensionar, minimizar, maximizar, restaurar.
 import { el, errMsg, overlayHooks, usarCss } from '../util.js';
+import { invoke } from '../api.js';
 export { usarCss };
 import { APPS, APP_CSS, AUSENTES } from './registry.js';
 
@@ -79,9 +80,64 @@ export function moverParaEspaco(id, n) {
 
 const area = () => layer.getBoundingClientRect();
 
+// ---------- janela maximizada (decisão #117): a barra da janela sobe para a faixa da Albion
+// A janela maximizada cobre também a faixa do alto; a barra dela fica com a altura da faixa: título e menu da janela à
+// esquerda (depois do semáforo do macOS), a notch no meio e os botões –/▢/× à direita. Assim o conteúdo começa logo
+// abaixo da faixa. Um app pode pôr a própria barra de ferramentas ali (`ctx.barraMax`); se não couber, ela fica onde estava.
+const raiz = document.documentElement;
+if (/Mac/.test(navigator.platform || navigator.userAgent)) raiz.classList.add('mac'); // reserva o lugar do semáforo
+const faixaH = () => parseFloat(getComputedStyle(raiz).getPropertyValue('--menubar-h')) || 28;
+const INTERATIVO = 'button, input, select, textarea, a[href], [role="button"], [contenteditable="true"], [contenteditable=""]';
+let notchObs = null;
+
 function fit(w) {
-  const a = area();
-  Object.assign(w.el.style, { left: '0px', top: '0px', width: a.width + 'px', height: a.height - dockReserve + 'px' });
+  const a = area(), h = faixaH();
+  Object.assign(w.el.style, { left: '0px', top: -h + 'px', width: a.width + 'px', height: a.height - dockReserve + h + 'px' });
+  medirBarra(w);
+}
+
+/** Lugar da notch dentro da barra da janela maximizada: o que fica à esquerda e o vão do meio. */
+function medirBarra(w) {
+  if (w.state !== 'max') { moverBarras(w); return; }
+  const notch = document.querySelector('#menubar .mb-notch');
+  if (notch && !notchObs) { notchObs = new ResizeObserver(() => list().forEach((x) => x.state === 'max' && medirBarra(x))); notchObs.observe(notch); }
+  const n = notch?.getBoundingClientRect(), r = w.el.getBoundingClientRect();
+  const recuo = parseFloat(getComputedStyle(w.bar).paddingLeft) || 0;
+  const esq = n?.width ? n.left - r.left - recuo - 10 : (r.width - recuo) / 2 - 60;
+  w.el.style.setProperty('--wb-esq', Math.max(80, Math.round(esq)) + 'px');
+  w.el.style.setProperty('--wb-meio', (n?.width ? Math.round(n.width + 20) : 120) + 'px');
+  moverBarras(w);
+}
+
+const devolver = (b) => { b.node.classList.remove('na-barra'); if (b.ph.isConnected) b.ph.replaceWith(b.node); else b.node.remove(); };
+/** Leva a barra do app para a barra da janela (maximizada) ou de volta ao lugar dela. Nada some: se não cabe, não sobe. */
+function moverBarras(w) {
+  const max = w.state === 'max', lados = Object.keys(w.barras);
+  for (const lado of lados) {
+    const b = w.barras[lado], slot = w.slots[lado];
+    if (max && b.node.parentNode !== slot && b.node.isConnected) { b.node.before(b.ph); slot.append(b.node); b.node.classList.add('na-barra'); }
+    else if (!max && b.node.parentNode === slot) devolver(b);
+  }
+  const naoCabe = max && Object.values(w.slots).some((s) => s.scrollWidth > s.clientWidth + 1);
+  if (naoCabe) for (const lado of lados) { const b = w.barras[lado]; if (b.node.parentNode === w.slots[lado]) devolver(b); }
+  w.el.classList.toggle('barra-volta', naoCabe);
+}
+
+/** Menu da janela (botão ao lado do título, na barra da janela maximizada): menus do app e os comandos da janela. */
+async function menuJanela(w, botao) {
+  const { popMenu } = await import('../desktop/menu.js');
+  let doApp = [];
+  try { doApp = (typeof w.ctx?.menus === 'function' && w.ctx.menus()) || []; } catch { doApp = []; }
+  const r = botao.getBoundingClientRect();
+  botao.setAttribute('aria-expanded', 'true');
+  popMenu(r.left, r.bottom + 4, [
+    ...doApp, ...(doApp.length ? ['sep'] : []),
+    { label: w.state === 'max' ? 'Restaurar o tamanho' : 'Maximizar', kbd: '⌃⌘↑', action: () => toggleMax(w.id) },
+    { label: 'Minimizar', kbd: '⌘M', action: () => minimize(w.id) },
+    { label: 'Modo foco', kbd: '⌃⌘F', checked: !!w.foco, action: () => alternarFoco(w.id) },
+    'sep',
+    { label: 'Fechar', kbd: '⌘W', action: () => close(w.id) },
+  ], { onClose: () => botao.setAttribute('aria-expanded', 'false') });
 }
 
 // ids antigos: `home` virou parte da Avalon (`browser`)
@@ -109,26 +165,41 @@ export function open(appId, opts = {}) {
   const id = 'w' + seq++;
   const titleEl = el('div', { class: 'win-title', text: app.title });
   const body = el('div', { class: 'win-body' });
+  const slots = { esq: el('div', { class: 'wb-slot' }), dir: el('div', { class: 'wb-slot' }) };
+  const bMenu = el('button', { class: 'wb-menu', type: 'button', title: 'Menu da janela', 'aria-label': `Menu da janela ${app.title}`, 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: (e) => menuJanela(win, e.currentTarget) });
+  const bZ = el('button', { class: 'z', title: 'Maximizar (⌃⌘↑)', 'aria-label': 'Maximizar', onclick: () => toggleMax(id) });
   const bar = el('div', { class: 'win-bar' },
-    el('div', { class: 'win-ctl' },
-      el('button', { class: 'c', title: 'Fechar', 'aria-label': 'Fechar', onclick: () => close(id) }),
-      el('button', { class: 'm', title: 'Minimizar', 'aria-label': 'Minimizar', onclick: () => minimize(id) }),
-      el('button', { class: 'z', title: 'Maximizar', 'aria-label': 'Maximizar', onclick: () => toggleMax(id) })),
-    titleEl);
+    el('div', { class: 'wb-esq' }, titleEl, bMenu, slots.esq),
+    el('div', { class: 'wb-meio', 'aria-hidden': 'true' }),
+    el('div', { class: 'wb-dir' }, slots.dir,
+      el('div', { class: 'win-ctl' },
+        el('button', { class: 'c', title: 'Fechar (⌘W)', 'aria-label': 'Fechar', onclick: () => close(id) }),
+        el('button', { class: 'm', title: 'Minimizar (⌘M)', 'aria-label': 'Minimizar', onclick: () => minimize(id) }),
+        bZ)));
   // a cascata nunca empurra a janela para fora da área visível (acima da Dock)
   const left = Math.max(10, Math.min((a.width - w) / 2 - 60 + off, a.width - w - 10));
   const top = Math.max(0, Math.min(14 + off, a.height - dockReserve - h));
   const node = el('div', { class: 'win', role: 'dialog', 'aria-label': app.title, 'data-app': appId, style: `left:${left}px;top:${top}px;width:${w}px;height:${h}px` },
     bar, body, ...['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map((d) => el('div', { class: 'rz ' + d, 'data-d': d })));
-  const win = { id, appId, el: node, body, titleEl, state: 'normal', prev: null, z: ++zTop, mod: null, ctx: null, espaco: espacoAtual };
+  const win = { id, appId, el: node, body, bar, bZ, titleEl, slots, barras: {}, foco: false, state: 'normal', prev: null, z: ++zTop, mod: null, ctx: null, espaco: espacoAtual };
   wins.set(id, win);
   layer.append(node);
   node.addEventListener('pointerdown', () => focus(id), true);
   bar.addEventListener('pointerdown', (e) => startDrag(e, win));
-  bar.addEventListener('dblclick', (e) => { if (!e.target.closest('button')) toggleMax(id); });
+  bar.addEventListener('dblclick', (e) => { if (!e.target.closest(INTERATIVO)) toggleMax(id); });
   node.querySelectorAll('.rz').forEach((r) => r.addEventListener('pointerdown', (e) => startResize(e, win, r.dataset.d)));
 
-  win.ctx = { ...ctxBase, win: { id, setTitle: (t) => { titleEl.textContent = t ? `${t} — ${app.title}` : app.title; }, close: () => close(id) }, payload: opts.payload, query: new URLSearchParams(opts.query || ''), getText: null };
+  /** Barra de ferramentas do app na barra da janela quando maximizada (`lado`: 'esq' ou 'dir'); `null` desfaz. */
+  const barraMax = (node, lado = 'esq') => {
+    const atual = win.barras[lado];
+    if (atual) { if (atual.node.parentNode === slots[lado]) devolver(atual); delete win.barras[lado]; }
+    if (!node || !slots[lado]) { medirBarra(win); return () => {}; }
+    const b = { node, ph: document.createComment('barra do app') };
+    win.barras[lado] = b;
+    medirBarra(win);
+    return () => { if (win.barras[lado] !== b) return; if (node.parentNode === slots[lado]) devolver(b); delete win.barras[lado]; medirBarra(win); };
+  };
+  win.ctx = { ...ctxBase, barraMax, win: { id, setTitle: (t) => { titleEl.textContent = t ? `${t} — ${app.title}` : app.title; }, close: () => close(id), maximizada: () => win.state === 'max' }, payload: opts.payload, query: new URLSearchParams(opts.query || ''), getText: null };
   focus(id);
   // `ready` resolve quando o mount termina: fechar a janela antes disso precisa esperar por ele,
   // senão o mount continua depois do fechamento e deixa recursos órfãos (ex.: abas nativas do Browser).
@@ -180,16 +251,64 @@ export function restore(id) {
 export function toggleMax(id) {
   const w = wins.get(id);
   if (!w) return;
+  if (w.state === 'min') restore(id);
   if (w.state === 'max') {
     Object.assign(w.el.style, w.prev || {});
-    w.prev = null; w.state = 'normal'; w.el.classList.remove('max');
+    w.prev = null; w.state = 'normal'; w.el.classList.remove('max', 'foco'); w.foco = false;
+    medirBarra(w);
   } else {
     const s = w.el.style;
     w.prev = { left: s.left, top: s.top, width: s.width, height: s.height };
     w.state = 'max'; w.el.classList.add('max'); fit(w);
   }
+  const max = w.state === 'max';
+  w.bZ.title = max ? 'Restaurar o tamanho (⌃⌘↑)' : 'Maximizar (⌃⌘↑)'; w.bZ.setAttribute('aria-label', max ? 'Restaurar o tamanho' : 'Maximizar');
   emit('geometry', { id }); emit('change');
 }
+
+// ---------- modo foco (decisão #117): a janela maximizada fica sem barra, sem faixa da Albion e sem o semáforo do macOS;
+// encostar o ponteiro na borda de cima mostra tudo de novo até ele descer para o conteúdo. ⌃⌘F liga e desliga.
+let focoAtivo = false;
+export function alternarFoco(id) {
+  const w = wins.get(id);
+  if (!w) return;
+  if (w.state === 'min') restore(id);
+  w.foco = !w.foco;
+  if (w.foco && w.state !== 'max') toggleMax(id);
+  w.el.classList.toggle('foco', w.foco);
+  focus(id);
+  emit('change'); emit('geometry', { id });
+}
+export const emFoco = () => focoAtivo;
+const semaforo = (visivel) => invoke('janela_semaforo', { visivel }).catch(() => {});
+function cromoDe(t) { return t ? [...t.el.querySelectorAll('.win-bar, [data-cromo]')] : []; }
+function verCromo(on) {
+  if (document.body.classList.contains('foco-ver') === on) return;
+  document.body.classList.toggle('foco-ver', on);
+  semaforo(on);
+  emit('geometry', {});
+}
+/** Segura o cromo à vista: menu ou painel aberto, ou o foco do teclado dentro dele. */
+const prenderCromo = () => overlays > 0 || cromoDe(topVisible()).some((n) => n.contains(document.activeElement));
+function vigiaFoco(e) {
+  if (!document.body.classList.contains('foco-ver')) { if (e.clientY <= 3) verCromo(true); return; }
+  const fundo = Math.max(0, ...cromoDe(topVisible()).map((n) => n.getBoundingClientRect().bottom));
+  if (e.clientY > fundo + 16 && !prenderCromo()) verCromo(false);
+}
+// o ponteiro sai do WebView de interface (para a página nativa da Avalon, por exemplo): esconde de novo
+const saiFoco = () => { if (document.body.classList.contains('foco-ver') && !prenderCromo()) verCromo(false); };
+function pintarFoco() {
+  const t = topVisible();
+  const on = !!(t?.foco && t.state === 'max');
+  if (on === focoAtivo) return;
+  focoAtivo = on;
+  document.body.classList.toggle('foco', on);
+  document.body.classList.remove('foco-ver');
+  semaforo(!on);
+  if (on) { addEventListener('pointermove', vigiaFoco); raiz.addEventListener('mouseleave', saiFoco); }
+  else { removeEventListener('pointermove', vigiaFoco); raiz.removeEventListener('mouseleave', saiFoco); }
+}
+bus.addEventListener('change', pintarFoco);
 
 export async function close(id, { force = false } = {}) {
   const w = wins.get(id);
@@ -246,8 +365,9 @@ function showGhost(z) {
   Object.assign(ghost.style, { left: l + 'px', top: t + 'px', width: w + 'px', height: h + 'px', zIndex: zTop + 1 });
 }
 
-function startDrag(e, w) {
-  if (e.target.closest('button') || w.state === 'max' || e.button !== 0) return;
+function startDrag(e, w, seguindo = false) {
+  if (!seguindo && (e.target.closest(INTERATIVO) || e.button !== 0)) return;
+  if (w.state === 'max') return armarSaida(e, w);
   const s = w.el.style;
   // Janela encaixada volta ao tamanho anterior ao ser arrastada, mantendo o ponteiro na mesma proporção da barra.
   if (w.snapPrev) {
@@ -279,6 +399,23 @@ function startDrag(e, w) {
     emit('geometry', { id: w.id });
   };
   addEventListener('pointermove', move); addEventListener('pointerup', up);
+}
+
+/** Arrastar a barra da janela maximizada para baixo devolve o tamanho anterior e segue arrastando, como no macOS. */
+function armarSaida(e, w) {
+  const x0 = e.clientX, y0 = e.clientY;
+  const fim = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', fim); };
+  const move = (ev) => {
+    if (ev.clientY - y0 < 8) return;
+    fim();
+    const r = w.el.getBoundingClientRect(), prop = (x0 - r.left) / r.width;
+    toggleMax(w.id);
+    const s = w.el.style, a = area(), ww = parseFloat(s.width);
+    s.left = Math.round(ev.clientX - a.left - prop * ww) + 'px';
+    s.top = Math.max(0, Math.round(ev.clientY - a.top - 14)) + 'px';
+    startDrag(ev, w, true);
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', fim);
 }
 
 /** Encaixa a janela numa zona do magnetismo ('w' esquerda, 'e' direita, 'nw'…'se' quartos, 'max'), como ao arrastar. */

@@ -1863,6 +1863,56 @@ export async function runUi() {
     return `quarto direito ${Math.round(width)}px`;
   });
 
+  await step('Janela maximizada: barra na faixa da Albion, barra do app sobe, Avalon numa linha e modo foco (decisão #117)', async () => {
+    const wm = await import('../windows/wm.js');
+    const faixa = document.getElementById('menubar').getBoundingClientRect().height;
+    const topoDe = (n) => Math.round(n.getBoundingClientRect().top);
+    // Notas: a barra da nota sobe para a barra da janela; o conteúdo começa logo abaixo da faixa
+    const n = wm.open('notes'); await n.ready;
+    if (n.state === 'max') wm.toggleMax(n.id);
+    const edNormal = n.el.querySelector('.editor .ed-main');
+    const notasNormal = topoDe(edNormal) - topoDe(n.el);
+    wm.toggleMax(n.id);
+    const bar = n.el.querySelector('.win-bar').getBoundingClientRect();
+    assert(Math.round(bar.top) === 0 && Math.round(bar.height) === Math.round(faixa), `barra da janela em ${bar.top}, altura ${bar.height} (faixa ${faixa})`);
+    assert(document.getElementById('menubar').classList.contains('cheia'), 'a faixa deveria deixar o clique passar para a barra da janela');
+    const subiu = !!n.el.querySelector('.wb-slot > .ed-bar');
+    assert(subiu || n.el.classList.contains('barra-volta'), 'a barra da nota não subiu nem ficou no lugar');
+    for (const b of n.el.querySelectorAll('.wb-slot button')) assert(b.getBoundingClientRect().width >= 16 && b.getAttribute('aria-label'), `botão espremido ou sem nome: ${b.outerHTML.slice(0, 80)}`);
+    const notasMax = topoDe(edNormal) - topoDe(n.el.querySelector('.win-bar'));
+    wm.toggleMax(n.id);
+    assert(n.el.querySelector('.editor > .ed-bar') && !n.el.querySelector('.wb-slot > .ed-bar'), 'restaurar deveria devolver a barra da nota');
+    wm.close(n.id, { force: true });
+    // Avalon: abas e endereço numa linha; a aba ativa vira o endereço com ⌘L
+    const a = await focusApp('Avalon'), w = wm.focusedWin(); await w.ready;
+    if (w.state === 'max') wm.toggleMax(w.id);
+    const avalonNormal = topoDe(a.querySelector('.bw-content')) - topoDe(a);
+    wm.toggleMax(w.id);
+    await sleep(50);
+    const comp = a.querySelector('.bw-compacta');
+    assert(comp && !comp.hidden && a.querySelector('.bw-tabs:not(.bw-compacta)').hidden, 'barra compacta da Avalon não apareceu');
+    assert(comp.querySelector('.tabs') && comp.querySelector('.bw-end') && comp.querySelector('[aria-label="Downloads"]') && comp.querySelector('.bw-star'), 'faltou comando na barra compacta');
+    (await import('../navigation/browser.js')).onOpen({ payload: { focusUrl: true } }); await sleep(120);
+    assert(comp.classList.contains('editando') && document.activeElement === comp.querySelector('.bw-end input'), '⌘L não abriu o endereço na aba ativa');
+    document.activeElement.blur();
+    assert(!comp.classList.contains('editando'), 'sair do endereço deveria voltar às abas');
+    const avalonMax = topoDe(a.querySelector('.bw-content')) - topoDe(a);
+    // modo foco: some a barra e a faixa; a borda de cima traz de volta
+    wm.alternarFoco(w.id);
+    assert(document.body.classList.contains('foco') && !a.querySelector('.win-bar').getClientRects().length && comp.getClientRects().length === 0, 'o modo foco não escondeu o cromo');
+    const focoTopo = topoDe(a.querySelector('.bw-content'));
+    dispatchEvent(new PointerEvent('pointermove', { clientX: 400, clientY: 1 }));
+    assert(document.body.classList.contains('foco-ver') && a.querySelector('.win-bar').getClientRects().length, 'a borda de cima não mostrou o cromo');
+    dispatchEvent(new PointerEvent('pointermove', { clientX: 400, clientY: innerHeight - 200 }));
+    assert(!document.body.classList.contains('foco-ver'), 'descer para o conteúdo deveria esconder o cromo');
+    wm.alternarFoco(w.id);
+    assert(!document.body.classList.contains('foco') && w.state === 'max', 'sair do foco deveria manter a janela maximizada');
+    wm.toggleMax(w.id);
+    assert(!comp.isConnected || comp.hidden, 'restaurar deveria voltar às duas linhas');
+    // antes do #117 a janela maximizada começava abaixo da faixa com o mesmo cromo da janela normal
+    return `cromo acima do conteúdo, maximizada: Notas ${faixa + notasNormal} → ${notasMax} px; Avalon ${faixa + avalonNormal} → ${avalonMax} px; Avalon em foco ${focoTopo} px`;
+  });
+
   await step('UI: nenhum erro de JavaScript durante os testes', async () => {
     assert(jsErrors.length === 0, jsErrors.join(' | '));
     return errToasts.length ? `avisos de erro vistos: ${errToasts.length}` : 'nenhum aviso de erro';

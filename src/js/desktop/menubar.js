@@ -48,7 +48,7 @@ export function init({ openSettings, openSearch, lock }) {
   };
   const recentes = () => { try { return JSON.parse(localStorage.getItem('exc.recentFiles') || '[]'); } catch { return []; } };
   const atalhos = [['⌘K', 'Busca universal'], ['⌥Espaço', 'Nova rápida'], ['⌘T', 'Nova aba na Avalon'], ['⌘L', 'Barra de endereço'], ['⌘W', 'Fechar aba ou janela'],
-    ['⌘O', 'Abrir arquivo'], ['⌘M', 'Minimizar janela'], ['⌃⌘F', 'Maximizar / restaurar'], ['⌃⌘← / ⌃⌘→', 'Encaixar à esquerda / direita'], ['⌘,', 'Ajustes'], ['⌃⇧L', 'Bloquear tela']];
+    ['⌘O', 'Abrir arquivo'], ['⌘M', 'Minimizar janela'], ['⌃⌘↑', 'Maximizar / restaurar'], ['⌃⌘F', 'Modo foco'], ['⌃⌘← / ⌃⌘→', 'Encaixar à esquerda / direita'], ['⌘,', 'Ajustes'], ['⌃⇧L', 'Bloquear tela']];
 
   // Menu do sistema, no botão de energia da Albion (decisão #110). Os menus de cada app ficam no clique direito do
   // ícone dele na Dock; Editar e Janela ficam nos atalhos de teclado, nos botões da janela e no menu nativo.
@@ -66,18 +66,18 @@ export function init({ openSettings, openSearch, lock }) {
     { label: 'Sobre este Excalibur', action: () => settingsAt('sobre') },
     { label: 'Atualização de software…', action: () => settingsAt('sobre', true) },
   ];
-  // atalhos tratados aqui (o menu nativo já cuida de ⌘T, ⌘W, ⌘L e ⌘K)
+  // atalhos tratados aqui (o menu nativo já cuida de ⌘T, ⌘W, ⌘L, ⌘K, ⌃⌘↑ e ⌃⌘F, que valem também numa página da Avalon)
   addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.altKey) return;
     const w = wm.focusedWin();
     if (e.metaKey && !e.ctrlKey && !e.shiftKey && e.code === 'KeyO') { e.preventDefault(); abrirArquivo(); }
     else if (e.metaKey && !e.ctrlKey && !e.shiftKey && e.code === 'KeyM' && w) { e.preventDefault(); wm.minimize(w.id); }
-    else if (e.metaKey && e.ctrlKey && e.code === 'KeyF' && w) { e.preventDefault(); wm.toggleMax(w.id); }
     else if (e.metaKey && e.ctrlKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && w) { e.preventDefault(); wm.snap(w.id, e.key === 'ArrowLeft' ? 'w' : 'e'); }
   });
 
-  // com uma janela maximizada, a faixa do topo se junta a ela; senão, mostra o papel de parede
-  const faixa = () => bar.classList.toggle('cheia', wm.topVisible()?.state === 'max');
+  // com uma janela maximizada na mesa, a barra dela ocupa a faixa do topo (decisão #117): a faixa deixa passar o clique
+  // e só a notch continua dela; senão, a faixa mostra o papel de parede e arrasta a janela do Excalibur
+  const faixa = () => bar.classList.toggle('cheia', wm.list().some((w) => w.state === 'max' && w.espaco === wm.espacos().atual));
   wm.bus.addEventListener('change', faixa); wm.bus.addEventListener('geometry', faixa); faixa();
 
   // ====================== notch ======================

@@ -7,7 +7,7 @@
 
 /* barra superior */
 #menubar { position: fixed; top: 0; left: 0; right: 0; height: var(--menubar-h); z-index: 100000; font-size: 13px; }
-#menubar.cheia { background: var(--s1); }
+
 /* notch: mesma superfície da Dock (sólida ou translúcida, como ela), presa à borda de cima */
 .mb-notch { position: absolute; left: 50%; top: 0; height: 100%; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 5px; border: 1px solid var(--dock-bd); border-top: 0; border-radius: 0 0 var(--radius-md) var(--radius-md); background: var(--dock-bg); color: var(--text); }
 body[data-bar="translucent"] .mb-notch { background: var(--dock-bg-tr); backdrop-filter: blur(12px) saturate(120%); -webkit-backdrop-filter: blur(12px) saturate(120%); }
@@ -55,3 +55,5 @@ body.locked #windows, body.locked #dock, body.locked #menubar, body.locked #desk
 
 /* mesas e visão geral das janelas (decisão #57) */
 .win.outra-mesa { display: none !important; }
+/* com uma janela maximizada, a barra dela ocupa a faixa (decisão #117): a faixa deixa o clique passar, menos na notch */
+#menubar.cheia { background: transparent; pointer-events: none; } #menubar.cheia .mb-notch { pointer-events: auto; }

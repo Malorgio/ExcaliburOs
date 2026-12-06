@@ -49,8 +49,9 @@ flowchart LR
 | **Dados** | `db.rs` (SQLite), arquivos abertos | Cada módulo declara seu `SCHEMA` e migrações idempotentes; `db::with(&app, …)` abre sob demanda. |
 | **Segurança** | `files::scoped`, `bainha` (Cofre), `capabilities/`, CSP | Caminho da UI sempre por `scoped`; segredos só no Cofre; abas sem capability. |
 
-`ctx` que todo app recebe: `win.setTitle/close/id`, `payload`, `query`, `openApp`, `openFile`, `navigate`, `call`, `toast`,
-`settings`, `applySettings`.
+`ctx` que todo app recebe: `win.setTitle/close/id/maximizada`, `payload`, `query`, `openApp`, `openFile`, `navigate`, `call`, `toast`,
+`settings`, `applySettings`, `barraMax(nó, 'esq' | 'dir')` (a barra de ferramentas do app sobe para a barra da janela quando
+maximizada e volta ao restaurar; se não couber, fica onde está; `null` desfaz; decisão #117).
 
 ## Por que é leve (decisões que seguram o consumo)
 

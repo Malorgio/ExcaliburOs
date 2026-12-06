@@ -31,3 +31,39 @@ body.dragging-win * { -webkit-user-select: none !important; user-select: none !i
 body.dragging-win .win-body { pointer-events: none; }
 .snap-ghost { position: absolute; border-radius: 12px; background: color-mix(in srgb, var(--ac) 16%, transparent); border: 1px solid color-mix(in srgb, var(--ac) 55%, transparent); pointer-events: none; transition: left .12s, top .12s, width .12s, height .12s; }
 @media (prefers-reduced-motion: reduce) { .snap-ghost { transition: none; } }
+
+/* Barra da janela: título (e, maximizada, o menu da janela e a barra do app) · vão da notch · barra do app e –/▢/× */
+.wb-esq { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.wb-dir { flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.wb-meio, .wb-menu, .wb-slot:empty { display: none; }
+.wb-slot { display: flex; align-items: center; min-width: 0; height: 100%; overflow: hidden; }
+
+/* Janela maximizada (decisão #117): a janela cobre a faixa da Albion e a barra dela vira essa faixa. O título fica
+   depois do semáforo do macOS (--semaforo), a notch no vão do meio (--wb-esq e --wb-meio, medidos pelo wm.js). */
+:root { --semaforo: 10px; } :root.mac { --semaforo: 78px; }
+.win.max { border: 0; box-shadow: none; }
+.win.max .win-bar { height: var(--menubar-h); gap: 0; padding: 0 4px 0 var(--semaforo); }
+.win.max .wb-esq { flex: none; width: var(--wb-esq, 40%); gap: 4px; }
+.win.max .wb-meio { display: block; flex: none; width: var(--wb-meio, 120px); height: 100%; }
+.win.max .wb-dir { flex: 1; justify-content: flex-end; gap: 4px; }
+.win.max .win-title { flex: 0 1 auto; padding-left: 0; text-align: left; font-size: 12.5px; }
+.win.max .win-ctl, .win.max .win-ctl button { height: 22px; }
+.win.max .wb-menu { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; min-height: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted); }
+.win.max .wb-menu::before { content: ""; width: 10px; height: 10px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4l2.5 2.5L7.5 4'/%3E%3C/svg%3E") center / 10px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4l2.5 2.5L7.5 4'/%3E%3C/svg%3E") center / 10px no-repeat; }
+.win.max .wb-menu:hover, .win.max .wb-menu[aria-expanded="true"] { background: var(--s2); color: var(--text); }
+.win.max .wb-menu:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; color: var(--text); }
+.win.max .wb-slot { flex: 1; margin-left: 6px; } .win.max .wb-dir .wb-slot { margin: 0 6px 0 0; justify-content: flex-end; }
+/* a barra do app, quando sobe: compacta, numa linha só; os botões não encolhem (se não couber, ela não sobe) */
+.wb-slot > .na-barra { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0; margin: 0; border: 0; background: none; gap: 2px; flex-wrap: nowrap; }
+.wb-slot > .na-barra > :not(.grow):not(input) { flex-shrink: 0; }
+.wb-slot > .na-barra .btn { min-height: 0; height: 22px; padding: 0 8px; font-size: 12px; }
+.wb-slot > .na-barra .icb { width: 24px; height: 22px; min-height: 0; padding: 0; }
+.wb-slot > .na-barra .seg { padding: 1px; } .wb-slot > .na-barra .seg-btn { width: 24px; height: 18px; min-height: 0; padding: 0; }
+.wb-slot > .na-barra input { height: 22px; min-height: 0; padding: 0 8px; font-size: 12px; }
+.wb-slot > .na-barra .grow.muted, .wb-slot > .na-barra > .muted { font-size: 12px; }
+
+/* Modo foco (⌃⌘F): sem barra e sem faixa da Albion até o ponteiro tocar a borda de cima (body.foco-ver) */
+body.foco:not(.foco-ver) .win.foco > .win-bar { display: none; }
+body.foco #menubar { transition: transform .18s ease; }
+body.foco:not(.foco-ver) #menubar { transform: translateY(-100%); }
+@media (prefers-reduced-motion: reduce) { body.foco #menubar { transition: none; } }

@@ -109,5 +109,17 @@ Não mede o WebKit do app nem memória.
 Contagem de um segmento (origem = site E (domínio começa com d1 OU não abriu nenhum e-mail)) sobre 50 mil leads em SQLite na memória:
 **64 ms** (`cargo test cinquenta_mil_leads_contam_rapido -- --nocapture`, M1). O teste falha acima de 3 s. A contagem roda 250 ms depois da última mudança na regra.
 
+## Altura do cromo da janela maximizada (2026-12-06, decisão #117)
+
+Distância do alto da tela até o começo do conteúdo, com a janela maximizada, medida pelo passo "Janela maximizada" do
+autoteste (`tools/selftest.sh`, janela de 1280×800 pt, `getBoundingClientRect`). "Antes" é a faixa da Albion mais o cromo
+da mesma janela sem maximizar, que era o que a janela maximizada empilhava até a #117.
+
+| janela | antes | depois |
+|---|---|---|
+| Notas (faixa, barra da janela, barra da nota) | 118 px | 28 px (a barra da nota sobe para a barra da janela, que é a faixa) |
+| Avalon (faixa, barra da janela, abas, endereço) | 149 px | 65 px (faixa com título e –/▢/× + uma linha de abas e endereço) |
+| Avalon em modo foco (⌃⌘F) | — | 0 px (o cromo volta ao encostar o ponteiro na borda de cima) |
+
 ## Ainda não medido
 Abrir apps com muitos dados na tela (Livreiro com centenas de livros, desenho de quadros grandes do Fluxo), RAM com dados reais, boot e RAM do build leve.

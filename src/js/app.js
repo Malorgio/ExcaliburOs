@@ -112,6 +112,7 @@ async function boot() {
     if (id === 'search') spotlight.show();
     else if (id === 'visao') missao.executar({ acao: 'visao' });
     else if (id === 'mesa-esq' || id === 'mesa-dir') missao.executar({ acao: 'ir', passo: id === 'mesa-esq' ? -1 : 1 });
+    else if (id === 'janela-max' || id === 'janela-foco') { const f = wm.focusedWin(); if (f) (id === 'janela-max' ? wm.toggleMax : wm.alternarFoco)(f.id); }
     else if (id === 'new-tab') wm.open('browser', { payload: { newTab: true } });
     else if (id === 'focus-url') wm.open('browser', { payload: { focusUrl: true } });
     else if (id === 'close-tab') {

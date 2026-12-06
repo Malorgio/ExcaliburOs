@@ -163,17 +163,19 @@ export async function mount(root, ctx) {
 
   function paint() {
     clear(box);
+    ctx.barraMax?.(null, 'dir');
     if (!S.acc) return box.append(setup());
     if (S.compose) return box.append(composer());
-    box.append(el('div', { style: 'display:flex;flex-direction:column;height:100%' },
-      el('div', { class: 'ed-bar' }, el('span', { class: 'muted', text: S.acc.email }), el('div', { class: 'grow' }),
-        iconBtn('refresh', 'Atualizar', refresh),
-        iconBtn('edit', 'Escrever e-mail', () => { S.compose = { to: '', subject: '', body: '' }; paint(); }),
-        iconBtn('logout', 'Sair da conta', () => { S.acc = null; S.list = []; S.folders = []; try { localStorage.removeItem(KEY); } catch { /* ok */ } paint(); })),
+    const barra = el('div', { class: 'ed-bar' }, el('span', { class: 'muted', text: S.acc.email }), el('div', { class: 'grow' }),
+      iconBtn('refresh', 'Atualizar', refresh),
+      iconBtn('edit', 'Escrever e-mail', () => { S.compose = { to: '', subject: '', body: '' }; paint(); }),
+      iconBtn('logout', 'Sair da conta', () => { S.acc = null; S.list = []; S.folders = []; try { localStorage.removeItem(KEY); } catch { /* ok */ } paint(); }));
+    box.append(el('div', { style: 'display:flex;flex-direction:column;height:100%' }, barra,
       el('div', { class: 'mail-cols', style: 'flex:1;display:grid;min-height:0' },
         sidebar(),
         el('div', { style: 'overflow:auto;border-right:1px solid var(--bd)' }, list()),
         viewer())));
+    ctx.barraMax?.(barra, 'dir'); // maximizado, sobe para a barra da janela (decisão #117)
   }
 
   // "Enviar para… › Courier": abre o compositor já preenchido (o usuário revisa e envia)

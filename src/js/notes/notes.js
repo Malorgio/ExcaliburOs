@@ -50,6 +50,7 @@ export async function mount(root, ctx) {
     el('div', { class: 'editor' }, bar, el('div', { class: 'ed-main' }, area, preview, graphBox, ac), back)));
 
   ctx.getText = () => area.value;
+  ctx.barraMax?.(bar, 'dir'); // maximizado, a barra da nota sobe para a barra da janela (decisão #117)
 
   async function refresh() {
     const [ns, fs, ts, names] = await Promise.all([invoke('notes_list'), invoke('notes_folders'), invoke('notes_tags'), invoke('notes_names')]);
