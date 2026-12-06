@@ -6,6 +6,7 @@ import { el, errMsg, overlayHooks, usarCss } from '../util.js';
 import { renderMarkdown } from '../md.js';
 import * as wm from '../windows/wm.js';
 import { runAgent } from './nova-agent.js';
+import { ativacao } from './nova-core.js';
 import { escolher } from './nova-modelos.js';
 import { stepEl, askConfirm, dictation } from './nova-ui.js';
 import { isIntent, parseIntent } from './nova-intent.js';
@@ -53,7 +54,7 @@ function open() {
     try { status = await invoke('ai_status'); } catch { /* offline */ }
     try {
       const usar = status?.model || (status?.local ? escolher(status.models, text) : '');
-      if (!status?.reachable || !usar) {
+      if (!ativacao(text) && (!status?.reachable || !usar)) {
         thinking.remove();
         if (isIntent(text)) { const p = parseIntent(text); if (p.title) { turn.append(intentCard(p, () => input.focus())); return; } }
         rosto?.fase('pronta', { pedido: text });

@@ -33,3 +33,23 @@ test('argumentos e prompt', () => {
   assert.match(p, /; segunda-feira 2026-12-07/);
   assert.equal(clip('abcdef', 3), 'abc…');
 });
+
+test('Nova executiva: prompt honesto, frase de ativação e relatório com o estado real (decisão #137)', async () => {
+  const { agentPrompt, ativacao, relatorioModoTotal } = await import('../../src/js/ai/nova-core.js');
+  const p = agentPrompt({ now: new Date(2026, 11, 6, 9, 0), modoTotal: true });
+  assert.match(p, /agente executiva/); assert.match(p, /nunca lê o Cofre/); assert.match(p, /Nunca diga que uma mensagem/);
+  assert.match(p, /Missão executada/); assert.match(p, /Modo total de acesso ligado/);
+  assert.doesNotMatch(agentPrompt({}), /Modo total/);
+  assert.equal(ativacao('Ativar modo total de acesso para a Nova no Excalibur.'), 'ligar');
+  assert.equal(ativacao('nova, ativa o modo total'), 'ligar');
+  assert.equal(ativacao('Desativar modo total'), 'desligar');
+  assert.equal(ativacao('como ativar o modo total?'), null);
+  assert.equal(ativacao('ativar modo total de acesso e apagar tudo'), null);
+  const sem = relatorioModoTotal({ ligar: true, ferramentas: 50, apps: 34, elo: { ligado: false, pareado: null } });
+  assert.match(sem, /50 ferramentas/); assert.match(sem, /nenhum celular pareado/); assert.doesNotMatch(sem, /sincronizad/);
+  assert.match(sem, /Cofre fica fora/); assert.match(sem, /primeira missão\?$/);
+  const com = relatorioModoTotal({ ligar: true, ferramentas: 50, apps: 34, modelo: 'qwen3.5:4b', elo: { ligado: true, pareado: { nome: 'iPhone' } } });
+  assert.match(com, /pareado com iPhone, ponte ligada/); assert.match(com, /qwen3\.5:4b/); assert.match(com, /fotos, ligações e SMS do celular ainda não/);
+  assert.match(relatorioModoTotal({ ligar: true, elo: null }), /indisponível/);
+  assert.match(relatorioModoTotal({ ligar: false }), /desligado/);
+});

@@ -19,7 +19,7 @@ A base está pronta e verificada no app real:
 - **Escritório** com Documento, Planilha e Apresentação sobre motores dedicados, isolados num processo com sandbox.
 - **Estúdio** com Foto, Vetor e Página.
 - **Segurança**: abas web sem nenhuma permissão, caminhos confinados à pasta pessoal, segredos só no Cofre, zero telemetria.
-- **Qualidade**: 267 testes Rust, 249 testes JS e 119 passos de autoteste de ponta a ponta; integração contínua a cada push.
+- **Qualidade**: 267 testes Rust, 250 testes JS e 119 passos de autoteste de ponta a ponta; integração contínua a cada push.
 
 O que separa a prévia de uma versão pública é **distribuição** e **validação com contas e aparelhos reais**.
 

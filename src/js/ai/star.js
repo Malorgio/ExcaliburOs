@@ -12,7 +12,7 @@ import { isIntent, parseIntent } from './nova-intent.js';
 import { intentCard, mountAgent } from './agent.js';
 import { runAgent } from './nova-agent.js';
 import { stepEl, askConfirm, dictation } from './nova-ui.js';
-import { saudacao } from './nova-core.js';
+import { saudacao, ativacao } from './nova-core.js';
 import { escolher, simples } from './nova-modelos.js';
 import { getAccount } from '../desktop/lock.js';
 
@@ -239,6 +239,8 @@ export async function mount(root, ctx) {
         return;
       }
     }
+    // frase de ativação do modo total: responde com o estado real mesmo sem modelo (decisão #137)
+    if (ativacao(text)) { if (!S.conv) S.conv = await call('conv_new', {}); input.value = ''; return agent(text); }
     if (!S.status?.reachable || !usar(text)) { toast('A Nova está sem modelo: escolha um em Configurar.', true); configurar(true); return; }
     if (!S.conv) S.conv = await call('conv_new', {});
     // sem contexto anexado e sem edição: a Nova age (ferramentas); com contexto, conversa em streaming como antes
@@ -264,7 +266,7 @@ export async function mount(root, ctx) {
       await call('ai_msg_add', { conv: S.conv, role: 'user', content: text });
       const history = S.msgs.slice(0, -1).filter((m) => m.role === 'user' || m.role === 'assistant');
       const { reply, steps } = await runAgent({
-        history, text, model: usar(text), signal: ctrl.signal,
+        history, text, model: S.status?.reachable ? usar(text) : '', signal: ctrl.signal,
         onStep: (st) => { const n = stepEl(st); const old = nodes.get(st.id); if (old) old.replaceWith(n); else stepsBox.append(n); nodes.set(st.id, n); msgs.scrollTop = msgs.scrollHeight; },
         confirm: (c) => askConfirm(stepsBox, c),
       });

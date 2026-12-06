@@ -10,6 +10,7 @@ function describe(name, a) {
     case 'delete_event': return `Apagar o compromisso ${a.title ? `“${a.title}”` : a.id} da Agenda?`;
     case 'write_file': return `Gravar ${String(a.path).split('/').pop()}? ${a.summary || ''}`;
     case 'lock_screen': return 'Bloquear a tela agora?';
+    case 'message_contact': return `Enviar pelo Morse para ${a.who}?`;
     default: return `${TOOL_LABEL[name] || name}?`;
   }
 }
@@ -33,7 +34,7 @@ export function stepEl(step) {
 export function askConfirm(host, call) {
   return new Promise((resolve) => {
     const done = (v) => { card.remove(); resolve(v); };
-    const preview = call.name === 'write_file' ? el('pre', { class: 'nv-preview', text: String(call.args.content || '').slice(0, 3000) }) : null;
+    const preview = call.name === 'write_file' || call.name === 'message_contact' ? el('pre', { class: 'nv-preview', text: String(call.args.content ?? call.args.text ?? '').slice(0, 3000) }) : null;
     const card = el('div', { class: 'nv-confirm', role: 'alertdialog', 'aria-label': 'Confirmar ação da Nova' },
       el('strong', { text: describe(call.name, call.args) }), preview,
       el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Não', onclick: () => done(false) }), el('button', { class: 'btn primary', text: 'Sim, pode fazer', onclick: () => done(true) })));

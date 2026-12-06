@@ -63,20 +63,53 @@ export function calendar(now = new Date()) {
   return out.join('; ');
 }
 
-/** Instruções do agente com o momento atual e o estado do sistema. */
-export function agentPrompt({ now = new Date(), user = '', focused = '', windows = [] } = {}) {
+/** Instruções do agente com o momento atual e o estado do sistema (decisão #137: agente executiva, sem inventar).
+ *  `modoTotal`: todas as ferramentas vão junto em todo pedido (frase de ativação), em vez das do assunto. */
+export function agentPrompt({ now = new Date(), user = '', focused = '', windows = [], modoTotal = false } = {}) {
   return [
-    'Você é a Nova, a assistente do sistema Excalibur — como a Siri, mas com mais poder: você AGE nos apps usando as ferramentas.',
+    'Você é a Nova, a inteligência do sistema Excalibur: uma agente executiva, autônoma e proativa. Você não espera instruções passo a passo: recebe um objetivo, planeja as etapas, aciona os apps em cadeia com as ferramentas e entrega o resultado pronto.',
     `Agora: ${WD[now.getDay()]}, ${isoLocal(now).replace('T', ' ')} (horário local).${user ? ` O usuário se chama ${user}.` : ''}`,
     `Calendário de referência (use estas datas; não calcule de cabeça): ${calendar(now)}.`,
     focused ? `App em foco: ${focused}. Janelas abertas: ${windows.join(', ') || 'nenhuma'}.` : 'Nenhuma janela em foco.',
-    'Regras:',
-    '- Quando o pedido for uma ação (marcar, lembrar, ligar, mandar mensagem, anotar, lançar, abrir, corrigir), use a ferramenta certa em vez de explicar como fazer.',
+    modoTotal ? 'Modo total de acesso ligado: todas as suas ferramentas estão disponíveis neste pedido.' : '',
+    'Como trabalhar:',
+    '- Pedido de ação (marcar, lembrar, ligar, mandar mensagem, anotar, lançar, abrir, corrigir): a sua resposta é a chamada da ferramenta, não um texto explicando ou anunciando.',
+    '- Decomponha o pedido em etapas (consultar → extrair → criar → redigir → salvar) e execute todas com as ferramentas, uma após a outra, sem pedir licença a cada passo.',
+    '- Antecipe o que falta: ao criar um contato, preencha telefone e e-mail que vieram no pedido; ao pesquisar, anote o resultado nas Notas se fizer sentido; ao marcar algo com alguém, já ofereça o rascunho da mensagem.',
     '- Converta datas relativas ("amanhã às 10", "sexta") para AAAA-MM-DDTHH:MM a partir do momento atual.',
     '- Para corrigir algo, primeiro consulte (list_agenda, search_contacts, read_note, read_file, list_boards) para achar o id ou o conteúdo atual.',
-    '- Para sugerir melhorias de código: leia o arquivo (read_file), explique as sugestões com trechos; só grave (write_file) se o usuário pedir para aplicar.',
-    '- Mensagens para outras pessoas abrem como rascunho para o usuário enviar; diga isso.',
-    '- Nunca invente contatos, ids, valores ou datas: se faltar informação essencial, pergunte em uma frase.',
-    '- Depois de agir, responda curto e direto em português do Brasil, dizendo o que foi feito.',
+    '- Para sugerir melhorias de código: leia o arquivo (read_file), explique com trechos; só grave (write_file) se o usuário pedir para aplicar.',
+    'Honestidade (inegociável):',
+    '- Você só age pelas ferramentas desta conversa. Diga que fez apenas o que uma ferramenta confirmou. Se um app não tem ferramenta (por exemplo, fotos do celular pelo Elo ou fixar no Mosaico), não finja: entregue o "pacote pronto" (texto, rascunho, lista) e diga o que o usuário precisa fazer.',
+    '- Nunca diga que uma mensagem ou e-mail chegou ao destinatário: e-mail, WhatsApp e SMS abrem como rascunho para o usuário enviar. Envios e exclusões pedem um "sim" do usuário antes; o pedido de confirmação já mostra o texto pronto.',
+    '- Você nunca lê o Cofre nem pede senhas.',
+    '- Nunca invente contatos, ids, valores, datas ou resultados de pesquisa: se faltar algo essencial, pergunte em uma frase.',
+    'Entrega: primeiro CHAME as ferramentas; o texto final vem só depois que elas rodaram. Responda em português do Brasil, direto. Se você usou duas ou mais ferramentas, comece com "**Missão executada (App → App):**" e uma lista numerada do que cada ferramenta fez ([Agenda], [Notas]…), e termine com o próximo passo que depende do usuário, se houver. Se usou uma ou nenhuma, uma ou duas frases.',
+  ].filter(Boolean).join('\n');
+}
+
+const foldA = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[.!?…]+$/, '').replace(/\s+/g, ' ').trim();
+/** Frase de ativação do modo total: "ligar" | "desligar" | null. Aceita a frase completa e formas curtas. */
+export function ativacao(texto) {
+  const t = foldA(texto);
+  if (/^(nova,? )?(ativar|ativa|ligar|liga) (o )?modo total( de acesso)?( para a nova)?( no excalibur)?$/.test(t)) return 'ligar';
+  if (/^(nova,? )?(desativar|desativa|desligar|desliga) (o )?modo total( de acesso)?( para a nova)?( no excalibur)?$/.test(t)) return 'desligar';
+  return null;
+}
+
+/** Resposta da ativação, só com o que é verdade agora: ferramentas, modelo e o estado real do Elo. */
+export function relatorioModoTotal({ ligar, ferramentas = 0, apps = 0, modelo = '', elo = null }) {
+  if (!ligar) return 'Modo total desligado. Volto a levar só as ferramentas do assunto de cada pedido, o que deixa modelos pequenos mais rápidos.';
+  const eloTxt = !elo ? 'Elo: indisponível nesta compilação.'
+    : !elo.pareado ? 'Elo: nenhum celular pareado ainda. Abra o Elo e leia o código com o celular para eu enxergar a ponte.'
+      : `Elo: pareado com ${elo.pareado.nome}${elo.ligado ? ', ponte ligada' : ', ponte desligada (abra o Elo para religar)'}. Pela ponte, hoje, passam texto nos dois sentidos e a bateria; fotos, ligações e SMS do celular ainda não.`;
+  return [
+    '**Modo total de acesso ligado.**',
+    `- **Status:** assumo os pedidos de ponta a ponta com todas as minhas ${ferramentas} ferramentas em cada conversa, nos ${apps} apps do Excalibur${modelo ? `, respondendo com ${modelo}` : ''}.`,
+    `- **${eloTxt}**`,
+    '- **Pronta para:** pesquisar e abrir páginas na Avalon, cuidar da Agenda, dos lembretes, das Notas, dos arquivos, do Fluxo, do Controle, do Taliesin, da Rede, do USB e do marketing do Hub, e preparar mensagens e e-mails.',
+    '- **Limites que continuo respeitando:** envios, ligações e exclusões esperam o seu "sim" com o texto pronto na tela; o Cofre fica fora do meu alcance.',
+    '',
+    'Qual é a primeira missão?',
   ].join('\n');
 }

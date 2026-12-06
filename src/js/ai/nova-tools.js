@@ -3,7 +3,8 @@
 //   read — só consulta (roda direto);
 //   act  — cria ou muda algo reversível (roda direto e deixa "Desfazer");
 //   ask  — liga, apaga, grava arquivo ou mexe em algo sensível (só roda depois de você confirmar).
-// Nada aqui envia mensagem sozinho: WhatsApp, e-mail e SMS abrem o rascunho para você revisar e enviar.
+// Nada aqui envia mensagem sozinho: WhatsApp, e-mail e SMS abrem o rascunho para você revisar e enviar; o Morse, que envia
+// de verdade, pede confirmação com o texto na tela (`pergunta`).
 // O Cofre nunca é lido pela Nova.
 import { invoke } from '../api.js';
 import * as wm from '../windows/wm.js';
@@ -12,7 +13,7 @@ import { checkDateTime, matchPeople, clip } from './nova-core.js';
 import { itemFila, fmtTempo, fmtLonga } from '../media/taliesin-core.js';
 
 const S = (type, description, extra = {}) => ({ type, description, ...extra });
-const tool = (name, level, description, properties, required, run) => ({ name, level, description, properties, required, run });
+const tool = (name, level, description, properties, required, run, extra = {}) => ({ name, level, description, properties, required, run, ...extra });
 const home = async () => (await invoke('fs_places'))[0]?.path || '';
 const occ = (o) => `${o.all_day ? o.occ_start.slice(0, 10) + ' (dia todo)' : o.occ_start.replace('T', ' ')} — ${o.title}${o.location ? ' @ ' + o.location : ''} [id ${o.id}]`;
 
@@ -118,7 +119,7 @@ export const TOOLS = [
       else if (service === 'sms') { if (!p.phone) throw new Error(`${p.name} não tem telefone.`); await navigator.clipboard?.writeText(text).catch(() => {}); await invoke('morse_open', { service: 'sms', phone: p.phone }); }
       else { if (!p.npub) throw new Error(`${p.name} não tem npub para o Morse cifrado.`); await invoke('chat_send', { to: p.npub, text }); return { text: 'Mensagem cifrada enviada pelo Morse.', say: `✉️ Enviei pelo Morse para ${p.name}` }; }
       return { text: `Rascunho aberto no ${service} para ${p.name}; o usuário revisa e envia.`, say: `✉️ Rascunho para ${p.name} no ${service} (revise e envie)` };
-    }),
+    }, { pergunta: (a) => a.service === 'morse' }), // o Morse envia de verdade: pede o "sim" com o texto na tela (decisão #137)
 
   // ---------------------------------------------------------------- Notas
   tool('search_notes', 'read', 'Busca nas Notas.', { query: S('string', 'termos') }, ['query'],

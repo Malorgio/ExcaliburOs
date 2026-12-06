@@ -5,13 +5,28 @@ import * as wm from '../windows/wm.js';
 import { getAccount } from '../desktop/lock.js';
 import { byName, toolSchemas } from './nova-tools.js';
 import { ferramentas } from './nova-modelos.js';
-import { agentPrompt, parseArgs, clip } from './nova-core.js';
+import { agentPrompt, parseArgs, clip, ativacao, relatorioModoTotal } from './nova-core.js';
+import { APPS } from '../windows/registry.js';
 
 const MAX_ROUNDS = 8;
+const CHAVE_TOTAL = 'exc.nova.modoTotal'; // preferência de interface, não segredo (localStorage já é separado por conta)
+
+/** Modo total de acesso (decisão #137): todas as ferramentas vão em todo pedido, não só as do assunto. */
+export const modoTotal = () => { try { return localStorage.getItem(CHAVE_TOTAL) === '1'; } catch { return false; } };
+function definirModoTotal(on) { try { if (on) localStorage.setItem(CHAVE_TOTAL, '1'); else localStorage.removeItem(CHAVE_TOTAL); } catch { /* sem armazenamento */ } }
+
+/** A frase de ativação liga ou desliga o modo total e responde com o estado real (sem modelo: funciona offline). */
+export async function responderAtivacao(text, model = '') {
+  const a = ativacao(text);
+  if (!a) return null;
+  definirModoTotal(a === 'ligar');
+  const elo = await invoke('elo_info').catch(() => null);
+  return relatorioModoTotal({ ligar: a === 'ligar', ferramentas: toolSchemas().length, apps: Object.keys(APPS).length, modelo: model, elo });
+}
 
 export function systemMessage() {
   const f = wm.focusedWin();
-  return { role: 'system', content: agentPrompt({ user: getAccount()?.name || '', focused: f?.titleEl.textContent || '', windows: wm.list().map((w) => w.titleEl.textContent) }) };
+  return { role: 'system', content: agentPrompt({ user: getAccount()?.name || '', focused: f?.titleEl.textContent || '', windows: wm.list().map((w) => w.titleEl.textContent), modoTotal: modoTotal() }) };
 }
 
 /**
@@ -26,8 +41,10 @@ export function systemMessage() {
  * @returns {Promise<{reply: string, steps: object[]}>}
  */
 export async function runAgent({ history = [], text, model, onStep = () => {}, confirm = async () => false, complete, signal } = {}) {
+  const ativ = await responderAtivacao(text, model);
+  if (ativ) return { reply: ativ, steps: [] };
   const call = complete || ((messages, tools) => invoke('ai_complete', { messages, tools, model: model || null }));
-  const nomes = ferramentas(text, history.filter((m) => m.role === 'user').map((m) => m.content));
+  const nomes = modoTotal() ? new Set(toolSchemas().map((t) => t.function.name)) : ferramentas(text, history.filter((m) => m.role === 'user').map((m) => m.content));
   const tools = toolSchemas().filter((t) => nomes.has(t.function.name));
   const msgs = [systemMessage(), ...history.slice(-16).map((m) => ({ role: m.role, content: m.content })), { role: 'user', content: text }];
   const steps = [];
@@ -45,7 +62,7 @@ export async function runAgent({ history = [], text, model, onStep = () => {}, c
         if (!t) throw new Error(`Ferramenta desconhecida: ${c.name}`);
         step.args = parseArgs(c.arguments);
         for (const req of t.required) if (step.args[req] == null || step.args[req] === '') throw new Error(`Falta “${req}”.`);
-        if (t.level === 'ask') {
+        if (t.level === 'ask' || t.pergunta?.(step.args)) { // pergunta(args): "act" que vira "ask" conforme o pedido (enviar de verdade)
           step.status = 'confirm'; onStep({ ...step });
           if (!(await confirm({ name: c.name, args: step.args, description: t.description }))) {
             step.status = 'denied'; steps.push(step); onStep({ ...step });

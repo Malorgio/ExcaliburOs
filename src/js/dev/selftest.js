@@ -1924,14 +1924,15 @@ export async function runUi() {
     dispatchEvent(new KeyboardEvent('keydown', { key: '?', metaKey: true, shiftKey: true, bubbles: true, cancelable: true }));
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Guia' && focusedWin(), 4000, 'janela do Guia');
     const conta = await invoke('account_get'), cofre = await invoke('bainha_status');
-    const prog = await waitFor(() => w.querySelector('.gu-prog')?.textContent, 3000, 'progresso');
     const esperado = (conta.has_pin ? 1 : 0) + (cofre.existe ? 1 : 0);
-    assert(prog.startsWith(`${esperado} de 2`), `progresso "${prog}", esperado ${esperado} (senha ${conta.has_pin}, Cofre ${cofre.existe})`);
+    // a primeira pintura sai antes da conferência (assíncrona): espera o número certo
+    await waitFor(() => w.querySelector('.gu-prog')?.textContent.startsWith(`${esperado} de 2`), 3000, 'progresso')
+      .catch(() => { throw new Error(`progresso "${w.querySelector('.gu-prog')?.textContent}", esperado ${esperado} (senha ${conta.has_pin}, Cofre ${cofre.existe})`); });
     assert(!!w.querySelector('[data-id="senha"]').classList.contains('feito') === !!conta.has_pin, 'marca da senha não bate com a conta');
     const busca = w.querySelector('.gu-busca');
-    busca.value = 'MESAS teclas'; busca.dispatchEvent(new Event('input'));
+    busca.value = 'MESAS shift'; busca.dispatchEvent(new Event('input')); // "Janelas e mesas" (título do tópico) + "Shift" (texto)
     const titulos = [...w.querySelectorAll('.gu-item h3')].map((h) => h.textContent);
-    assert(titulos.length && titulos.every((t) => t) && w.querySelector('#gu-t-janelas'), `busca: ${titulos}`);
+    assert(titulos.includes('Visão geral das janelas') && w.querySelector('#gu-t-janelas') && !w.querySelector('#gu-t-privacidade'), `busca: ${titulos}`);
     busca.value = 'xyzzy'; busca.dispatchEvent(new Event('input'));
     assert(w.querySelector('.gu-vazio'), 'busca sem resultado deveria dizer');
     busca.value = ''; busca.dispatchEvent(new Event('input'));
@@ -2538,7 +2539,7 @@ export async function runLeakScenarios() {
     return vistos.join(' · ');
   });
 
-  await step('Nova agente: ferramentas reais nos apps (modelo simulado), Desfazer e confirmação obrigatória', async () => {
+  await step('Nova agente: ferramentas reais nos apps (modelo simulado), Desfazer, confirmação obrigatória e modo total de acesso', async () => {
     const { runAgent } = await import('../ai/nova-agent.js');
     await invoke('person_save', { person: { id: 0, name: 'Bruna Agente', phone: '+5531977776666', email: 'bruna@exemplo.com', npub: '', notes: '' } });
     // o "modelo" pede ferramentas em sequência, como um modelo com tools faria
@@ -2576,12 +2577,28 @@ export async function runLeakScenarios() {
     let r2 = 0;
     const { steps: s2 } = await runAgent({ text: 'x', complete: async () => (r2++ === 0 ? { content: '', tool_calls: [{ id: 'z', name: 'format_disk', arguments: '{}' }, { id: 'y', name: 'create_event', arguments: '{"title":"x","start":"amanhã"}' }] } : { content: 'ok', tool_calls: [] }) });
     assert(s2.every((x) => x.status === 'error'), JSON.stringify(s2));
+    // decisão #137: a frase de ativação responde sem modelo, com o estado real do Elo; no modo total vão todas as ferramentas;
+    // mandar pelo Morse (que envia de verdade) pede o "sim" mesmo sendo uma ação comum
+    const ag = await import('../ai/nova-agent.js'), { toolSchemas } = await import('../ai/nova-tools.js');
+    const at = await runAgent({ text: 'Ativar modo total de acesso para a Nova no Excalibur.', complete: async () => { throw new Error('a ativação não deveria chamar o modelo'); } });
+    assert(ag.modoTotal() && /Modo total de acesso ligado/.test(at.reply) && /Elo: (nenhum celular pareado|pareado com|indisponível)/.test(at.reply) && /Cofre fica fora/.test(at.reply), at.reply);
+    let enviadas = 0;
+    const pedido = [];
+    const r3 = await runAgent({ text: 'oi', confirm: async (c) => { pedido.push(c.name); return false; }, complete: async (msgs, tools) => {
+      enviadas = enviadas || tools.length;
+      assert(/Modo total de acesso ligado/.test(msgs[0].content) && /nunca lê o Cofre/.test(msgs[0].content), 'prompt do modo total');
+      return msgs.some((m) => m.role === 'tool') ? { content: 'ok', tool_calls: [] } : { content: '', tool_calls: [{ id: 'm1', name: 'message_contact', arguments: '{"who":"Bruna Agente","service":"morse","text":"Oi, Bruna!"}' }] };
+    } });
+    assert(enviadas === toolSchemas().length, `modo total levou ${enviadas} de ${toolSchemas().length} ferramentas`);
+    assert(pedido.join() === 'message_contact' && r3.steps[0].status === 'denied', `Morse sem confirmação: ${JSON.stringify(r3.steps.map((x) => [x.name, x.status]))}`);
+    const des = await runAgent({ text: 'desativar modo total' });
+    assert(!ag.modoTotal() && /desligado/.test(des.reply), des.reply);
     // Nova rápida abre com ⌥Espaço e fecha com Esc
     dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', altKey: true, bubbles: true }));
     const q = await waitFor(() => document.querySelector('.nq input'), 4000, 'Nova rápida');
     q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await waitFor(() => !document.querySelector('.nq'), 2000, 'fechar Nova rápida');
-    return '4 rodadas: busca, compromisso, nota, ligação negada; Desfazer ok; erros devolvidos ao modelo; ⌥Espaço ok';
+    return '4 rodadas: busca, compromisso, nota, ligação negada; Desfazer ok; erros devolvidos ao modelo; modo total com todas as ferramentas; Morse pede o sim; ⌥Espaço ok';
   });
   await step('Merlim › Utilidades: área de transferência (sem senhas), trechos, endereço limpo, monitor, estante, acordado, desinstalador e caches', async () => {
     const home = (await invoke('fs_places'))[0].path;
