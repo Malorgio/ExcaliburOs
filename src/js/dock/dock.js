@@ -2,6 +2,7 @@
 import { invoke } from '../api.js';
 import { el, clear, toast, usarCss } from '../util.js';
 import { APPS, DEFAULT_DOCK, iconSvg } from '../windows/registry.js';
+import * as missao from '../desktop/missao.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from '../desktop/menu.js';
 import { placed, dockLook, TILE_COLORS, TILE_FALLBACK } from './dock-core.js';
@@ -87,6 +88,13 @@ export function render() {
   if (dragging) { renderLater = true; return; }
   renderLater = false;
   clear(dock);
+  // visão geral das janelas (decisão #131): o primeiro botão, como a Visão de Tarefas do Windows e as Atividades do GNOME
+  const vg = el('button', { class: 'dk dk-visao', 'aria-label': 'Visão geral das janelas', 'aria-keyshortcuts': 'Shift Shift',
+    onmouseenter: () => showTip(vg, 'Visão geral (Shift duas vezes)'), onmouseleave: hideTip, onfocus: () => showTip(vg, 'Visão geral (Shift duas vezes)'), onblur: hideTip,
+    onclick: () => { hideTip(); missao.alternar(); } });
+  vg.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="7.5" height="6.5" rx="1.6"/><rect x="13" y="4.5" width="7.5" height="6.5" rx="1.6"/><rect x="3.5" y="13" width="7.5" height="6.5" rx="1.6"/><rect x="13" y="13" width="7.5" height="6.5" rx="1.6"/></svg>'; // SVG estático
+  vg.style.setProperty('--tile', TILE_FALLBACK);
+  dock.append(vg);
   const focusedApp = wm.focusedWin()?.appId;
   // sem separadores entre grupos (pedido de Felipe, decisão #50): apps abertos e não fixados vêm no fim
   ids().forEach((appId) => {
@@ -180,9 +188,16 @@ export function init(settings) {
   autohide = !!settings.dock_autohide;
   setPosition(settings.dock_position);
   // rolagem quando os ícones não cabem: a roda do mouse anda no sentido do Dock
+  // sem ícones sobrando, rolar para cima sobre a Dock abre a visão geral e para baixo fecha (decisão #131): o equivalente
+  // do gesto de três dedos para quem usa mouse. "Para cima" é o movimento do dedo/roda, com ou sem rolagem natural.
+  let soma = 0, zera = 0;
   dock.addEventListener('wheel', (e) => {
-    if (side !== 'bottom' || dock.scrollWidth <= dock.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    e.preventDefault(); dock.scrollLeft += e.deltaY;
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    if (side === 'bottom' && dock.scrollWidth > dock.clientWidth) { dock.scrollLeft += e.deltaY; return; }
+    soma += e.webkitDirectionInvertedFromDevice ? -e.deltaY : e.deltaY;
+    clearTimeout(zera); zera = setTimeout(() => { soma = 0; }, 350);
+    if (soma < -40) { soma = 0; missao.abrir(); } else if (soma > 40) { soma = 0; missao.fechar(); }
   }, { passive: false });
   dock.addEventListener('scroll', hideTip);
 }

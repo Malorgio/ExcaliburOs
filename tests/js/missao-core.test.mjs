@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { grade, vizinha, destinoAoRemover, atalho } from '../../src/js/desktop/missao-core.js';
+import { grade, vizinha, destinoAoRemover, atalho, shiftDuplo, teclaNaVisao } from '../../src/js/desktop/missao-core.js';
 
 const sobrepoe = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -32,4 +32,33 @@ test('atalhos ⌃⌥', () => {
   assert.deepEqual(atalho(k('¡', { code: 'Digit1' })), { acao: 'numero', n: 1 });
   assert.equal(atalho({ ...k('ArrowUp'), altKey: false }), null);
   assert.equal(atalho({ ...k('ArrowUp'), metaKey: true }), null);
+});
+
+test('Shift duas vezes: só toques curtos, sem tecla no meio', () => {
+  const tocar = (f, t, dur = 80) => { f('down', 'Shift', t); return f('up', 'Shift', t + dur); };
+  let f = shiftDuplo();
+  assert.equal(tocar(f, 0), false); assert.equal(tocar(f, 200), true); // dois toques rápidos
+  assert.equal(tocar(f, 400), false); // o terceiro começa de novo
+  f = shiftDuplo();
+  tocar(f, 0); assert.equal(tocar(f, 700), false); // devagar demais
+  f = shiftDuplo();
+  tocar(f, 0); f('down', 'a', 120); assert.equal(tocar(f, 200), false); // digitou no meio
+  f = shiftDuplo();
+  f('down', 'Shift', 0); f('down', 'A', 50); f('up', 'Shift', 90); assert.equal(tocar(f, 200), false); // maiúscula não conta
+  f = shiftDuplo();
+  tocar(f, 0); assert.equal(tocar(f, 150, 500), false); // segurou o Shift
+  f = shiftDuplo();
+  f('down', 'Shift', 0); f('down', 'Shift', 30, true); f('up', 'Shift', 60); assert.equal(tocar(f, 200), true); // repetição do SO
+});
+
+test('⌃⌥ só no Mac; dentro da visão geral as teclas não pedem modificador', () => {
+  const k = (key, extra = {}) => ({ key, code: '', ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, ...extra });
+  assert.deepEqual(atalho(k('ArrowUp', { ctrlKey: true, altKey: true }), true), { acao: 'visao' });
+  assert.equal(atalho(k('ArrowUp', { ctrlKey: true, altKey: true }), false), null);
+  assert.equal(atalho(k('1', { code: 'Digit1', ctrlKey: true, altKey: true }), false), null); // AltGr+1 = ¹ no Windows
+  assert.deepEqual(teclaNaVisao(k('ArrowLeft')), { acao: 'ir', passo: -1 });
+  assert.deepEqual(teclaNaVisao(k('ArrowRight', { shiftKey: true })), { acao: 'mover', passo: 1 });
+  assert.deepEqual(teclaNaVisao(k('3', { code: 'Digit3' })), { acao: 'numero', n: 3 });
+  assert.equal(teclaNaVisao(k('ArrowLeft', { ctrlKey: true })), null);
+  assert.equal(teclaNaVisao(k('a')), null);
 });

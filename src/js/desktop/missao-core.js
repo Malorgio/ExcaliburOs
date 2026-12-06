@@ -44,13 +44,44 @@ export function destinoAoRemover(lista, removida) {
   return i > 0 ? lista[i - 1] : lista[1];
 }
 
-/** Atalho de teclado → ação. Ctrl+Option (⌃⌥) porque ⌃↑ e ⌃←/→ o macOS captura antes do app. */
-export function atalho(e) {
-  if (!e.ctrlKey || !e.altKey || e.metaKey) return null;
+/**
+ * Atalho de teclado → ação. Ctrl+Option (⌃⌥) porque ⌃↑ e ⌃←/→ o macOS captura antes do app. Só no Mac (decisão #131):
+ * no Windows Ctrl+Alt é o AltGr (⌃⌥1 digitaria ¹) e no Linux o GNOME troca de área de trabalho com Ctrl+Alt+setas.
+ */
+export function atalho(e, mac = true) {
+  if (!mac || !e.ctrlKey || !e.altKey || e.metaKey) return null;
   if (e.key === 'ArrowUp') return { acao: 'visao' };
   if (e.key === 'ArrowDown') return { acao: 'sair' };
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return { acao: e.shiftKey ? 'mover' : 'ir', passo: e.key === 'ArrowLeft' ? -1 : 1 };
   const d = /^Digit([1-9])$/.exec(e.code || '');
   if (d) return { acao: 'numero', n: Number(d[1]) };
+  return null;
+}
+
+/**
+ * Shift duas vezes (decisão #131): o atalho da visão geral que vale igual no Mac, no Windows e no Linux. Conta só
+ * toques curtos (< 300 ms) de Shift sozinho, com menos de 400 ms entre eles e nenhuma outra tecla no meio — digitar
+ * uma maiúscula (Shift + letra) nunca dispara. Devolve uma função (tipo, tecla, t, repetida) → true quando disparou.
+ */
+export function shiftDuplo({ toque = 300, intervalo = 400 } = {}) {
+  let desceu = null, sujo = false, ultimo = 0;
+  return (tipo, tecla, t, repetida = false) => {
+    if (tecla !== 'Shift') { if (tipo === 'down') { sujo = true; ultimo = 0; } return false; }
+    if (tipo === 'down') { if (!repetida && desceu == null) { desceu = t; sujo = false; } return false; }
+    const curto = desceu != null && !sujo && t - desceu < toque;
+    desceu = null;
+    if (!curto) { ultimo = 0; return false; }
+    if (ultimo && t - ultimo < intervalo) { ultimo = 0; return true; }
+    ultimo = t;
+    return false;
+  };
+}
+
+/** Teclas dentro da visão geral, sem modificador: ← → mesa vizinha, ⇧← ⇧→ leva a janela, 1–9 vai à mesa. */
+export function teclaNaVisao(e) {
+  if (e.ctrlKey || e.altKey || e.metaKey) return null;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return { acao: e.shiftKey ? 'mover' : 'ir', passo: e.key === 'ArrowLeft' ? -1 : 1 };
+  const d = /^Digit([1-9])$/.exec(e.code || '');
+  if (d && !e.shiftKey) return { acao: 'numero', n: Number(d[1]) };
   return null;
 }

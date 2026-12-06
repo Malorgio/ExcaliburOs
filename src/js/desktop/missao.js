@@ -4,10 +4,15 @@
 // Atalhos (⌃⌥ porque ⌃↑ e ⌃←/→ o macOS captura antes de qualquer app): ⌃⌥↑ visão geral, ⌃⌥←/→ mesa vizinha,
 // ⌃⌥1–9 mesa N, ⌃⌥⇧←/→ leva a janela em foco junto. No trackpad: pinçar com dois dedos na mesa (fundo) abre a visão geral.
 // O gesto de três dedos para cima é do macOS: ele não chega a nenhum app.
+// Decisão #131: em qualquer sistema, Shift duas vezes abre e fecha; dentro da visão geral, ← → trocam de mesa, 1–9 vão à
+// mesa, ⇧← ⇧→ levam a janela, Tab escolhe e Enter abre. Os ⌃⌥ ficam só no Mac (AltGr no Windows, mesas do GNOME no Linux).
+// Na Dock: o primeiro botão e rolar para cima sobre ela.
 import * as wm from '../windows/wm.js';
 import { el, usarCss } from '../util.js';
 import { iconSvg } from '../windows/registry.js';
-import { grade, vizinha, atalho } from './missao-core.js';
+import { grade, vizinha, atalho, shiftDuplo, teclaNaVisao } from './missao-core.js';
+
+const MAC = /Mac/.test(navigator.platform || navigator.userAgent);
 
 const layer = document.getElementById('windows');
 let aberto = null; // { raiz, faixa, alvos: Map(id → hit), rel: Function }
@@ -62,6 +67,7 @@ function layout() {
     if (!hit) {
       hit = el('button', { class: 'visao-alvo', 'aria-label': `${w.titleEl.textContent} — trazer para a frente` }, el('span', { class: 'visao-rot', text: w.titleEl.textContent }));
       hit.addEventListener('pointerdown', (e) => arrastar(e, w, hit));
+      hit.addEventListener('click', (e) => { if (e.detail === 0) fechar(w.id); }); // Enter ou Espaço no teclado
       aberto.raiz.append(hit);
       aberto.alvos.set(w.id, hit);
     }
@@ -113,7 +119,7 @@ export async function abrir() {
   const faixa = el('div', { class: 'mesas', role: 'toolbar', 'aria-label': 'Mesas' });
   const vazio = el('p', { class: 'visao-vazia', text: 'Nenhuma janela nesta mesa.', hidden: true });
   const raiz = el('div', { id: 'visao', role: 'dialog', 'aria-label': 'Visão geral das janelas', tabindex: '-1' }, faixa, vazio,
-    el('p', { class: 'visao-dica', text: '⌃⌥← ⌃⌥→ trocam de mesa · arraste uma janela até uma mesa para movê-la · Esc fecha' }));
+    el('p', { class: 'visao-dica', text: '← → trocam de mesa · 1–9 vão à mesa · ⇧← ⇧→ levam a janela · Tab escolhe, Enter abre · arraste uma janela até uma mesa · Esc ou Shift duas vezes fecha' }));
   raiz.addEventListener('pointerdown', (e) => { if (e.target === raiz || e.target === vazio) fechar(); });
   document.body.append(raiz);
   layer.classList.add('visao');
@@ -121,7 +127,7 @@ export async function abrir() {
   desenharFaixa(); layout();
   aberto.rel = () => layout();
   addEventListener('resize', aberto.rel);
-  raiz.focus();
+  (aberto.alvos.get(wm.focusedWin()?.id) || raiz).focus(); // começa na janela em foco: Tab anda pelas outras
 }
 
 export function fechar(focoId = null) {
@@ -151,6 +157,7 @@ export function executar(a) {
   ultimo = { acao: chave, t: agora };
   const { lista, atual } = wm.espacos();
   if (a.acao === 'visao') alternar();
+  else if (a.acao === 'abrir') abrir();
   else if (a.acao === 'sair') fechar();
   else if (a.acao === 'ir') irPara(vizinha(lista, atual, a.passo));
   else if (a.acao === 'numero') irPara(lista[a.n - 1]);
@@ -162,13 +169,19 @@ export function executar(a) {
 }
 
 export function instalar() {
+  const duplo = shiftDuplo();
   addEventListener('keydown', (e) => {
+    duplo('down', e.key, e.timeStamp, e.repeat);
     if (aberto && e.key === 'Escape') { e.preventDefault(); fechar(); return; }
-    const a = atalho(e);
+    const a = atalho(e, MAC) || (aberto ? teclaNaVisao(e) : null);
     if (!a) return;
     e.preventDefault(); e.stopPropagation();
     executar(a);
   }, true);
+  addEventListener('keyup', (e) => {
+    if (duplo('up', e.key, e.timeStamp) && !document.body.classList.contains('locked')) executar({ acao: 'visao' });
+  }, true);
+  addEventListener('blur', () => duplo('down', '', 0)); // trocar de app no meio não vale como toque
   // trackpad: pinçar (dois dedos) sobre o fundo da mesa abre a visão geral (gesto do WebKit no macOS)
   const fundo = document.getElementById('desktop') || document.body;
   fundo.addEventListener('gestureend', (e) => { if (!aberto && e.scale < 0.75 && !e.target.closest?.('.win')) abrir(); });
@@ -180,11 +193,11 @@ export function itensMenu() {
   const { lista, atual } = wm.espacos();
   const w = wm.focusedWin();
   return [
-    { label: 'Visão geral das janelas', kbd: '⌃⌥↑', action: abrir },
+    { label: 'Visão geral das janelas', kbd: '⇧⇧', action: abrir },
     { label: 'Nova mesa', disabled: lista.length >= 9, action: () => { const n = wm.novoEspaco(); if (n) irPara(n); } },
-    { label: 'Mesa à esquerda', kbd: '⌃⌥←', disabled: lista[0] === atual, action: () => executar({ acao: 'ir', passo: -1 }) },
-    { label: 'Mesa à direita', kbd: '⌃⌥→', disabled: lista.at(-1) === atual, action: () => executar({ acao: 'ir', passo: 1 }) },
-    { label: 'Mover janela para a mesa à direita', kbd: '⌃⌥⇧→', disabled: !w || lista.at(-1) === atual, action: () => executar({ acao: 'mover', passo: 1 }) },
+    { label: 'Mesa à esquerda', kbd: MAC ? '⌃⌥←' : null, disabled: lista[0] === atual, action: () => executar({ acao: 'ir', passo: -1 }) },
+    { label: 'Mesa à direita', kbd: MAC ? '⌃⌥→' : null, disabled: lista.at(-1) === atual, action: () => executar({ acao: 'ir', passo: 1 }) },
+    { label: 'Mover janela para a mesa à direita', kbd: MAC ? '⌃⌥⇧→' : null, disabled: !w || lista.at(-1) === atual, action: () => executar({ acao: 'mover', passo: 1 }) },
     ...(lista.length > 1 ? [{ label: `Remover ${nomeMesa(atual)}`, action: () => wm.removerEspaco(atual) }] : []),
   ];
 }

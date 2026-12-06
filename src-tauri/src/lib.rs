@@ -158,17 +158,20 @@ pub fn run() {
                     &MenuItem::with_id(h, "search", "Busca universal", true, Some("CmdOrCtrl+K"))?,
                 ],
             )?;
-            // mesas e visão geral: no menu nativo para valer também com o foco numa página da Avalon (decisão #57)
+            // mesas e visão geral: no menu nativo para valer também com o foco numa página da Avalon (decisão #57); os ⌃⌥ só no
+            // Mac: no Windows Ctrl+Alt é o AltGr e no Linux o GNOME troca de área de trabalho com eles (decisão #131)
             let janela_menu = Submenu::with_items(
                 h, "Janela", true,
                 &[
-                    &MenuItem::with_id(h, "visao", "Visão geral das janelas", true, Some("Ctrl+Alt+Up"))?,
-                    &MenuItem::with_id(h, "mesa-esq", "Mesa à esquerda", true, Some("Ctrl+Alt+Left"))?,
-                    &MenuItem::with_id(h, "mesa-dir", "Mesa à direita", true, Some("Ctrl+Alt+Right"))?,
+                    &MenuItem::with_id(h, "visao", "Visão geral das janelas", true, cfg!(target_os = "macos").then_some("Ctrl+Alt+Up"))?,
+                    &MenuItem::with_id(h, "mesa-esq", "Mesa à esquerda", true, cfg!(target_os = "macos").then_some("Ctrl+Alt+Left"))?,
+                    &MenuItem::with_id(h, "mesa-dir", "Mesa à direita", true, cfg!(target_os = "macos").then_some("Ctrl+Alt+Right"))?,
                     // janela em foco do Excalibur (decisão #117); no menu nativo para valer com o foco numa página da Avalon
                     &PredefinedMenuItem::separator(h)?,
                     &MenuItem::with_id(h, "janela-max", "Maximizar ou restaurar a janela", true, Some("Ctrl+Cmd+Up"))?,
                     &MenuItem::with_id(h, "janela-foco", "Modo foco", true, Some("Ctrl+Cmd+F"))?,
+                    // Modo Excalibur (decisão #134): ⌃⌘E no Mac (vizinho do ⌃⌘F); F11, a tela cheia de sempre, no resto
+                    &MenuItem::with_id(h, "modo-excalibur", "Modo Excalibur", true, Some(if cfg!(target_os = "macos") { "Ctrl+Cmd+E" } else { "F11" }))?,
                 ],
             )?;
             app.set_menu(Menu::with_items(h, &[&app_menu, &edit_menu, &nav_menu, &janela_menu])?)?;
@@ -185,6 +188,7 @@ pub fn run() {
             // navegador
             browser::browser_set_rect,
             semaforo::janela_semaforo,
+            semaforo::modo_excalibur,
             foto::browser_foto,
             browser::browser_suspend,
             browser::tab_new,
