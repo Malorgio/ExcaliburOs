@@ -60,8 +60,22 @@
 @keyframes nr-fala { 0% { opacity: 1; } 33.3% { opacity: 0; } }
 @keyframes nr-olhar { 0%, 100% { transform: translateX(-7px); } 50% { transform: translateX(7px); } }
 @keyframes nr-antena { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+/* decisão #129: respira, olha para o ponteiro (--gx/--gy, de -1 a 1) e treme com cócegas (--forca) */
+.nr { --gx: 0; --gy: 0; --forca: .5; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nr .nr-respira, .nr .nr-treme, .nr .nr-giro, .nr .nr-mira, .nr .nr-antena { transform-box: view-box; }
+.nr .nr-respira { animation: nr-respirar 4.2s ease-in-out infinite; transform-origin: 108px 187px; }
+.nr .nr-giro { transform-origin: 108px 150px; transition: transform .4s cubic-bezier(.2, .8, .3, 1);
+  transform: translate(calc(var(--gx) * 6px), calc(var(--gy) * 4px)) rotate(calc(var(--gx) * 9deg)); }
+.nr .nr-mira { transition: transform .22s ease-out; transform: translate(calc(var(--gx) * 11px), calc(var(--gy) * 8px)); }
+.nr .nr-antena { transform-origin: 111px 44px; transition: transform .7s cubic-bezier(.3, 1.6, .5, 1); transform: rotate(calc(var(--gx) * -14deg)); }
+.nr .nr-treme { transform-origin: 108px 187px; }
+.nr.cocegas .nr-treme { animation: nr-cocegas .3s ease-in-out infinite; }
+.nr.cocegas .nr-antena { transition-duration: .15s; transform: rotate(calc(var(--forca) * 22deg)); }
+@keyframes nr-respirar { 0%, 100% { transform: none; } 50% { transform: translateY(-3px) scale(1.012); } }
+@keyframes nr-cocegas { 0%, 100% { transform: none; } 25% { transform: translateY(-4px) rotate(calc(var(--forca) * -10deg)); } 75% { transform: translateY(-4px) rotate(calc(var(--forca) * 10deg)); } }
 @media (prefers-reduced-motion: reduce) {
   .nr *, .nr .nr-rosto { animation: none !important; }
+  .nr .nr-giro, .nr .nr-mira, .nr .nr-antena { transform: none !important; transition: none; }
   .nr.falando .nr-fala0 { opacity: 1; }
 }
 .ai-ola .nr { margin: 0 auto 14px; }

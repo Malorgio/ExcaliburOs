@@ -2486,6 +2486,18 @@ export async function runLeakScenarios() {
     const anim = getComputedStyle(grande.querySelector('.nr-pisca')).animationName;
     const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
     assert(reduzir ? anim === 'none' : anim === 'nr-piscar', `piscar: ${anim}`);
+    // decisão #129: cócegas ao clicar (ri, depois brinca) e o olhar segue o ponteiro
+    grande.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    assert(grande.classList.contains('cocegas') && grande.dataset.x === 'rindo' && mini.dataset.x === 'neutra', `cócegas: ${grande.dataset.x}`);
+    for (let i = 0; i < 3; i++) grande.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    assert(grande.dataset.x === 'lingua', `4 cliques: ${grande.dataset.x}`);
+    await waitFor(() => !grande.classList.contains('cocegas') && grande.dataset.x === 'neutra', 3000, 'volta da cócegas à expressão de antes');
+    if (!reduzir) {
+      const r = grande.getBoundingClientRect();
+      dispatchEvent(new PointerEvent('pointermove', { clientX: r.left - 400, clientY: r.top + r.height / 2 }));
+      await waitFor(() => Number(grande.style.getPropertyValue('--gx')) < -0.5, 2000, 'olhar para a esquerda');
+      vistos.push(`cócegas e olhar (gx ${grande.style.getPropertyValue('--gx')})`);
+    }
     const quick = await import('../ai/nova-quick.js');
     quick.toggle(true);
     const nq = await waitFor(() => document.querySelector('.nq-bar .nr'), 3000, 'rosto na Nova rápida');

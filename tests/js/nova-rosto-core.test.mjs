@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reacao, rostoPara, tempoFala, EXPRESSOES, PISCA } from '../../src/js/ai/nova-rosto-core.js';
+import { reacao, rostoPara, tempoFala, EXPRESSOES, PISCA, olharPara, cocegas, FIM_COCEGAS } from '../../src/js/ai/nova-rosto-core.js';
 import { ARTE } from '../../src/js/ai/nova-rosto-arte.js';
 
 test('reação ao texto do pedido ou da busca', () => {
@@ -38,4 +38,21 @@ test('arte: toda expressão tem os dois olhos e a boca', () => {
   }
   for (const k of PISCA) assert.ok(EXPRESSOES[k]);
   assert.ok(ARTE.base.length >= 6 && ARTE.base.every(([, cor]) => /^#[0-9a-f]{6}$/.test(cor)));
+});
+
+test('olhar segue o ponteiro com comprimento até 1', () => {
+  assert.deepEqual(olharPara(0, 0), { gx: 0, gy: 0 });
+  assert.deepEqual(olharPara(180, 0), { gx: 0.5, gy: 0 }); // perto: proporcional
+  assert.deepEqual(olharPara(-3600, 0), { gx: -1, gy: 0 }); // longe: no máximo
+  const { gx, gy } = olharPara(3000, 4000);
+  assert.ok(Math.abs(Math.hypot(gx, gy) - 1) < 0.01 && gx > 0 && gy > 0);
+});
+
+test('cócegas: ri, brinca e pede trégua; expressões existem na arte', () => {
+  assert.equal(cocegas(1).expressao, 'rindo');
+  assert.equal(cocegas(4).expressao, 'lingua');
+  assert.equal(cocegas(9).expressao, 'marota');
+  assert.ok(cocegas(2).forca > cocegas(1).forca && cocegas(9).forca <= 1);
+  for (const n of [1, 4, 9]) assert.ok(ARTE.faces[cocegas(n).expressao]);
+  assert.ok(FIM_COCEGAS >= 800 && FIM_COCEGAS <= 3000);
 });

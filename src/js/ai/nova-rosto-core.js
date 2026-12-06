@@ -47,3 +47,22 @@ export function rostoPara(fase, { pedido = '', resposta = '' } = {}) {
 
 /** Quanto tempo (ms) a boca mexe para uma resposta: ~45 ms por caractere, entre 0,8 s e 6 s. */
 export const tempoFala = (texto) => Math.max(800, Math.min(6000, String(texto || '').length * 45));
+
+/**
+ * Para onde a Nova olha (decisão #129): vetor do centro do rosto até o ponteiro, em px, vira {gx, gy} com
+ * comprimento até 1. Perto do rosto o olhar é proporcional; a partir de `raio` px fica no máximo.
+ */
+export function olharPara(dx, dy, raio = 360) {
+  const k = 1 / Math.max(raio, Math.hypot(dx, dy) || 0);
+  const r = (v) => Math.round(v * k * 1000) / 1000 || 0;
+  return { gx: r(dx), gy: r(dy) };
+}
+
+/** Reação às cócegas pelo número de cliques seguidos: ri, depois brinca, depois pede trégua. */
+export function cocegas(n) {
+  if (n >= 7) return { expressao: 'marota', forca: 1 };
+  if (n >= 4) return { expressao: 'lingua', forca: 0.8 };
+  return { expressao: 'rindo', forca: n >= 2 ? 0.6 : 0.4 };
+}
+/** Quanto tempo (ms) depois do último clique ela volta ao normal. */
+export const FIM_COCEGAS = 1300;
