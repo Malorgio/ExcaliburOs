@@ -16,6 +16,7 @@ mod conta;
 mod contas;
 mod marketing;
 mod rede;
+mod usb;
 mod morse;
 mod teams;
 mod agenda;
@@ -87,7 +88,8 @@ pub fn run() {
         .setup(|app| {
             // primeiro de tudo: qual conta este processo serve (dados, Cofre e pastas dependem disso)
             contas::iniciar(app.handle())?;
-            rede::iniciar(app.handle()); // só o verificador do Elo automático, se ligado
+            rede::iniciar(app.handle());
+            usb::iniciar(app.handle()); // só se a vigilância de USB estiver ligada // só o verificador do Elo automático, se ligado
             marketing::iniciar(app.handle()); // envio interrompido fica pausado; agendador só se houver campanha agendada
             agenda::start_alerts(app.handle().clone()); // avisos da Agenda (uma consulta a cada 30 s)
             utils::start(app.handle()); // histórico da área de transferência, só se o usuário ligou
@@ -608,6 +610,16 @@ pub fn run() {
             hub::hub_delete,
             hub::hub_account_to_operador,
             hub::hub_opp_to_proposal,
+            usb::usb_estado,
+            usb::usb_inventario,
+            usb::usb_configurar,
+            usb::usb_homologados,
+            usb::usb_homologar,
+            usb::usb_eventos,
+            usb::usb_audit_add,
+            usb::usb_ejetar,
+            usb::usb_formatar,
+            usb::usb_apagar,
             rede::rede_estado,
             rede::rede_configurar,
             rede::rede_varrer,
@@ -721,6 +733,7 @@ pub fn run() {
             // autoteste (só funciona com a feature `selftest`)
             selftest::selftest_report,
             marketing::mk_selftest_provider,
+            usb::usb_selftest_imagem,
             selftest::selftest_probe_tab,
             selftest::selftest_pin_click,
             selftest::selftest_image_button,

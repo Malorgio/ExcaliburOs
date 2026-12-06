@@ -324,6 +324,23 @@ export const TOOLS = [
       const r = await invoke('rede_varrer', { actor: 'nova' });
       return { text: `${r.online} aparelho(s) online, ${r.novos.length} novo(s), ${r.sairam} saíram.`, say: `📶 ${r.online} na rede${r.novos.length ? `, ${r.novos.length} novo(s)` : ''}`, open: () => wm.open('rede') };
     }),
+  // ---------------------------------------------------------------- USB (formatar e apagar ficam fora da Nova: só no app, com o nome digitado)
+  tool('usb_listar', 'read', 'Lista os aparelhos ligados às portas USB (nome, fabricante, VID:PID, série, homologado ou não) e as unidades removíveis (volumes, sistema de arquivos, espaço, se podem ser formatadas).', {}, [],
+    async () => {
+      const inv = await invoke('usb_inventario');
+      await invoke('usb_audit_add', { action: 'consultou USB', detail: `${inv.aparelhos.length} aparelho(s), ${inv.discos.length} unidade(s)` }).catch(() => {});
+      const { tamanho, nomeAparelho } = await import('../settings/usb-core.js');
+      const a = inv.aparelhos.map((x) => `${nomeAparelho(x)} — ${x.vid}:${x.pid}${x.serie ? ` série ${x.serie}` : ''}, ${x.tipo}, ${x.homologado ? 'homologado' : 'NÃO homologado'} [chave ${x.chave}]`);
+      const d = inv.discos.map((x) => `Unidade ${x.id} (${x.nome}, ${tamanho(x.tamanho)}): ${x.volumes.map((v) => `${v.nome || 'sem nome'} ${v.fs} ${v.livre != null ? tamanho(v.livre) + ' livres' : ''}`).join('; ') || 'sem volume'}${x.protegido ? ` — protegida: ${x.protegido}` : ''}`);
+      return { text: [...a, ...d].join('\n') || 'Nada conectado às portas USB.' };
+    }),
+  tool('usb_ejetar', 'ask', 'Ejeta uma unidade removível (pelo id, de usb_listar) para poder desconectar com segurança.', { disco: S('string', 'id da unidade, ex.: disk4') }, ['disco'],
+    async ({ disco }) => { await invoke('usb_ejetar', { disco, actor: 'nova' }); return { text: 'Unidade ejetada.', say: `⏏︎ ${disco} ejetada`, open: () => wm.open('usb') }; }),
+  tool('usb_homologar', 'act', 'Põe ou tira um aparelho USB da lista de homologados (chave de usb_listar; VID:PID homologa o modelo inteiro).', { chave: S('string', 'VID:PID ou VID:PID:série'), nome: S('string', 'nome para a lista'), homologar: S('boolean', 'true põe, false tira') }, ['chave', 'homologar'],
+    async ({ chave, nome, homologar }) => {
+      await invoke('usb_homologar', { chave, nome: nome || '', valor: !!homologar, actor: 'nova' });
+      return { text: homologar ? 'Homologado.' : 'Retirado dos homologados.', say: `🔌 ${clip(nome || chave, 40)} ${homologar ? 'homologado' : 'fora da lista'}`, undo: () => invoke('usb_homologar', { chave, nome: nome || '', valor: !homologar, actor: 'nova' }), open: () => wm.open('usb') };
+    }),
 ];
 
 export const byName = new Map(TOOLS.map((t) => [t.name, t]));

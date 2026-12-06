@@ -1,0 +1,39 @@
+/* Gestor de USB (decisão #119): carregado pelo wm.js ao abrir o app */
+.ub { display: flex; flex-direction: column; height: 100%; min-height: 0; container-type: inline-size; }
+.ub-ic { display: inline-flex; width: 24px; height: 24px; flex: none; color: var(--accent); }
+.ub-ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ub-topo { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.ub-abas { display: flex; gap: 4px; flex-wrap: wrap; }
+.ub-aba { background: none; border: 0; color: var(--muted); padding: 6px 10px; border-radius: 8px; cursor: pointer; font: inherit; }
+.ub-aba:hover { background: var(--s2); color: var(--text); }
+.ub-aba.on { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+.ub-vig { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--accent-soft); color: var(--text); white-space: nowrap; }
+.ub-corpo { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.ub-prog { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--s1); font-size: 12px; }
+.ub-prog progress { flex: 1; min-width: 80px; accent-color: var(--accent); }
+.ub-aviso { color: var(--danger); margin: 0; }
+.ub-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ub-item { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--s1); }
+.ub-txt { display: flex; flex-direction: column; min-width: 0; } .ub-txt > * { overflow-wrap: anywhere; } .ub-txt .muted { font-size: 11px; }
+.ub-mono { font-family: Menlo, monospace; font-size: 11px; }
+.ub-tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--danger); color: var(--danger); white-space: nowrap; }
+.ub-tag.ok { border-color: var(--border); color: var(--muted); }
+.ub-disco { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--s1); }
+.ub-disco-cab { display: flex; align-items: center; gap: 12px; }
+.ub-disco h3 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.ub-disco-cab .muted { font-size: 11px; }
+.ub-uso { height: 8px; border-radius: 4px; background: var(--s2); overflow: hidden; } .ub-uso i { display: block; height: 100%; background: var(--accent); }
+.ub-vols { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.ub-vols li { display: flex; gap: 8px; flex-wrap: wrap; }
+.ub-protegido { margin: 0; font-size: 12px; color: var(--muted); }
+.ub-acoes { gap: 8px; justify-content: flex-end; }
+.ub-tab { width: 100%; border-collapse: collapse; font-size: 12px; }
+.ub-tab th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.ub-tab td { padding: 6px 8px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.ub-tab tr.ub-alerta td:nth-child(3) { color: var(--danger); }
+.ub-aj { max-width: 760px; gap: 10px; }
+.ub-dlg { width: min(480px, calc(100vw - 32px)); gap: 10px; }
+.ub-dlg label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.ub-campos { display: flex; flex-direction: column; gap: 8px; }
+.ub-dica { font-size: 11px; margin: 0; }
+@container (max-width: 640px) { .ub-item { flex-wrap: wrap; } }

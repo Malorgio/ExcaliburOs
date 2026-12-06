@@ -19,7 +19,7 @@ A base está pronta e verificada no app real:
 - **Escritório** com Documento, Planilha e Apresentação sobre motores dedicados, isolados num processo com sandbox.
 - **Estúdio** com Foto, Vetor e Página.
 - **Segurança**: abas web sem nenhuma permissão, caminhos confinados à pasta pessoal, segredos só no Cofre, zero telemetria.
-- **Qualidade**: 257 testes Rust, 233 testes JS e 114 passos de autoteste de ponta a ponta; integração contínua a cada push.
+- **Qualidade**: 263 testes Rust, 236 testes JS e 115 passos de autoteste de ponta a ponta; integração contínua a cada push.
 
 O que separa a prévia de uma versão pública é **distribuição** e **validação com contas e aparelhos reais**.
 
@@ -76,12 +76,14 @@ Visão da rede local e sincronização do celular sem fricção.
 Unidades móveis com segurança, no macOS, no Windows e no Linux.
 
 - [ ] Inventário ao vivo de portas e aparelhos USB: fabricante, produto, série, tipo, velocidade, ponto de montagem, sistema de
-      arquivos, capacidade e saúde quando o disco informa
+      arquivos, capacidade e saúde quando o disco informa (app USB, decisão #119; macOS conferido com imagem de disco, falta pendrive
+      de verdade; Linux e Windows só com amostras)
 - [ ] Formatar (exFAT, FAT32, NTFS, ext4, APFS; GPT ou MBR), apagar com sobrescrita e ejetar, com progresso ao vivo; discos internos
-      e do sistema nunca aparecem como formatáveis; confirmação digitando o rótulo
+      e do sistema nunca aparecem como formatáveis; confirmação digitando o rótulo (macOS conferido no autoteste com imagem de disco:
+      exFAT/GPT pela janela, FAT32/MBR, zeros, ejetar, disco interno recusado; NTFS e ext4 só no Linux/Windows, não testados)
 - [ ] Lista de aparelhos homologados, alerta e ejeção automática do que não está nela; histórico de conexões e de formatações
 - [ ] Relatórios com exportação CSV e PDF; ferramentas da Nova com confirmação e auditoria
-- [ ] Bloqueio real e modo somente leitura aparecem desabilitados e explicados enquanto exigirem extensão de sistema
+- [x] Bloqueio real e modo somente leitura aparecem desabilitados e explicados enquanto exigirem extensão de sistema (USB › Ajustes)
 
 ## 1.0 · Lançamento
 

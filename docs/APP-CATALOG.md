@@ -18,6 +18,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | `cloud` | **Nuvem** | Pastas dos serviços de nuvem encontrados no computador | real | Conexão por OAuth além do token |
 | `vault` | **Cofre** | Senhas e segredos internos (chave dupla 2SKD, Argon2id, AES‑256‑GCM), TOTP, gerador, Sentinela | real | Preenchimento automático, passkeys, anexos |
 | `privacy` | **Segurança** | Roteamento pela rede Tor, verificado antes de se declarar ativo; dados de navegação | parcial | Depende do `tor` instalado |
+| `usb` | **USB** | Aparelhos nas portas USB, unidades removíveis (formatar, apagar com sobrescrita, ejetar), homologação, vigilância, histórico e relatórios | parcial | Teste com pendrive de verdade; Linux e Windows não testados em máquina real; bloqueio de verdade (extensão do sistema) |
 | `settings` | **Ajustes** | Aparência, Dock, conta e senha, contas do computador, atalhos, privacidade | real | — |
 
 ## Produtividade
@@ -74,7 +75,6 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | id | Nome | Função |
 |---|---|---|
 | `help` | **Guia** | Ajuda pesquisável, atalhos e limites conhecidos (ROADMAP 0.2) |
-| `usb` | **Gestor de USB** | Portas e unidades móveis: inventário, formatar, apagar, ejetar, homologação (ROADMAP 0.6) |
 | `transfer` | **Transmitir** | Cliente SFTP com credenciais no Cofre |
 
 ## Regras que valem para todo app

@@ -1664,6 +1664,54 @@ export async function runUi() {
     return `${r.online} aparelho(s) em ${e.interface.cidr}, roteador ${rot.fabricante || 'sem fabricante conhecido'}; contadores de ${a.iface}`;
   });
 
+  await step('USB: unidade externa (imagem de disco real) aparece, disco interno protegido, formatar com o nome digitado, apagar, ejetar, homologar e histórico', async () => {
+    const disco = await invoke('usb_selftest_imagem', { criar: true });
+    try {
+      let inv = await invoke('usb_inventario');
+      const d = inv.discos.find((x) => x.id === disco);
+      assert(d && d.protegido == null && d.volumes[0]?.nome === 'AUTOTESTE', `unidade de teste: ${JSON.stringify(inv.discos.map((x) => [x.id, x.protegido, x.volumes.map((v) => v.nome)]))}`);
+      assert(!inv.discos.some((x) => x.interno || x.sistema), 'disco interno ou do sistema apareceu na lista');
+      // o Rust relê o disco e recusa o interno mesmo que a interface peça
+      const interno = await invoke('usb_formatar', { disco: 'disk0', fs: 'exfat', esquema: 'gpt', rotulo: 'X', confirmacao: 'disk0' }).then(() => 'formatou!', (e) => String(e));
+      assert(/não está mais conectada|interno|sistema/.test(interno), `disco interno: ${interno}`);
+      const errada = await invoke('usb_formatar', { disco, fs: 'exfat', esquema: 'gpt', rotulo: 'X', confirmacao: 'autoteste' }).then(() => 'formatou!', (e) => String(e));
+      assert(errada.includes('AUTOTESTE'), `confirmação errada passou: ${errada}`);
+      // formatar pela janela: o botão só libera com o nome digitado
+      (await import('../windows/wm.js')).open('usb');
+      const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'USB' && focusedWin(), 4000, 'janela do USB');
+      (await waitFor(() => [...w.querySelectorAll('.ub-aba')].find((b) => b.textContent === 'Unidades'), 4000, 'aba Unidades')).click();
+      const fmt = await waitFor(() => [...w.querySelectorAll('.ub-disco')].find((s) => s.textContent.includes(disco))?.querySelector('.ub-acoes .btn:not(.danger)'), 6000, 'botão Formatar');
+      fmt.click();
+      const dlg = await waitFor(() => document.querySelector('.ub-dlg'), 3000, 'diálogo de formatar');
+      const nome = dlg.querySelector('input[aria-label="Nome da unidade"]'), conf = dlg.querySelector('input[aria-label^="Digite"]'), ok = dlg.querySelector('.btn.danger');
+      nome.value = 'Fotos'; nome.dispatchEvent(new Event('input'));
+      assert(ok.disabled, 'formatar liberado sem confirmação');
+      conf.value = 'AUTOTESTE'; conf.dispatchEvent(new Event('input'));
+      assert(!ok.disabled, 'confirmação certa não liberou');
+      ok.click();
+      let formatada = false;
+      for (let i = 0; i < 60 && !formatada; i++) {
+        await sleep(500);
+        formatada = (await invoke('usb_inventario')).discos.find((x) => x.id === disco)?.volumes.some((v) => v.nome === 'Fotos' && /exfat/i.test(v.fs));
+      }
+      assert(formatada, 'unidade não ficou formatada como Fotos (exFAT)');
+      // apagar com sobrescrita (zeros) pelo comando, com a confirmação nova
+      await invoke('usb_apagar', { disco, aleatorio: false, confirmacao: 'Fotos' });
+      inv = await invoke('usb_inventario');
+      assert(inv.discos.find((x) => x.id === disco)?.volumes.length === 0, 'apagar deixou volume');
+      await invoke('usb_formatar', { disco, fs: 'fat32', esquema: 'mbr', rotulo: 'pen', confirmacao: disco });
+      assert((await invoke('usb_inventario')).discos.find((x) => x.id === disco)?.volumes.some((v) => v.nome === 'PEN'), 'FAT32 com nome em maiúsculas');
+      await invoke('usb_ejetar', { disco });
+      assert(!(await invoke('usb_inventario')).discos.some((x) => x.id === disco), 'ejetar não tirou a unidade');
+      await invoke('usb_homologar', { chave: '0781:5581', nome: 'Pendrive de teste', valor: true });
+      assert((await invoke('usb_homologados')).some(([k]) => k === '0781:5581'), 'homologação');
+      await invoke('usb_homologar', { chave: '0781:5581', nome: 'Pendrive de teste', valor: false });
+      const ev = (await invoke('usb_eventos', {})).map((e) => e[2]);
+      for (const t of ['formatado', 'apagado', 'ejetado', 'homologado', 'homologação retirada']) assert(ev.includes(t), `histórico sem “${t}”: ${ev.join(', ')}`);
+      return `${disco}: exFAT “Fotos” pela janela, apagado com zeros, FAT32 MBR “PEN”, ejetado; disco interno recusado; ${inv.aparelhos.length} aparelho(s) USB reais listados`;
+    } finally { await invoke('usb_selftest_imagem', { criar: false }).catch(() => {}); }
+  });
+
   await step('Atalho global ⌃⌥Espaço: registrado no sistema ao abrir; o toggle dos Ajustes desliga e religa de verdade', async () => {
     assert(await invoke('atalho_global_estado'), 'atalho não ficou registrado ao abrir (outro app usando ⌃⌥Espaço?)');
     (await import('../windows/wm.js')).open('settings', { payload: { section: 'geral' } });

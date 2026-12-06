@@ -7,7 +7,7 @@ export const CATEGORIAS = [
   { id: 'criatividade', nome: 'Criatividade', apps: ['studio', 'mosaic', 'typeface'] },
   { id: 'entretenimento', nome: 'Entretenimento', apps: ['player', 'library', 'chess'] },
   { id: 'desenvolvimento', nome: 'Desenvolvimento', apps: ['code', 'git'] },
-  { id: 'utilitarios', nome: 'Utilitários e Ferramentas', apps: ['files', 'settings', 'trash', 'vault', 'privacy'] },
+  { id: 'utilitarios', nome: 'Utilitários e Ferramentas', apps: ['files', 'settings', 'trash', 'vault', 'privacy', 'usb'] },
 ];
 export const EXIBICOES = [['categoria', 'Categoria'], ['grade', 'Grade'], ['lista', 'Lista']];
 
