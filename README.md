@@ -8,7 +8,7 @@ Produtividade, criação, comunicação e privacidade, rodando no seu computador
 
 <p align="center">
   <img alt="Versão" src="https://img.shields.io/badge/vers%C3%A3o-0.1%20pr%C3%A9via-0a7d6c">
-  <img alt="Testes" src="https://img.shields.io/badge/testes-231%20Rust%20·%20216%20JS%20·%20108%20e2e-2ea44f">
+  <img alt="Testes" src="https://img.shields.io/badge/testes-267%20Rust%20·%20250%20JS%20·%20119%20e2e-2ea44f">
   <img alt="Tauri" src="https://img.shields.io/badge/Tauri-v2-24c8db?logo=tauri&logoColor=white">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-1.77%2B-b7410e?logo=rust&logoColor=white">
   <img alt="Plataforma" src="https://img.shields.io/badge/plataforma-macOS-lightgrey?logo=apple">
@@ -18,7 +18,7 @@ Produtividade, criação, comunicação e privacidade, rodando no seu computador
 
 ## Visão geral
 
-O Excalibur OS é um **Ecossistema de Trabalho Leve**: reúne **31 aplicativos** numa única área de trabalho: barra superior, Dock, janelas com magnetismo, busca
+O Excalibur OS é um **Ecossistema de Trabalho Leve**: reúne **34 aplicativos** numa única área de trabalho: barra superior, Dock, janelas com magnetismo, busca
 universal e tela de bloqueio. Tudo é desenhado por um só WebView do sistema e servido por um núcleo em Rust. As "janelas" são
 elementos da interface, não processos. Cada app só é carregado quando você o abre.
 
@@ -45,6 +45,17 @@ comunicação.
 
 O detalhe de cada app, com limitações conhecidas, está em [`docs/STATUS.md`](docs/STATUS.md).
 
+## A área de trabalho
+
+- **Visão geral das janelas e mesas**: Shift duas vezes, o primeiro botão da Dock ou rolar para cima sobre ela; dentro dela,
+  ← → trocam de mesa, 1–9 vão direto, Tab escolhe a janela. No Mac, também ⌃⌥ e o gesto de pinça no trackpad.
+- **Modo Excalibur**: tela cheia como sistema principal. No Mac, a barra de menus e a Dock do macOS somem de vez e ⌘Tab abre o
+  alternador das janelas do Excalibur; para sair, segure Esc por 2 segundos, use o menu Sistema ou ⌃⌘E. ⌥⌘Esc continua valendo.
+- **Janelas** com magnetismo, maximizar que vira a faixa do topo (⌃⌘↑), modo foco (⌃⌘F) e encaixe lado a lado (⌃⌘← ⌃⌘→).
+- **Temas** claro, escuro, automático e híbrido; colunas da esquerda que encolhem até os ícones, lembradas por app.
+- **Busca universal** (⌘K), **Nova rápida** (⌥Espaço), **tela de bloqueio** com várias contas e o **Guia** (⌘?) com os primeiros
+  passos, todos os atalhos e os limites conhecidos.
+
 ## Aplicativos
 
 🟢 Pronto: verificado de ponta a ponta pelo autoteste · 🟡 Funciona, falta validação com conta ou aparelho real · ⚪ Planejado
@@ -57,7 +68,10 @@ O detalhe de cada app, com limitações conhecidas, está em [`docs/STATUS.md`](
 | **Acervo** · **Lixeira** · **Nuvem** | Arquivos confinados à pasta pessoal, lixeira própria e pastas sincronizadas | 🟢 |
 | **Cofre** | Senhas e segredos dos outros apps: Argon2id + chave secreta + AES‑256‑GCM, TOTP, auditoria de senhas | 🟢 |
 | **Segurança** | Roteamento pela rede Tor (só se declara protegido depois de confirmar) e dados de navegação | 🟡 |
-| **Ajustes** | Aparência, Dock, contas do computador, senha, atalhos e privacidade | 🟢 |
+| **Ajustes** | Aparência, Dock, contas do computador, senha, atalhos, Modo Excalibur e privacidade | 🟢 |
+| **Guia** | Ajuda pesquisável: primeiros passos conferidos no sistema, janelas e mesas, atalhos, privacidade e limites conhecidos | 🟢 |
+| **Rede** | Aparelhos da rede local (IP, MAC, fabricante, presença) e tráfego deste computador | 🟡 varredura no app instalado |
+| **USB** | Aparelhos e unidades USB: ejetar, formatar, apagar com sobrescrita, homologar e histórico | 🟡 falta pendrive de verdade |
 
 ### Produtividade
 | App | O que faz | Estado |
@@ -71,7 +85,7 @@ O detalhe de cada app, com limitações conhecidas, está em [`docs/STATUS.md`](
 | **Operador** | Gestão leve da empresa: propostas, clientes, financeiro e folha de pagamento | 🟢 |
 | **Hub** | CRM: contas, contatos, leads e funil de oportunidades; marketing por e-mail com segmentos, teste A/B e relatórios | 🟢 |
 | **Leitor** · **Livreiro** | Leitura de PDF, HTML e imagens; biblioteca de EPUB e PDF com leitor paginado e destaques | 🟢 |
-| **Nova** | Assistente de IA local que age nos apps, sempre pedindo confirmação no que é sensível | 🟢 com IA local |
+| **Nova** | Agente de IA local que planeja e executa pedidos de várias etapas nos apps (Agenda, Notas, arquivos, Fluxo, Controle, Taliesin, Hub, Rede, USB), com "modo total de acesso"; envios, ligações e exclusões sempre pedem confirmação | 🟢 com IA local |
 
 ### Criação
 | App | O que faz | Estado |

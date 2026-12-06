@@ -66,6 +66,9 @@ Análise pedida por Felipe (2026-11-29). Descreve **como os apps conversam**, o 
 - **Agenda e lembretes:** cria eventos e lembretes a partir de texto ("me lembra de pagar o aluguel dia 5"), com confirmação.
 - **Sempre com prévia:** lista do que vai mover/apagar → confirmar → relatório; nada em segundo plano sem permissão ligada pelo usuário.
 - Ferramentas da Nova (tool calling do modelo local) com permissão por ferramenta; a Nova continua sem acesso ao Cofre.
+- **Agente executiva (decisão #137):** recebe um objetivo, encadeia as ferramentas de vários apps e entrega "Missão executada" por app;
+  o **modo total de acesso** ("Ativar modo total de acesso para a Nova no Excalibur.") leva todas as ferramentas em todo pedido e
+  responde com o estado real do Elo. O que não tem ferramenta (fotos e SMS do celular, fixar no Mosaico) vira um pacote pronto, nunca uma ação fingida.
 
 ### 4.4 Fluxo completo + colaboração
 - Funções completas de quadro: cartão abre em modal com descrição, checklist, etiquetas coloridas com nome, membros, datas de início/entrega,
