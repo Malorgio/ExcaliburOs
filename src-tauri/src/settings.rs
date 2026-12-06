@@ -47,6 +47,8 @@ pub struct Settings {
     pub call_stun: String,
     /// Atalho global ⌃⌥Espaço (traz o Excalibur com a busca aberta, mesmo em segundo plano).
     pub global_shortcut: bool,
+    /// Entrar no Modo Excalibur ao abrir (tela cheia como sistema principal, decisão #134).
+    pub modo_excalibur: bool,
 }
 
 impl Default for Settings {
@@ -75,6 +77,7 @@ impl Default for Settings {
             weather_city: String::new(),
             call_stun: String::new(),
             global_shortcut: true,
+            modo_excalibur: false,
         }
     }
 }

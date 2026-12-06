@@ -401,7 +401,7 @@ export async function runUi() {
   document.querySelectorAll('#windows .win .win-ctl .c').forEach((b) => b.click());
   await sleep(300);
 
-  for (const btn of [...document.querySelectorAll('#dock button')]) {
+  for (const btn of [...document.querySelectorAll('#dock button[data-app]')]) {
     const label = btn.getAttribute('aria-label');
     await step(`UI: abrir ${label} pelo Dock`, async () => {
       const e0 = jsErrors.length, t0 = errToasts.length;
@@ -454,7 +454,7 @@ export async function runUi() {
     ladoAc.querySelector(':scope > .lado-encolher').click();
     try {
       await waitFor(() => ladoAc.offsetWidth === 52, 2000, 'Acervo encolhido em 52px').catch(() => { throw new Error(`largura ${ladoAc.offsetWidth}px`); });
-      const icones = lugares().filter((x) => x.querySelector('.ac-lico').offsetWidth > 0 && !x.querySelector('.lado-texto').offsetWidth);
+      const icones = lugares().filter((x) => x.querySelector('.ac-lico').offsetWidth > 0 && x.querySelector('.lado-texto').getBoundingClientRect().width <= 1); // texto fora da tela, ainda no leitor de tela (#132)
       assert(icones.length === lugares().length && w.querySelector('.ac-lugar.on')?.getAttribute('aria-label') === 'Músicas', `ícones ${icones.length}/${lugares().length}`);
     } finally { ladoAc.querySelector(':scope > .lado-encolher').click(); }
     // grade: pasta, folha com o selo da extensão e miniatura da imagem (SVG de verdade, pelo protocolo asset)
@@ -513,7 +513,7 @@ export async function runUi() {
   });
 
   await step('Dock: arrastar reordena, solto fora remove, do Merlim fixa no ponto e o menu remove', async () => {
-    const order = () => [...document.querySelectorAll('#dock .dk')].map((b) => b.dataset.app);
+    const order = () => [...document.querySelectorAll('#dock .dk[data-app]')].map((b) => b.dataset.app);
     const btn = (id) => document.querySelector(`#dock .dk[data-app="${id}"]`);
     const fire = (node, type, dt, x = 0, y = 0) => node.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }));
     const saved = await invoke('settings_get');
@@ -570,7 +570,7 @@ export async function runUi() {
     const wm = await import('../windows/wm.js');
     const saved = await invoke('settings_get');
     const dk = document.getElementById('dock');
-    const first = () => dk.querySelector('.dk');
+    const first = () => dk.querySelector('.dk[data-app]');
     const w0 = first().offsetWidth; // offsetWidth ignora o zoom do hover (o ponteiro real pode estar sobre a Dock)
     const diag0 = `${first().dataset.app} ${first().className} css=${getComputedStyle(first()).width} --dk=${getComputedStyle(document.documentElement).getPropertyValue('--dk')} size=${dk.dataset.size}`;
     try {
@@ -667,16 +667,16 @@ export async function runUi() {
       assert(b && b.getAttribute('aria-label') === 'Encolher as pastas', `botão de encolher: ${b?.getAttribute('aria-label')}`);
       const w0 = lado.offsetWidth;
       b.click();
-      await waitFor(() => lado.offsetWidth === 44, 2000, 'coluna encolhida').catch(() => { throw new Error(`não encolheu: ${w0} -> ${lado.offsetWidth}`); });
+      await waitFor(() => lado.offsetWidth === 52, 2000, 'coluna encolhida (só os ícones, decisão #132)').catch(() => { throw new Error(`não encolheu: ${w0} -> ${lado.offsetWidth}`); });
       assert(b.getAttribute('aria-expanded') === 'false' && localStorage.getItem('excalibur.lado.notas') === '1', 'estado do botão ou lembrança');
       fecha('Notas');
       wm.open('notes');
       const lado2 = await waitFor(() => document.querySelector('#windows .notes > .side'), 5000, 'Notas reaberta');
-      await waitFor(() => lado2.offsetWidth === 44, 2000, 'reabre encolhida').catch(() => { throw new Error(`não lembrou: ${lado2.offsetWidth}px`); });
+      await waitFor(() => lado2.offsetWidth === 52, 2000, 'reabre encolhida').catch(() => { throw new Error(`não lembrou: ${lado2.offsetWidth}px`); });
       lado2.querySelector(':scope > .lado-encolher').click();
       await waitFor(() => lado2.offsetWidth === w0, 2000, 'coluna de volta').catch(() => { throw new Error(`não voltou: ${lado2.offsetWidth}px (antes ${w0}px)`); });
       fecha('Notas');
-      return `Híbrido: Dock e colunas escuras, janelas claras, destaque #8BA4C7; Notas ${w0}→44px, lembrado ao reabrir e de volta`;
+      return `Híbrido: Dock e colunas escuras, janelas claras, destaque #8BA4C7; Notas ${w0}→52px, lembrado ao reabrir e de volta`;
     } finally {
       try { localStorage.removeItem('excalibur.lado.notas'); } catch { /* sem armazenamento */ }
       aplica(await invoke('settings_set', { patch: { theme: saved.theme, accent: saved.accent, bars_dark: saved.bars_dark } }));
@@ -1831,7 +1831,7 @@ export async function runUi() {
     return 'coberta, minimizada e outra mesa: 0 consultas; à vista: volta';
   });
 
-  await step('Mesas e visão geral: janela por mesa, ⌃⌥←/→, visão geral sem sobrepor, clicar foca, remover mesa devolve as janelas', async () => {
+  await step('Mesas e visão geral: janela por mesa, ⌃⌥←/→, Shift duas vezes, teclas e botão da Dock, sem sobrepor, clicar foca, remover mesa devolve as janelas', async () => {
     const wm = await import('../windows/wm.js');
     const tecla = (key, extra = {}) => document.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, altKey: true, bubbles: true, cancelable: true, ...extra }));
     const base = wm.espacos().atual;
@@ -1869,10 +1869,54 @@ export async function runUi() {
     await sleep(150);
     assert(!document.getElementById('visao') && !wm.overlayActive(), 'clicar numa janela deveria fechar a visão geral');
     assert(wm.focusedWin() === notas && notas.el.style.transform === '', 'janela clicada deveria ficar em foco e no tamanho normal');
+    // decisão #131: Shift duas vezes abre; dentro dela → sem modificador troca de mesa; Esc fecha; botão da Dock abre e fecha
+    const shift = (tipo) => dispatchEvent(new KeyboardEvent(tipo, { key: 'Shift', shiftKey: tipo === 'keydown', bubbles: true }));
+    for (let i = 0; i < 2; i++) { shift('keydown'); shift('keyup'); await sleep(60); }
+    await waitFor(() => document.getElementById('visao'), 2000, 'Shift duas vezes abre a visão geral');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); await sleep(150);
+    assert(wm.espacos().atual === n, `→ dentro da visão geral não trocou de mesa (${wm.espacos().atual})`);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(150);
+    assert(!document.getElementById('visao'), 'Esc não fechou a visão geral');
+    await sleep(300); // a mesma ação repetida em < 250 ms conta uma vez
+    document.querySelector('#dock .dk-visao').click();
+    await waitFor(() => document.getElementById('visao'), 2000, 'botão da Dock abre a visão geral');
+    await sleep(300);
+    document.querySelector('#dock .dk-visao').click(); await sleep(150);
+    assert(!document.getElementById('visao'), 'botão da Dock não fechou');
+    wm.irParaEspaco(base); await sleep(100);
     wm.removerEspaco(n); await sleep(100);
     assert(wm.espacos().lista.length === 1 && acervo.espaco === base && lixo.espaco === base && !lixo.el.classList.contains('outra-mesa'), 'remover a mesa deveria trazer as janelas');
     for (const w of [notas, acervo, lixo]) await wm.close(w.id, { force: true });
     return `2 mesas, ${vis} miniaturas sem sobrepor`;
+  });
+
+  await step('Modo Excalibur: tela cheia de verdade, ⌘Tab abre o alternador das janelas, soltar foca, segurar Esc 2 s sai e devolve o tamanho', async () => {
+    const wm = await import('../windows/wm.js');
+    const modo = await import('../desktop/modo.js');
+    try { localStorage.setItem('exc.modoExcalibur.visto', '1'); } catch { /* sem armazenamento */ }
+    const antes = { w: innerWidth, h: innerHeight };
+    const a = wm.open('notes'), b = wm.open('files'); await sleep(300);
+    wm.focus(b.id); await sleep(50);
+    assert(await modo.ligar(true), 'o modo não ligou');
+    await waitFor(() => innerWidth >= screen.width - 2 && innerHeight >= screen.height - 2, 4000, `tela cheia (${innerWidth}×${innerHeight} de ${screen.width}×${screen.height})`);
+    assert(document.documentElement.classList.contains('modo-excalibur'), 'classe do modo');
+    const k = (tipo, key, extra = {}) => dispatchEvent(new KeyboardEvent(tipo, { key, bubbles: true, cancelable: true, ...extra }));
+    k('keydown', 'Tab', { metaKey: true }); await sleep(100);
+    const painel = document.querySelector('.alt-faixa[role=listbox]');
+    assert(painel, '⌘Tab não abriu o alternador');
+    const sel = painel.querySelector('[aria-selected=true]');
+    assert(sel && /Notas/.test(sel.getAttribute('aria-label')), `a janela anterior deveria vir marcada: ${sel?.getAttribute('aria-label')}`);
+    assert(wm.overlayActive(), 'o alternador deveria esconder as páginas nativas');
+    k('keyup', 'Meta'); await sleep(100);
+    assert(!document.querySelector('.alt-raiz') && wm.focusedWin()?.id === a.id && !wm.overlayActive(), 'soltar ⌘ deveria trazer as Notas');
+    k('keydown', 'Escape'); await sleep(2400);
+    k('keyup', 'Escape');
+    assert(!modo.estaAtivo() && !document.documentElement.classList.contains('modo-excalibur'), 'segurar Esc 2 s não saiu do modo');
+    await waitFor(() => Math.abs(innerWidth - antes.w) <= 2 && Math.abs(innerHeight - antes.h) <= 2, 4000, `tamanho de volta (${innerWidth}×${innerHeight}, era ${antes.w}×${antes.h})`);
+    k('keydown', 'Tab', { metaKey: true }); await sleep(80);
+    assert(!document.querySelector('.alt-raiz'), 'fora do modo, ⌘Tab é do sistema');
+    for (const w of [a, b]) await wm.close(w.id, { force: true });
+    return `tela cheia ${screen.width}×${screen.height}, volta a ${antes.w}×${antes.h}`;
   });
 
   await step('Gambito: lances por clique e digitados, navegação, PGN, partida guardada e jogo contra o motor (UCI falso)', async () => {
@@ -2012,7 +2056,7 @@ export async function runUi() {
     document.querySelector('#dock button[aria-label="Notas"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Notas' && focusedWin(), 4000, 'Notas');
     const before = (await invoke('notes_list')).length;
-    const novo = await waitFor(() => byText(w, 'button', '+ Nova nota'), 4000, `botão "+ Nova nota" (botões: ${[...w.querySelectorAll('button')].map((b) => b.textContent.trim()).join(', ')})`);
+    const novo = await waitFor(() => byText(w, 'button', 'Nova nota'), 4000, `botão "Nova nota" (botões: ${[...w.querySelectorAll('button')].map((b) => b.textContent.trim()).join(', ')})`);
     novo.click();
     // o app pergunta o nome num diálogo (util.ask)
     const overlay = await waitFor(() => [...document.body.children].reverse().find((d) => d.style.zIndex === '100010'), 3000, `diálogo de nome (últimos filhos do body: ${[...document.body.children].slice(-3).map((d) => d.id || d.getAttribute('style')?.slice(0, 60)).join(' / ')})`);
@@ -2072,9 +2116,10 @@ export async function runUi() {
     assert(comp && !comp.hidden && a.querySelector('.bw-tabs:not(.bw-compacta)').hidden, 'barra compacta da Avalon não apareceu');
     assert(comp.querySelector('.tabs') && comp.querySelector('.bw-end') && comp.querySelector('[aria-label="Downloads"]') && comp.querySelector('.bw-star'), 'faltou comando na barra compacta');
     (await import('../navigation/browser.js')).onOpen({ payload: { focusUrl: true } }); await sleep(120);
-    assert(comp.classList.contains('editando') && document.activeElement === comp.querySelector('.bw-end input'), '⌘L não abriu o endereço na aba ativa');
+    assert(document.activeElement === comp.querySelector('.bw-end input'), '⌘L não foi ao endereço');
     document.activeElement.blur();
-    assert(!comp.classList.contains('editando'), 'sair do endereço deveria voltar às abas');
+    // decisão #133: o endereço fica sempre à vista, ao lado das abas
+    assert(comp.querySelector('.bw-end').getClientRects().length && comp.querySelector('.tabs').getClientRects().length && comp.querySelector('.bw-end').offsetWidth >= 200, 'endereço e abas deveriam estar à vista juntos');
     const avalonMax = topoDe(a.querySelector('.bw-content')) - topoDe(a);
     // modo foco: some a barra e a faixa; a borda de cima traz de volta
     wm.alternarFoco(w.id);

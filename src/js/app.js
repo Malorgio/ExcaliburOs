@@ -10,6 +10,7 @@ import * as dock from './dock/dock.js';
 import * as menubar from './desktop/menubar.js';
 import * as spotlight from './desktop/spotlight.js';
 import * as missao from './desktop/missao.js';
+import * as modo from './desktop/modo.js';
 import * as deskMenu from './desktop/context.js';
 import * as lockScreen from './desktop/lock.js';
 
@@ -81,6 +82,7 @@ async function boot() {
   try { if (salvas.reason) throw salvas.reason; applySettings(salvas.value); } catch { applySettings({ accent: '', theme: 'auto', wallpaper: 'grid', dock_order: [], dock_autohide: false }); }
   dock.init(settings);
   missao.instalar();
+  modo.iniciar(settings); // Modo Excalibur ao abrir, se a preferência estiver ligada (decisão #134)
   spotlight.init({ openApp: wm.open, navigate: wm.ctxBase.navigate, openFile });
   deskMenu.init({ settings: () => settings });
   // Nova rápida (estilo Siri): ⌥Espaço em qualquer lugar; o módulo só carrega no primeiro uso
@@ -116,6 +118,7 @@ async function boot() {
     if (id === 'search') spotlight.show();
     else if (id === 'visao') missao.executar({ acao: 'visao' });
     else if (id === 'mesa-esq' || id === 'mesa-dir') missao.executar({ acao: 'ir', passo: id === 'mesa-esq' ? -1 : 1 });
+    else if (id === 'modo-excalibur') modo.alternar();
     else if (id === 'janela-max' || id === 'janela-foco') { const f = wm.focusedWin(); if (f) (id === 'janela-max' ? wm.toggleMax : wm.alternarFoco)(f.id); }
     else if (id === 'new-tab') wm.open('browser', { payload: { newTab: true } });
     else if (id === 'focus-url') wm.open('browser', { payload: { focusUrl: true } });

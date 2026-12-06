@@ -6,6 +6,9 @@ import { setAccount, initials, lock, getSessao, recarregarContas } from '../desk
 import { avatarConteudo, escolherAvatar, nomeAvatar } from '../desktop/avatar.js';
 import { WALLPAPERS, wallpaperUrl } from '../desktop/wallpapers.js';
 import { TEMAS } from '../desktop/tema-core.js';
+import * as modo from '../desktop/modo.js';
+
+const MAC = /Mac/.test(navigator.platform || navigator.userAgent);
 
 /** Grade de miniaturas de papel de parede; `lock_wallpaper` ganha "Igual à mesa". */
 function wpPicker(label, key, cur, save) {
@@ -40,11 +43,11 @@ export async function mount(root, ctx) {
   let sec = ctx?.payload?.section && SECTIONS.some(([k]) => k === ctx.payload.section) ? ctx.payload.section : 'geral';
   let wantCheck = !!ctx?.payload?.check;
   const nav = el('nav', { class: 'st-nav', 'aria-label': 'Seções dos Ajustes' });
-  encolhivel(nav, 'ajustes', 'as seções');
+  encolhivel(nav, 'ajustes', 'as seções', { icones: true });
   const box = el('div', { class: 'page col st-page' });
   root.append(el('div', { class: 'st' }, nav, el('div', { class: 'st-scroll' }, box)));
   const icon = (d) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.innerHTML = d; return v; }; // SVG estático
-  current = { go: (k, check) => { if (SECTIONS.some(([x]) => x === k)) { sec = k; wantCheck = !!check; paint(); } } };
+  current = { go: (k, check) => { if (SECTIONS.some(([x]) => x === k)) { sec = k; wantCheck = !!check; paint(); } }, modo: () => { if (sec === 'geral') paint(); } };
 
   const save = async (patch) => {
     try { s = await invoke('settings_set', { patch }); document.dispatchEvent(new CustomEvent('exc-apply', { detail: s })); toast('Salvo.'); } catch (e) { toast(errMsg(e), true); }
@@ -178,6 +181,17 @@ export async function mount(root, ctx) {
 
   const PAGES = {
     geral: () => [
+      // Modo Excalibur (decisão #134): a chave liga agora; a de baixo é a preferência de entrar nele ao abrir
+      group(el('h3', { text: 'Modo Excalibur' }),
+        el('label', { class: 'st-row' },
+          el('span', { class: 'col', style: 'gap:2px;flex:1;min-width:0' }, el('span', { text: 'Modo Excalibur' }),
+            el('span', { class: 'muted', style: 'font-size:11px', text: MAC
+              ? 'Tela cheia como sistema principal: a barra de menus e a Dock do macOS somem, e ⌘Tab mostra as janelas do Excalibur.'
+              : 'Tela cheia como sistema principal; Alt+Tab mostra as janelas do Excalibur.' })),
+          el('input', { type: 'checkbox', class: 'sw', role: 'switch', checked: modo.estaAtivo() ? true : null, 'aria-label': 'Modo Excalibur', onchange: (e) => modo.ligar(e.target.checked).then(paint) })),
+        toggle('Entrar no Modo Excalibur ao abrir', 'modo_excalibur'),
+        note(MAC ? 'Para voltar ao Mac: segure Esc por 2 s, use o menu Sistema da Albion ou ⌃⌘E. ⌥⌘Esc (Forçar Encerrar) continua valendo.'
+          : 'Para sair: segure Esc por 2 s, use o menu Sistema da Albion ou F11. Ctrl+Alt+Del continua valendo.')),
       group(el('h3', { text: 'Navegador' }),
         field('Hibernar abas inativas após (segundos)', 'hibernate_secs', 'number', 'Abas ativas e com mídia tocando nunca hibernam.'),
         toggle('Atalho global ⌃⌥Espaço', 'global_shortcut', 'Traz o Excalibur para a frente com a busca aberta, mesmo quando você está em outro app.'),
@@ -290,3 +304,4 @@ export async function mount(root, ctx) {
 }
 export function onOpen(opts) { if (opts?.payload?.section) current?.go(opts.payload.section, opts.payload.check); }
 export function unmount() { current = null; }
+document.addEventListener('exc-modo', () => current?.modo?.());

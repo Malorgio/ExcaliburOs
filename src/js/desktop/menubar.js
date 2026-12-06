@@ -3,6 +3,7 @@
 // (lupa, hora e energia, com no máximo um sinal de cada lado da hora), o menu do sistema (botão de energia) e os atalhos de janela.
 import { invoke, listen } from '../api.js';
 import * as missao from './missao.js';
+import * as modo from './modo.js';
 import { el, confirmBox, toast, errMsg, usarCss } from '../util.js';
 import * as wm from '../windows/wm.js';
 import { rotuloBarra, ymd } from './calendario-core.js';
@@ -48,7 +49,7 @@ export function init({ openSettings, openSearch, lock }) {
   };
   const recentes = () => { try { return JSON.parse(localStorage.getItem('exc.recentFiles') || '[]'); } catch { return []; } };
   const atalhos = [['⌘K', 'Busca universal'], ['⌥Espaço', 'Nova rápida'], ['⌘T', 'Nova aba na Avalon'], ['⌘L', 'Barra de endereço'], ['⌘W', 'Fechar aba ou janela'],
-    ['⌘O', 'Abrir arquivo'], ['⌘M', 'Minimizar janela'], ['⌃⌘↑', 'Maximizar / restaurar'], ['⌃⌘F', 'Modo foco'], ['⌃⌘← / ⌃⌘→', 'Encaixar à esquerda / direita'], ['⌘,', 'Ajustes'], ['⌃⇧L', 'Bloquear tela']];
+    ['⌘O', 'Abrir arquivo'], ['⌘M', 'Minimizar janela'], ['⌃⌘↑', 'Maximizar / restaurar'], ['⌃⌘F', 'Modo foco'], ['⌃⌘E', 'Modo Excalibur'], ['Segure Esc', 'Sair do Modo Excalibur'], ['⇧⇧', 'Visão geral das janelas'], ['⌃⌘← / ⌃⌘→', 'Encaixar à esquerda / direita'], ['⌘,', 'Ajustes'], ['⌃⇧L', 'Bloquear tela']];
 
   // Menu do sistema, no botão de energia da Albion (decisão #110). Os menus de cada app ficam no clique direito do
   // ícone dele na Dock; Editar e Janela ficam nos atalhos de teclado, nos botões da janela e no menu nativo.
@@ -58,6 +59,7 @@ export function init({ openSettings, openSearch, lock }) {
     { label: 'Reiniciar…', action: () => power('restart', 'Reiniciar o Mac agora? O macOS pede para salvar o que estiver aberto nos outros apps.', 'Reiniciar') },
     { label: 'Desligar…', action: () => power('shutdown', 'Desligar o Mac agora? O macOS pede para salvar o que estiver aberto nos outros apps.', 'Desligar') },
     'sep',
+    modo.itemMenu(),
     { label: 'Janelas e mesas', items: () => missao.itensMenu() },
     { label: 'Atalhos de teclado', items: atalhos.map(([k, t]) => ({ label: t, kbd: k, disabled: true })) },
     'sep',
