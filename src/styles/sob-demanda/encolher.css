@@ -6,6 +6,13 @@
 .lado-encolhido { width: 44px !important; min-width: 44px !important; padding: 8px !important; overflow: hidden !important; }
 .lado-encolhido > :not(.lado-encolher) { display: none !important; }
 .lado-encolhido > .lado-encolher { margin: 0; }
+/* encolhida só até os ícones (encolhivel(…, { icones: true }), decisão #130): os itens ficam, o texto sai */
+.lado-encolhido.lado-icones { width: 52px !important; min-width: 52px !important; padding: 10px 6px !important; overflow-y: auto !important; align-items: center; }
+.lado-encolhido.lado-icones > :not(.lado-encolher) { display: flex !important; width: 100%; }
+.lado-encolhido.lado-icones > .lado-encolher { margin: 0 auto 2px; }
+.lado-encolhido.lado-icones > :not(.lado-encolher) + :not(.lado-encolher) { border-top: 1px solid var(--border); padding-top: 10px; }
+.lado-encolhido .lado-texto { display: none !important; }
+.lado-encolhido.lado-icones button:not(.lado-encolher) { justify-content: center; min-height: 34px; padding: 0; }
 /* as colunas que são trilhas de grade: a trilha também encolhe */
 .notes:has(> .side.lado-encolhido) { grid-template-columns: 44px 260px 1fr; }
 .mail-cols:has(> .lado-encolhido) { grid-template-columns: 44px minmax(220px, 34%) 1fr; }

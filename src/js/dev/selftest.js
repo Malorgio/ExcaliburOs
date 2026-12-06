@@ -449,6 +449,14 @@ export async function runUi() {
     mus.click();
     await waitFor(() => nomes().join('/') === 'Início/Músicas', 4000, 'abrir Músicas pela coluna');
     assert(w.querySelector('.ac-lugar.on')?.textContent === 'Músicas' && (await invoke('fs_list', { path: (await invoke('fs_places')).find((p) => p.id === 'musicas').path })), 'Músicas marcada e existente');
+    // encolhida, a coluna fica só com os ícones (decisão #130): nome no aria-label, texto escondido, a marcada continua
+    const ladoAc = w.querySelector('.ac-lado');
+    ladoAc.querySelector(':scope > .lado-encolher').click();
+    try {
+      await waitFor(() => ladoAc.offsetWidth === 52, 2000, 'Acervo encolhido em 52px').catch(() => { throw new Error(`largura ${ladoAc.offsetWidth}px`); });
+      const icones = lugares().filter((x) => x.querySelector('.ac-lico').offsetWidth > 0 && !x.querySelector('.lado-texto').offsetWidth);
+      assert(icones.length === lugares().length && w.querySelector('.ac-lugar.on')?.getAttribute('aria-label') === 'Músicas', `ícones ${icones.length}/${lugares().length}`);
+    } finally { ladoAc.querySelector(':scope > .lado-encolher').click(); }
     // grade: pasta, folha com o selo da extensão e miniatura da imagem (SVG de verdade, pelo protocolo asset)
     await invoke('fs_write_text', { path: `${home}/teste/desenho.svg`, content: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="#3a7"/></svg>' });
     mod.onOpen({ payload: { path: `${home}/teste` } });

@@ -34,8 +34,10 @@ export function usarCss(nome) {
 /**
  * Botão de encolher no alto de uma coluna da esquerda (decisão #124). O estado fica lembrado por app; colunas
  * redesenhadas a cada pintura podem chamar de novo (lê o estado salvo). Devolve a própria coluna.
+ * Com { icones: true } (decisão #130), encolhida ela mostra só os ícones: o que tiver a classe `lado-texto` some,
+ * e cada item precisa de aria-label e title com o nome, porque o texto visível sai.
  */
-export function encolhivel(lado, app, rotulo = 'a barra lateral') {
+export function encolhivel(lado, app, rotulo = 'a barra lateral', { icones = false } = {}) {
   usarCss('sob-demanda/encolher');
   const k = chaveLado(app);
   let fechado = false;
@@ -49,6 +51,7 @@ export function encolhivel(lado, app, rotulo = 'a barra lateral') {
     b.title = fechado ? `Mostrar ${rotulo}` : `Encolher ${rotulo}`;
   };
   b.addEventListener('click', () => { fechado = !fechado; try { localStorage.setItem(k, fechado ? '1' : '0'); } catch { /* sem armazenamento */ } aplica(); });
+  lado.classList.toggle('lado-icones', icones);
   lado.prepend(b);
   lado.botaoEncolher = b; // quem limpa a coluna ao redesenhar põe o botão de volta: clear(lado).append(lado.botaoEncolher, …)
   aplica();

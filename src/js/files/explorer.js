@@ -32,7 +32,7 @@ export async function mount(root, ctx) {
   const isDbx = () => S.loc === 'dropbox';
 
   const side = el('nav', { class: 'ac-lado', 'aria-label': 'Lugares' });
-  encolhivel(side, 'acervo', 'os lugares');
+  encolhivel(side, 'acervo', 'os lugares', { icones: true });
   // barra de caminho embaixo, como no Finder: ícone e nome de cada pasta; exibir/ocultar fica lembrado
   const CHAVE = 'excalibur.acervo.caminho';
   let comCaminho = true;
@@ -140,10 +140,11 @@ export async function mount(root, ctx) {
     const dentro = (p) => !isDbx() && S.path != null && (S.path === p || S.path.startsWith(p + '/'));
     const marcada = S.places.filter((p) => p.exists !== false && dentro(p.path)).sort((a, b) => b.path.length - a.path.length)[0]?.path;
     const item = (id, nome, on, onclick, { title = null, falta = false } = {}) => {
-      return el('button', { type: 'button', class: 'ac-lugar' + (on ? ' on' : '') + (falta ? ' falta' : ''), title, 'aria-current': on ? 'location' : null, onclick },
-        lugarIco(id), el('span', { text: nome }));
+      // encolhida, a coluna mostra só o ícone: o nome fica no aria-label e na dica
+      return el('button', { type: 'button', class: 'ac-lugar' + (on ? ' on' : '') + (falta ? ' falta' : ''), title: title && title !== nome ? `${nome}\n${title}` : nome, 'aria-label': nome, 'aria-current': on ? 'location' : null, onclick },
+        lugarIco(id), el('span', { class: 'lado-texto', text: nome }));
     };
-    const grupo = (nome, ...itens) => el('div', { class: 'ac-grupo', role: 'group', 'aria-label': nome }, el('div', { class: 'ac-titulo', 'aria-hidden': 'true', text: nome }), ...itens);
+    const grupo = (nome, ...itens) => el('div', { class: 'ac-grupo', role: 'group', 'aria-label': nome }, el('div', { class: 'ac-titulo lado-texto', 'aria-hidden': 'true', text: nome }), ...itens);
     const padrao = S.places.filter((p) => p.id !== 'notas'), notas = S.places.find((p) => p.id === 'notas');
     // pasta padrão que não existe (HOME novo, Linux sem XDG): aparece apagada e é criada no primeiro clique
     const abrir = (p) => async () => {
