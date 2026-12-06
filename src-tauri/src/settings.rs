@@ -31,6 +31,8 @@ pub struct Settings {
     pub dock_bar: String,
     /// Tamanho dos ícones da Dock: "small" | "medium" (padrão) | "large"
     pub dock_size: String,
+    /// Dock e Albion escuras mesmo com o tema claro (decisão #122)
+    pub bars_dark: bool,
     /// Albion (painel do topo): abre ao parar o mouse, mostra a data fechada, aba ao abrir ("" = a última usada)
     pub albion_hover: bool,
     pub albion_date: bool,
@@ -61,6 +63,7 @@ impl Default for Settings {
             dock_icons: "plain".into(),
             dock_bar: "solid".into(),
             dock_size: "medium".into(),
+            bars_dark: false,
             albion_hover: true,
             albion_date: false,
             albion_tab: String::new(),
@@ -218,6 +221,18 @@ mod tests {
         let old: super::Settings = serde_json::from_str(r#"{"theme":"dark"}"#).unwrap();
         assert_eq!(old.dock_icons, "plain");
         assert!(old.albion_hover && !old.albion_date);
+    }
+
+    #[test]
+    fn barras_escuras() {
+        assert!(!super::Settings::default().bars_dark);
+        let old: super::Settings = serde_json::from_str(r#"{"theme":"light"}"#).unwrap();
+        assert!(!old.bars_dark);
+        // o settings_set mescla o pedido no JSON atual e relê: a opção sobrevive à volta
+        let mut v = serde_json::to_value(super::Settings::default()).unwrap();
+        v["bars_dark"] = serde_json::Value::Bool(true);
+        let s: super::Settings = serde_json::from_value(v).unwrap();
+        assert!(s.bars_dark && s.theme == "auto");
     }
 
     #[test]

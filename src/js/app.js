@@ -2,7 +2,7 @@
 // Nada pesado inicia aqui: cada app é carregado só quando aberto.
 import { invoke, listen } from './api.js';
 import { applyWallpaper } from './desktop/wallpapers.js';
-import { toast, errMsg } from './util.js';
+import { toast, errMsg, usarCss } from './util.js';
 import * as wm from './windows/wm.js';
 import { retirar } from './windows/registry.js';
 import * as dock from './dock/dock.js';
@@ -30,8 +30,9 @@ export function applySettings(s) {
   settings = s;
   const root = document.documentElement;
   if (s.theme === 'light' || s.theme === 'dark') root.dataset.theme = s.theme; else delete root.dataset.theme;
-  if (/^#[0-9a-fA-F]{6}$/.test(s.accent || '')) { root.style.setProperty('--ac', s.accent); root.style.setProperty('--ac-ink', inkFor(s.accent)); }
-  else { root.style.removeProperty('--ac'); root.style.removeProperty('--ac-ink'); } // volta à cor do tema
+  if (s.bars_dark) { usarCss('sob-demanda/barras-escuras'); root.dataset.barras = 'escuras'; } else delete root.dataset.barras; // Dock e Albion escuras no tema claro
+  if (/^#[0-9a-fA-F]{6}$/.test(s.accent || '')) { root.style.setProperty('--ac', s.accent); root.style.setProperty('--ac-ink', inkFor(s.accent)); root.dataset.destaque = 'proprio'; }
+  else { root.style.removeProperty('--ac'); root.style.removeProperty('--ac-ink'); delete root.dataset.destaque; } // volta à cor do tema
   applyWallpaper(document.getElementById('desktop'), s.wallpaper, s.desktop_color);
   dock.setLook(s);
   dock.setAutohide(!!s.dock_autohide);

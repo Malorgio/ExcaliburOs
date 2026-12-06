@@ -601,6 +601,33 @@ export async function runUi() {
     return `caixas, barra translúcida e ícone ${w0}→52px aplicados ao vivo e gravados; padrão restaurado`;
   });
 
+  await step('Dock e Albion escuras no tema claro: o interruptor de Aparência escurece só as barras, com o destaque legível', async () => {
+    const wm = await import('../windows/wm.js');
+    const saved = await invoke('settings_get');
+    const aplica = (s) => document.dispatchEvent(new CustomEvent('exc-apply', { detail: s }));
+    const escuro = (cor) => { const [r, g, b] = (cor.match(/[\d.]+/g) || []).map(Number); return r + g + b < 120; };
+    const dk = document.getElementById('dock'), notch = document.querySelector('.mb-notch');
+    try {
+      aplica(await invoke('settings_set', { patch: { theme: 'light', accent: '', bars_dark: false } }));
+      assert(!escuro(getComputedStyle(dk).backgroundColor), `Dock escura sem a opção: ${getComputedStyle(dk).backgroundColor}`);
+      wm.open('settings', { payload: { section: 'aparencia' } });
+      const sw = await waitFor(() => [...document.querySelectorAll('#windows .win input[role="switch"]')].find((x) => x.getAttribute('aria-label') === 'Dock e Albion escuras no tema claro'), 5000, 'interruptor em Aparência');
+      assert(!sw.checked, 'interruptor começou ligado');
+      sw.click();
+      await waitFor(() => document.documentElement.dataset.barras === 'escuras' && escuro(getComputedStyle(dk).backgroundColor), 3000, 'Dock escura (CSS sob demanda)')
+        .catch(() => { throw new Error(`Dock não escureceu: ${getComputedStyle(dk).backgroundColor}`); });
+      const fundo = getComputedStyle(dk).backgroundColor, texto = getComputedStyle(notch).color, janela = getComputedStyle(document.body).backgroundColor;
+      assert(escuro(fundo) && !escuro(texto) && !escuro(janela), `Dock ${fundo}, texto da Albion ${texto}, mesa ${janela}`);
+      const ac = getComputedStyle(notch).getPropertyValue('--accent').trim();
+      assert(ac.toUpperCase() === '#8BA4C7', `destaque do tema claro nas barras escuras: ${ac}`);
+      assert((await invoke('settings_get')).bars_dark === true, 'não gravou');
+      [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Ajustes')?.querySelector('.win-ctl .c')?.click(); // salvar redesenha o painel: o interruptor antigo já saiu da janela
+    } finally {
+      aplica(await invoke('settings_set', { patch: { theme: saved.theme, accent: saved.accent, bars_dark: saved.bars_dark } }));
+    }
+    return 'tema claro: Dock e Albion escuras, janelas claras, destaque #8BA4C7, gravado; tema restaurado';
+  });
+
   await step('Fluxo: quadro, cartões e mover entre listas', async () => {
     const id = await invoke('fluxo_board_create', { title: 'Lançamento' });
     let b = await invoke('fluxo_board_get', { id });
