@@ -32,5 +32,8 @@ pelo Excalibur OS.
 
 ## Dependências Rust
 
+Taliesin (decisão #114): `lofty` (MIT ou Apache-2.0, etiquetas de áudio), `matroska-demuxer` (Zlib, MIT ou Apache-2.0,
+leitura de MKV), `notify` (CC0-1.0, observador de pastas). Usados sem modificação, pelo Cargo.
+
 As demais dependências estão em `src-tauri/Cargo.lock` e `motor-escritorio/Cargo.lock`, cada uma com a licença declarada no
 próprio pacote. A política do projeto aceita MIT, Apache-2.0 e compatíveis; código GPL só como ideia, nunca copiado ou linkado.

@@ -9,6 +9,7 @@ import { invoke } from '../api.js';
 import * as wm from '../windows/wm.js';
 import { APPS } from '../windows/registry.js';
 import { checkDateTime, matchPeople, clip } from './nova-core.js';
+import { itemFila, fmtTempo, fmtLonga } from '../media/taliesin-core.js';
 
 const S = (type, description, extra = {}) => ({ type, description, ...extra });
 const tool = (name, level, description, properties, required, run) => ({ name, level, description, properties, required, run });
@@ -176,6 +177,62 @@ export const TOOLS = [
       const c = await invoke('fluxo_card_get', { id: card });
       await invoke('fluxo_card_move', { id: card, toList: to_list, index: 0 });
       return { text: 'Cartão movido.', say: `🗂 Movi “${c.title}”`, undo: c.list ? () => invoke('fluxo_card_move', { id: card, toList: c.list, index: 0 }) : null };
+    }),
+
+  // ---------------------------------------------------------------- Taliesin (músicas e filmes da biblioteca local)
+  tool('media_search', 'read', 'Busca na biblioteca do Taliesin (músicas ou filmes já indexados). Devolve até 40 itens com id.', {
+    kind: S('string', 'audio = músicas, video = filmes', { enum: ['audio', 'video'] }), q: S('string', 'texto livre (título, artista, álbum…)'),
+    artist: S('string', 'artista exato (opcional)'), album: S('string', 'álbum exato (opcional)'), genre: S('string', 'gênero (opcional)'), year: S('integer', 'ano (opcional)'),
+    estado: S('string', 'só para filmes', { enum: ['', 'continuar', 'naovistos', 'vistos'] }),
+  }, ['kind'],
+    async (a) => {
+      const l = await invoke('tl_lib_list', { filtro: { kind: a.kind, q: a.q || '', artist: a.artist || '', album: a.album || '', genre: a.genre || '', year: a.year || null, estado: a.estado || '', ordem: '', limite: 40 } });
+      return { text: l.length ? l.map((x) => `[id ${x.id}] ${x.title}${x.artist ? ' — ' + x.artist : ''}${x.album ? ' (' + x.album + ')' : ''}${x.year ? ' ' + x.year : ''}${x.dur ? ' · ' + fmtTempo(x.dur) : ''}${x.visto ? ' · visto' : ''}`).join('\n') : 'Nada na biblioteca com esse filtro.' };
+    }),
+  tool('media_groups', 'read', 'Lista artistas, álbuns, gêneros, anos, diretores ou elenco da biblioteca do Taliesin.', {
+    kind: S('string', 'audio ou video', { enum: ['audio', 'video'] }), by: S('string', 'agrupamento', { enum: ['artist', 'album', 'genre', 'year', 'director', 'elenco'] }),
+  }, ['kind', 'by'],
+    async ({ kind, by }) => { const g = await invoke('tl_lib_groups', { kind, by }); return { text: g.slice(0, 80).map((x) => `${x.nome}${x.sub ? ' — ' + x.sub : ''} (${x.n})`).join('\n') || 'Nada ainda.' }; }),
+  tool('media_play', 'act', 'Toca no Taliesin itens da biblioteca (ids de media_search), ou os põe na fila.', {
+    ids: S('array', 'ids na ordem desejada', { items: { type: 'integer' } }), queue: S('boolean', 'true = adiciona à fila em vez de tocar já'), next: S('boolean', 'com queue: entra logo depois do que está tocando'),
+  }, ['ids'],
+    async ({ ids, queue, next }) => {
+      const l = await invoke('tl_lib_list', { filtro: { ids: ids.map(Number), limite: 500 } });
+      const porId = new Map(l.map((x) => [x.id, x]));
+      const itens = ids.map((i) => porId.get(Number(i))).filter(Boolean).map(itemFila);
+      if (!itens.length) throw new Error('Nenhum desses ids está na biblioteca.');
+      wm.open('player', { payload: queue ? { itens, enfileirar: true, seguir: !!next } : { itens, k: 0 } });
+      return { text: `${queue ? 'Na fila' : 'Tocando'}: ${itens.length} item(ns).`, say: `${queue ? '➕' : '▶'} ${clip(itens[0].title, 50)}${itens.length > 1 ? ` e mais ${itens.length - 1}` : ''}` };
+    }),
+  tool('media_playlist_create', 'act', 'Cria uma lista de reprodução no Taliesin com itens da biblioteca.', { name: S('string', 'nome da lista'), ids: S('array', 'ids na ordem', { items: { type: 'integer' } }) }, ['name', 'ids'],
+    async ({ name, ids }) => {
+      const l = await invoke('tl_lib_list', { filtro: { ids: ids.map(Number), limite: 500 } });
+      const porId = new Map(l.map((x) => [x.id, x]));
+      const itens = ids.map((i) => porId.get(Number(i))).filter(Boolean).map((x) => ({ path: x.path, title: x.title, dur: x.dur || 0 }));
+      if (!itens.length) throw new Error('Nenhum desses ids está na biblioteca.');
+      const id = await invoke('tl_playlist_save', { id: null, name, itens });
+      return { text: `Lista criada (id ${id}, ${itens.length} itens).`, say: `🎵 Lista “${clip(name, 40)}”`, undo: () => invoke('tl_playlist_delete', { id }) };
+    }),
+  tool('media_fix_tags', 'ask', 'Corrige etiquetas (título, artista, álbum, ano, gênero…) de itens do Taliesin e grava nos próprios arquivos (ou num .nfo ao lado de MKV/AVI).', {
+    ids: S('array', 'ids dos itens', { items: { type: 'integer' } }),
+    fields: S('object', 'campos a gravar: title, artist, album_artist, album, year, track, disc, genre, composer, director, elenco, synopsis'),
+  }, ['ids', 'fields'],
+    async ({ ids, fields }) => {
+      const ok = ['title', 'artist', 'album_artist', 'album', 'year', 'track', 'disc', 'genre', 'composer', 'director', 'elenco', 'synopsis'];
+      const campos = Object.fromEntries(Object.entries(fields || {}).filter(([k]) => ok.includes(k)).map(([k, v]) => [k, String(v ?? '')]));
+      if (!Object.keys(campos).length) throw new Error('Nenhum campo válido para gravar.');
+      const r = await invoke('tl_tags_save', { ed: { ids: ids.map(Number), campos, capa: null, arquivo: true } });
+      const falhas = r.filter((x) => !x.ok);
+      return { text: `Gravado em ${r.length - falhas.length} de ${r.length}.${falhas.length ? ' Falhas: ' + falhas.map((x) => x.msg).slice(0, 3).join('; ') : ''}`, say: `🏷 Etiquetas em ${r.length - falhas.length} arquivo(s)` };
+    }),
+  tool('media_stats', 'read', 'Estatísticas de escuta e de filmes vistos no Taliesin (artistas, faixas e gêneros mais ouvidos, tempo total).', { days: S('integer', 'período em dias (padrão 30)') }, [],
+    async ({ days }) => {
+      const e = await invoke('tl_stats', { dias: days || 30 });
+      return { text: [`Música: ${fmtLonga(e.audio_secs)} · Filmes: ${fmtLonga(e.video_secs)}`,
+        `Artistas: ${e.artistas.slice(0, 8).map(([n, s]) => `${n} (${fmtLonga(s)})`).join('; ') || '—'}`,
+        `Faixas: ${e.faixas.slice(0, 8).map(([t, a, , n]) => `${t}${a ? ' — ' + a : ''} (${n}×)`).join('; ') || '—'}`,
+        `Gêneros: ${e.generos.slice(0, 6).map(([g, s]) => `${g} (${fmtLonga(s)})`).join('; ') || '—'}`,
+        `Filmes: ${e.filmes.slice(0, 6).map(([f]) => f).join('; ') || '—'}`].join('\n') };
     }),
 
   // ---------------------------------------------------------------- Controle (finanças pessoais) e Operador (empresa)

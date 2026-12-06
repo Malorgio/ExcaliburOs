@@ -1,4 +1,4 @@
-//! Biblioteca do Taliesin (decisão #113): pastas de Música e Filmes indexadas num SQLite local, com varredura
+//! Biblioteca do Taliesin (decisão #114): pastas de Música e Filmes indexadas num SQLite local, com varredura
 //! incremental (tamanho + data de modificação) numa thread própria, observador de pastas (FSEvents, só com o Taliesin
 //! aberto), etiquetas lidas e gravadas com o `lofty` (MIT/Apache), capas reduzidas para o cache, listas de reprodução,
 //! .m3u, estatísticas de audição, remux de MKV sob demanda e busca de capas/dados na internet **só sob clique**.
@@ -315,7 +315,9 @@ fn garantir_padrao(app: &AppHandle) -> Result<(), String> {
     let filmes = dirs::video_dir().unwrap_or_else(|| casa.join("Movies"));
     with(app, |c| {
         for (p, k) in [(musica, "musica"), (filmes, "filmes")] {
-            if let Ok(p) = p.canonicalize() {
+            // a pasta pode ainda não existir (conta nova): entra assim mesmo e passa a ser varrida quando aparecer
+            let p = p.canonicalize().unwrap_or(p);
+            {
                 c.execute("INSERT OR IGNORE INTO tl_folder(path, kind, externa, ts) VALUES(?1,?2,0,?3)", params![texto(&p), k, now_secs() as i64])?;
             }
         }
@@ -791,8 +793,13 @@ const ARTISTA: &str = "COALESCE(NULLIF(m.album_artist,''), NULLIF(m.artist,''), 
 
 /// Monta o WHERE do filtro (palavras da busca em E, sem acento) — puro para testar.
 pub fn onde(f: &Filtro) -> (String, Vec<Box<dyn ToSql>>) {
-    let mut w = vec!["m.kind = ?".to_string()];
-    let mut a: Vec<Box<dyn ToSql>> = vec![Box::new(if f.kind == "video" { "video".to_string() } else { "audio".to_string() })];
+    // por ids sem tipo (a Nova pede itens de qualquer tipo): não filtra o tipo
+    let mut w = vec!["1".to_string()];
+    let mut a: Vec<Box<dyn ToSql>> = Vec::new();
+    if !(f.kind.is_empty() && f.ids.is_some()) {
+        w.push("m.kind = ?".into());
+        a.push(Box::new(if f.kind == "video" { "video".to_string() } else { "audio".to_string() }));
+    }
     for palavra in dobrar(&f.q).split_whitespace().take(8) {
         w.push("m.busca LIKE ? ESCAPE '\\'".into());
         a.push(Box::new(format!("%{}%", palavra.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"))));
@@ -1317,7 +1324,7 @@ pub struct Remux {
     pub legendas: Vec<String>,
 }
 
-/// MKV → MP4 no cache sem recodificar (decisão #113). Progresso no evento `tl-remux` {path, p (0..1)}. Um de cada vez:
+/// MKV → MP4 no cache sem recodificar (decisão #114). Progresso no evento `tl-remux` {path, p (0..1)}. Um de cada vez:
 /// começar outro cancela o anterior. O cache guarda no máximo 2 conversões.
 #[tauri::command]
 pub async fn tl_remux(app: AppHandle, path: String) -> Result<Remux, String> {
@@ -1382,7 +1389,7 @@ fn limpar_remux(dir: &Path, n: usize) {
     let mut mp4: Vec<(std::time::SystemTime, PathBuf)> = std::fs::read_dir(dir)
         .map(|rd| rd.flatten().map(|e| e.path()).filter(|p| ext(p) == "mp4").filter_map(|p| Some((std::fs::metadata(&p).ok()?.modified().ok()?, p))).collect())
         .unwrap_or_default();
-    mp4.sort_by(|a, b| b.0.cmp(&a.0));
+    mp4.sort_by_key(|a| std::cmp::Reverse(a.0));
     for (_, p) in mp4.into_iter().skip(n) {
         let pre = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
         let _ = std::fs::remove_file(&p);
@@ -1575,17 +1582,21 @@ mod tests {
         assert_eq!(titulo_da_faixa("01 - Garota de Ipanema"), "Garota de Ipanema");
         assert_eq!(titulo_da_faixa("7. Águas de Março"), "Águas de Março");
         assert_eq!(titulo_da_faixa("1999"), "1999");
+        assert_eq!(titulo_da_faixa("01 Alfa"), "Alfa");
     }
 
     #[test]
     fn busca_sem_acento() {
         assert_eq!(dobrar("Águas de MARÇO"), "aguas de marco");
         let (w, a) = onde(&Filtro { kind: "audio".into(), q: "Ção 50%".into(), artist: "Elis".into(), ..Default::default() });
-        assert!(w.starts_with("m.kind = ?"));
+        assert!(w.starts_with("1 AND m.kind = ?"));
         assert_eq!(w.matches("m.busca LIKE").count(), 2);
         assert_eq!(a.len(), 5);
         let (w, _) = onde(&Filtro { kind: "video".into(), estado: "continuar".into(), ids: Some(vec![3, 4]), ..Default::default() });
         assert!(w.contains("h.pos") && w.contains("m.id IN (3,4)"));
+        // por ids e sem tipo (a Nova): não restringe o tipo
+        let (w, a) = onde(&Filtro { ids: Some(vec![1]), ..Default::default() });
+        assert!(!w.contains("m.kind") && a.is_empty());
     }
 
     #[test]

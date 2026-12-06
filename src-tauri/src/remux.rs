@@ -1,4 +1,4 @@
-//! Remux sob demanda do Taliesin (decisão #113): MKV/WebM com vídeo H.264 ou HEVC e áudio AAC, MP3 ou AC-3 vira um MP4
+//! Remux sob demanda do Taliesin (decisão #114): MKV/WebM com vídeo H.264 ou HEVC e áudio AAC, MP3 ou AC-3 vira um MP4
 //! no cache, **sem recodificar** (as amostras são copiadas como estão; só a caixa muda). Nada de ffmpeg nem código GPL:
 //! a leitura do Matroska é do crate `matroska-demuxer` (MIT/Apache/Zlib) e o MP4 é escrito aqui, caixa por caixa
 //! (ISO/IEC 14496-12 e -15). O que o motor do macOS não decodifica (XviD, VP9, DTS, Opus…) é recusado com o nome do codec.
@@ -569,6 +569,9 @@ fn gcd(a: u64, b: u64) -> u64 {
     }
 }
 
+/// trilha de legenda: número, idioma e (início ms, fim ms, texto)
+type Legenda = (u64, String, Vec<(i64, i64, String)>);
+
 /// Converte `origem` (MKV/WebM) em `destino` (MP4). `progresso` recebe 0..=1000; `cancelar` interrompe.
 pub fn mkv_para_mp4(origem: &Path, destino: &Path, progresso: &dyn Fn(u32), cancelar: &AtomicBool) -> Result<Resultado, String> {
     use matroska_demuxer::{Frame, MatroskaFile, TrackType};
@@ -676,7 +679,7 @@ pub fn mkv_para_mp4(origem: &Path, destino: &Path, progresso: &dyn Fn(u32), canc
     }
 
     // legendas de texto
-    let mut legendas: Vec<(u64, String, Vec<(i64, i64, String)>)> = tracks
+    let mut legendas: Vec<Legenda> = tracks
         .iter()
         .filter(|t| t.track_type() == TrackType::Subtitle && t.codec_id() == "S_TEXT/UTF8")
         .map(|t| (t.track_number().get(), t.language().unwrap_or("und").to_string(), vec![]))

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Monta um MKV de teste (H.264 + AAC opcional) a partir de MP4/M4A, sem dependências: usado pelo autoteste do Taliesin
-para conferir o remux MKV → MP4 (decisão #113). Uso: mkv-amostra.py video.mp4 [audio.m4a] saida.mkv
+para conferir o remux MKV → MP4 (decisão #114). Uso: mkv-amostra.py video.mp4 [audio.m4a] saida.mkv
 
 Lê do MP4 só o necessário (stsd/avcC/esds, stsz, stco/co64, stsc, stts, ctts, stss, mdhd) e escreve o Matroska mínimo:
 EBML, Segment, Info, Tracks e Clusters de SimpleBlocks com o tempo de apresentação em ms (como o mkvmerge faz).

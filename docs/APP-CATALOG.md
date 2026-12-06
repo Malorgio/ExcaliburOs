@@ -43,7 +43,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | `studio` | **Estúdio** | Foto, Vetor e Página: editores com menus, ferramentas, painéis e atalhos completos | real | Itens de menu desabilitados; CMYK e perfis de cor; módulos Som, Filme e Efeitos |
 | `typeface` | **Typo** | Gerenciador de fontes: catálogo, amostras, coleções, comparar, instalar | real | Exportar .zip |
 | `mosaic` | **Mosaico** | Referências visuais com coleções | real | — |
-| `player` | **Taliesin** | Áudio e vídeo: continuar de onde parou, legendas, velocidade, fila, modo música | real (áudio) · parcial (vídeo) | Trilhas embutidas e capítulos |
+| `player` | **Taliesin** | Biblioteca de músicas e filmes (artistas, álbuns, gêneros, anos, direção/elenco, pastas, estatísticas), busca com filtros, fila arrastável, listas e .m3u, editor de etiquetas, MKV por conversão sem recodificar, continuar de onde parou, legendas | real | Trilhas de áudio alternativas e capítulos; HEVC em MKV depende do Mac |
 
 ## Desenvolvimento
 

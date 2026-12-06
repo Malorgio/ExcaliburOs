@@ -1248,7 +1248,7 @@ export async function runUi() {
     const wm = await import('../windows/wm.js');
     wm.ctxBase.openFile(`${dir}/faixa 2.wav`);
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Taliesin' && focusedWin(), 4000, 'janela do Taliesin');
-    const v = await waitFor(() => w.querySelector('.tl.tocando video'), 4000, 'player carregado');
+    const v = await waitFor(() => w.querySelector('.tl video.tl-video'), 4000, 'player carregado');
     // fila: a pasta inteira, para testar "próxima faixa"
     const mod = await import('../media/taliesin.js'); mod.onOpen({ payload: { path: `${dir}/faixa 2.wav` } });
     await sleep(300);
@@ -1270,8 +1270,8 @@ export async function runUi() {
     assert(h.some((x) => x.path.endsWith('faixa 2.wav') && x.pos === 30), `continuar de onde parou: ${JSON.stringify(h)}`);
     // formato sem suporte: aviso honesto, nada "tocando"
     mod.onOpen({ payload: { path: `${dir}/Filme.mkv` } });
-    await waitFor(() => /não é reproduzido/.test(w.querySelector('.tl-musica')?.textContent || ''), 3000, 'aviso de formato sem suporte');
-    return `tocou ${tocou.toFixed(1)} s; pasta em ordem natural; histórico; MKV com aviso; caminhos fora do escopo e PNG falso recusados`;
+    await waitFor(() => /não é reproduzido|inválido|danificado/.test(w.querySelector('.tl-musica')?.textContent || ''), 5000, 'aviso de formato sem suporte (MKV falso)');
+    return `tocou ${tocou.toFixed(1)} s; pasta em ordem natural; histórico; MKV falso com aviso; caminhos fora do escopo e PNG falso recusados`;
   });
 
   await step('Taliesin: vídeo MP4 toca com imagem', async () => {
@@ -1295,6 +1295,93 @@ export async function runUi() {
     const tocou = v.currentTime;
     v.pause();
     return `${v.videoWidth}×${v.videoHeight}, tocou ${tocou.toFixed(1)} s`;
+  });
+
+  await step('Taliesin: biblioteca varre Música e Filmes, busca, editor grava etiquetas no arquivo e a fila recebe e reordena por arrastar', async () => {
+    const home = (await invoke('fs_places'))[0].path;
+    await invoke('fs_mkdir', { parent: home, name: 'Music' }).catch(() => {});
+    await invoke('fs_mkdir', { parent: `${home}/Music`, name: 'Autoteste' }).catch(() => {});
+    for (const n of ['01 Alfa', '02 Beta', '03 Gama']) await invoke('selftest_make_wav', { path: `${home}/Music/Autoteste/${n}.wav`, secs: 1.5 });
+    const pastas = await invoke('tl_folders');
+    assert(pastas.some((x) => x.path.endsWith('/Music') && x.kind === 'musica') && pastas.some((x) => x.path.endsWith('/Movies') && x.kind === 'filmes'), `pastas padrão: ${JSON.stringify(pastas)}`);
+    await rejects(invoke('tl_folder_add', { path: `${home}/.ssh`, kind: 'musica' }), /./);
+    // a varredura roda em fundo (o Taliesin aberto já começou uma); repete até as três faixas aparecerem
+    let faixas = [];
+    for (let i = 0; i < 60 && faixas.length < 3; i++) { await invoke('tl_lib_scan'); await sleep(250); faixas = await invoke('tl_lib_list', { filtro: { kind: 'audio', ordem: 'titulo' } }); faixas = faixas.filter((x) => x.path.includes('/Autoteste/')); }
+    assert(faixas.length === 3 && faixas.map((x) => x.title).join(',') === 'Alfa,Beta,Gama' && faixas[0].track === 1, `faixas: ${JSON.stringify(faixas.map((x) => [x.title, x.track]))}`);
+    const filmes = await invoke('tl_lib_list', { filtro: { kind: 'video' } });
+    const mkv = filmes.find((x) => x.path.endsWith('Filme do Autoteste.mkv'));
+    assert(filmes.some((x) => x.path.endsWith('amostra.mp4') && x.playable === 1), `filmes: ${filmes.map((x) => x.path.split('/').pop())}`);
+    assert(!mkv || mkv.playable === 2, `MKV deveria ir para conversão: ${JSON.stringify(mkv)}`);
+    // interface: Todas as faixas, busca ao vivo
+    const wm = await import('../windows/wm.js'); wm.open('player');
+    const win = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.querySelector('.tl .tl-biblio')), 4000, 'janela do Taliesin com a biblioteca');
+    const mod = await import('../media/taliesin.js');
+    mod.player().biblioteca();
+    [...win.querySelectorAll('.tl-lado-i')].find((b) => b.textContent === 'Todas as faixas').click();
+    await waitFor(() => win.querySelectorAll('.tl-faixa').length >= 3, 4000, 'linhas da lista de faixas');
+    setInput(win.querySelector('.tl-busca'), 'gama');
+    await waitFor(() => { const l = [...win.querySelectorAll('.tl-faixa')]; return l.length === 1 && l[0].textContent.includes('Gama'); }, 3000, 'busca ao vivo filtra para Gama');
+    setInput(win.querySelector('.tl-busca'), '');
+    await waitFor(() => win.querySelectorAll('.tl-faixa').length >= 3, 3000, 'busca limpa');
+    // editor de etiquetas pelo menu de contexto, gravando no arquivo (com confirmação)
+    const alfa = [...win.querySelectorAll('.tl-faixa')].find((x) => x.textContent.includes('Alfa'));
+    const r = alfa.getBoundingClientRect();
+    alfa.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 30, clientY: r.top + 5 }));
+    (await waitFor(() => [...document.querySelectorAll('.menu .it')].find((x) => x.textContent.startsWith('Editar etiquetas')), 2000, 'menu Editar etiquetas')).click();
+    const ed = await waitFor(() => document.querySelector('.tl-ed'), 4000, 'editor de etiquetas');
+    setInput(ed.querySelector('#tl-ed-artist'), 'Banda do Autoteste');
+    setInput(ed.querySelector('#tl-ed-genre'), 'Teste');
+    [...ed.querySelectorAll('button')].find((b) => b.textContent.startsWith('Gravar nos arquivos')).click();
+    (await waitFor(() => [...document.querySelectorAll('button.btn.primary')].find((b) => b.textContent === 'Gravar'), 2000, 'confirmação de gravar no arquivo')).click();
+    await waitFor(() => !document.querySelector('.tl-ed'), 5000, 'editor fecha depois de gravar');
+    const [d] = await invoke('tl_media_get', { ids: [faixas[0].id] });
+    assert(d.grava === 'arquivo' && d.campos.artist === 'Banda do Autoteste' && d.campos.genre === 'Teste', `etiquetas: ${JSON.stringify(d)}`);
+    const gens = await invoke('tl_lib_groups', { kind: 'audio', by: 'genre' });
+    assert(gens.some((g) => g.nome === 'Teste'), `gênero no agrupamento: ${gens.map((g) => g.nome)}`);
+    // fila: toca as três; arrasta Gama da biblioteca para o topo; ⌥↓ reordena; Delete tira
+    await mod.player().tocar(faixas.map((x) => ({ path: x.path, title: x.title, dur: x.dur, kind: 'audio', id: x.id, playable: 1 })), 0);
+    await sleep(300);
+    win.querySelector('video.tl-video').pause();
+    const titulos = () => [...win.querySelectorAll('.tl-fila-lista li[data-k] .tx .t')].map((x) => x.textContent).join(',');
+    await waitFor(() => titulos() === 'Alfa,Beta,Gama', 3000, `fila inicial (${titulos()})`);
+    const fila = win.querySelector('.tl-fila'), primeiro = fila.querySelector('li[data-k="0"]').getBoundingClientRect();
+    const dt = new DataTransfer();
+    dt.setData('application/x-taliesin', JSON.stringify([{ path: faixas[2].path, title: 'Gama', dur: faixas[2].dur, kind: 'audio', playable: 1 }]));
+    const ev = (tipo) => new DragEvent(tipo, { bubbles: true, cancelable: true, clientX: primeiro.left + 20, clientY: primeiro.top + 2, dataTransfer: dt });
+    fila.querySelector('li[data-k="0"]').dispatchEvent(ev('dragover'));
+    fila.querySelector('li[data-k="0"]').dispatchEvent(ev('drop'));
+    await waitFor(() => titulos() === 'Gama,Alfa,Beta,Gama', 3000, `arrastar para o topo (${titulos()})`);
+    const b0 = fila.querySelector('li[data-k="0"] .tl-fila-item');
+    b0.focus(); b0.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }));
+    await waitFor(() => titulos() === 'Alfa,Gama,Beta,Gama', 3000, `⌥↓ reordena (${titulos()})`);
+    fila.querySelector('li[data-k="3"] .tl-fila-item').dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+    await waitFor(() => titulos() === 'Alfa,Gama,Beta', 3000, `Delete tira da fila (${titulos()})`);
+    assert(/3 itens · /.test(fila.querySelector('.tl-fila-total').textContent), `duração total: ${fila.querySelector('.tl-fila-total').textContent}`);
+    assert(fila.querySelector('li.atual .tx .t')?.textContent === 'Alfa', 'o item tocando continua marcado depois de reordenar');
+    return `3 faixas varridas, ${filmes.length} filme(s)${mkv ? ' (MKV marcado para conversão)' : ''}; busca; etiquetas gravadas no WAV; fila: arrastar, ⌥↓ e Delete`;
+  });
+
+  await step('Taliesin: MKV (H.264 + AAC) convertido para MP4 no cache e tocando com imagem', async () => {
+    const home = (await invoke('fs_places'))[0].path;
+    const path = `${home}/Movies/Filme do Autoteste.mkv`;
+    const ok = await invoke('tl_info', { path }).catch((e) => String(e));
+    assert(typeof ok === 'object', `MKV de amostra não encontrado (tools/selftest.sh monta com tools/mkv-amostra.py): ${ok}`);
+    const mod = await import('../media/taliesin.js'); mod.onOpen({ payload: { path } });
+    const win = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.querySelector('.tl')), 4000, 'janela do Taliesin');
+    const v = win.querySelector('video.tl-video');
+    for (let i = 0; i < 150 && !(v.videoWidth > 0 && /remux/.test(v.currentSrc)); i++) await sleep(100);
+    assert(v.videoWidth > 0 && /remux/.test(v.currentSrc), `MKV sem imagem: ${win.querySelector('.tl-musica')?.textContent || ''} readyState=${v.readyState} erro=${v.error?.code} src=${v.currentSrc.slice(-60)}`);
+    if (v.paused) win.querySelector('.tl-b.grande').click();
+    let t = 0; for (let i = 0; i < 30 && !(v.currentTime > 0.3); i++) { await sleep(100); t = v.currentTime; }
+    assert(v.currentTime > 0.3, `MKV convertido não avançou: currentTime=${t} paused=${v.paused}`);
+    const faixasSom = v.audioTracks ? v.audioTracks.length : -1;
+    assert(faixasSom !== 0, 'o MP4 convertido ficou sem a faixa de som');
+    v.pause();
+    // a segunda abertura usa o cache (sem converter de novo)
+    const t0 = performance.now(); const r = await invoke('tl_remux', { path }); const ms = performance.now() - t0;
+    assert(r.mp4.includes('/remux/'), `cache: ${r.mp4}`);
+    return `${v.videoWidth}×${v.videoHeight}, ${faixasSom < 0 ? 'som não inspecionável' : faixasSom + ' faixa(s) de som'}; reabrir do cache em ${Math.round(ms)} ms`;
   });
 
   await step('Livreiro: abrir EPUB, ler o capítulo e marcar um destaque selecionando o texto', async () => {
@@ -1547,7 +1634,7 @@ export async function runUi() {
     w.querySelector('.tl').dispatchEvent(new KeyboardEvent('keydown', { key: 's', bubbles: true }));
     let fotos = [];
     for (let i = 0; i < 40 && !fotos.length; i++) { await sleep(150); fotos = (await invoke('fs_list', { path: `${home}/Pictures/Taliesin` }).catch(() => [])).filter((e) => e.name.endsWith('.png')); }
-    assert(fotos.length, 'nenhuma captura em Imagens/Taliesin (o WebKit pode ter recusado ler os pixels do vídeo)');
+    assert(fotos.length, `nenhuma captura em Imagens/Taliesin: ${[...document.querySelectorAll('#toasts > *')].map((x) => x.textContent).slice(-3).join(' | ') || 'sem aviso'} (videoWidth=${v.videoWidth}, src=${v.currentSrc.slice(-40)})`);
     v.pause();
     return `legenda “${[...trilha.cues][0].text}”; captura ${fotos[0].name}`;
   });

@@ -42,7 +42,8 @@ Os apps de comunicação saem de 🟡 para 🟢.
 - [ ] Courier com contas reais de e-mail (roteiro manual em `TESTE-MANUAL-FASE2.md`)
 - [ ] Morse e Tavola entre dois computadores reais, inclusive atravessando NAT
 - [ ] App do celular do Elo (Android e iOS): pareamento por QR, notificações, mensagens e área de transferência
-- [ ] Taliesin: vídeo verificado com os formatos mais comuns
+- [x] Taliesin: biblioteca, fila arrastável, editor de etiquetas e MKV (H.264 + AAC) por conversão sem recodificar — decisão #114, autoteste
+- [ ] Taliesin: MKV com HEVC, AC‑3 e legendas embutidas verificado com arquivos reais
 - [ ] Repositórios: publicar e clonar com contas reais
 
 ## 0.4 · Marketing no Hub

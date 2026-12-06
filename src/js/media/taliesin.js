@@ -3,13 +3,17 @@
 // flutuante (OSC) que some sozinho, miniatura do quadro ao passar na barra, legendas (.srt/.vtt/.ass da mesma pasta,
 // atraso e tamanho), velocidade, ajustes de imagem, repetição A-B, avanço quadro a quadro, captura de quadro,
 // fila com repetir/aleatório, modo música, imagem sobre imagem e os atalhos do IINA.
-// Motor: <video>/<audio> do WebKit (sem mpv): o que ele não decodifica (MKV, AVI…) aparece com aviso, nunca "tocando".
-// Arquivos chegam pelo protocolo asset (escopo do tauri.conf.json); o disco só é lido no Rust via files::scoped.
-import { invoke, arquivoSrc, pickFile } from '../api.js';
+// Motor: <video>/<audio> do WebKit (sem mpv). MKV com H.264/HEVC é convertido para MP4 no cache sem recodificar (decisão
+// #114); o que ele não decodifica (XviD, DTS…) aparece com o nome do codec, nunca "tocando".
+// Biblioteca, fila arrastável e editor de etiquetas: taliesin-bib.js, taliesin-fila.js, taliesin-editor.js (decisão #114).
+// Arquivos chegam pelo protocolo asset; o disco só é lido no Rust via files::scoped (ou pasta externa escolhida).
+import { invoke, fileSrc, pickFile, listen } from '../api.js';
 import { el, clear, toast, errMsg } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import * as wm from '../windows/wm.js';
-import { tipoMidia, fmtTempo, paraVtt, legendasPara, proximo, embaralhar, limitarVelocidade, filtroVideo, extensao, nomeArquivo, VELOCIDADES } from './taliesin-core.js';
+import { tipoMidia, fmtTempo, paraVtt, legendasPara, proximo, embaralhar, limitarVelocidade, filtroVideo, extensao, nomeArquivo, VELOCIDADES, itemFila, caminhoDeToque } from './taliesin-core.js';
+import { criarBiblioteca, MIME } from './taliesin-bib.js';
+import { criarFila } from './taliesin-fila.js';
 
 const T = window.__TAURI__;
 const PREFS = 'excalibur.taliesin'; // volume, velocidade padrão e tamanho da legenda (conveniência)
@@ -31,14 +35,14 @@ const IC = {
   abrir: SV('<path d="M4 7h6l2 2h8v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>'),
 };
 const ico = (k) => { const s = el('span', { class: 'tl-ic', 'aria-hidden': 'true' }); s.innerHTML = IC[k]; return s; }; // SVG estático acima
-const prefs = () => { try { return { volume: 1, mudo: false, legTam: 100, ...JSON.parse(localStorage.getItem(PREFS) || '{}') }; } catch { return { volume: 1, mudo: false, legTam: 100 }; } };
+const prefs = () => { try { return { volume: 1, mudo: false, legTam: 100, filaAberta: true, compacto: false, ...JSON.parse(localStorage.getItem(PREFS) || '{}') }; } catch { return { volume: 1, mudo: false, legTam: 100, filaAberta: true, compacto: false }; } };
 const salvarPrefs = (p) => { try { localStorage.setItem(PREFS, JSON.stringify(p)); } catch { /* ok */ } };
 
 let inst = null;
 
 export async function mount(root, ctx) {
   const P = prefs();
-  const S = { fila: [], i: -1, repetir: 'nao', aleatorio: false, ordem: null, info: null, legendas: [], leg: null, atraso: 0, ab: null, ajustes: { brilho: 100, contraste: 100, saturacao: 100, matiz: 0 }, filaAberta: false, historico: [] };
+  const S = { fila: [], i: -1, repetir: 'nao', aleatorio: false, ordem: null, info: null, legendas: [], leg: null, atraso: 0, ab: null, ajustes: { brilho: 100, contraste: 100, saturacao: 100, matiz: 0 }, filaAberta: P.filaAberta, compacto: P.compacto, historico: [], remux: null };
   const box = el('div', { class: 'tl', tabindex: '-1' });
   root.append(box);
 
@@ -54,7 +58,7 @@ export async function mount(root, ctx) {
 
   // ---------------- controle flutuante (OSC)
   const tituloTxt = el('span');
-  const titulo = el('div', { class: 'tl-titulo' }, el('button', { class: 'tl-b peq', 'aria-label': 'Voltar ao início (q)', title: 'Início (q)', text: '‹', onclick: () => voltarInicio() }), tituloTxt);
+  const titulo = el('div', { class: 'tl-titulo' }, el('button', { class: 'tl-b peq', 'aria-label': 'Voltar à biblioteca (q)', title: 'Biblioteca (q)', text: '‹', onclick: () => voltarInicio() }), tituloTxt);
   const tAtual = el('span', { class: 'tl-tempo', text: '0:00' }), tTotal = el('span', { class: 'tl-tempo', text: '0:00' });
   const barra = el('div', { class: 'tl-barra', role: 'slider', tabindex: '0', 'aria-label': 'Posição', 'aria-valuemin': '0' },
     el('div', { class: 'tl-barra-buf' }), el('div', { class: 'tl-barra-ab' }), el('div', { class: 'tl-barra-pos' }));
@@ -68,7 +72,7 @@ export async function mount(root, ctx) {
   const bLeg = el('button', { class: 'tl-b', 'aria-label': 'Legendas', onclick: (e) => menuLegendas(e.currentTarget) }, ico('leg'));
   const bAjuste = el('button', { class: 'tl-b', 'aria-label': 'Ajustes de imagem', onclick: () => painelAjustes() }, ico('ajuste'));
   const bPip = el('button', { class: 'tl-b', 'aria-label': 'Imagem sobre imagem', onclick: () => pip() }, ico('pip'));
-  const bFila = el('button', { class: 'tl-b', 'aria-label': 'Fila', 'aria-pressed': 'false', onclick: () => { S.filaAberta = !S.filaAberta; pintarFila(); } }, ico('fila'));
+  const bFila = el('button', { class: 'tl-b', 'aria-label': 'Fila', 'aria-pressed': 'false', onclick: () => alternarFila() }, ico('fila'));
   const bTela = el('button', { class: 'tl-b', 'aria-label': 'Tela inteira (f)', onclick: () => telaInteira() }, ico('tela'));
   const osc = el('div', { class: 'tl-osc' },
     el('div', { class: 'tl-linha' }, tAtual, el('div', { class: 'tl-barra-caixa' }, barra, dica), tTotal),
@@ -76,18 +80,51 @@ export async function mount(root, ctx) {
       el('div', { class: 'tl-grupo' }, bSom, vol),
       el('div', { class: 'tl-grupo centro' }, bAnt, bPlay, bProx),
       el('div', { class: 'tl-grupo fim' }, bVel, bLeg, bAjuste, bPip, bFila, bTela)));
-  const fila = el('aside', { class: 'tl-fila', 'aria-label': 'Fila', hidden: true });
   const tela = el('div', { class: 'tl-tela' }, palco, titulo, osd, osc);
-  const inicio = el('div', { class: 'tl-inicio' });
-  clear(box).append(inicio, tela, fila);
+
+  // fila (painel à direita) e biblioteca (barra lateral + conteúdo) com o mini player embaixo
+  const F = criarFila({ S, ico, carregar: (k) => carregar(k), parar: () => pararTudo(), aviso, salvarPrefs: () => { P.filaAberta = S.filaAberta; P.compacto = S.compacto; salvarPrefs(P); },
+    aoMudar: () => { bFila.setAttribute('aria-pressed', String(S.filaAberta)); box.classList.toggle('com-fila', S.filaAberta); pintarMini(); } });
+  const fila = F.node;
+  const pintarFila = () => F.pintar();
+  const alternarFila = () => { S.filaAberta = !S.filaAberta; P.filaAberta = S.filaAberta; salvarPrefs(P); pintarFila(); };
+  const B = criarBiblioteca({
+    tocar: (itens, k = 0) => tocarItens(itens, k),
+    enfileirar: (itens, seguir) => { F.adicionar(itens, seguir); if (!S.filaAberta) alternarFila(); },
+    historico: async () => { try { S.historico = await invoke('tl_history'); } catch { S.historico = []; } return S.historico; },
+    abrirArquivo: () => escolher(), abrirPasta: () => abrirPasta(),
+  });
+  const miniCapa = el('span', { class: 'tl-mini-capa', 'aria-hidden': 'true' });
+  const miniT = el('strong'), miniS = el('span', { class: 'muted' });
+  const miniPlay = el('button', { class: 'tl-b grande', 'aria-label': 'Reproduzir', onclick: () => alternar() }, ico('play'));
+  const miniBarra = el('input', { type: 'range', class: 'tl-mini-barra', min: '0', max: '1000', value: '0', 'aria-label': 'Posição', oninput: (e) => { if (video.duration) video.currentTime = (Number(e.target.value) / 1000) * video.duration; } });
+  const miniTempo = el('span', { class: 'tl-tempo', text: '0:00' });
+  const mini = el('div', { class: 'tl-mini', hidden: true },
+    el('button', { class: 'tl-mini-info', 'aria-label': 'Abrir o player', title: 'Abrir o player', onclick: () => mostrarTela() }, miniCapa, el('span', { class: 'tl-mini-tx' }, miniT, miniS)),
+    el('div', { class: 'tl-mini-ctl' }, el('button', { class: 'tl-b', 'aria-label': 'Anterior', onclick: () => irPara(-1) }, ico('ant')), miniPlay, el('button', { class: 'tl-b', 'aria-label': 'Próximo', onclick: () => irPara(1) }, ico('prox'))),
+    el('div', { class: 'tl-mini-pos' }, miniBarra, miniTempo),
+    el('button', { class: 'tl-b', 'aria-label': 'Fila', title: 'Mostrar ou esconder a fila', onclick: () => alternarFila() }, ico('fila')),
+    el('button', { class: 'tl-b peq', 'aria-label': 'Parar', title: 'Parar', text: '■', onclick: () => pararTudo() }));
+  const biblio = el('div', { class: 'tl-biblio' }, B.node, mini);
+  clear(box).append(biblio, tela, fila);
+  function pintarMini() {
+    const x = S.fila[S.i];
+    mini.hidden = !x;
+    if (!x) return;
+    miniT.textContent = x.title; miniS.textContent = x.sub || '';
+    miniCapa.replaceChildren(x.cover ? el('img', { src: fileSrc(x.cover), alt: '' }) : document.createTextNode(x.kind === 'audio' ? '♪' : '▶'));
+  }
+  function mostrarTela() { if (S.i < 0) return; box.classList.add('tocando'); box.focus(); }
 
   // ---------------- abrir
-  async function abrirArquivos(paths, tocar = 0) {
-    paths = paths.filter((p) => tipoMidia(p).kind);
-    if (!paths.length) return toast('Nenhum arquivo de áudio ou vídeo.', true);
-    S.fila = paths; S.ordem = S.aleatorio ? embaralhar(paths.length, tocar) : null;
-    await carregar(tocar);
+  /** Substitui a fila e toca o item k. Aceita caminhos ou itens da biblioteca. */
+  async function tocarItens(itens, k = 0) {
+    itens = itens.map((x) => (typeof x === 'string' ? itemFila(x) : x)).filter((x) => tipoMidia(x.path).kind);
+    if (!itens.length) return toast('Nenhum arquivo de áudio ou vídeo.', true);
+    S.fila = itens; S.i = -1; S.ordem = S.aleatorio ? embaralhar(itens.length, k) : null;
+    await carregar(k);
   }
+  const abrirArquivos = (paths, k = 0) => tocarItens(paths, k);
   async function abrirPasta() {
     const d = await T.dialog.open({ directory: true }).catch(() => null);
     if (!d) return;
@@ -99,43 +136,83 @@ export async function mount(root, ctx) {
   }
 
   async function carregar(i) {
-    await guardar();
+    await guardar(); registrarTempo();
+    const x = S.fila[i];
+    if (!x) return;
     S.i = i; S.ab = null; S.atraso = 0; S.leg = null;
-    const path = S.fila[i];
-    const t = tipoMidia(path);
-    box.classList.add('tocando'); box.classList.toggle('musica', t.kind === 'audio');
-    tituloTxt.textContent = nomeArquivo(path);
-    ctx.win.setTitle(nomeArquivo(path));
-    pintarFila();
-    [...video.querySelectorAll('track')].forEach((x) => x.remove());
-    if (!t.toca) {
-      video.removeAttribute('src'); video.load();
-      capa.hidden = false;
-      clear(capa).append(ico('nota'), el('strong', { text: nomeArquivo(path) }),
-        el('p', { text: `O formato .${extensao(path)} não é reproduzido pelo motor de vídeo do macOS (WebKit). Converta para MP4/M4A (por exemplo no HandBrake) ou abra em outro player.` }),
+    const path = x.path, t = tipoMidia(path), via = caminhoDeToque(path, x.playable);
+    const gen = (S.gen = (S.gen || 0) + 1); // um clique novo vence o carregamento anterior (remux longo, por exemplo)
+    if (S.remux && via !== 'remux') invoke('tl_remux_cancel').catch(() => {});
+    if (t.kind === 'video') box.classList.add('tocando');
+    box.classList.toggle('musica', t.kind === 'audio');
+    tituloTxt.textContent = x.title || nomeArquivo(path);
+    ctx.win.setTitle(x.title || nomeArquivo(path));
+    pintarFila(); pintarMini();
+    [...video.querySelectorAll('track')].forEach((n) => n.remove());
+    const semSuporte = (msg) => {
+      video.removeAttribute('src'); video.load(); espiao.removeAttribute('src');
+      capa.hidden = false; box.classList.add('tocando');
+      clear(capa).append(ico('nota'), el('strong', { text: x.title || nomeArquivo(path) }), el('p', { text: msg }),
         S.fila.length > 1 ? el('button', { class: 'btn', text: 'Pular para o próximo', onclick: () => irPara(1) }) : '');
-      return;
+    };
+    if (via === 'nao') return semSuporte(`O formato .${extensao(path)} não é reproduzido pelo motor de vídeo do macOS (WebKit)${x.nota ? ` (${x.nota})` : ''}. Converta para MP4/M4A ou abra em outro player.`);
+    let src = path, extras = [];
+    if (via === 'avi' || via === 'remux') {
+      // MKV: converte para MP4 no cache (sem recodificar), com progresso e cancelar; AVI: diz qual codec é
+      capa.hidden = false; box.classList.add('tocando');
+      const barra = el('progress', { max: '1', value: '0', 'aria-label': 'Convertendo' });
+      const txt = el('p', { text: via === 'avi' ? 'Lendo o arquivo…' : 'Preparando o MKV para o motor do macOS (só troca o contêiner, sem recodificar)…' });
+      clear(capa).append(ico('play'), el('strong', { text: x.title || nomeArquivo(path) }), txt, barra,
+        el('button', { class: 'btn', text: 'Cancelar', onclick: () => { invoke('tl_remux_cancel').catch(() => {}); } }));
+      const off = await listen('tl-remux', (ev) => { if (ev.payload?.path?.endsWith(nomeArquivo(path))) barra.value = ev.payload.p; });
+      S.remux = path;
+      try {
+        const r = await invoke('tl_remux', { path });
+        if (gen !== S.gen) return;
+        src = r.mp4; extras = r.legendas || [];
+        if (r.aviso) toast(r.aviso);
+      } catch (e) {
+        if (gen !== S.gen) return;
+        const m = errMsg(e);
+        return semSuporte(m === 'cancelado' ? 'Conversão cancelada.' : m);
+      } finally { off(); S.remux = null; }
     }
     try { S.info = await invoke('tl_info', { path }); } catch (e) { toast(errMsg(e), true); return; }
+    if (gen !== S.gen) return;
     capa.hidden = t.kind !== 'audio';
-    if (t.kind === 'audio') clear(capa).append(el('div', { class: 'tl-disco' }, ico('nota')), el('strong', { text: nomeArquivo(path).replace(/\.[^.]+$/, '') }), el('span', { class: 'muted', text: `${i + 1} de ${S.fila.length}` }));
-    let src;
-    try { src = await arquivoSrc(path); } catch (e) { toast(errMsg(e), true); return; }
-    video.src = src; espiao.src = t.kind === 'video' ? src : '';
+    if (t.kind === 'audio') clear(capa).append(x.cover ? el('img', { class: 'tl-disco', src: fileSrc(x.cover), alt: '' }) : el('div', { class: 'tl-disco' }, ico('nota')), el('strong', { text: x.title }), el('span', { class: 'muted', text: x.sub || `${i + 1} de ${S.fila.length}` }));
+    let url;
+    try { url = src === path ? fileSrc(await invoke('tl_asset', { path })) : fileSrc(src); } catch (e) { toast(errMsg(e), true); return; }
+    video.src = url; espiao.src = t.kind === 'video' ? url : '';
     video.playbackRate = 1; bVel.textContent = '1×';
-    S.legendas = t.kind === 'video' ? legendasPara(path, S.info.subs) : [];
+    S.legendas = t.kind === 'video' ? [...extras, ...legendasPara(path, S.info.subs)] : [];
     if (S.legendas.length) await usarLegenda(S.legendas[0], true);
-    const h = S.historico.find((x) => x.path === S.info.path);
+    const h = S.historico.find((z) => z.path === S.info.path);
     video.addEventListener('loadedmetadata', () => {
       if (h?.pos > 5 && h.pos < video.duration - 20) { video.currentTime = h.pos; aviso(`Retomando de ${fmtTempo(h.pos)} · tecla 0 volta ao início`); }
       video.play().catch(() => aviso('Clique em ▶ para tocar'));
     }, { once: true });
   }
 
+  // tempo ouvido/assistido para as estatísticas (só com mídia tocando de fato)
+  let tAnt = null, acumulado = 0;
+  video.addEventListener('timeupdate', () => {
+    const t = video.currentTime;
+    if (!video.paused && tAnt != null) { const d = t - tAnt; if (d > 0 && d < 2) acumulado += d / (video.playbackRate || 1); }
+    tAnt = t;
+    if (acumulado >= 60) registrarTempo();
+  });
+  video.addEventListener('seeking', () => { tAnt = null; });
+  function registrarTempo() {
+    const x = S.fila[S.i];
+    if (x && acumulado >= 5) invoke('tl_play_log', { path: x.path, secs: acumulado }).catch(() => {});
+    acumulado = 0; tAnt = null;
+  }
+
   video.addEventListener('error', () => {
     if (!video.getAttribute('src')) return;
     capa.hidden = false;
-    clear(capa).append(ico('nota'), el('strong', { text: nomeArquivo(S.fila[S.i]) }),
+    clear(capa).append(ico('nota'), el('strong', { text: S.fila[S.i]?.title || '' }),
       el('p', { text: 'O macOS não conseguiu decodificar este arquivo (codec sem suporte no WebKit ou arquivo danificado).' }));
   });
 
@@ -209,7 +286,7 @@ export async function mount(root, ctx) {
     let blob;
     try { blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('vazio'))), 'image/png')); }
     catch { return toast('O macOS não liberou a imagem deste vídeo para captura.', true); }
-    const nome = `${nomeArquivo(S.fila[S.i]).replace(/\.[^.]+$/, '')} ${fmtTempo(video.currentTime).replace(/:/g, '.')}`;
+    const nome = `${(S.fila[S.i]?.title || 'quadro')} ${fmtTempo(video.currentTime).replace(/:/g, '.')}`;
     try { const p = await T.core.invoke('tl_snapshot', new Uint8Array(await blob.arrayBuffer()), { headers: { 'x-nome': encodeURIComponent(nome) } }); /* corpo binário */ toast(`Quadro salvo em ${p.replace(/^.*\/(Pictures|Imagens)\//, '$1/')}.`); }
     catch (e) { toast(errMsg(e), true); }
   }
@@ -225,14 +302,23 @@ export async function mount(root, ctx) {
     tela.append(p);
   }
 
-  async function voltarInicio() {
-    await guardar();
+  /** Volta para a biblioteca: música continua tocando (mini player embaixo); vídeo pausa. */
+  function voltarBiblioteca() {
+    if (box.classList.contains('cheia')) telaInteira();
+    if (!box.classList.contains('musica')) video.pause();
+    box.classList.remove('tocando', 'rodando', 'oculto');
+    pintarMini(); box.focus();
+  }
+  const voltarInicio = voltarBiblioteca;
+  /** Para tudo e esvazia o player (a fila fica). */
+  async function pararTudo() {
+    await guardar(); registrarTempo();
     video.pause(); video.removeAttribute('src'); video.load(); espiao.removeAttribute('src');
-    S.fila = []; S.i = -1; S.filaAberta = false; pintarFila();
+    if (S.remux) invoke('tl_remux_cancel').catch(() => {});
+    S.i = -1; S.gen = (S.gen || 0) + 1;
     box.classList.remove('tocando', 'musica', 'rodando', 'oculto');
     if (box.classList.contains('cheia')) telaInteira();
-    ctx.win.setTitle('');
-    pintarInicio(); box.focus();
+    ctx.win.setTitle(''); pintarFila(); pintarMini();
   }
 
   // ---------------- fila
@@ -247,28 +333,6 @@ export async function mount(root, ctx) {
     if (j == null) { guardar(); return; }
     if (j === S.i) { video.currentTime = 0; video.play().catch(() => {}); } else carregar(j);
   });
-  function pintarFila() {
-    fila.hidden = !S.filaAberta; bFila.setAttribute('aria-pressed', String(S.filaAberta)); box.classList.toggle('com-fila', S.filaAberta);
-    if (!S.filaAberta) return;
-    const rep = el('button', { class: 'tl-b' + (S.repetir !== 'nao' ? ' on' : ''), 'aria-label': `Repetir: ${{ nao: 'desligado', todos: 'fila', um: 'este' }[S.repetir]}`, title: { nao: 'Repetir: desligado', todos: 'Repetir a fila', um: 'Repetir este' }[S.repetir],
-      onclick: () => { S.repetir = { nao: 'todos', todos: 'um', um: 'nao' }[S.repetir]; pintarFila(); } }, ico('repetir'), S.repetir === 'um' ? el('sup', { text: '1' }) : null);
-    const ale = el('button', { class: 'tl-b' + (S.aleatorio ? ' on' : ''), 'aria-label': 'Aleatório', 'aria-pressed': String(S.aleatorio),
-      onclick: () => { S.aleatorio = !S.aleatorio; S.ordem = S.aleatorio ? embaralhar(S.fila.length, Math.max(0, S.i)) : null; pintarFila(); } }, ico('aleatorio'));
-    clear(fila).append(
-      el('div', { class: 'tl-fila-cab' }, el('strong', { text: `Fila · ${S.fila.length}` }), rep, ale,
-        el('button', { class: 'tl-b', 'aria-label': 'Adicionar arquivos', title: 'Adicionar', onclick: async () => {
-          const p = await T.dialog.open({ multiple: true }).catch(() => null); const v = (Array.isArray(p) ? p : p ? [p] : []).filter((x) => tipoMidia(x).kind);
-          if (v.length) { S.fila.push(...v); if (S.aleatorio) S.ordem = embaralhar(S.fila.length, S.i); if (S.i < 0) carregar(0); else pintarFila(); }
-        } }, ico('abrir'))),
-      el('ol', { class: 'tl-fila-lista' }, ...S.fila.map((p, k) => el('li', { class: k === S.i ? 'atual' : '' },
-        el('button', { class: 'tl-fila-item', onclick: () => carregar(k), 'aria-current': k === S.i ? 'true' : null },
-          el('span', { class: 'n', text: String(k + 1) }), el('span', { class: 't', text: nomeArquivo(p) }), tipoMidia(p).toca ? null : el('span', { class: 'x', title: 'Formato sem suporte', text: '!' })),
-        el('button', { class: 'tl-b peq', 'aria-label': `Tirar ${nomeArquivo(p)} da fila`, text: '×', onclick: () => {
-          S.fila.splice(k, 1); if (k < S.i) S.i--; S.ordem = S.aleatorio ? embaralhar(S.fila.length, Math.max(0, S.i)) : null;
-          if (k === S.i + 0 && !S.fila[S.i]) { video.pause(); } pintarFila();
-        } })))));
-  }
-
   // ---------------- barra de tempo e miniatura
   function pintarBarra() {
     const d = video.duration || 0, t = video.currentTime || 0;
@@ -277,12 +341,13 @@ export async function mount(root, ctx) {
     const ab = barra.querySelector('.tl-barra-ab');
     if (S.ab && d) { ab.hidden = false; ab.style.left = `${(S.ab.a / d) * 100}%`; ab.style.width = `${(((S.ab.b ?? t) - S.ab.a) / d) * 100}%`; } else ab.hidden = true;
     tAtual.textContent = fmtTempo(t); tTotal.textContent = fmtTempo(d);
+    if (!mini.hidden) { miniBarra.value = d ? String(Math.round((t / d) * 1000)) : '0'; miniTempo.textContent = `${fmtTempo(t)} / ${fmtTempo(d)}`; }
     barra.setAttribute('aria-valuemax', String(Math.round(d))); barra.setAttribute('aria-valuenow', String(Math.round(t))); barra.setAttribute('aria-valuetext', `${fmtTempo(t)} de ${fmtTempo(d)}`);
   }
   video.addEventListener('timeupdate', () => { if (S.ab?.b != null && video.currentTime >= S.ab.b) video.currentTime = S.ab.a; pintarBarra(); });
   video.addEventListener('durationchange', pintarBarra);
-  video.addEventListener('play', () => { bPlay.replaceChildren(ico('pause')); bPlay.setAttribute('aria-label', 'Pausar (Espaço)'); box.classList.add('rodando'); });
-  video.addEventListener('pause', () => { bPlay.replaceChildren(ico('play')); bPlay.setAttribute('aria-label', 'Reproduzir (Espaço)'); box.classList.remove('rodando'); guardar(); mostrarOsc(); });
+  video.addEventListener('play', () => { bPlay.replaceChildren(ico('pause')); bPlay.setAttribute('aria-label', 'Pausar (Espaço)'); miniPlay.replaceChildren(ico('pause')); miniPlay.setAttribute('aria-label', 'Pausar'); box.classList.add('rodando'); });
+  video.addEventListener('pause', () => { bPlay.replaceChildren(ico('play')); bPlay.setAttribute('aria-label', 'Reproduzir (Espaço)'); miniPlay.replaceChildren(ico('play')); miniPlay.setAttribute('aria-label', 'Reproduzir'); registrarTempo(); box.classList.remove('rodando'); guardar(); mostrarOsc(); });
   const tempoDe = (e) => { const r = barra.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (video.duration || 0); };
   let arrastando = false, espiaT = 0;
   barra.addEventListener('pointerdown', (e) => { if (!video.duration) return; arrastando = true; barra.setPointerCapture(e.pointerId); video.currentTime = tempoDe(e); });
@@ -310,10 +375,13 @@ export async function mount(root, ctx) {
   tela.addEventListener('wheel', (e) => { if (!video.getAttribute('src') || e.target.closest('.tl-ajustes')) return; e.preventDefault(); volume(video.volume - Math.sign(e.deltaY) * 0.05); }, { passive: false });
 
   // arrastar arquivos do Acervo/Finder para tocar
-  box.addEventListener('dragover', (e) => { e.preventDefault(); box.classList.add('soltar'); });
+  box.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes(MIME) || e.dataTransfer.types.includes('text/x-taliesin-fila')) return; e.preventDefault(); box.classList.add('soltar'); });
   box.addEventListener('dragleave', (e) => { if (!box.contains(e.relatedTarget)) box.classList.remove('soltar'); });
   box.addEventListener('drop', (e) => {
     e.preventDefault(); box.classList.remove('soltar');
+    let itens = [];
+    try { itens = JSON.parse(e.dataTransfer.getData(MIME) || '[]'); } catch { itens = []; }
+    if (itens.length) return F.adicionar(itens, false);
     const txt = e.dataTransfer.getData('text/plain');
     const paths = txt.split('\n').map((s) => s.trim()).filter((s) => s.startsWith('/'));
     if (paths.length) abrirArquivos(paths); else toast('Arraste arquivos do Acervo ou use Abrir arquivo.');
@@ -357,31 +425,11 @@ export async function mount(root, ctx) {
   // ---------------- histórico e tela inicial
   let guardarT = 0;
   async function guardar() {
-    const p = S.fila[S.i];
-    if (!p || !video.duration || !tipoMidia(p).toca) return;
+    const p = S.fila[S.i]?.path;
+    if (!p || !video.duration || !video.getAttribute('src')) return;
     try { await invoke('tl_history_save', { path: p, pos: video.currentTime, dur: video.duration }); } catch { /* ok */ }
   }
   video.addEventListener('timeupdate', () => { if (!guardarT) guardarT = setTimeout(() => { guardarT = 0; guardar(); }, 5000); });
-
-  async function pintarInicio() {
-    try { S.historico = await invoke('tl_history'); } catch { S.historico = []; }
-    const item = (h) => el('li', {},
-      el('button', { class: 'tl-hist', onclick: () => abrirArquivos([h.path]) },
-        el('span', { class: 'tl-hist-ic' }, ico(h.kind === 'audio' ? 'nota' : 'play')),
-        el('span', { class: 'tl-hist-t' }, el('strong', { text: h.name }),
-          el('span', { class: 'muted', text: h.pos > 0 ? `Parou em ${fmtTempo(h.pos)} de ${fmtTempo(h.dur)}` : h.dur ? `${fmtTempo(h.dur)} · visto` : '' }),
-          h.pos > 0 && h.dur ? el('span', { class: 'tl-hist-prog' }, el('i', { style: `width:${Math.round((h.pos / h.dur) * 100)}%` })) : null)),
-      el('button', { class: 'tl-b peq', 'aria-label': `Tirar ${h.name} do histórico`, text: '×', onclick: async () => { await invoke('tl_history_remove', { path: h.path }).catch(() => {}); pintarInicio(); } }));
-    clear(inicio).append(el('div', { class: 'tl-inicio-cartao' },
-      el('div', { class: 'tl-marca' }, ico('nota'), el('h1', { text: 'Taliesin' })),
-      el('p', { class: 'muted', text: 'Áudio e vídeo deste computador. Nada é enviado para a internet.' }),
-      el('div', { class: 'tl-acoes' },
-        el('button', { class: 'btn primary', text: 'Abrir arquivo…', onclick: escolher }),
-        el('button', { class: 'btn', text: 'Abrir pasta…', onclick: abrirPasta })),
-      S.historico.length ? el('div', { class: 'tl-hist-cab' }, el('strong', { text: 'Continuar' }),
-        el('button', { class: 'tl-link', text: 'Limpar histórico', onclick: async () => { await invoke('tl_history_clear').catch(() => {}); pintarInicio(); } })) : null,
-      S.historico.length ? el('ol', { class: 'tl-hist-lista' }, ...S.historico.slice(0, 12).map(item)) : el('p', { class: 'muted tl-dica-inicio', text: 'Dica: arraste um vídeo do Acervo para cá. Espaço pausa, ← → avança 5 s, ↑ ↓ ajusta o volume, [ ] muda a velocidade.' })));
-  }
 
   // menus da barra superior (Arquivo substitui o do sistema; Reprodução, Vídeo e Legendas entram antes de Janela)
   ctx.menus = () => {
@@ -392,7 +440,8 @@ export async function mount(root, ctx) {
         { label: 'Abrir pasta…', action: abrirPasta },
         { label: 'Carregar legenda…', disabled: !tem, action: async () => { const p = await pickFile([{ name: 'Legendas', extensions: ['srt', 'vtt', 'ass', 'ssa'] }]).catch(() => null); if (p) usarLegenda(p); } },
         'sep',
-        { label: 'Voltar ao início', kbd: 'Q', disabled: !S.fila.length, action: voltarInicio },
+        { label: 'Biblioteca', kbd: 'Q', action: voltarBiblioteca },
+        { label: 'Parar', disabled: S.i < 0, action: pararTudo },
       ] },
       { label: 'Reprodução', items: [
         { label: video.paused ? 'Reproduzir' : 'Pausar', kbd: 'Espaço', disabled: !tem, action: alternar },
@@ -416,7 +465,7 @@ export async function mount(root, ctx) {
         { label: 'Ajustes de imagem…', disabled: !tem, action: painelAjustes },
         { label: 'Capturar quadro', kbd: 'S', disabled: !tem, action: capturar },
         'sep',
-        { label: 'Mostrar fila', checked: S.filaAberta, action: () => { S.filaAberta = !S.filaAberta; pintarFila(); } },
+        { label: 'Mostrar fila', checked: S.filaAberta, action: alternarFila },
       ] },
         { label: 'Legendas', items: [
         { label: 'Desligada', checked: !S.leg, action: () => { S.leg = null; aplicarLegenda(); aviso('Legenda desligada'); } },
@@ -431,13 +480,30 @@ export async function mount(root, ctx) {
     ];
   };
 
-  inst = { abrir: (paths) => abrirArquivos(paths), parar: async () => { await guardar(); video.pause(); video.removeAttribute('src'); video.load(); } };
-  await pintarInicio();
-  pintarSom();
-  const p = ctx.payload?.path;
-  if (p) await abrirArquivos([p]);
+  inst = {
+    abrir: (paths) => abrirArquivos(paths),
+    tocar: (itens, k = 0) => tocarItens(itens, k),
+    enfileirar: (itens, seguir = false) => { F.adicionar(itens.map((x) => (typeof x === 'string' ? itemFila(x) : x)), seguir); if (!S.filaAberta) alternarFila(); },
+    estado: () => ({ tocando: S.fila[S.i] || null, fila: S.fila.length, pausado: video.paused }),
+    biblioteca: () => voltarBiblioteca(),
+    desmontar: async () => { await guardar(); registrarTempo(); video.pause(); video.removeAttribute('src'); video.load(); B.destruir(); invoke('tl_watch', { on: false }).catch(() => {}); if (S.remux) invoke('tl_remux_cancel').catch(() => {}); },
+  };
+  B.ir('inicio');
+  pintarSom(); pintarFila();
+  // biblioteca: observador só com o Taliesin aberto; varredura incremental em segundo plano
+  invoke('tl_watch', { on: true }).catch(() => {});
+  invoke('tl_lib_scan').catch(() => {});
+  await abrirPayload(ctx.payload);
   box.focus();
 }
 
-export function onOpen(opts) { if (opts?.payload?.path) inst?.abrir([opts.payload.path]); }
-export function unmount() { inst?.parar(); inst = null; }
+async function abrirPayload(pl) {
+  if (!pl || !inst) return;
+  if (pl.itens?.length) { if (pl.enfileirar) inst.enfileirar(pl.itens, !!pl.seguir); else await inst.tocar(pl.itens, pl.k || 0); }
+  else if (pl.path) await inst.abrir([pl.path]);
+}
+
+export function onOpen(opts) { abrirPayload(opts?.payload); }
+export function unmount() { inst?.desmontar(); inst = null; }
+/** Para a Nova e outras partes do sistema: o player aberto agora (ou null). */
+export const player = () => inst;

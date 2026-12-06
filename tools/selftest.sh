@@ -12,6 +12,13 @@ echo "HOME temporário: $T"
 AMOSTRA="/System/Library/PrivateFrameworks/SiriUI.framework/Versions/A/Resources/Siri - 480 x 250 (Dark).mp4"
 if [ -f "$AMOSTRA" ]; then mkdir -p "$T/Movies/escopo" && cp "$AMOSTRA" "$T/Movies/amostra.mp4" && cp "$AMOSTRA" "$T/Movies/escopo/fechado.mp4" \
   && printf '1\n00:00:00,000 --> 00:00:30,000\nLegenda do autoteste\n\n' > "$T/Movies/amostra.srt"; fi
+# MKV (H.264 + AAC) feito da mesma amostra, para o passo de conversão do Taliesin (decisão #114)
+if [ -f "$T/Movies/amostra.mp4" ]; then
+  python3 -c "import wave,struct,math;w=wave.open('$T/tom.wav','wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(44100);w.writeframes(b''.join(struct.pack('<h',int(8000*math.sin(i*0.06))) for i in range(44100*3)));w.close()" \
+    && afconvert -f m4af -d aac "$T/tom.wav" "$T/tom.m4a" \
+    && python3 "$(pwd)/../tools/mkv-amostra.py" "$T/Movies/amostra.mp4" "$T/tom.m4a" "$T/Movies/Filme do Autoteste.mkv" >/dev/null \
+    && rm -f "$T/tom.wav" "$T/tom.m4a" || echo "aviso: não consegui montar o MKV de amostra"
+fi
 # EPUB mínimo (EPUB 3, dois capítulos) para o passo do Livreiro
 E="$T/epub-src"; mkdir -p "$E/META-INF" "$E/OEBPS" "$T/Documents/Livros"
 printf 'application/epub+zip' > "$E/mimetype"

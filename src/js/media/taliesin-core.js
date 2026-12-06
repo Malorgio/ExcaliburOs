@@ -110,3 +110,89 @@ export function filtroVideo({ brilho = 100, contraste = 100, saturacao = 100, ma
   const c = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
   return `brightness(${c(brilho, 0, 200)}%) contrast(${c(contraste, 0, 200)}%) saturate(${c(saturacao, 0, 300)}%) hue-rotate(${c(matiz, -180, 180)}deg)`;
 }
+
+// ---------------------------------------------------------------- biblioteca, fila e editor (decisão #114)
+
+/** Linhas visíveis de uma lista virtual (altura fixa por linha), com folga acima e abaixo. */
+export function janela(scrollTop, altura, alt, n, folga = 6) {
+  if (!n || alt <= 0) return { ini: 0, fim: 0 };
+  const ini = Math.max(0, Math.floor(scrollTop / alt) - folga);
+  const fim = Math.min(n, Math.ceil((scrollTop + altura) / alt) + folga);
+  return { ini, fim };
+}
+
+/** Colunas e largura dos cartões de uma grade que preenche `largura` (cartão com no mínimo `min` px). */
+export function grade(largura, min = 150, gap = 14) {
+  const cols = Math.max(1, Math.floor((largura + gap) / (min + gap)));
+  return { cols, larg: Math.floor((largura - gap * (cols - 1)) / cols) };
+}
+
+/** Duração somada da fila: { secs, faltam } (itens sem duração conhecida, abertos de fora da biblioteca). */
+export function duracaoFila(fila) {
+  let secs = 0, faltam = 0;
+  for (const x of fila) { if (x?.dur > 0) secs += x.dur; else faltam++; }
+  return { secs, faltam };
+}
+
+/** "2 h 05 min", "48 min", "35 s". */
+export function fmtLonga(s) {
+  if (!Number.isFinite(s) || s <= 0) return '0 min';
+  if (s < 60) return `${Math.round(s)} s`;
+  const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+  return h ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`;
+}
+
+/**
+ * Move `de` para a posição `para` (índice antes da remoção, como num arrastar: soltar entre a e b = índice de b).
+ * Devolve { lista, atual } com o índice da faixa tocando (`atual`) acompanhando a mudança.
+ */
+export function mover(lista, de, para, atual = -1) {
+  const v = lista.slice();
+  if (de < 0 || de >= v.length) return { lista: v, atual };
+  const [x] = v.splice(de, 1);
+  const alvo = Math.max(0, Math.min(v.length, para > de ? para - 1 : para));
+  v.splice(alvo, 0, x);
+  let a = atual;
+  if (atual === de) a = alvo;
+  else if (atual >= 0) { if (de < atual && alvo >= atual) a = atual - 1; else if (de > atual && alvo <= atual) a = atual + 1; }
+  return { lista: v, atual: a };
+}
+
+/** Insere `novos` na posição `em` e devolve { lista, atual } com o índice atual corrigido. */
+export function inserir(lista, novos, em, atual = -1) {
+  const v = lista.slice();
+  const k = Math.max(0, Math.min(v.length, em));
+  v.splice(k, 0, ...novos);
+  return { lista: v, atual: atual >= k ? atual + novos.length : atual };
+}
+
+/** Valor comum de um campo em vários itens (editor em lote): o valor, ou `undefined` se diferem. */
+export function comum(itens, campo) {
+  if (!itens.length) return '';
+  const v = itens[0][campo] ?? '';
+  return itens.every((x) => (x[campo] ?? '') === v) ? v : undefined;
+}
+
+/** Campos alterados no editor: só o que o usuário mexeu vai para o arquivo (em lote, o resto fica como está). */
+export function alterados(original, editado) {
+  const out = {};
+  for (const [k, v] of Object.entries(editado)) {
+    const a = original[k] ?? '';
+    if (String(v ?? '').trim() !== String(a ?? '').trim()) out[k] = typeof v === 'string' ? v.trim() : v;
+  }
+  return out;
+}
+
+/** Item de fila a partir de uma linha da biblioteca (ou de um caminho solto). */
+export function itemFila(x) {
+  if (typeof x === 'string') return { path: x, title: semExtensao(nomeArquivo(x)), sub: '', dur: 0, kind: tipoMidia(x).kind || 'video', cover: '' };
+  return { path: x.path, title: x.title || semExtensao(nomeArquivo(x.path)), sub: x.kind === 'audio' ? [x.artist, x.album].filter(Boolean).join(' — ') : (x.year ? String(x.year) : ''), dur: x.dur || 0, kind: x.kind, cover: x.cover || x.thumb || '', id: x.id, playable: x.playable };
+}
+
+/** O que fazer com um arquivo: 'toca', 'remux' (MKV), 'avi' (explicar o codec) ou 'nao'. */
+export function caminhoDeToque(path, playable) {
+  const e = extensao(path);
+  if (e === 'mkv') return playable === 0 ? 'nao' : 'remux';
+  if (e === 'avi') return 'avi';
+  return tipoMidia(path).toca ? 'toca' : 'nao';
+}
