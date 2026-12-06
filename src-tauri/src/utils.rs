@@ -517,7 +517,7 @@ function run(argv) {
 }"#;
 
 fn shots_dir() -> PathBuf {
-    let d = dirs::picture_dir().unwrap_or_else(|| home().join("Pictures")).join("Capturas do Excalibur");
+    let d = crate::contas::pasta("imagens").join("Capturas do Excalibur");
     let _ = std::fs::create_dir_all(&d);
     d
 }

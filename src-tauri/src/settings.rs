@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 fn es<E: std::fmt::Display>(e: E) -> String {
     e.to_string()
@@ -77,7 +77,7 @@ impl Default for Settings {
 }
 
 fn path(app: &AppHandle) -> Result<std::path::PathBuf, String> {
-    let d = app.path().app_config_dir().map_err(es)?;
+    let d = crate::contas::config(app)?;
     std::fs::create_dir_all(&d).map_err(es)?;
     Ok(d.join("settings.json"))
 }

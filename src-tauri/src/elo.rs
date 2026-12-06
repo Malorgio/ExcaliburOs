@@ -17,7 +17,7 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Duration;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 use tokio::sync::mpsc;
 use tokio_tungstenite::tungstenite::Message;
 
@@ -329,7 +329,7 @@ fn com<T>(f: impl FnOnce(&mut Interno) -> T) -> Result<T, String> {
     ELO.lock().map(|mut g| f(&mut g)).map_err(|_| "Estado interno do Elo indisponível.".to_string())
 }
 fn arquivo(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("elo-dispositivos.json"))
+    Ok(crate::contas::dados(app)?.join("elo-dispositivos.json"))
 }
 fn emitir(app: &AppHandle, v: Value) {
     let _ = app.emit_to("ui", "elo", v);

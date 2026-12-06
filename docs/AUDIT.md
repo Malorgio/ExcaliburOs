@@ -35,7 +35,7 @@ que nunca foi exercitado de verdade · **D** = previsto, não existe.
 | Dock (fixar, reordenar, arrastar, visual, sem separadores) | `js/dock/` | A | |
 | Barra superior + calendário + bandeja (bateria, Wi‑Fi, Bluetooth, volume) | `js/desktop/menubar.js`, `bandeja.rs` | B | leitura real testada no Mac; mudar volume/Wi‑Fi pela barra não tem passo no autoteste |
 | Busca universal ⌘K | `js/desktop/spotlight.js` | B | |
-| Tela de bloqueio com PIN (Argon2id, espera crescente) | `js/desktop/lock.js`, `conta.rs` | A | |
+| Tela de bloqueio com senha (Argon2id, espera crescente) e várias contas (#113) | `js/desktop/lock.js`, `conta.rs`, `contas.rs` | A | |
 | Merlim (catálogo por categoria, Utilidades) | `js/workspace/merlim*.js`, `utils.rs` | A | |
 | Ajustes | `js/settings/settings.js`, `settings.rs` | A | |
 

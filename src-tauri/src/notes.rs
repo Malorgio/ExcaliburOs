@@ -17,10 +17,7 @@ static TAG: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?:^|\s)#([\p{L}\p{N}_][\p{L}\p{N}_/\-]*)").expect("regex válida"));
 
 pub fn vault_dir() -> PathBuf {
-    let d = dirs::document_dir()
-        .or_else(dirs::home_dir)
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("ExcaliburVault");
+    let d = crate::contas::pasta("documentos").join("ExcaliburVault");
     let _ = std::fs::create_dir_all(&d);
     d
 }

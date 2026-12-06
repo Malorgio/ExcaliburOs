@@ -866,7 +866,7 @@ export async function runUi() {
     const { openFile } = (await import('../windows/wm.js')).ctxBase;
     openFile(path);
     const w2 = await waitFor(() => { const f = focusedWin(); return f?.getAttribute('aria-label') === 'Escritório' && f.querySelectorAll('.ap-mini').length === 2 && f; }, 8000, 'apresentação reaberta');
-    const api2 = telas.get(w2.querySelector('.esc.apresentacao').parentElement);
+    const api2 = await waitFor(() => telas.get(w2.querySelector('.esc.apresentacao')?.parentElement), 4000, 'apresentação reaberta');
     await api2.motor.chamar('slide.go', { index: 1 });
     const e = await api2.motor.chamar('estado');
     assert(e.slides === 2 && e.notas === 'Falar das metas', `slides ${e.slides}, notas: ${e.notas}`);
@@ -958,28 +958,70 @@ export async function runUi() {
     return `corretor marcou “erroo” e sugeriu “erro”; ação repetida; ${ts.length} quadros encadeados no .svg`;
   });
 
-  await step('Conta, PIN e tela de bloqueio', async () => {
+  await step('Conta, senha, tela de bloqueio e contas do computador', async () => {
     const a = await invoke('account_set', { patch: { name: 'Teste Excalibur', email: 'Teste@Exemplo.com', phone: '(11) 98765-4321', lockMin: 5 } });
     assert(a.phone === '+5511987654321' && a.email === 'teste@exemplo.com' && a.lock_min === 5, JSON.stringify(a));
     await rejects(invoke('account_set', { patch: { email: 'sem-arroba' } }), /inválido/);
-    await rejects(invoke('pin_set', { current: null, pin: '12' }), /4 a 8/);
-    let acc = await invoke('pin_set', { current: null, pin: '2468' });
-    assert(acc.has_pin, 'PIN não ficou definido');
-    assert((await invoke('pin_verify', { pin: '1111' })) === false && (await invoke('pin_verify', { pin: '2468' })) === true, 'verificação do PIN');
+    await rejects(invoke('conta_criar', { nome: 'Bia', senha: 'segredo-bia' }), /senha para a sua conta/);
+    await rejects(invoke('pin_set', { current: null, pin: '12345' }), /6 a 128/);
+    let acc = await invoke('pin_set', { current: null, pin: 'céu azul 7' });
+    assert(acc.has_pin, 'senha não ficou definida');
+    assert((await invoke('pin_verify', { pin: 'errada!' })) === false && (await invoke('pin_verify', { pin: 'céu azul 7' })) === true, 'verificação da senha');
+
+    // segunda conta: pastas próprias, fora do alcance da principal
+    const bia = await invoke('conta_criar', { nome: 'Bia', senha: 'segredo-bia' });
+    assert(bia.id === 'bia' && bia.tem_senha && /\/Excalibur\/Contas\/bia$/.test(bia.pasta), JSON.stringify(bia));
+    const pastas = (await invoke('fs_list', { path: bia.pasta }).catch((e) => e)); // a principal não lista a pasta da outra conta
+    assert(!Array.isArray(pastas) && /negado/i.test(String(pastas?.message ?? pastas)), 'principal alcançou a pasta da outra conta');
+    await rejects(invoke('pin_clear', { current: 'céu azul 7' }), /toda conta precisa de senha/);
     const lockMod = await import('../desktop/lock.js');
+    await lockMod.recarregarContas();
+    assert(lockMod.getSessao().contas.length === 2, 'sessão sem a conta nova');
     lockMod.setAccount(acc);
+
     assert(lockMod.lock(), 'não bloqueou');
     const lk = await waitFor(() => document.getElementById('lock'), 2000, 'tela de bloqueio');
-    assert(lk.textContent.includes('Teste Excalibur'), 'nome da conta não aparece no bloqueio');
-    const press = (k) => [...lk.querySelectorAll('.lk-key')].find((b) => b.getAttribute('aria-label') === k).click();
-    for (const k of '9999') press(k); press('Desbloquear');
-    await waitFor(() => lk.querySelector('.lk-msg').textContent.includes('incorreto'), 3000, 'aviso de PIN incorreto');
-    for (const k of '2468') press(k); press('Desbloquear');
+    await waitFor(() => getComputedStyle(lk).visibility !== 'hidden', 3000, 'CSS da tela de bloqueio');
+    assert(lk.textContent.includes('Teste Excalibur') && /\d{2}:\d{2}/.test(lk.querySelector('.lk-clock').textContent), 'nome e relógio no bloqueio');
+    assert(lk.querySelector('.lk-date').textContent.match(/\d{4}$/), 'data completa');
+    const senha = lk.querySelector('.lk-senha');
+    lk.querySelector('.lk-olho').click(); assert(senha.type === 'text', 'mostrar senha'); lk.querySelector('.lk-olho').click();
+    // teclado virtual digita no campo
+    lk.querySelector('.lk-teclado-b').click();
+    const tecla = (r) => [...lk.querySelectorAll('.lk-vk-t')].find((b) => b.getAttribute('aria-label') === r).click();
+    for (const c of 'xy') tecla(c); tecla('Apagar');
+    assert(senha.value === 'x', `teclado virtual: “${senha.value}”`);
+    tecla('Entrar');
+    await waitFor(() => lk.querySelector('.lk-msg').textContent.includes('incorreta'), 3000, 'aviso de senha incorreta');
+    lk.querySelector('.lk-teclado-b').click(); assert(!lk.querySelector('.lk-vk'), 'teclado virtual não fechou');
+    assert([...lk.querySelectorAll('.lk-acao')].map((b) => b.textContent).join('|') === 'Suspender|Mudar usuário', 'ações de baixo');
+    // Mudar usuário: escolhe a Bia; senha errada avisa; a certa pede reinício (não reiniciamos aqui)
+    [...lk.querySelectorAll('.lk-acao')].find((b) => b.textContent === 'Mudar usuário').click();
+    const cartoes = await waitFor(() => lk.querySelectorAll('.lk-conta').length === 2 && lk.querySelectorAll('.lk-conta'), 2000, 'lista de contas');
+    [...cartoes].find((b) => b.textContent.includes('Bia')).click();
+    await waitFor(() => lk.querySelector('.lk-name')?.textContent === 'Bia' && lk.querySelector('.lk-sub'), 2000, 'conta Bia escolhida');
+    const r1 = await invoke('conta_entrar', { id: 'bia', senha: 'errada!' });
+    assert(!r1.ok, 'senha errada da Bia passou');
+    const r2 = await invoke('conta_entrar', { id: 'bia', senha: 'segredo-bia' });
+    assert(r2.ok && r2.reiniciar, JSON.stringify(r2));
+    // volta para a própria conta e entra com a senha
+    [...lk.querySelectorAll('.lk-acao')].find((b) => b.textContent === 'Mudar usuário').click();
+    (await waitFor(() => [...lk.querySelectorAll('.lk-conta')].find((b) => b.textContent.includes('Teste Excalibur')), 2000, 'conta principal na lista')).click();
+    const campo = await waitFor(() => lk.querySelector('.lk-senha'), 2000, 'campo de senha');
+    campo.value = 'céu azul 7'; lk.querySelector('.lk-ir').click();
     await waitFor(() => !document.getElementById('lock'), 4000, 'desbloquear');
-    acc = await invoke('pin_clear', { current: '2468' });
+    const r3 = await invoke('conta_entrar', { id: 'principal', senha: 'céu azul 7' }); // o passe da Bia é desfeito: continua na principal
+    assert(r3.ok && !r3.reiniciar, JSON.stringify(r3));
+
+    await rejects(invoke('conta_remover', { id: 'bia', confirmacao: 'bia' }), /Digite o nome/);
+    await invoke('conta_remover', { id: 'bia', confirmacao: 'Bia' });
+    assert((await invoke('contas_listar')).length === 1, 'conta não saiu da lista');
+    assert((await invoke('trash_list')).some((t) => t.name === 'Conta Bia (arquivos)'), 'pastas da Bia não foram para a Lixeira');
+    await lockMod.recarregarContas();
+    acc = await invoke('pin_clear', { current: 'céu azul 7' });
     lockMod.setAccount(acc);
-    assert(!acc.has_pin, 'PIN não foi removido');
-    return 'perfil validado; PIN com hash; errado avisa, certo desbloqueia';
+    assert(!acc.has_pin && !lockMod.lock(), 'senha não foi removida');
+    return 'senha com hash; olho, teclado virtual, Suspender e Mudar usuário; conta Bia com pastas próprias, negada à principal, senha conferida e removida para a Lixeira';
   });
 
   await step('Notas › Exportar .docx e Enviar para… › Fluxo', async () => {
@@ -1606,6 +1648,8 @@ export async function runUi() {
   });
 
   await step('UI: Cofre — novo login pelo formulário', async () => {
+    // o Cofre se bloqueia sozinho depois de minutos parado; numa rodada longa ele já pode estar fechado
+    await invoke('bainha_itens').catch(() => invoke('bainha_desbloquear', { mestra: 'senha-mestra-teste', secretKey: null }));
     document.querySelector('#dock button[aria-label="Cofre"]').click();
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Cofre' && focusedWin(), 4000, 'Cofre');
     await waitFor(() => w.querySelector('.bn-list'), 4000, 'lista de itens (Cofre aberto)');

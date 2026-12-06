@@ -31,7 +31,7 @@ static LIST: Lazy<Mutex<Vec<Download>>> = Lazy::new(|| Mutex::new(Vec::new()));
 static SEQ: Lazy<Mutex<u64>> = Lazy::new(|| Mutex::new(0));
 
 pub fn dir() -> PathBuf {
-    let d = dirs::download_dir().unwrap_or_else(std::env::temp_dir).join("Excalibur");
+    let d = crate::contas::pasta("downloads").join("Excalibur");
     let _ = std::fs::create_dir_all(&d);
     d
 }

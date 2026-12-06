@@ -2,7 +2,7 @@
 import { invoke } from '../api.js';
 import { el, clear, toast, errMsg, fmtBytes, ask, confirmBox } from '../util.js';
 import { APPS } from '../windows/registry.js';
-import { setAccount, initials, lock } from '../desktop/lock.js';
+import { setAccount, initials, lock, getSessao, recarregarContas } from '../desktop/lock.js';
 import { WALLPAPERS, wallpaperUrl } from '../desktop/wallpapers.js';
 
 /** Grade de miniaturas de papel de parede; `lock_wallpaper` ganha "Igual à mesa". */
@@ -63,7 +63,7 @@ export async function mount(root, ctx) {
   const note = (t) => el('span', { class: 'muted', style: 'font-size:11px', text: t });
   const group = (...kids) => el('div', { class: 'st-group' }, ...kids.filter(Boolean));
 
-  // ---------- Conta (perfil local + PIN). Os dados ficam no seu computador; o PIN é guardado só como hash.
+  // ---------- Conta (perfil local + senha). Os dados ficam no seu computador; a senha é guardada só como hash.
   const saveAcc = async (patch) => {
     try { acc = await invoke('account_set', { patch }); setAccount(acc); toast('Conta atualizada.'); } catch (e) { toast(errMsg(e), true); }
     paint();
@@ -75,22 +75,60 @@ export async function mount(root, ctx) {
   };
   async function askPin(label) {
     const p = await ask(label, { type: 'password', ok: 'Continuar' });
-    return p == null ? null : p.trim();
+    return p == null ? null : p;
   }
   async function setPin() {
-    const current = acc.has_pin ? await askPin('PIN atual') : null;
+    const current = acc.has_pin ? await askPin('Senha atual') : null;
     if (acc.has_pin && current == null) return;
-    const p1 = await askPin('Novo PIN (4 a 8 números)'); if (p1 == null) return;
-    const p2 = await askPin('Repita o novo PIN'); if (p2 == null) return;
-    if (p1 !== p2) { toast('Os PINs não conferem.', true); return; }
-    try { acc = await invoke('pin_set', { current, pin: p1 }); setAccount(acc); toast(current ? 'PIN trocado.' : 'PIN definido. O Excalibur vai pedir o PIN ao abrir.'); } catch (e) { toast(errMsg(e), true); }
+    const p1 = await askPin('Nova senha (6 caracteres ou mais)'); if (p1 == null) return;
+    const p2 = await askPin('Repita a nova senha'); if (p2 == null) return;
+    if (p1 !== p2) { toast('As senhas não conferem.', true); return; }
+    try { acc = await invoke('pin_set', { current, pin: p1 }); setAccount(acc); toast(current ? 'Senha trocada.' : 'Senha definida. O Excalibur vai pedir a senha ao abrir.'); } catch (e) { toast(errMsg(e), true); }
     paint();
   }
   async function clearPin() {
-    const current = await askPin('PIN atual para remover o bloqueio'); if (current == null) return;
-    try { acc = await invoke('pin_clear', { current }); setAccount(acc); toast('Bloqueio com PIN removido.'); } catch (e) { toast(errMsg(e), true); }
+    const current = await askPin('Senha atual para remover o bloqueio'); if (current == null) return;
+    try { acc = await invoke('pin_clear', { current }); setAccount(acc); toast('Bloqueio com senha removido.'); } catch (e) { toast(errMsg(e), true); }
     paint();
   }
+
+  // ---------- Contas neste computador (decisão #113). A principal cria, renomeia e remove as outras.
+  async function novaConta() {
+    if (!acc.has_pin) { toast('Defina uma senha para a sua conta antes de criar outras.', true); return; }
+    const nome = (await ask('Nome da nova conta', { ok: 'Continuar' }))?.trim(); if (!nome) return;
+    const p1 = await askPin(`Senha de ${nome} (6 caracteres ou mais)`); if (p1 == null) return;
+    const p2 = await askPin('Repita a senha'); if (p2 == null) return;
+    if (p1 !== p2) { toast('As senhas não conferem.', true); return; }
+    try { const c = await invoke('conta_criar', { nome, senha: p1 }); await recarregarContas(); toast(`Conta ${c.nome} criada. Pastas em ${c.pasta.replace(/^\/Users\/[^/]+/, '~')}.`); } catch (e) { toast(errMsg(e), true); }
+    paint();
+  }
+  async function renomearConta(c) {
+    const nome = (await ask('Novo nome da conta', { value: c.nome, ok: 'Renomear' }))?.trim(); if (!nome || nome === c.nome) return;
+    try { await invoke('conta_renomear', { id: c.id, nome }); await recarregarContas(); toast('Conta renomeada.'); } catch (e) { toast(errMsg(e), true); }
+    paint();
+  }
+  async function removerConta(c) {
+    if (!await confirmBox(`Remover a conta ${c.nome}? As pastas, os dados e o Cofre dela vão para a Lixeira do Excalibur (dá para restaurar até esvaziar a Lixeira).`, { ok: 'Continuar' })) return;
+    const digitado = await ask(`Para confirmar, digite o nome da conta: ${c.nome}`, { ok: 'Remover' }); if (digitado == null) return;
+    try { await invoke('conta_remover', { id: c.id, confirmacao: digitado }); await recarregarContas(); toast(`Conta ${c.nome} removida.`); } catch (e) { toast(errMsg(e), true); }
+    paint();
+  }
+  const contasSection = () => {
+    const ses = getSessao();
+    const casa = (p) => p.replace(/^\/Users\/[^/]+/, '~');
+    return [
+      el('h3', { text: 'Contas neste computador' }),
+      el('ul', { class: 'st-contas', role: 'list' }, ...ses.contas.map((c) => el('li', { class: 'row', style: 'gap:10px;align-items:center;padding:6px 0' },
+        el('div', { class: 'acc-avatar', style: 'width:34px;height:34px;font-size:13px', 'aria-hidden': 'true', text: initials(c.nome) }),
+        el('div', { class: 'col', style: 'gap:1px;flex:1;min-width:0' },
+          el('strong', { text: `${c.nome || 'Conta principal'}${c.id === ses.ativa ? ' (esta conta)' : ''}` }),
+          el('span', { class: 'muted', style: 'font-size:11px', text: `${c.principal ? 'Principal · ' : ''}${casa(c.pasta)}${c.tem_senha ? '' : ' · sem senha'}` })),
+        ses.principal && !c.principal ? el('button', { class: 'btn', text: 'Renomear', onclick: () => renomearConta(c) }) : null,
+        ses.principal && !c.principal ? el('button', { class: 'btn', text: 'Remover…', onclick: () => removerConta(c) }) : null))),
+      ses.principal ? el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Nova conta…', onclick: novaConta })) : null,
+      note('Cada conta tem os próprios ajustes, histórico, Cofre e pastas (Mesa, Documentos, Downloads, Imagens, Músicas e Filmes em ~/Excalibur/Contas). Para trocar, use Mudar usuário na tela de bloqueio: o Excalibur reinicia na outra conta. As contas separam o Excalibur, não o macOS: quem usa o Finder com o mesmo usuário do Mac vê os arquivos; só o que está no Cofre é cifrado.'),
+    ];
+  };
   const accountSection = () => [
     el('div', { class: 'row', style: 'gap:12px;align-items:center' },
       el('div', { class: 'acc-avatar', 'aria-hidden': 'true', text: initials(acc.name) }),
@@ -101,8 +139,8 @@ export async function mount(root, ctx) {
     el('span', { class: 'muted', style: 'font-size:11px', text: 'Usados pelo Courier (remetente), pelo Morse (seu número) e nos documentos. Ficam só neste computador.' }),
     el('div', { class: 'col' }, el('span', { text: 'Tela de bloqueio' }),
       el('div', { class: 'row' },
-        el('button', { class: 'btn' + (acc.has_pin ? '' : ' primary'), text: acc.has_pin ? 'Trocar PIN' : 'Definir PIN', onclick: setPin }),
-        acc.has_pin ? el('button', { class: 'btn', text: 'Remover PIN', onclick: clearPin }) : null,
+        el('button', { class: 'btn' + (acc.has_pin ? '' : ' primary'), text: acc.has_pin ? 'Trocar senha' : 'Definir senha', onclick: setPin }),
+        acc.has_pin && getSessao().contas.length < 2 ? el('button', { class: 'btn', text: 'Remover senha', onclick: clearPin }) : null,
         acc.has_pin ? el('button', { class: 'btn', text: 'Bloquear agora', onclick: () => lock() }) : null)),
     el('label', { class: 'col' }, el('span', { text: 'Bloquear depois de parado' }),
       el('select', { 'aria-label': 'Bloquear depois de parado', disabled: !acc.has_pin, onchange: (e) => saveAcc({ lockMin: Number(e.target.value) }) },
@@ -195,7 +233,7 @@ export async function mount(root, ctx) {
           el('button', { class: 'btn', text: 'Abrir o Escudo (bloqueios e Tor)', onclick: () => openApp('privacy') }),
           el('button', { class: 'btn', text: 'Abrir o Cofre', onclick: () => openApp('vault') }))),
     ],
-    conta: () => [group(...accountSection())],
+    conta: () => [group(...accountSection()), group(...contasSection())],
     rede: () => [
       group(el('h3', { text: 'Nova (IA)' }),
         el('button', { class: 'btn', text: 'Modelos e APIs', onclick: () => openApp('ai', { payload: { configurar: true } }) })),

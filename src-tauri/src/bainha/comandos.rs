@@ -46,7 +46,7 @@ pub struct Bainha {
 }
 
 pub fn pasta() -> PathBuf {
-    dirs::data_dir().unwrap_or_else(std::env::temp_dir).join("Bainha")
+    crate::contas::bainha(dirs::data_dir().unwrap_or_else(std::env::temp_dir).join("Bainha"))
 }
 
 fn arquivos() -> Arquivos {
@@ -585,7 +585,7 @@ pub fn bainha_importar(st: State<'_, AppState>, texto: String, cofre: String) ->
 #[tauri::command]
 pub async fn bainha_exportar_csv(st: State<'_, AppState>, caminho: String, mestra: String) -> Result<usize, String> {
     let b = &st.bainha;
-    let destino = caminho::saida(&caminho, &dirs::home_dir().ok_or("Pasta do usuário desconhecida.")?, &pasta())?;
+    let destino = caminho::saida(&caminho, &crate::contas::raiz(), &pasta())?;
     let mestra = Zeroizing::new(mestra);
     tauri::async_runtime::spawn_blocking(move || conta::conferir(&arquivos(), &mestra)).await.map_err(es)?.map_err(|_| "Senha mestra incorreta.".to_string())?;
     let (csv, n) = com_sessao(b, |s| Ok(csvio::exportar(&s.dados.itens)))?;
@@ -599,7 +599,7 @@ pub async fn bainha_exportar_csv(st: State<'_, AppState>, caminho: String, mestr
 pub fn bainha_backup(st: State<'_, AppState>, caminho: String) -> Result<(), String> {
     let b = &st.bainha;
     com_sessao(b, |_| Ok(()))?;
-    let destino = caminho::saida(&caminho, &dirs::home_dir().ok_or("Pasta do usuário desconhecida.")?, &pasta())?;
+    let destino = caminho::saida(&caminho, &crate::contas::raiz(), &pasta())?;
     let bytes = std::fs::read(arquivos().conta).map_err(es)?;
     conta::gravar_atomico(&destino, &bytes)
 }

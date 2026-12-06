@@ -46,8 +46,8 @@ export const TOOLS = [
       await apply(wallpaper);
       return { text: 'Papel de parede alterado.', say: `Papel de parede: ${wallpaper}`, undo: () => apply(before) };
     }),
-  tool('lock_screen', 'ask', 'Bloqueia a tela do Excalibur (precisa de PIN definido).', {}, [],
-    async () => { const { lock } = await import('../desktop/lock.js'); if (!lock()) throw new Error('Defina um PIN em Ajustes › Conta primeiro.'); return { text: 'Tela bloqueada.' }; }),
+  tool('lock_screen', 'ask', 'Bloqueia a tela do Excalibur (precisa de senha definida).', {}, [],
+    async () => { const { lock } = await import('../desktop/lock.js'); if (!lock()) throw new Error('Defina uma senha em Ajustes › Conta primeiro.'); return { text: 'Tela bloqueada.' }; }),
 
   // ---------------------------------------------------------------- Agenda
   tool('list_agenda', 'read', 'Compromissos da Agenda num período (datas AAAA-MM-DD).', { from: S('string', 'início AAAA-MM-DD'), to: S('string', 'fim AAAA-MM-DD (exclusivo)') }, ['from', 'to'],

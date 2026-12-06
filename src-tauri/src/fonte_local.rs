@@ -14,7 +14,7 @@ use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 pub const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS font_faces(id TEXT PRIMARY KEY, path TEXT NOT NULL, idx INTEGER NOT NULL, source TEXT NOT NULL, size INTEGER NOT NULL,
@@ -217,7 +217,7 @@ fn system_dirs() -> Vec<PathBuf> {
 }
 
 fn library_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().app_data_dir().map_err(es)?.join("fonts"))
+    Ok(crate::contas::dados(app)?.join("fonts"))
 }
 
 fn font_files(dir: &Path) -> Vec<PathBuf> {

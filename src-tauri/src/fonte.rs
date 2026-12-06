@@ -15,7 +15,7 @@ use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, State};
 
 pub const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS font_catalog(id INTEGER PRIMARY KEY CHECK(id=1), json TEXT NOT NULL, source TEXT NOT NULL, ts INTEGER NOT NULL);
@@ -241,7 +241,7 @@ async fn fetch(c: &reqwest::Client, url: &str, max: usize) -> Result<Option<Vec<
 // ---------------------------------------------------------------- pastas
 
 fn fonts_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let d = app.path().app_data_dir().map_err(es)?.join("fonts");
+    let d = crate::contas::dados(app)?.join("fonts");
     std::fs::create_dir_all(&d).map_err(es)?;
     Ok(d)
 }

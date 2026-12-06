@@ -8,7 +8,7 @@ Produtividade, criação, comunicação e privacidade, rodando no seu computador
 
 <p align="center">
   <img alt="Versão" src="https://img.shields.io/badge/vers%C3%A3o-0.1%20pr%C3%A9via-0a7d6c">
-  <img alt="Testes" src="https://img.shields.io/badge/testes-227%20Rust%20·%20212%20JS%20·%20108%20e2e-2ea44f">
+  <img alt="Testes" src="https://img.shields.io/badge/testes-231%20Rust%20·%20216%20JS%20·%20108%20e2e-2ea44f">
   <img alt="Tauri" src="https://img.shields.io/badge/Tauri-v2-24c8db?logo=tauri&logoColor=white">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-1.77%2B-b7410e?logo=rust&logoColor=white">
   <img alt="Plataforma" src="https://img.shields.io/badge/plataforma-macOS-lightgrey?logo=apple">
@@ -36,7 +36,7 @@ comunicação.
 
 | Área | Estado |
 |---|---|
-| Casca: barra, Dock, janelas, busca ⌘K, bloqueio com PIN, mesas | Estável |
+| Casca: barra, Dock, janelas, busca ⌘K, tela de bloqueio com senha e várias contas, mesas | Estável |
 | Produtividade: Escritório, Notas, Agenda, Fluxo, Controle, Operador | Estável |
 | Criação: Estúdio (Foto, Vetor, Página), Typo, Mosaico | Estável, com itens de menu ainda desabilitados |
 | Desenvolvimento: Código, Repositórios | Estável localmente; publicação remota em teste |
@@ -57,7 +57,7 @@ O detalhe de cada app, com limitações conhecidas, está em [`docs/STATUS.md`](
 | **Acervo** · **Lixeira** · **Nuvem** | Arquivos confinados à pasta pessoal, lixeira própria e pastas sincronizadas | 🟢 |
 | **Cofre** | Senhas e segredos dos outros apps: Argon2id + chave secreta + AES‑256‑GCM, TOTP, auditoria de senhas | 🟢 |
 | **Segurança** | Roteamento pela rede Tor (só se declara protegido depois de confirmar) e dados de navegação | 🟡 |
-| **Ajustes** | Aparência, Dock, conta, PIN, atalhos e privacidade | 🟢 |
+| **Ajustes** | Aparência, Dock, contas do computador, senha, atalhos e privacidade | 🟢 |
 
 ### Produtividade
 | App | O que faz | Estado |

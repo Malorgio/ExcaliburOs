@@ -1,5 +1,7 @@
-//! Conta do usuário (perfil local) e PIN da tela de bloqueio.
-//! O perfil (nome, e-mail, telefone) não é segredo e fica no SQLite; o PIN fica só como hash Argon2id (formato PHC).
+//! Conta do usuário (perfil local) e senha da tela de bloqueio.
+//! O perfil (nome, e-mail, telefone) não é segredo e fica no SQLite da conta; a senha fica só como hash Argon2id (formato
+//! PHC). Cada conta do computador (ver `contas.rs`) tem o próprio banco; a tela de bloqueio confere a senha de qualquer
+//! uma delas abrindo o banco daquela conta. PINs numéricos antigos continuam valendo até serem trocados.
 //! Limite honesto: a tela de bloqueio controla o acesso à interface; quem protege os dados em disco é o Cofre e o FileVault.
 use argon2::password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
 use argon2::{Algorithm, Argon2, Params, Version};
@@ -81,11 +83,13 @@ pub(crate) fn clean_phone(s: &str) -> Result<String, String> {
     Ok(format!("+{full}"))
 }
 
+/// Senha nova: de 6 a 128 caracteres, sem caracteres de controle. (PINs antigos de 4 a 8 números seguem conferindo.)
 pub(crate) fn valid_pin(pin: &str) -> Result<(), String> {
-    if (4..=8).contains(&pin.len()) && pin.chars().all(|c| c.is_ascii_digit()) {
+    let n = pin.chars().count();
+    if (6..=128).contains(&n) && !pin.chars().any(char::is_control) {
         Ok(())
     } else {
-        Err("O PIN precisa ter de 4 a 8 números.".into())
+        Err("A senha precisa ter de 6 a 128 caracteres.".into())
     }
 }
 
@@ -119,8 +123,22 @@ pub(crate) fn check_pin(pin: &str, hash: &str) -> bool {
 
 // ------------------------------------------------------------------ banco
 
-fn read(app: &AppHandle) -> Result<(Account, Option<String>, u32, i64), String> {
-    crate::db::with(app, |c| {
+/// Roda `f` no banco da conta `id`: o da conta ativa pelo `db::with`; o de outra conta, aberto só para isto.
+fn com_banco<T>(app: &AppHandle, id: &str, f: impl FnOnce(&rusqlite::Connection) -> rusqlite::Result<T>) -> Result<T, String> {
+    if id == crate::contas::id_ativa() {
+        return crate::db::with(app, f);
+    }
+    let p = crate::contas::dados_de(app, id)?.join("excalibur.db");
+    if !p.exists() {
+        return Err("Conta não encontrada.".into());
+    }
+    let c = rusqlite::Connection::open(p).map_err(|e| e.to_string())?;
+    c.execute_batch(SCHEMA).map_err(|e| e.to_string())?;
+    f(&c).map_err(|e| e.to_string())
+}
+
+fn read_de(app: &AppHandle, id: &str) -> Result<(Account, Option<String>, u32, i64), String> {
+    com_banco(app, id, |c| {
         c.query_row("SELECT name, email, phone, pin_hash, lock_min, fails, locked_until FROM account WHERE id = 1", [], |r| {
             let hash: Option<String> = r.get(3)?;
             Ok((
@@ -133,6 +151,28 @@ fn read(app: &AppHandle) -> Result<(Account, Option<String>, u32, i64), String> 
         .optional()
     })?
     .ok_or_else(|| "Conta indisponível.".to_string())
+}
+
+fn read(app: &AppHandle) -> Result<(Account, Option<String>, u32, i64), String> {
+    read_de(app, crate::contas::id_ativa())
+}
+
+pub fn tem_senha(app: &AppHandle, id: &str) -> bool {
+    read_de(app, id).map(|r| r.0.has_pin).unwrap_or(false)
+}
+pub fn nome_de(app: &AppHandle, id: &str) -> Option<String> {
+    read_de(app, id).ok().map(|r| r.0.name)
+}
+pub fn renomear(app: &AppHandle, id: &str, nome: &str) -> Result<(), String> {
+    com_banco(app, id, |c| c.execute("UPDATE account SET name = ?1 WHERE id = 1", params![nome]).map(|_| ()))
+}
+/// Banco de uma conta nova: só a tabela da conta, com nome e senha (o resto do esquema nasce no primeiro uso).
+pub fn preparar(dados: &std::path::Path, nome: &str, hash: &str) -> Result<(), String> {
+    std::fs::create_dir_all(dados).map_err(|e| e.to_string())?;
+    let c = rusqlite::Connection::open(dados.join("excalibur.db")).map_err(|e| e.to_string())?;
+    c.execute_batch(SCHEMA).map_err(|e| e.to_string())?;
+    c.execute("UPDATE account SET name = ?1, pin_hash = ?2 WHERE id = 1", params![nome, hash]).map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -153,12 +193,23 @@ pub fn account_set(app: AppHandle, patch: AccountPatch) -> Result<Account, Strin
     crate::db::with(&app, |c| {
         c.execute("UPDATE account SET name = ?1, email = ?2, phone = ?3, lock_min = ?4 WHERE id = 1", params![name, email, phone, lock_min as i64])
     })?;
+    // o nome também aparece na tela de bloqueio de todas as contas
+    if let Ok(base) = crate::contas::dados_de(&app, crate::contas::PRINCIPAL) {
+        let mut reg = crate::contas::ler(&base);
+        if let Some(c) = reg.contas.iter_mut().find(|c| c.id == crate::contas::id_ativa()) {
+            if c.nome != name {
+                c.nome = name.clone();
+                let _ = crate::contas::gravar(&base, &reg);
+            }
+        }
+    }
     account_get(app)
 }
 
-/// Confere o PIN atual respeitando o limite de tentativas; conta acertos e erros no banco.
-fn verify_counted(app: &AppHandle, pin: &str) -> Result<bool, String> {
-    let (_, hash, fails, until) = read(app)?;
+/// Confere a senha da conta `id` respeitando o limite de tentativas; conta acertos e erros no banco dela.
+/// Conta sem senha: confere sempre. Chamar só de threads de bloqueio (Argon2).
+pub fn conferir(app: &AppHandle, id: &str, pin: &str) -> Result<bool, String> {
+    let (_, hash, fails, until) = read_de(app, id)?;
     let Some(hash) = hash else { return Ok(true) };
     let wait = until - now();
     if wait > 0 {
@@ -166,8 +217,12 @@ fn verify_counted(app: &AppHandle, pin: &str) -> Result<bool, String> {
     }
     let ok = check_pin(pin, &hash); // chamado só de threads de bloqueio (spawn_blocking)
     let (f, u) = if ok { (0, 0) } else { (fails + 1, now() + backoff_secs(fails + 1)) };
-    crate::db::with(app, |c| c.execute("UPDATE account SET fails = ?1, locked_until = ?2 WHERE id = 1", params![f as i64, u]))?;
+    com_banco(app, id, |c| c.execute("UPDATE account SET fails = ?1, locked_until = ?2 WHERE id = 1", params![f as i64, u]))?;
     Ok(ok)
+}
+
+fn verify_counted(app: &AppHandle, pin: &str) -> Result<bool, String> {
+    conferir(app, crate::contas::id_ativa(), pin)
 }
 
 #[tauri::command]
@@ -181,7 +236,7 @@ pub async fn pin_set(app: AppHandle, current: Option<String>, pin: String) -> Re
     tauri::async_runtime::spawn_blocking(move || {
         let (acc, ..) = read(&app)?;
         if acc.has_pin && !verify_counted(&app, current.as_deref().unwrap_or(""))? {
-            return Err("PIN atual incorreto.".into());
+            return Err("Senha atual incorreta.".into());
         }
         let h = hash_pin(&pin)?;
         crate::db::with(&app, |c| c.execute("UPDATE account SET pin_hash = ?1, fails = 0, locked_until = 0 WHERE id = 1", params![h]))?;
@@ -194,8 +249,12 @@ pub async fn pin_set(app: AppHandle, current: Option<String>, pin: String) -> Re
 #[tauri::command]
 pub async fn pin_clear(app: AppHandle, current: String) -> Result<Account, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        let base = crate::contas::dados_de(&app, crate::contas::PRINCIPAL)?;
+        if crate::contas::ler(&base).contas.len() > 1 {
+            return Err("Com mais de uma conta neste computador, toda conta precisa de senha.".into());
+        }
         if !verify_counted(&app, &current)? {
-            return Err("PIN incorreto.".into());
+            return Err("Senha incorreta.".into());
         }
         crate::db::with(&app, |c| c.execute("UPDATE account SET pin_hash = NULL, fails = 0, locked_until = 0 WHERE id = 1", []))?;
         account_get(app)
@@ -230,11 +289,12 @@ mod tests {
 
     #[test]
     fn pin_hash_e_limite_de_tentativas() {
-        assert!(valid_pin("123").is_err() && valid_pin("12a4").is_err() && valid_pin("123456789").is_err());
-        let h = hash_pin("2468").unwrap();
+        assert!(valid_pin("12345").is_err() && valid_pin("abc\u{7}def").is_err() && valid_pin(&"x".repeat(129)).is_err());
+        assert!(valid_pin("céu azul").is_ok());
+        let h = hash_pin("céu azul 7").unwrap();
         assert!(h.starts_with("$argon2id$"));
-        assert!(check_pin("2468", &h));
-        assert!(!check_pin("2469", &h));
+        assert!(check_pin("céu azul 7", &h));
+        assert!(!check_pin("céu azul 8", &h));
         assert!(!check_pin("2468", "lixo"));
         assert_eq!((0..5).map(backoff_secs).collect::<Vec<_>>(), vec![0, 0, 0, 0, 0]);
         assert_eq!(backoff_secs(5), 30);

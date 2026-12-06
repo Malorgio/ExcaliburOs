@@ -236,7 +236,7 @@ fn emit_tabs(app: &AppHandle) {
     let st = app.state::<AppState>();
     let snap = snapshot(&st);
     let _ = app.emit("tabs-changed", &snap);
-    if let Ok(dir) = app.path().app_cache_dir() {
+    if let Ok(dir) = crate::contas::cache_app(app) {
         let _ = std::fs::create_dir_all(&dir);
         if let Ok(json) = serde_json::to_vec(&snap.tabs) {
             let _ = std::fs::write(dir.join("tabs.json"), json);
@@ -371,7 +371,7 @@ pub fn tabs_snapshot(app: AppHandle, state: State<'_, AppState>, restore: Option
         state.browser_open.store(true, Ordering::Relaxed);
     }
     if restore.unwrap_or(false) && state.tabs.lock().map(|t| t.is_empty()).unwrap_or(false) {
-        if let Ok(dir) = app.path().app_cache_dir() {
+        if let Ok(dir) = crate::contas::cache_app(&app) {
             if let Some(mut saved) = std::fs::read(dir.join("tabs.json")).ok().and_then(|b| serde_json::from_slice::<Vec<TabInfo>>(&b).ok()) {
                 saved.truncate(20);
                 for t in saved.iter_mut() {

@@ -87,7 +87,7 @@ async function boot() {
   menubar.init({
     openSettings: () => wm.open('settings'),
     openSearch: spotlight.show,
-    lock: () => { if (!lockScreen.lock()) { toast('Defina um PIN em Ajustes › Conta para usar o bloqueio.'); wm.open('settings'); } },
+    lock: () => { if (!lockScreen.lock()) { toast('Defina uma senha em Ajustes › Conta para usar o bloqueio.'); wm.open('settings'); } },
   });
   // ⌃⇧L bloqueia (⌃⌘Q é o bloqueio do próprio macOS)
   addEventListener('keydown', (e) => {
