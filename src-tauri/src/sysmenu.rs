@@ -72,8 +72,13 @@ pub fn is_newer(latest: &str, current: &str) -> bool {
 /// Consulta a última versão publicada no GitHub. Só roda quando o usuário clica (sem verificação automática).
 #[tauri::command]
 pub async fn update_check(state: State<'_, AppState>) -> Result<Update, String> {
+    consultar_versao(state.tor_on.load(Ordering::Relaxed)).await
+}
+
+/// A consulta em si, sem o estado do app (o teste ao vivo chama direto).
+async fn consultar_versao(tor: bool) -> Result<Update, String> {
     let mut cb = reqwest::Client::builder().timeout(std::time::Duration::from_secs(15)).user_agent(format!("Excalibur/{VERSION}"));
-    if state.tor_on.load(Ordering::Relaxed) {
+    if tor {
         cb = cb.proxy(reqwest::Proxy::all(crate::tor::SOCKS_REMOTE_DNS).map_err(|e| e.to_string())?);
     }
     let r = cb.build().map_err(|e| e.to_string())?.get(RELEASES).header("Accept", "application/vnd.github+json").send().await.map_err(|_| "Sem conexão com o GitHub.".to_string())?;
@@ -136,5 +141,20 @@ mod tests {
         assert!(!is_newer("v0.1.0", "0.1.0"));
         assert!(!is_newer("", "0.1.0"));
         assert!(!is_newer("0.0.9", "0.1.0"));
+    }
+
+    /// Ao vivo (rede): `cargo test atualizacao_ao_vivo -- --ignored --nocapture`.
+    #[tokio::test]
+    #[ignore]
+    async fn atualizacao_ao_vivo() {
+        let u = consultar_versao(false).await.unwrap();
+        println!("{u:?}");
+        assert_eq!(u.current, VERSION);
+        if u.latest.is_empty() {
+            assert!(!u.newer && u.url.is_empty(), "sem versão publicada não pode haver novidade");
+        } else {
+            assert!(u.url.starts_with("https://github.com/Malorgio/ExcaliburOs/"), "{}", u.url);
+            assert_eq!(u.newer, is_newer(&u.latest, VERSION));
+        }
     }
 }

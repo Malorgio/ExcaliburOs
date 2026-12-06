@@ -1064,6 +1064,7 @@ export async function runUi() {
     assert(lk.textContent.includes('Teste Excalibur') && /\d{2}:\d{2}/.test(lk.querySelector('.lk-clock').textContent), 'nome e relógio no bloqueio');
     assert(lk.querySelector('.lk-date').textContent.match(/\d{4}$/), 'data completa');
     const senha = lk.querySelector('.lk-senha');
+    assert(lk.querySelector('.lk-card .lk-campo .lk-ir') && lk.querySelector('.lk-rodape .lk-acoes') && lk.querySelector('.lk-caps'), 'cartão com campo, aviso de Caps Lock e barra de ações');
     lk.querySelector('.lk-olho').click(); assert(senha.type === 'text', 'mostrar senha'); lk.querySelector('.lk-olho').click();
     // teclado virtual digita no campo
     lk.querySelector('.lk-teclado-b').click();

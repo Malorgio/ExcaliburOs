@@ -80,30 +80,35 @@ export function lock() {
     olho.replaceChildren(icon(ver ? 'eyeOff' : 'eye', { size: 16 })); input.focus();
   } }, icon('eye', { size: 16 }));
   const ir = el('button', { class: 'lk-ir', type: 'button', 'aria-label': 'Entrar', onclick: () => submit() }, icon('chevronRight', { size: 18 }));
-  const campo = el('div', { class: 'lk-campo' }, el('div', { class: 'lk-caixa' }, input, olho), ir);
+  const campo = el('div', { class: 'lk-campo' }, input, olho, ir);
+  const caps = el('div', { class: 'lk-caps', 'aria-live': 'polite' });
+  const vigiaCaps = (e) => { caps.textContent = e.getModifierState?.('CapsLock') ? 'Caps Lock ativado' : ''; };
+  input.addEventListener('keydown', vigiaCaps); input.addEventListener('keyup', vigiaCaps);
   const centro = el('div', { class: 'lk-centro' });
 
   const avatar = (c, grande = true) => el('div', { class: 'lk-avatar' + (grande ? '' : ' peq'), style: `--lk-cor:${c.cor ?? 210}`, 'aria-hidden': 'true' },
-    avatarConteudo(c) || svg('pessoa', grande ? 54 : 30));
+    avatarConteudo(c) || svg('pessoa', grande ? 44 : 22));
 
   function pintarCentro() {
     if (escolhendo) {
       centro.replaceChildren(
         el('div', { class: 'lk-titulo', text: 'Escolha a conta' }),
+        el('div', { class: 'lk-dica', text: 'Cada conta tem as próprias pastas e ajustes.' }),
         el('ul', { class: 'lk-contas', role: 'list' }, ...sessao.contas.map((c) => el('li', {},
           el('button', { class: 'lk-conta' + (c.id === alvo.id ? ' atual' : ''), type: 'button', 'aria-label': `Entrar como ${c.nome || 'conta principal'}${c.id === sessao.ativa ? ' (conta aberta)' : ''}`,
             onclick: () => { alvo = c; escolhendo = false; msg.textContent = ''; pintarCentro(); setTimeout(() => input.focus(), 30); } },
             avatar(c, false), el('span', { class: 'lk-conta-nome', text: c.nome || 'Conta principal' }),
-            c.id === sessao.ativa ? el('span', { class: 'lk-conta-dica', text: 'aberta' }) : null)))),
+            c.id === sessao.ativa ? el('span', { class: 'lk-conta-dica', text: 'Aberta' }) : null, icon('chevronRight', { size: 16 }))))),
         el('button', { class: 'lk-link', type: 'button', text: 'Voltar', onclick: () => { escolhendo = false; pintarCentro(); input.focus(); } }));
       setTimeout(() => centro.querySelector('.lk-conta.atual, .lk-conta')?.focus(), 30);
       return;
     }
-    input.value = ''; input.type = 'password'; olho.replaceChildren(icon('eye', { size: 16 })); olho.setAttribute('aria-pressed', 'false');
-    const outra = alvo.id !== sessao.ativa;
+    input.value = ''; input.type = 'password'; olho.replaceChildren(icon('eye', { size: 16 })); olho.setAttribute('aria-pressed', 'false'); caps.textContent = '';
+    const outra = alvo.id !== sessao.ativa, semSenha = alvo.tem_senha === false && !outra;
     centro.replaceChildren(...[avatar(alvo), el('div', { class: 'lk-name', text: alvo.nome || account?.name || 'Excalibur' }),
-      outra ? el('div', { class: 'lk-sub', text: 'O Excalibur vai reiniciar nesta conta.' }) : null,
-      alvo.tem_senha === false && !outra ? el('button', { class: 'lk-entrar', type: 'button', text: 'Entrar', onclick: () => submit() }) : campo, msg].filter(Boolean));
+      outra ? el('div', { class: 'lk-sub', text: 'O Excalibur vai reiniciar nesta conta.' })
+        : el('div', { class: 'lk-dica', text: semSenha ? 'Esta conta não tem senha.' : 'Digite a senha para desbloquear.' }),
+      semSenha ? el('button', { class: 'lk-entrar', type: 'button', text: 'Entrar', onclick: () => submit() }) : campo, caps, msg].filter(Boolean));
     node?.querySelector('.lk-card')?.setAttribute('aria-label', `Conta ${alvo.nome || 'principal'}`);
   }
 
@@ -151,17 +156,19 @@ export function lock() {
     vk = el('div', { class: 'lk-vk', role: 'group', 'aria-label': 'Teclado virtual' }); pintarTeclado(); node.append(vk);
     bTeclado.setAttribute('aria-pressed', 'true'); node.classList.add('com-teclado'); input.focus();
   } }, svg('teclado', 18), el('span', { text: 'Teclado virtual' }));
+  bTeclado.classList.add('lk-acao-b');
 
   // ---------------- ações de baixo
-  const acao = (ic, rotulo, fn, extra = {}) => el('button', { class: 'lk-acao', type: 'button', onclick: fn, ...extra }, svg(ic), el('span', { text: rotulo }));
+  const acao = (ic, rotulo, fn, extra = {}) => el('button', { class: 'lk-acao', type: 'button', onclick: fn, ...extra }, svg(ic, 18), el('span', { text: rotulo }));
   const acoes = el('div', { class: 'lk-acoes' },
     acao('lua', 'Suspender', async () => { try { await invoke('system_power', { action: 'sleep' }); } catch (e) { msg.textContent = String(e?.message ?? e); } }),
     podeTrocar(sessao.contas) ? acao('trocar', 'Mudar usuário', () => { escolhendo = true; msg.textContent = ''; pintarCentro(); }, { 'aria-label': 'Mudar usuário' }) : null);
 
   node = el('div', { id: 'lock', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Excalibur bloqueado' },
-    el('div', { class: 'lk-top' }, clock, date),
-    el('div', { class: 'lk-card' }, centro),
-    acoes, bTeclado);
+    el('div', { class: 'lk-layout' },
+      el('div', { class: 'lk-top' }, clock, date, el('div', { class: 'lk-tag', text: 'Excalibur · sessão bloqueada' })),
+      el('div', { class: 'lk-card' }, centro)),
+    el('div', { class: 'lk-rodape' }, bTeclado, acoes));
   pintarCentro();
   node._stop = () => clearInterval(clockTimer);
   // nada por trás recebe teclado enquanto bloqueado
