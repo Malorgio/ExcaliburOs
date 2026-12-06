@@ -83,7 +83,9 @@ const area = () => layer.getBoundingClientRect();
 // ---------- janela maximizada (decisão #117): a barra da janela sobe para a faixa da Albion
 // A janela maximizada cobre também a faixa do alto; a barra dela fica com a altura da faixa: título e menu da janela à
 // esquerda (depois do semáforo do macOS), a notch no meio e os botões –/▢/× à direita. Assim o conteúdo começa logo
-// abaixo da faixa. Um app pode pôr a própria barra de ferramentas ali (`ctx.barraMax`); se não couber, ela fica onde estava.
+// abaixo da faixa. A faixa é zona do sistema, como a barra de menus do Mac com notch: ali só a identidade do app (ícone,
+// nome e menu) e, do outro lado da notch, o documento e os controles. As ferramentas do app ficam DENTRO da janela, na
+// altura normal (decisão #139: subir as barras para a faixa espremia tudo em 22 px colado na notch).
 const raiz = document.documentElement;
 if (/Mac/.test(navigator.platform || navigator.userAgent)) raiz.classList.add('mac'); // reserva o lugar do semáforo
 const faixaH = () => parseFloat(getComputedStyle(raiz).getPropertyValue('--menubar-h')) || 28;
@@ -98,29 +100,14 @@ function fit(w) {
 
 /** Lugar da notch dentro da barra da janela maximizada: o que fica à esquerda e o vão do meio. */
 function medirBarra(w) {
-  if (w.state !== 'max') { moverBarras(w); return; }
+  if (w.state !== 'max') return;
   const notch = document.querySelector('#menubar .mb-notch');
   if (notch && !notchObs) { notchObs = new ResizeObserver(() => list().forEach((x) => x.state === 'max' && medirBarra(x))); notchObs.observe(notch); }
   const n = notch?.getBoundingClientRect(), r = w.el.getBoundingClientRect();
   const recuo = parseFloat(getComputedStyle(w.bar).paddingLeft) || 0;
-  const esq = n?.width ? n.left - r.left - recuo - 10 : (r.width - recuo) / 2 - 60;
+  const esq = n?.width ? n.left - r.left - recuo - 16 : (r.width - recuo) / 2 - 70;
   w.el.style.setProperty('--wb-esq', Math.max(80, Math.round(esq)) + 'px');
-  w.el.style.setProperty('--wb-meio', (n?.width ? Math.round(n.width + 20) : 120) + 'px');
-  moverBarras(w);
-}
-
-const devolver = (b) => { b.node.classList.remove('na-barra'); if (b.ph.isConnected) b.ph.replaceWith(b.node); else b.node.remove(); };
-/** Leva a barra do app para a barra da janela (maximizada) ou de volta ao lugar dela. Nada some: se não cabe, não sobe. */
-function moverBarras(w) {
-  const max = w.state === 'max', lados = Object.keys(w.barras);
-  for (const lado of lados) {
-    const b = w.barras[lado], slot = w.slots[lado];
-    if (max && b.node.parentNode !== slot && b.node.isConnected) { b.node.before(b.ph); slot.append(b.node); b.node.classList.add('na-barra'); }
-    else if (!max && b.node.parentNode === slot) devolver(b);
-  }
-  const naoCabe = max && Object.values(w.slots).some((s) => s.scrollWidth > s.clientWidth + 1);
-  if (naoCabe) for (const lado of lados) { const b = w.barras[lado]; if (b.node.parentNode === w.slots[lado]) devolver(b); }
-  w.el.classList.toggle('barra-volta', naoCabe);
+  w.el.style.setProperty('--wb-meio', (n?.width ? Math.round(n.width + 32) : 140) + 'px');
 }
 
 /** Menu da janela (botão ao lado do título, na barra da janela maximizada): menus do app e os comandos da janela. */
@@ -176,15 +163,16 @@ export function open(appId, opts = {}) {
   const id = 'w' + seq++;
   const titleEl = el('div', { class: 'win-title', text: app.title });
   const body = el('div', { class: 'win-body' });
-  const slots = { esq: el('div', { class: 'wb-slot' }), dir: el('div', { class: 'wb-slot' }) };
   // maximizada, o ícone do app fica no lugar do nome, junto da seta do menu (decisão #133)
   const icoApp = el('span', { class: 'wb-ico', 'aria-hidden': 'true' }); icoApp.innerHTML = iconSvg(appId); // SVG estático do registro
-  const bMenu = el('button', { class: 'wb-menu', type: 'button', title: `${app.title}: menu da janela`, 'aria-label': `Menu da janela ${app.title}`, 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: (e) => menuJanela(win, e.currentTarget) }, icoApp);
+  const bMenu = el('button', { class: 'wb-menu', type: 'button', title: `${app.title}: menu da janela`, 'aria-label': `Menu da janela ${app.title}`, 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: (e) => menuJanela(win, e.currentTarget) }, icoApp, el('span', { class: 'wb-nome', text: app.title }));
+  // maximizada, o documento aberto (o que o app passa em setTitle) fica do outro lado da notch, antes dos controles
+  const docEl = el('div', { class: 'wb-doc' });
   const bZ = el('button', { class: 'z', title: 'Maximizar (⌃⌘↑)', 'aria-label': 'Maximizar', onclick: () => toggleMax(id) });
   const bar = el('div', { class: 'win-bar' },
-    el('div', { class: 'wb-esq' }, titleEl, bMenu, slots.esq),
+    el('div', { class: 'wb-esq' }, titleEl, bMenu),
     el('div', { class: 'wb-meio', 'aria-hidden': 'true' }),
-    el('div', { class: 'wb-dir' }, slots.dir,
+    el('div', { class: 'wb-dir' }, docEl,
       el('div', { class: 'win-ctl' },
         el('button', { class: 'c', title: 'Fechar (⌘W)', 'aria-label': 'Fechar', onclick: () => close(id) }),
         el('button', { class: 'm', title: 'Minimizar (⌘M)', 'aria-label': 'Minimizar', onclick: () => minimize(id) }),
@@ -194,7 +182,7 @@ export function open(appId, opts = {}) {
   const top = Math.max(0, Math.min(14 + off, a.height - dockReserve - h));
   const node = el('div', { class: 'win', role: 'dialog', 'aria-label': app.title, 'data-app': appId, style: `left:${left}px;top:${top}px;width:${w}px;height:${h}px` },
     bar, body, ...['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map((d) => el('div', { class: 'rz ' + d, 'data-d': d })));
-  const win = { id, appId, el: node, body, bar, bZ, titleEl, slots, barras: {}, foco: false, state: 'normal', prev: null, z: ++zTop, mod: null, ctx: null, espaco: espacoAtual };
+  const win = { id, appId, el: node, body, bar, bZ, titleEl, foco: false, state: 'normal', prev: null, z: ++zTop, mod: null, ctx: null, espaco: espacoAtual };
   wins.set(id, win);
   layer.append(node);
   node.addEventListener('pointerdown', () => focus(id), true);
@@ -202,17 +190,7 @@ export function open(appId, opts = {}) {
   bar.addEventListener('dblclick', (e) => { if (!e.target.closest(INTERATIVO)) toggleMax(id); });
   node.querySelectorAll('.rz').forEach((r) => r.addEventListener('pointerdown', (e) => startResize(e, win, r.dataset.d)));
 
-  /** Barra de ferramentas do app na barra da janela quando maximizada (`lado`: 'esq' ou 'dir'); `null` desfaz. */
-  const barraMax = (node, lado = 'esq') => {
-    const atual = win.barras[lado];
-    if (atual) { if (atual.node.parentNode === slots[lado]) devolver(atual); delete win.barras[lado]; }
-    if (!node || !slots[lado]) { medirBarra(win); return () => {}; }
-    const b = { node, ph: document.createComment('barra do app') };
-    win.barras[lado] = b;
-    medirBarra(win);
-    return () => { if (win.barras[lado] !== b) return; if (node.parentNode === slots[lado]) devolver(b); delete win.barras[lado]; medirBarra(win); };
-  };
-  win.ctx = { ...ctxBase, barraMax, win: { id, setTitle: (t) => { titleEl.textContent = t ? `${t} — ${app.title}` : app.title; }, close: () => close(id), maximizada: () => win.state === 'max' }, payload: opts.payload, query: new URLSearchParams(opts.query || ''), getText: null };
+  win.ctx = { ...ctxBase, win: { id, setTitle: (t) => { titleEl.textContent = t ? `${t} — ${app.title}` : app.title; docEl.textContent = t || ''; docEl.title = t || ''; }, close: () => close(id), maximizada: () => win.state === 'max' }, payload: opts.payload, query: new URLSearchParams(opts.query || ''), getText: null };
   focus(id);
   // `ready` resolve quando o mount termina: fechar a janela antes disso precisa esperar por ele,
   // senão o mount continua depois do fechamento e deixa recursos órfãos (ex.: abas nativas do Browser).

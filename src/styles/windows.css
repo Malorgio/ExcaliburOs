@@ -32,11 +32,10 @@ body.dragging-win .win-body { pointer-events: none; }
 .snap-ghost { position: absolute; border-radius: 12px; background: color-mix(in srgb, var(--ac) 16%, transparent); border: 1px solid color-mix(in srgb, var(--ac) 55%, transparent); pointer-events: none; transition: left .12s, top .12s, width .12s, height .12s; }
 @media (prefers-reduced-motion: reduce) { .snap-ghost { transition: none; } }
 
-/* Barra da janela: título (e, maximizada, o menu da janela e a barra do app) · vão da notch · barra do app e –/▢/× */
+/* Barra da janela: título (e, maximizada, ícone + nome do app com o menu) · vão da notch · documento e –/▢/× */
 .wb-esq { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
 .wb-dir { flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; }
-.wb-meio, .wb-menu, .wb-slot:empty { display: none; }
-.wb-slot { display: flex; align-items: center; min-width: 0; height: 100%; overflow: hidden; }
+.wb-meio, .wb-menu, .wb-doc, .wb-nome { display: none; }
 
 /* Janela maximizada (decisão #117): a janela cobre a faixa da Albion e a barra dela vira essa faixa. O título fica
    depois do semáforo do macOS (--semaforo), a notch no vão do meio (--wb-esq e --wb-meio, medidos pelo wm.js). */
@@ -52,16 +51,6 @@ body.dragging-win .win-body { pointer-events: none; }
 .win.max .wb-menu::before { content: ""; width: 10px; height: 10px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4l2.5 2.5L7.5 4'/%3E%3C/svg%3E") center / 10px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4l2.5 2.5L7.5 4'/%3E%3C/svg%3E") center / 10px no-repeat; }
 .win.max .wb-menu:hover, .win.max .wb-menu[aria-expanded="true"] { background: var(--s2); color: var(--text); }
 .win.max .wb-menu:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; color: var(--text); }
-.win.max .wb-slot { flex: 1; margin-left: 6px; } .win.max .wb-dir .wb-slot { margin: 0 6px 0 0; justify-content: flex-end; }
-/* a barra do app, quando sobe: compacta, numa linha só; os botões não encolhem (se não couber, ela não sobe) */
-.wb-slot > .na-barra { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0; margin: 0; border: 0; background: none; gap: 2px; flex-wrap: nowrap; }
-.wb-slot > .na-barra > :not(.grow):not(input) { flex-shrink: 0; }
-.wb-slot > .na-barra .btn { min-height: 0; height: 22px; padding: 0 8px; font-size: 12px; }
-.wb-slot > .na-barra .icb { width: 24px; height: 22px; min-height: 0; padding: 0; }
-.wb-slot > .na-barra .seg { padding: 1px; } .wb-slot > .na-barra .seg-btn { width: 24px; height: 18px; min-height: 0; padding: 0; }
-.wb-slot > .na-barra input { height: 22px; min-height: 0; padding: 0 8px; font-size: 12px; }
-.wb-slot > .na-barra .grow.muted, .wb-slot > .na-barra > .muted { font-size: 12px; }
-
 /* Modo foco (⌃⌘F): sem barra e sem faixa da Albion até o ponteiro tocar a borda de cima (body.foco-ver) */
 body.foco:not(.foco-ver) .win.foco > .win-bar { display: none; }
 body.foco #menubar { transition: transform .18s ease; }
@@ -75,3 +64,13 @@ body.foco:not(.foco-ver) #menubar { transform: translateY(-100%); }
 .win.max .wb-menu::before { order: 2; color: var(--muted); }
 .win.max .wb-ico { display: inline-grid; place-items: center; order: 1; }
 .win.max .wb-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Faixa maximizada (#139): zona do sistema, como a barra de menus do Mac com notch — app à esquerda, documento e
+   controles à direita, sem ferramentas; 16 px de respiro na notch e alvos de 24 px. */
+.win.max .win-bar { border-bottom: 1px solid var(--border); }
+.win.max .wb-menu { height: 24px; padding: 0 6px 0 4px; gap: 6px; min-width: 0; }
+.win.max .wb-nome { display: block; order: 1; font-size: 13px; font-weight: 650; color: var(--text); white-space: nowrap; }
+.win.max .wb-menu::before { order: 3; } .win.max:not(.focused) .wb-nome { color: var(--muted); }
+.win.max .wb-doc { display: block; min-width: 0; margin: 0 10px 0 auto; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win.max .wb-doc:empty { display: none; }
+.win.max .win-ctl { gap: 4px; margin-left: 0; } .win.max .win-ctl, .win.max .win-ctl button { height: 24px; } .win.max .win-ctl button { width: 30px; }

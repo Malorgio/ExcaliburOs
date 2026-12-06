@@ -5,6 +5,7 @@ import { invoke, listen } from '../api.js';
 import { el, clear, debounce, fmtDate, fmtBytes, toast, errMsg } from '../util.js';
 import { groupDownloads } from './home-core.js';
 import { siteDe } from './sites.js';
+import { icon as iconeSis } from '../icons.js';
 
 let timers = [], unlisten = null;
 
@@ -47,7 +48,7 @@ const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const dayName = (iso, i) => (i === 0 ? 'Hoje' : WD[new Date(iso + 'T12:00:00').getDay()] || iso);
 
 export async function mount(root, ctx) {
-  const input = el('input', { type: 'text', placeholder: 'Pesquisar com DuckDuckGo…', spellcheck: 'false', 'aria-label': 'Pesquisar' });
+  const input = el('input', { type: 'text', class: 'campo-nu', placeholder: 'Pesquisar na web ou digitar endereço', spellcheck: 'false', 'aria-label': 'Pesquisar' });
   const box = el('div', { class: 'suggest', hidden: true });
   let items = [], sel = -1;
   const go = (q) => { if (q?.trim()) ctx.navigate(q); };
@@ -79,8 +80,8 @@ export async function mount(root, ctx) {
   root.append(el('div', { class: 'home' },
     el('div', { class: 'home-hero' },
       el('h1', { text: 'O que você quer encontrar?' }),
-      el('p', { class: 'sub', text: 'Pesquise na web ou digite um endereço. Os apps ficam no Dock.' }),
-      el('div', { class: 'search' }, input, box)),
+      el('p', { class: 'sub', text: 'A pesquisa vai para o DuckDuckGo; endereços abrem direto.' }),
+      el('div', { class: 'search hm-busca' }, el('label', { class: 'hm-busca-campo' }, iconeSis('search', { size: 18 }), input, el('span', { class: 'hm-busca-ddg', text: 'DuckDuckGo' })), box)),
     el('div', { class: 'hm-grid' }, favCard, wxCard, dlCard), foot));
 
   // ---------- favoritos

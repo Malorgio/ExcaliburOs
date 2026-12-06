@@ -2116,7 +2116,7 @@ export async function runUi() {
     return `quarto direito ${Math.round(width)}px`;
   });
 
-  await step('Janela maximizada: barra na faixa da Albion, barra do app sobe, Avalon numa linha e modo foco (decisão #117)', async () => {
+  await step('Janela maximizada: barra na faixa da Albion com app e documento, ferramentas dentro da janela, Avalon numa linha e modo foco (decisões #117 e #139)', async () => {
     const wm = await import('../windows/wm.js');
     const faixa = document.getElementById('menubar').getBoundingClientRect().height;
     const topoDe = (n) => Math.round(n.getBoundingClientRect().top);
@@ -2129,12 +2129,18 @@ export async function runUi() {
     const bar = n.el.querySelector('.win-bar').getBoundingClientRect();
     assert(Math.round(bar.top) === 0 && Math.round(bar.height) === Math.round(faixa), `barra da janela em ${bar.top}, altura ${bar.height} (faixa ${faixa})`);
     assert(document.getElementById('menubar').classList.contains('cheia'), 'a faixa deveria deixar o clique passar para a barra da janela');
-    const subiu = !!n.el.querySelector('.wb-slot > .ed-bar');
-    assert(subiu || n.el.classList.contains('barra-volta'), 'a barra da nota não subiu nem ficou no lugar');
-    for (const b of n.el.querySelectorAll('.wb-slot button')) assert(b.getBoundingClientRect().width >= 16 && b.getAttribute('aria-label'), `botão espremido ou sem nome: ${b.outerHTML.slice(0, 80)}`);
+    // decisão #139: a faixa é zona do sistema — ícone + nome do app de um lado da notch, documento e controles do
+    // outro; a barra da nota continua dentro da janela, na altura normal, e nada encosta na notch
+    assert(n.el.querySelector('.editor > .ed-bar'), 'a barra da nota deveria ficar dentro da janela');
+    assert(n.el.querySelector('.wb-nome')?.textContent === 'Notas' && n.el.querySelector('.wb-nome').getBoundingClientRect().width > 20, 'nome do app na faixa');
+    n.ctx.win.setTitle('Plano de viagem');
+    const doc = n.el.querySelector('.wb-doc'), nt = document.querySelector('#menubar .mb-notch')?.getBoundingClientRect();
+    assert(doc.textContent === 'Plano de viagem' && doc.getBoundingClientRect().width > 20, 'documento na faixa');
+    if (nt?.width) for (const x of n.el.querySelectorAll('.win-bar button, .wb-doc')) { const r = x.getBoundingClientRect(); if (r.width) assert(r.right <= nt.left - 8 || r.left >= nt.right + 8, `encostado na notch: ${x.className}`); }
+    for (const x of n.el.querySelectorAll('.win-bar button')) { const r = x.getBoundingClientRect(); if (r.width) assert(r.height >= 24 && x.getAttribute('aria-label'), `botão espremido ou sem nome na faixa: ${x.className} ${r.height}`); }
     const notasMax = topoDe(edNormal) - topoDe(n.el.querySelector('.win-bar'));
     wm.toggleMax(n.id);
-    assert(n.el.querySelector('.editor > .ed-bar') && !n.el.querySelector('.wb-slot > .ed-bar'), 'restaurar deveria devolver a barra da nota');
+    assert(n.el.querySelector('.editor > .ed-bar') && getComputedStyle(n.el.querySelector('.wb-doc')).display === 'none', 'restaurada, a janela volta ao título normal');
     wm.close(n.id, { force: true });
     // Avalon: abas e endereço numa linha; a aba ativa vira o endereço com ⌘L
     const a = await focusApp('Avalon'), w = wm.focusedWin(); await w.ready;

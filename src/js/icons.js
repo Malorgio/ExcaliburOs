@@ -84,6 +84,9 @@ const P = {
 
 export const ICONS = Object.keys(P);
 
+/** Desenho (conteúdo do <svg>) de um ícone do sistema, para quem monta o próprio <svg> (ex.: Avalon). */
+export const caminho = (name) => P[name] || '';
+
 /** <svg> de um ícone. `filled` preenche formas fechadas (ex.: estrela marcada). */
 export function icon(name, { size = 20, filled = false } = {}) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

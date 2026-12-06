@@ -7,11 +7,8 @@
 /* navegador */
 .bw { display: flex; flex-direction: column; height: 100%; } .bw-tabs { display: flex; align-items: center; gap: 4px; padding: 5px 8px 0; background: var(--panel); }
 .bw-tabs .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; } .bw-tabs .tabs::-webkit-scrollbar { display: none; }
-.bw-tool { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--border); background: var(--bg); }
-.bw-tool .ib { width: 26px; height: 26px; border-radius: 6px; color: var(--muted); font-size: 15px; } .bw-tool .ib:hover { background: var(--card); color: var(--text); } .bw-tool .ib.on { color: var(--accent-2); }
-.bw-tool form { flex: 1; } .bw-tool input { width: 100%; height: 26px; border-radius: 13px; padding: 0 12px; background: var(--panel); }
 .bw-content { flex: 1; min-height: 0; position: relative; overflow: auto; } .bw-idle { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 20px; }
-.bw-tool .ib { position: relative; } .dl-badge { position: absolute; top: -3px; right: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--accent); color: var(--ac-ink); font-size: 9px; line-height: 14px; text-align: center; }
+.dl-badge { position: absolute; top: -3px; right: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--accent); color: var(--ac-ink); font-size: 9px; line-height: 14px; text-align: center; }
 .perm-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--warn-bg); border-bottom: 1px solid var(--warn-bd); color: var(--text); font-size: 12px; } .perm-bar[hidden] { display: none; }
 
 /* ---------- Avalon: favoritos, previsão do tempo, downloads */
@@ -55,32 +52,17 @@ body[data-icons="tiles"] .hm-badge { color: var(--tile); background: color-mix(i
 .hm-bar { height: 4px; border-radius: 2px; background: var(--s2); margin-top: 5px; overflow: hidden; } .hm-bar i { display: block; height: 100%; background: var(--ac); border-radius: 2px; }
 .hm-dl-act { display: flex; gap: 2px; opacity: .75; } .hm-dl-row:hover .hm-dl-act { opacity: 1; }
 
-/* Avalon › barra no padrão dos navegadores (decisão #51): ícones SVG de traço, endereço em pílula com segurança e favorito */
-.bw-ic { display: inline-flex; } .bw-ic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.bw-tool { gap: 2px; padding: 6px 8px; }
-.bw-tool .ib, .bw-tabs .ib { width: 30px; height: 30px; border-radius: var(--radius-sm); color: var(--text); display: inline-flex; align-items: center; justify-content: center; font-size: 0; }
-.bw-tool .ib:hover, .bw-tabs .ib:hover { background: var(--s2); color: var(--text); } .bw-tool .ib:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.bw-tool .ib.on { color: var(--accent); }
-.bw-end { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 32px; margin: 0 6px; padding: 0 4px 0 10px; border-radius: 16px; background: var(--s2); border: 1px solid transparent; }
-.bw-end:focus-within { background: var(--s1); border-color: var(--accent); }
-.bw-tool .bw-end input { flex: 1; min-width: 0; height: 100%; padding: 0 4px; border: 0; background: transparent; border-radius: 0; box-shadow: none; outline: none; color: var(--text); }
-.bw-seguro { display: inline-flex; color: var(--muted); } .bw-seguro:empty { display: none; }
-.bw-seguro .bw-ic svg { width: 14px; height: 14px; } .bw-seguro.aberto { color: var(--warn-fg, #b45309); } .bw-seguro.tor { color: var(--accent); }
-.bw-star { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
-.bw-star:hover { background: var(--s1); color: var(--text); } .bw-star .bw-ic svg { width: 16px; height: 16px; }
-.bw-star.on { color: var(--accent); } .bw-star.on svg { fill: currentColor; }
 .bw-tabs .tab .x { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 4px; color: var(--muted); font-size: 0; }
 .bw-tabs .tab .x:hover { background: var(--s2); color: var(--text); } .bw-tabs .tab .x .bw-ic svg { width: 12px; height: 12px; stroke-width: 2; }
 
 /* Avalon maximizada (decisão #117): abas e endereço numa linha só */
 .bw-tabs[hidden], .bw-tool[hidden] { display: none; }
-.bw .bw-compacta { gap: 2px; padding: 4px 6px; background: var(--bg); border-bottom: 1px solid var(--border); }
-.bw-compacta .ib { width: 28px; height: 28px; }
-.bw-compacta .tabs { flex: 1 1 45%; min-width: 120px; margin: 0 4px; }
-.bw-compacta .tab { height: 28px; border-radius: var(--radius-sm); }
+.bw .bw-compacta { gap: 8px; padding: 6px 10px; }
+.bw-compacta .tabs { flex: 1 1 45%; min-width: 120px; margin: 0; }
+.bw-compacta .tab { height: 32px; border-radius: 8px; }
 .bw-compacta .tab.active { background: var(--s2); color: var(--text); }
 .bw-compacta .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.bw-compacta .bw-end { flex: 1 1 55%; min-width: 200px; max-width: 760px; height: 28px; margin: 0 4px; } /* endereço sempre à vista (decisão #133) */
+.bw-compacta .bw-end { flex: 1 1 55%; min-width: 200px; max-width: 760px; margin: 0; } /* endereço sempre à vista (decisão #133) */
 body.foco:not(.foco-ver) .win.foco .bw-compacta { display: none; }
 
 /* Abas (revisão #138): marca do site, título, fechar à vista na ativa; hibernada só mais apagada (sem itálico). */
@@ -94,3 +76,45 @@ body.foco:not(.foco-ver) .win.foco .bw-compacta { display: none; }
 .bw-compacta .tab:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); color: var(--text); }
 .bw-compacta .tab.active { background: var(--s2); border-color: var(--border); color: var(--text); font-weight: 500; }
 .bw-compacta .tab .x { opacity: 0; } .bw-compacta .tab:hover .x, .bw-compacta .tab.active .x, .bw-compacta .tab:focus-within .x { opacity: 1; }
+
+/* Avalon — sistema de desenho da barra (decisão #140). Uma régua só: botões de ícone 32 px (ícone 18 px, traço
+   do sistema, cinza que escurece no hover), endereço 34 px com raio 10, grupos navegação | endereço | utilidades
+   com 10 px entre si. Normal, o endereço fica no centro (como no Safari), com largura máxima. */
+.bw-ic { display: inline-flex; } .bw-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.bw-tool { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-bottom: 1px solid var(--border); background: var(--bg); }
+.bw-grupo { display: flex; align-items: center; gap: 2px; flex: none; }
+.bw-tool .ib, .bw-tabs .ib { position: relative; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; display: inline-grid; place-items: center; font-size: 0; color: var(--muted); background: transparent; transition: background .12s, color .12s; }
+.bw-tool .ib:hover, .bw-tabs .ib:hover { background: var(--s2); color: var(--text); }
+.bw-tool .ib:focus-visible, .bw-tabs .ib:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bw-tool .ib.on { color: var(--accent); }
+.bw-tool:not(.bw-compacta) > .bw-end { flex: 1 1 auto; max-width: 880px; margin: 0 auto; }
+.bw-end { min-width: 0; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 3px 0 12px; border-radius: 10px; background: var(--s2); border: 1px solid transparent; transition: background .12s, border-color .12s; }
+.bw-end:hover { border-color: var(--border); }
+.bw-end:focus-within { background: var(--s1); border-color: var(--accent); box-shadow: var(--ring); }
+.bw-end input { flex: 1; min-width: 0; height: 100% !important; padding: 0 !important; border: 0 !important; background: transparent !important; border-radius: 0 !important; box-shadow: none !important; outline: none; color: var(--text); font-size: 13.5px; }
+.bw-seguro { display: inline-flex; flex: none; color: var(--muted); } .bw-seguro:empty { display: none; }
+.bw-seguro .bw-ic svg { width: 15px; height: 15px; } .bw-seguro.aberto { color: var(--warn-fg, #b45309); } .bw-seguro.tor { color: var(--accent); }
+.bw-star { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; display: inline-grid; place-items: center; color: var(--muted); background: transparent; }
+.bw-star:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); color: var(--text); } .bw-star .bw-ic svg { width: 16px; height: 16px; }
+.bw-star.on { color: var(--accent); } .bw-star.on svg { fill: currentColor; }
+.bw-tabs:not(.bw-compacta) { gap: 6px; padding: 7px 10px 0; } .bw-tabs:not(.bw-compacta) .tab { height: 32px; border-radius: 8px 8px 0 0; padding: 0 6px 0 10px; }
+.bw-tabs:not(.bw-compacta) > .ib { width: 28px; height: 28px; margin-bottom: 2px; }
+.dl-badge { top: 2px; right: 1px; }
+
+/* Início da Avalon (decisão #140): a busca é o centro da página — mais abaixo do topo (centrada no espaço
+   acima dos cartões), campo de 50 px com lupa e o destino da pesquisa à direita, sombra leve e anel no foco. */
+.home-hero { padding: clamp(48px, 15vh, 150px) 20px clamp(32px, 6vh, 56px); gap: 6px; text-align: center; }
+.home-hero h1 { font-size: 28px; letter-spacing: -.015em; }
+.home-hero .sub { font-size: 13.5px; margin: 0 0 18px; }
+.hm-busca { width: min(640px, 100%); }
+.hm-busca-campo { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 18px; border-radius: 25px; background: var(--s1); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 20px rgba(0,0,0,.06); color: var(--muted); cursor: text; transition: border-color .12s, box-shadow .12s; }
+.hm-busca-campo:hover { border-color: color-mix(in srgb, var(--fg) 22%, var(--border)); }
+.hm-busca-campo:focus-within { border-color: var(--accent); box-shadow: var(--ring), 0 6px 20px rgba(0,0,0,.08); }
+.hm-busca-campo svg { flex: none; }
+.hm-busca-campo input { flex: 1; min-width: 0; height: 100%; padding: 0 !important; font-size: 16px; color: var(--text); text-align: left; }
+.hm-busca-ddg { flex: none; font-size: 11.5px; color: var(--muted); padding: 3px 8px; border-radius: 999px; background: var(--s2); }
+.hm-busca .suggest { top: 56px; text-align: left; }
+/* pesos dos cartões: favoritos com espaço para uma fileira de seis; a previsão é estreita por natureza */
+.hm-grid { grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); }
+@media (max-width: 760px) { .hm-grid { grid-template-columns: 1fr; } }
+.hm-tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }

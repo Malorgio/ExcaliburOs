@@ -5,6 +5,7 @@
 // As abas são WebViews nativos posicionados sobre a área de conteúdo desta janela.
 import { invoke, listen } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
+import { caminho } from '../icons.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from '../desktop/menu.js';
 
@@ -16,19 +17,17 @@ export async function mount(root, ctx) {
   const active = () => S.snap.tabs.find((t) => t.id === S.snap.active);
 
   const tabsBox = el('div', { class: 'tabs', role: 'tablist' });
-  const url = el('input', { type: 'text', spellcheck: 'false', placeholder: 'Buscar com DuckDuckGo ou digitar endereço (⌘L)', 'aria-label': 'Endereço' });
+  const url = el('input', { type: 'text', spellcheck: 'false', placeholder: 'Pesquisar ou digitar endereço', title: 'Endereço (⌘L) — pesquisa no DuckDuckGo', 'aria-label': 'Endereço' });
   const content = el('div', { class: 'bw-content' });
   const idle = el('div', { class: 'bw-idle' });
   // ícones de traço (grade 24) — SVG estático deste arquivo
   const IC = {
-    voltar: '<path d="M19 12H5M11 6l-6 6 6 6"/>', avancar: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-    recarregar: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
-    estrela: '<path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/>',
-    baixar: '<path d="M12 4v11M7 10.5l5 5 5-5"/><path d="M5 19.5h14"/>', mais: '<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>',
-    nova: '<path d="M12 5.5v13M5.5 12h13"/>', cadeado: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+    // os comuns vêm do conjunto do sistema (icons.js), para o mesmo traço da Dock e dos outros apps (decisão #140)
+    voltar: caminho('back'), avancar: caminho('forward'), recarregar: caminho('refresh'), estrela: caminho('star'),
+    baixar: caminho('download'), mais: caminho('more'), nova: caminho('plus'), cadeado: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
     aberto: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.6-1.6"/><path d="M12 14v2.5"/>',
     tor: '<path d="M12 3.5l7.5 3v5.5c0 4.7-3.2 7.6-7.5 8.5-4.3-.9-7.5-3.8-7.5-8.5V6.5z"/><path d="M9 12l2 2 4-4.5"/>',
-    fechar: '<path d="M7 7l10 10M17 7L7 17"/>',
+    fechar: caminho('close'),
   };
   const svg = (k, cheio = false) => { const n = el('span', { class: 'bw-ic', 'aria-hidden': 'true' }); n.innerHTML = `<svg viewBox="0 0 24 24"${cheio ? ' class="cheio"' : ''}>${IC[k]}</svg>`; return n; };
   const btn = (icone, title, fn, cls = '') => el('button', { class: 'ib ' + cls, title, 'aria-label': title, onclick: fn }, svg(icone));
@@ -46,7 +45,9 @@ export async function mount(root, ctx) {
 
   const bNova = btn('nova', 'Nova aba (⌘T)', () => newTab());
   const linhaAbas = el('div', { class: 'bw-tabs' }, tabsBox, bNova);
-  const linhaTool = el('div', { class: 'bw-tool' }, bBack, bFwd, bRel, form, bDl, bMore);
+  // três grupos com o mesmo peso visual: navegação | endereço (no centro) | utilidades
+  const gNav = el('div', { class: 'bw-grupo' }, bBack, bFwd, bRel), gUtil = el('div', { class: 'bw-grupo' }, bDl, bMore);
+  const linhaTool = el('div', { class: 'bw-tool' }, gNav, form, gUtil);
   // Maximizada (decisão #117): abas e endereço numa linha só. Decisão #133: o endereço fica sempre à vista
   // (pedido de Felipe), e as abas dividem o espaço que sobra: ← → ⟳ | endereço ☆ | abas + | ⬇ ⋯
   const compacta = el('div', { class: 'bw-tool bw-tabs bw-compacta', 'data-cromo': '', role: 'toolbar', 'aria-label': 'Abas e endereço', hidden: true });
@@ -64,8 +65,8 @@ export async function mount(root, ctx) {
     const on = !!ctx.win.maximizada?.();
     if (on === !!S.compacta) return;
     S.compacta = on;
-    if (on) compacta.append(bBack, bFwd, bRel, form, tabsBox, bNova, bDl, bMore);
-    else { editar(false); form.append(bStar); linhaAbas.append(tabsBox, bNova); linhaTool.append(bBack, bFwd, bRel, form, bDl, bMore); }
+    if (on) compacta.append(gNav, form, tabsBox, bNova, gUtil);
+    else { editar(false); form.append(bStar); linhaAbas.append(tabsBox, bNova); linhaTool.append(gNav, form, gUtil); }
     compacta.hidden = !on; linhaAbas.hidden = on; linhaTool.hidden = on;
     renderTabs();
   }

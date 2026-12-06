@@ -70,7 +70,6 @@ export async function mount(root, ctx) {
     iconBtn('folderPlus', 'Nova pasta', newFolder), bView, bSort, bHid);
   root.append(el('div', { style: 'display:flex;height:100%' }, side,
     el('div', { style: 'flex:1;display:flex;flex-direction:column;min-width:0' }, barra, listBox, caminho, rodape), preview));
-  ctx.barraMax?.(barra, 'dir'); // maximizado, a barra sobe para a barra da janela (decisão #117)
 
   // ---------- navegação
   async function go(loc, path, push = true) {
