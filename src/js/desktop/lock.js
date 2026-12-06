@@ -151,7 +151,7 @@ export function lock() {
     if (vkEstado.maiuscula && !['⌫', '↵'].includes(t)) { vkEstado.maiuscula = false; pintarTeclado(); }
     if (r.enviar) submit();
   }
-  const bTeclado = el('button', { class: 'lk-teclado-b', type: 'button', 'aria-pressed': 'false', onclick: () => {
+  const bTeclado = el('button', { class: 'lk-teclado-b', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Teclado virtual', onclick: () => {
     if (vk) { vk.remove(); vk = null; bTeclado.setAttribute('aria-pressed', 'false'); node.classList.remove('com-teclado'); return; }
     vk = el('div', { class: 'lk-vk', role: 'group', 'aria-label': 'Teclado virtual' }); pintarTeclado(); node.append(vk);
     bTeclado.setAttribute('aria-pressed', 'true'); node.classList.add('com-teclado'); input.focus();
@@ -159,7 +159,7 @@ export function lock() {
   bTeclado.classList.add('lk-acao-b');
 
   // ---------------- ações de baixo
-  const acao = (ic, rotulo, fn, extra = {}) => el('button', { class: 'lk-acao', type: 'button', onclick: fn, ...extra }, svg(ic, 18), el('span', { text: rotulo }));
+  const acao = (ic, rotulo, fn, extra = {}) => el('button', { class: 'lk-acao', type: 'button', 'aria-label': rotulo, onclick: fn, ...extra }, svg(ic, 18), el('span', { text: rotulo }));
   const acoes = el('div', { class: 'lk-acoes' },
     acao('lua', 'Suspender', async () => { try { await invoke('system_power', { action: 'sleep' }); } catch (e) { msg.textContent = String(e?.message ?? e); } }),
     podeTrocar(sessao.contas) ? acao('trocar', 'Mudar usuário', () => { escolhendo = true; msg.textContent = ''; pintarCentro(); }, { 'aria-label': 'Mudar usuário' }) : null);
@@ -167,7 +167,7 @@ export function lock() {
   node = el('div', { id: 'lock', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Excalibur bloqueado' },
     el('div', { class: 'lk-layout' },
       el('div', { class: 'lk-top' }, clock, date, el('div', { class: 'lk-tag', text: 'Excalibur · sessão bloqueada' })),
-      el('div', { class: 'lk-card' }, centro)),
+      el('div', { class: 'lk-card', role: 'group' }, centro)),
     el('div', { class: 'lk-rodape' }, bTeclado, acoes));
   pintarCentro();
   node._stop = () => clearInterval(clockTimer);
@@ -180,6 +180,9 @@ export function lock() {
   node.style.visibility = 'hidden'; // o borrão (body.locked, CSS do boot) já protege a tela enquanto o CSS do cartão chega
   document.body.append(node);
   document.body.classList.add('locked');
+  // o que está por trás sai da árvore de acessibilidade: leitor de tela não lê janelas nem Dock com a tela bloqueada
+  node._inertes = [...document.body.children].filter((e) => e !== node && !e.inert);
+  node._inertes.forEach((e) => { e.inert = true; });
   usarCss('sob-demanda/bloqueio').then(() => { if (node) node.style.visibility = ''; });
   setTimeout(() => input.focus(), 50);
   return true;
@@ -188,6 +191,7 @@ export function lock() {
 function unlock() {
   if (!node) return;
   node._stop(); removeEventListener('keydown', node._trap, true); removeEventListener('focusin', node._trap, true);
+  node._inertes.forEach((e) => { e.inert = false; });
   node.classList.add('out');
   const n = node; node = null;
   document.body.classList.remove('locked');

@@ -9,9 +9,10 @@
 #lock.out { opacity: 0; transition: opacity .2s; }
 #lock.saindo .lk-card { opacity: .7; }
 @keyframes lkin { from { opacity: 0; } }
-/* papel de parede escolhido: escurece e desfoca para o texto ler bem */
+/* papel de parede escolhido: escurece e desfoca para o texto ler bem. 58% sob a coluna da hora garante 4,5:1 mesmo
+   sobre branco puro (medido sobre o ponto mais claro de cada imagem e de uma cor sólida clara, decisão #128) */
 #lock.wp-img::before, #lock.wp-plain::before { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(90deg, rgba(8,11,16,.55), rgba(8,11,16,.25) 55%, rgba(8,11,16,.45)), linear-gradient(180deg, transparent 60%, rgba(8,11,16,.5)); }
+  background: linear-gradient(90deg, rgba(8,11,16,.6), rgba(8,11,16,.58) 52%, rgba(8,11,16,.4)), linear-gradient(180deg, transparent 70%, rgba(8,11,16,.35)); }
 #lock.wp-img::before { backdrop-filter: blur(14px) saturate(.9); }
 #lock.wp-plain { background: var(--bg-lock, color-mix(in srgb, var(--ac) 22%, #0d0f12)); }
 #lock > * { position: relative; }
@@ -88,6 +89,7 @@
 @media (max-width: 820px) {
   .lk-layout { grid-template-columns: 1fr; justify-items: center; gap: 28px; width: min(400px, calc(100vw - 32px)); align-content: center; }
   .lk-top { text-align: center; } .lk-tag { display: none; } .lk-card { width: 100%; }
+  #lock.wp-img::before, #lock.wp-plain::before { background: rgba(8,11,16,.6); } /* hora centrada: escurece por igual */
 }
 @media (max-height: 700px) { .lk-clock { font-size: clamp(52px, 8vw, 80px); } .lk-tag { margin-top: 16px; } .lk-avatar { width: 68px; height: 68px; } .lk-card { padding: 24px 22px 18px; } }
 @media (max-height: 860px) { #lock.com-teclado .lk-top { visibility: hidden; } }

@@ -1065,6 +1065,7 @@ export async function runUi() {
     assert(lk.querySelector('.lk-date').textContent.match(/\d{4}$/), 'data completa');
     const senha = lk.querySelector('.lk-senha');
     assert(lk.querySelector('.lk-card .lk-campo .lk-ir') && lk.querySelector('.lk-rodape .lk-acoes') && lk.querySelector('.lk-caps'), 'cartão com campo, aviso de Caps Lock e barra de ações');
+    assert(document.getElementById('dock').inert && document.getElementById('windows').inert, 'janelas e Dock fora do alcance do teclado e do leitor de tela');
     lk.querySelector('.lk-olho').click(); assert(senha.type === 'text', 'mostrar senha'); lk.querySelector('.lk-olho').click();
     // teclado virtual digita no campo
     lk.querySelector('.lk-teclado-b').click();
@@ -1093,6 +1094,7 @@ export async function runUi() {
     const campo = await waitFor(() => lk.querySelector('.lk-senha'), 2000, 'campo de senha');
     campo.value = 'céu azul 7'; lk.querySelector('.lk-ir').click();
     await waitFor(() => !document.getElementById('lock'), 4000, 'desbloquear');
+    assert(![...document.body.children].some((e) => e.inert), 'desbloqueado, tudo volta a responder');
     const r3 = await invoke('conta_entrar', { id: 'principal', senha: 'céu azul 7' }); // o passe da Bia é desfeito: continua na principal
     assert(r3.ok && !r3.reiniciar, JSON.stringify(r3));
 
