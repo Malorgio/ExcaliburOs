@@ -19,9 +19,23 @@ pub struct SysStats {
     pub note: &'static str,
 }
 
+/// Memória residente deste processo, sem abrir processo do sistema (o Merlim e a Privacidade consultam a cada 5 s).
+#[cfg(target_os = "macos")]
 fn rss_kb() -> Option<u64> {
-    let out = std::process::Command::new("ps").args(["-o", "rss=", "-p", &std::process::id().to_string()]).output().ok()?;
-    String::from_utf8_lossy(&out.stdout).trim().parse().ok()
+    let mut info: libc::proc_taskinfo = unsafe { std::mem::zeroed() };
+    let tam = std::mem::size_of::<libc::proc_taskinfo>() as libc::c_int;
+    // SAFETY: `info` tem exatamente `tam` bytes graváveis, como PROC_PIDTASKINFO pede
+    let n = unsafe { libc::proc_pidinfo(std::process::id() as libc::c_int, libc::PROC_PIDTASKINFO, 0, (&mut info as *mut libc::proc_taskinfo).cast(), tam) };
+    (n == tam).then_some(info.pti_resident_size / 1024)
+}
+#[cfg(target_os = "linux")]
+fn rss_kb() -> Option<u64> {
+    let s = std::fs::read_to_string("/proc/self/status").ok()?;
+    s.lines().find_map(|l| l.strip_prefix("VmRSS:"))?.split_whitespace().next()?.parse().ok()
+}
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+fn rss_kb() -> Option<u64> {
+    None
 }
 
 #[tauri::command]
@@ -67,4 +81,14 @@ pub fn perf_valor(name: String, ms: f64) {
 #[tauri::command]
 pub fn perf_modo() -> String {
     std::env::var("EXCALIBUR_PERF").unwrap_or_default().chars().filter(|c| c.is_ascii_alphanumeric()).take(16).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[test]
+    fn rss_sem_processo() {
+        let kb = super::rss_kb().unwrap();
+        assert!(kb > 1000 && kb < 50_000_000, "{kb}");
+    }
 }
