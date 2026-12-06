@@ -47,8 +47,8 @@ export async function mount(root, ctx) {
   const bNova = btn('nova', 'Nova aba (⌘T)', () => newTab());
   const linhaAbas = el('div', { class: 'bw-tabs' }, tabsBox, bNova);
   const linhaTool = el('div', { class: 'bw-tool' }, bBack, bFwd, bRel, form, bDl, bMore);
-  // Maximizada (decisão #117): abas e endereço numa linha só, como a barra compacta dos navegadores:
-  // ← → ⟳ | abas (a aba ativa vira o campo de endereço ao clicar ou com ⌘L) + | ☆ ⬇ ⋯
+  // Maximizada (decisão #117): abas e endereço numa linha só. Decisão #133: o endereço fica sempre à vista
+  // (pedido de Felipe), e as abas dividem o espaço que sobra: ← → ⟳ | endereço ☆ | abas + | ⬇ ⋯
   const compacta = el('div', { class: 'bw-tool bw-tabs bw-compacta', 'data-cromo': '', role: 'toolbar', 'aria-label': 'Abas e endereço', hidden: true });
   root.append(el('div', { class: 'bw' }, linhaAbas, linhaTool, compacta, permBar, content));
   content.append(idle);
@@ -64,7 +64,7 @@ export async function mount(root, ctx) {
     const on = !!ctx.win.maximizada?.();
     if (on === !!S.compacta) return;
     S.compacta = on;
-    if (on) compacta.append(bBack, bFwd, bRel, tabsBox, form, bNova, bStar, bDl, bMore);
+    if (on) compacta.append(bBack, bFwd, bRel, form, tabsBox, bNova, bDl, bMore);
     else { editar(false); form.append(bStar); linhaAbas.append(tabsBox, bNova); linhaTool.append(bBack, bFwd, bRel, form, bDl, bMore); }
     compacta.hidden = !on; linhaAbas.hidden = on; linhaTool.hidden = on;
     renderTabs();

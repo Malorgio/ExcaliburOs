@@ -2,7 +2,7 @@
 import { el, errMsg, overlayHooks, usarCss } from '../util.js';
 import { invoke } from '../api.js';
 export { usarCss };
-import { APPS, APP_CSS, AUSENTES } from './registry.js';
+import { APPS, APP_CSS, AUSENTES, iconSvg } from './registry.js';
 
 
 export const bus = new EventTarget();
@@ -177,7 +177,9 @@ export function open(appId, opts = {}) {
   const titleEl = el('div', { class: 'win-title', text: app.title });
   const body = el('div', { class: 'win-body' });
   const slots = { esq: el('div', { class: 'wb-slot' }), dir: el('div', { class: 'wb-slot' }) };
-  const bMenu = el('button', { class: 'wb-menu', type: 'button', title: 'Menu da janela', 'aria-label': `Menu da janela ${app.title}`, 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: (e) => menuJanela(win, e.currentTarget) });
+  // maximizada, o ícone do app fica no lugar do nome, junto da seta do menu (decisão #133)
+  const icoApp = el('span', { class: 'wb-ico', 'aria-hidden': 'true' }); icoApp.innerHTML = iconSvg(appId); // SVG estático do registro
+  const bMenu = el('button', { class: 'wb-menu', type: 'button', title: `${app.title}: menu da janela`, 'aria-label': `Menu da janela ${app.title}`, 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: (e) => menuJanela(win, e.currentTarget) }, icoApp);
   const bZ = el('button', { class: 'z', title: 'Maximizar (⌃⌘↑)', 'aria-label': 'Maximizar', onclick: () => toggleMax(id) });
   const bar = el('div', { class: 'win-bar' },
     el('div', { class: 'wb-esq' }, titleEl, bMenu, slots.esq),
