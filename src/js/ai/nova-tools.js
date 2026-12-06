@@ -302,6 +302,28 @@ export const TOOLS = [
       const brl = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
       return { text: l.length ? l.map((i) => `${i.name}: ${i.enviados} enviados, ${i.clicaram} clicaram, ${i.com_oportunidade} com oportunidade, ${brl(i.ganho)} ganho`).join('\n') : 'Nenhuma campanha enviada ainda.' };
     }),
+  // ---------------------------------------------------------------- Rede (tudo entra no Registro da Rede; nada de desconectar/bloquear: o roteador não tem API)
+  tool('rede_dispositivos', 'read', 'Lista os aparelhos que o módulo Rede conhece na rede local: nome, IP, fabricante, online ou não, desde quando, tempo online hoje.', { online: S('boolean', 'só os online (padrão: todos)') }, [],
+    async ({ online }) => {
+      const e = await invoke('rede_estado');
+      if (!e.ativo) return { text: 'O módulo Rede está desligado. Peça ao usuário para ligá-lo no app Rede.' };
+      const { nomeDe, duracao } = await import('../navigation/rede-core.js');
+      const l = (await invoke('rede_lista')).filter((d) => !online || d.online);
+      await invoke('rede_audit_add', { action: 'consultou aparelhos', detail: `${l.length} aparelho(s)` }).catch(() => {});
+      if (!l.length) return { text: 'Nenhum aparelho conhecido ainda.' };
+      return { text: l.slice(0, 60).map((d) => `${nomeDe(d)} — ${d.ip}, MAC ${d.mac}${d.fabricante ? `, ${d.fabricante}` : ''}${d.papel ? ` (${d.papel})` : ''}: ${d.online ? `online, ${duracao(d.hoje)} hoje` : `offline desde ${new Date(d.ultimo * 1000).toLocaleString('pt-BR')}`}`).join('\n')
+        + (e.ultima ? `\n(Última varredura: ${new Date(e.ultima * 1000).toLocaleString('pt-BR')}.)` : '') };
+    }),
+  tool('rede_apelidar', 'act', 'Dá um apelido a um aparelho da rede (pelo MAC, de rede_dispositivos).', { mac: S('string', 'MAC do aparelho'), apelido: S('string', 'novo apelido (vazio tira)') }, ['mac', 'apelido'],
+    async ({ mac, apelido }) => {
+      const antes = await invoke('rede_apelidar', { mac, apelido, actor: 'nova' });
+      return { text: 'Apelido salvo.', say: `📶 ${apelido ? `“${clip(apelido, 40)}”` : 'Apelido removido'}`, undo: () => invoke('rede_apelidar', { mac, apelido: antes, actor: 'nova' }), open: () => wm.open('rede') };
+    }),
+  tool('rede_varrer', 'act', 'Varre a rede local agora para atualizar quem está online (só se o módulo Rede estiver ligado).', {}, [],
+    async () => {
+      const r = await invoke('rede_varrer', { actor: 'nova' });
+      return { text: `${r.online} aparelho(s) online, ${r.novos.length} novo(s), ${r.sairam} saíram.`, say: `📶 ${r.online} na rede${r.novos.length ? `, ${r.novos.length} novo(s)` : ''}`, open: () => wm.open('rede') };
+    }),
 ];
 
 export const byName = new Map(TOOLS.map((t) => [t.name, t]));

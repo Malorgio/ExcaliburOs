@@ -15,6 +15,7 @@ mod estudio;
 mod conta;
 mod contas;
 mod marketing;
+mod rede;
 mod morse;
 mod teams;
 mod agenda;
@@ -86,6 +87,7 @@ pub fn run() {
         .setup(|app| {
             // primeiro de tudo: qual conta este processo serve (dados, Cofre e pastas dependem disso)
             contas::iniciar(app.handle())?;
+            rede::iniciar(app.handle()); // só o verificador do Elo automático, se ligado
             marketing::iniciar(app.handle()); // envio interrompido fica pausado; agendador só se houver campanha agendada
             agenda::start_alerts(app.handle().clone()); // avisos da Agenda (uma consulta a cada 30 s)
             utils::start(app.handle()); // histórico da área de transferência, só se o usuário ligou
@@ -606,6 +608,18 @@ pub fn run() {
             hub::hub_delete,
             hub::hub_account_to_operador,
             hub::hub_opp_to_proposal,
+            rede::rede_estado,
+            rede::rede_configurar,
+            rede::rede_varrer,
+            rede::rede_lista,
+            rede::rede_historico,
+            rede::rede_apelidar,
+            rede::rede_marcar,
+            rede::rede_esquecer,
+            rede::rede_trafego,
+            rede::rede_trafego_apps,
+            rede::rede_audit_list,
+            rede::rede_audit_add,
             marketing::mk_all,
             marketing::mk_count,
             marketing::mk_preview_people,

@@ -437,7 +437,8 @@ async fn atender(app: AppHandle, tcp: tokio::net::TcpStream, de: SocketAddr) {
     })
     .unwrap_or(0);
     publicar(&app);
-    let _ = de; // endereço do celular não é guardado nem mostrado
+    // o endereço do celular não é mostrado; com o módulo Rede ligado, o aparelho dele vira "celular do Elo" lá
+    crate::rede::celular_conectou(&app, de.ip());
 
     let ping = {
         let c = canal.clone();
@@ -471,6 +472,21 @@ async fn atender(app: AppHandle, tcp: tokio::net::TcpStream, de: SocketAddr) {
     });
     publicar(&app);
     let _ = escritor.await;
+}
+
+/// Servidor do Elo de pé? (para o módulo Rede)
+pub fn ligado() -> bool {
+    com(|g| g.servidor.is_some()).unwrap_or(false)
+}
+
+/// Há um celular pareado? (para o módulo Rede)
+pub fn pareado(app: &AppHandle) -> bool {
+    arquivo(app).map(|a| !Dispositivos::abrir(a).lista.is_empty()).unwrap_or(false)
+}
+
+/// Liga o servidor do Elo (o módulo Rede chama quando o celular pareado aparece na rede).
+pub async fn ligar_servidor(app: &AppHandle) -> Result<(), String> {
+    garantir_servidor(app).await.map(|_| ())
 }
 
 async fn garantir_servidor(app: &AppHandle) -> Result<(String, u16), String> {

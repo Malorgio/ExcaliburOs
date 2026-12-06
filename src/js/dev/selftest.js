@@ -1618,6 +1618,52 @@ export async function runUi() {
     return `pareado pela LAN (porta ${info.porta}), resposta rápida entregue, desvinculado`;
   });
 
+  await step('Rede: liga o módulo, varre a rede local de verdade, acha o roteador e este Mac, apelida, registra e lê o tráfego', async () => {
+    await invoke('rede_configurar', { ativo: true });
+    const e = await invoke('rede_estado');
+    if (e.erro) { await invoke('rede_configurar', { ativo: false }); return `sem rede neste computador (${e.erro})`; }
+    let r = null, semPermissao = '';
+    try { r = await invoke('rede_varrer', {}); } catch (er) { semPermissao = String(er); } // antes da janela: com varredura recente ela não varre de novo
+    (await import('../windows/wm.js')).open('rede');
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Rede' && focusedWin(), 4000, 'janela da Rede');
+    if (semPermissao) {
+      // o binário do autoteste não é assinado nem tem a permissão de Rede Local: o macOS esconde a tabela de vizinhos.
+      // O app tem que dizer isso (nunca mostrar uma rede vazia como se fosse real) e o resto tem que funcionar.
+      assert(/Rede Local/.test(semPermissao), `varredura falhou: ${semPermissao}`);
+      assert((await invoke('rede_lista')).length === 0, 'gravou aparelhos sem ver a tabela');
+      const varrer = await waitFor(() => w.querySelector('.rd-topo .btn.primary'), 4000, 'botão Varrer agora');
+      if (!varrer.disabled) varrer.click(); // ao abrir sem varredura recente a janela já varre sozinha
+      await waitFor(() => w.querySelector('.rd-aviso')?.textContent.includes('Rede Local'), 6000, 'aviso de permissão na janela');
+      const a = await invoke('rede_trafego');
+      await new Promise((ok) => setTimeout(ok, 1100));
+      const b = await invoke('rede_trafego');
+      assert(a.iface === e.interface.nome && b.rx >= a.rx && b.ms > a.ms, `contadores da interface: ${JSON.stringify([a, b])}`);
+      [...w.querySelectorAll('.rd-aba')].find((x) => x.textContent === 'Registro').click();
+      await waitFor(() => w.textContent.includes('módulo ligado'), 3000, 'registro');
+      await invoke('rede_configurar', { ativo: false });
+      return `sem permissão de Rede Local neste binário: aviso mostrado, nada gravado; contadores de ${a.iface} ok (${e.interface.cidr})`;
+    }
+    const l = await invoke('rede_lista');
+    const rot = l.find((d) => d.papel === 'roteador'), eu = l.find((d) => d.papel === 'este-mac');
+    assert(rot && rot.ip === e.interface.gateway && rot.online, `roteador não achado: ${JSON.stringify(l.map((d) => [d.ip, d.papel]))}`);
+    assert(eu && eu.mac === e.interface.mac, 'este Mac não entrou na lista');
+    await waitFor(() => w.querySelectorAll('.rd-item').length >= 2, 6000, 'lista na janela');
+    const antes = await invoke('rede_apelidar', { mac: rot.mac, apelido: 'Roteador de teste', actor: 'nova' });
+    assert((await invoke('rede_lista')).find((d) => d.mac === rot.mac).apelido === 'Roteador de teste', 'apelido não salvo');
+    await invoke('rede_apelidar', { mac: rot.mac, apelido: antes, actor: 'nova' });
+    const h = await invoke('rede_historico', { mac: rot.mac });
+    assert(h.dias.length === 14 && h.sessoes.some(([, f]) => f == null), 'histórico sem sessão aberta');
+    const a = await invoke('rede_trafego');
+    await new Promise((ok) => setTimeout(ok, 1100));
+    const b = await invoke('rede_trafego');
+    assert(a.iface === e.interface.nome && b.rx >= a.rx && b.ms > a.ms, `contadores da interface: ${JSON.stringify([a, b])}`);
+    [...w.querySelectorAll('.rd-aba')].find((x) => x.textContent === 'Registro').click();
+    await waitFor(() => w.textContent.includes('varredura') && w.textContent.includes('Nova'), 3000, 'registro com a varredura e a Nova');
+    await invoke('rede_configurar', { ativo: false });
+    assert((await invoke('rede_lista')).every((d) => !d.online), 'desligar não fechou as sessões');
+    return `${r.online} aparelho(s) em ${e.interface.cidr}, roteador ${rot.fabricante || 'sem fabricante conhecido'}; contadores de ${a.iface}`;
+  });
+
   await step('Atalho global ⌃⌥Espaço: registrado no sistema ao abrir; o toggle dos Ajustes desliga e religa de verdade', async () => {
     assert(await invoke('atalho_global_estado'), 'atalho não ficou registrado ao abrir (outro app usando ⌃⌥Espaço?)');
     (await import('../windows/wm.js')).open('settings', { payload: { section: 'geral' } });

@@ -46,6 +46,8 @@ const I = {
   elo: '<path d="M10.5 13.5a3.5 3.5 0 0 0 5 0l3.2-3.2a3.54 3.54 0 0 0-5-5L12.4 6.6"/><path d="M13.5 10.5a3.5 3.5 0 0 0-5 0l-3.2 3.2a3.54 3.54 0 0 0 5 5l1.3-1.3"/>',
   // Gambito: o peão, a peça que se sacrifica num gambito
   chess: '<circle cx="12" cy="7.2" r="3.75"/><path d="M10 10.4c0 3.1-1.1 5.3-3.6 7.1h11.2c-2.5-1.8-3.6-4-3.6-7.1"/><path d="M4.75 20.5h14.5"/>',
+  // Rede: três aparelhos ligados a um ponto
+  rede: '<circle cx="12" cy="5.5" r="2.5"/><circle cx="5" cy="18.5" r="2.5"/><circle cx="19" cy="18.5" r="2.5"/><path d="M12 8v4.5M12 12.5l-5.3 4.2M12 12.5l5.3 4.2"/>',
   fluxo: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8v8M12 8v4.5M15.5 8v6"/>',
 };
 
@@ -79,6 +81,7 @@ export const APPS = {
   mail: app('Courier', 'mail', () => import('../communication/mail.js'), [980, 640], { group: 3 }),
   chat: app('Morse', 'chat', () => import('../communication/chat.js'), [860, 600], { group: 3 }),
   elo: app('Elo', 'elo', () => import('../communication/elo.js'), [460, 720], { group: 3 }),
+  rede: app('Rede', 'rede', () => import('../navigation/rede.js'), [1000, 680], { group: 3, dock: false }),
   meet: app('Tavola', 'meet', () => import('../communication/meet.js'), [980, 660], { group: 3 }),
   vault: app('Cofre', 'vault', () => import('../workspace/bainha/bainha.js'), [1040, 660], { group: 4 }),
   privacy: app('Segurança', 'privacy', () => import('../settings/privacy.js'), [640, 640], { group: 4 }),
@@ -95,7 +98,7 @@ export function retirar(ids) {
 
 /** CSS de cada app, carregado só quando o app abre (Leveza em Primeiro Lugar; decisão #60). Caminhos relativos a styles/. */
 export const APP_CSS = {
-  agenda: ['apps/agenda'], ai: ['apps/ai'], apps: ['apps/apps'], chat: ['apps/chat'], cloud: ['apps/cloud'], expenses: ['apps/expenses'], files: ['apps/files'], fluxo: ['apps/fluxo'], git: ['apps/git'], library: ['apps/library'], mail: ['apps/mail'], meet: ['apps/meet'], mosaic: ['apps/mosaic'], notes: ['apps/notes'], office: ['apps/office'], reader: ['apps/reader'], settings: ['apps/settings'],
+  agenda: ['apps/agenda'], ai: ['apps/ai'], apps: ['apps/apps'], chat: ['apps/chat'], rede: ['apps/rede'], cloud: ['apps/cloud'], expenses: ['apps/expenses'], files: ['apps/files'], fluxo: ['apps/fluxo'], git: ['apps/git'], library: ['apps/library'], mail: ['apps/mail'], meet: ['apps/meet'], mosaic: ['apps/mosaic'], notes: ['apps/notes'], office: ['apps/office'], reader: ['apps/reader'], settings: ['apps/settings'],
   player: ['taliesin'], vault: ['bainha'], studio: ['studio'], browser: ['apps/browser'],
 };
 

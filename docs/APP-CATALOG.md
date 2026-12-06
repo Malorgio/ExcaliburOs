@@ -60,6 +60,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | `chat` | **Morse** | Contatos e mensagens cifradas ponta a ponta (Nostr, NIP‑17) | parcial | Grupos, arquivos, teste com relays reais |
 | `meet` | **Tavola** | Equipes, canais e chamadas de vídeo ponto a ponto | parcial | TURN, chamada com a Tavola fechada |
 | `elo` | **Elo** | O celular no computador pela rede local: notificações, mensagens, chamadas, área de transferência | parcial | App do celular (Android e iOS) |
+| `rede` | **Rede** | Aparelhos na rede local (IP, MAC, fabricante, nome, histórico de presença), tráfego deste Mac, Elo automático, registro | parcial | Varredura no app instalado com a permissão de Rede Local do macOS; adaptadores para roteadores com API (MikroTik, UniFi, OpenWrt); aviso e revogação no celular |
 | `torrents` | **Torrents** | BitTorrent com conferência de peças e remoção pela Lixeira | real | Escolher pasta de destino; teste com enxame real |
 
 ## Lazer
@@ -73,7 +74,6 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | id | Nome | Função |
 |---|---|---|
 | `help` | **Guia** | Ajuda pesquisável, atalhos e limites conhecidos (ROADMAP 0.2) |
-| `rede` | **Rede** | Aparelhos na rede local e sincronização automática do Elo (ROADMAP 0.5) |
 | `usb` | **Gestor de USB** | Portas e unidades móveis: inventário, formatar, apagar, ejetar, homologação (ROADMAP 0.6) |
 | `transfer` | **Transmitir** | Cliente SFTP com credenciais no Cofre |
 

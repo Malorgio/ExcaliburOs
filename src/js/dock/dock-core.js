@@ -20,7 +20,7 @@ export const CATEGORIAS = {
 export const APP_CATEGORIA = {
   apps: 'sis', browser: 'web', ai: 'ia', files: 'prod', notes: 'prod', code: 'dev', git: 'dev', ops: 'prod', hub: 'prod',
   library: 'leit', reader: 'leit', office: 'prod', editor: 'prod', studio: 'cria', typeface: 'cria', mosaic: 'cria',
-  cloud: 'web', fluxo: 'prod', agenda: 'prod', expenses: 'prod', mail: 'com', chat: 'com', meet: 'com', elo: 'com',
+  cloud: 'web', fluxo: 'prod', agenda: 'prod', expenses: 'prod', mail: 'com', chat: 'com', meet: 'com', elo: 'com', rede: 'web',
   vault: 'seg', privacy: 'seg', settings: 'sis', trash: 'sis', torrents: 'web', player: 'lazer', chess: 'lazer',
 };
 export const TILE_COLORS_APP = Object.fromEntries(Object.entries(APP_CATEGORIA).map(([a, c]) => [a, CATEGORIAS[c][1]]));
@@ -30,7 +30,7 @@ export const TILE_COLORS_ANTIGAS = {
   git: '#3a3d44', ops: '#8a5a2b', hub: '#a83e6e', library: '#9a4a3a', player: '#7a3f8f', reader: '#c0392b', office: '#2b6cb0', editor: '#56606e',
   studio: '#c2410c', typeface: '#4b5a70', mosaic: '#5d7360', cloud: '#3b82c4', fluxo: '#3f63b8', agenda: '#b8323a',
   expenses: '#3f7664', mail: '#3e6fa8', chat: '#178a45', meet: '#6a4fb0', vault: '#0f766e', privacy: '#2f7d4f',
-  settings: '#5f6875', trash: '#6b7280', torrents: '#5b6bb0', chess: '#5a4632', elo: '#2f7d6a',
+  settings: '#5f6875', trash: '#6b7280', torrents: '#5b6bb0', chess: '#5a4632', elo: '#2f7d6a', rede: '#2f6f9f',
 };
 export const TILE_COLORS = TILE_COLORS_APP;
 export const TILE_FALLBACK = '#8F98A8';

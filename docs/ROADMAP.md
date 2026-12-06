@@ -19,7 +19,7 @@ A base está pronta e verificada no app real:
 - **Escritório** com Documento, Planilha e Apresentação sobre motores dedicados, isolados num processo com sandbox.
 - **Estúdio** com Foto, Vetor e Página.
 - **Segurança**: abas web sem nenhuma permissão, caminhos confinados à pasta pessoal, segredos só no Cofre, zero telemetria.
-- **Qualidade**: 252 testes Rust, 229 testes JS e 113 passos de autoteste de ponta a ponta; integração contínua a cada push.
+- **Qualidade**: 257 testes Rust, 233 testes JS e 114 passos de autoteste de ponta a ponta; integração contínua a cada push.
 
 O que separa a prévia de uma versão pública é **distribuição** e **validação com contas e aparelhos reais**.
 
@@ -62,11 +62,14 @@ Relacionamento com leads em escala local (até cerca de 50 mil contatos em SQLit
 
 Visão da rede local e sincronização do celular sem fricção.
 
-- [ ] Descoberta de aparelhos na rede local: IP, MAC, nome, fabricante, tipo e histórico de presença
+- [ ] Descoberta de aparelhos na rede local: IP, MAC, nome, fabricante, tipo e histórico de presença (app Rede, decisão #118; lógica
+      testada; a mesma sondagem vê 3 aparelhos num processo com a permissão; falta ver a varredura no app instalado com a permissão de Rede Local dada)
 - [ ] Sincronização automática do Elo ao entrar na rede, depois de um pareamento único com escopo visível, aviso no celular e
-      revogação pelos dois lados
+      revogação pelos dois lados (lado do computador pronto: "Elo automático" liga o Elo quando o celular pareado aparece;
+      falta o app do celular)
 - [ ] Interface de adaptadores para roteadores com API (banda por aparelho, bloqueio, limites), desabilitada sem equipamento compatível
-- [ ] Ferramentas da Nova para consultar aparelhos e apontar anomalias, com auditoria
+- [ ] Ferramentas da Nova para consultar aparelhos e apontar anomalias, com auditoria (consultar, apelidar e varrer, com Registro,
+      prontas; apontar anomalias, não)
 
 ## 0.6 · Gestor de USB
 
