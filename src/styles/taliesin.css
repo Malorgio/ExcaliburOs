@@ -226,3 +226,6 @@ img.tl-disco { object-fit: cover; padding: 0; }
 .tl-ed-acoes { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
 @media (max-width: 640px) { .tl-ed-corpo { grid-template-columns: 1fr; } .tl-ed-campos { grid-template-columns: 1fr; } }
 .tl-bib[hidden], .tl-busca[hidden], .tl-ordem[hidden] { display: none; }
+/* Revisão #138: o quadrinho do ícone tinha a mesma cor do hover da linha e sumia; agora tem tom próprio. */
+.tl-hist-ic, .tl-capa.vazia, .tl-fila-capa.vazia, .tl-mini-capa:not(:has(img)) { background: color-mix(in srgb, var(--accent) 12%, var(--s1)); color: color-mix(in srgb, var(--accent) 70%, var(--text)); }
+.tl-hist:hover .tl-hist-ic { background: color-mix(in srgb, var(--accent) 20%, var(--s1)); }

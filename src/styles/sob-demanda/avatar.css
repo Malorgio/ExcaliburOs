@@ -1,0 +1,13 @@
+/* Escolha de avatar (decisão #116; revisão #138): o diálogo abre dos Ajustes, do Merlim e do bloqueio, então o
+   estilo vem sob demanda pelo próprio avatar.js. Colunas minmax(0,1fr) — com 1fr o tamanho próprio do SVG do robô alargava a coluna e a
+   grade vazava do cartão por cima do Cancelar. */
+.av-grade { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.av-op { min-width: 0; width: 100%; border: 2px solid transparent; background: none; padding: 3px; border-radius: 50%; cursor: pointer; aspect-ratio: 1; display: block; }
+.av-op.on { border-color: var(--accent); }
+.av-op:hover:not(.on) { border-color: var(--border); }
+.av-op:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.av-circ { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-weight: 600; font-size: 18px;
+  background: hsl(var(--av-cor, 210) 35% 42%); color: #fff; }
+.av-circ:has(.av-robo) { background: none; }
+.av-circ .av-robo { width: 100%; height: 100%; max-width: 100%; display: block; }
+@media (max-width: 380px) { .av-grade { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

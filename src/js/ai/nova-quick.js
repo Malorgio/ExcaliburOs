@@ -12,6 +12,7 @@ import { stepEl, askConfirm, dictation } from './nova-ui.js';
 import { isIntent, parseIntent } from './nova-intent.js';
 import { intentCard } from './agent.js';
 import { criarRosto } from './nova-rosto.js';
+import { icon } from '../icons.js';
 
 let node = null, history = [], busy = false, rosto = null;
 
@@ -32,15 +33,15 @@ function close() {
 
 function open() {
   css();
-  const input = el('input', { type: 'text', placeholder: 'Peça à Nova… (ex.: “me lembre de pagar o aluguel dia 5 às 9h”)', 'aria-label': 'Pedido para a Nova', autocomplete: 'off' });
+  const input = el('input', { type: 'text', class: 'campo-nu', placeholder: 'Peça à Nova… (ex.: “me lembre de pagar o aluguel dia 5 às 9h”)', 'aria-label': 'Pedido para a Nova', autocomplete: 'off' });
   const out = el('div', { class: 'nq-out', 'aria-live': 'polite' });
   let dict = null;
-  const mic = el('button', { class: 'nq-mic', title: 'Falar (ditado)', 'aria-label': 'Falar', text: '🎙', onclick: () => {
+  const mic = el('button', { class: 'nq-mic', title: 'Falar (ditado)', 'aria-label': 'Falar', onclick: () => {
     if (dict) { dict.stop(); return; }
     dict = dictation((t, fin) => { input.value = t; if (fin) { dict = null; mic.classList.remove('on'); go(); } }, () => { dict = null; mic.classList.remove('on'); });
     if (!dict) { input.placeholder = 'Ditado indisponível aqui: use o ditado do macOS (Fn duas vezes).'; return; }
     mic.classList.add('on'); dict.start();
-  } });
+  } }, icon('mic', { size: 18 }));
   async function go() {
     const text = input.value.trim();
     if (!text || busy) return;
@@ -87,7 +88,7 @@ function open() {
   node = el('div', { class: 'nq', role: 'dialog', 'aria-label': 'Nova rápida', onclick: (e) => { if (e.target === node) close(); } },
     el('div', { class: 'nq-box' },
       el('div', { class: 'nq-bar' }, (rosto = criarRosto({ tamanho: 34, classe: 'nr-mini' })).el, input, mic,
-        el('button', { class: 'nq-more', title: 'Abrir a Nova', 'aria-label': 'Abrir a janela da Nova', text: '⤢', onclick: () => { close(); wm.open('ai'); } })),
+        el('button', { class: 'nq-more', title: 'Abrir a Nova', 'aria-label': 'Abrir a janela da Nova', onclick: () => { close(); wm.open('ai'); } }, icon('expand', { size: 17 }))),
       out,
       el('div', { class: 'nq-foot muted', text: '⌥Espaço abre e fecha · Enter envia · Esc fecha · ações sensíveis pedem confirmação' })));
   if (history.length) {

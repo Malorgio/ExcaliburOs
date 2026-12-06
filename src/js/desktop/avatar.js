@@ -1,6 +1,6 @@
 // Avatar das contas (decisão #116): um dos robôs que vêm com o Excalibur (assets/avatares, arquivos locais) ou as
 // iniciais na cor da conta. O valor é validado também no Rust (contas::avatar_valido).
-import { el, overlayHooks } from '../util.js';
+import { el, overlayHooks, usarCss } from '../util.js';
 import { iniciaisDe } from './lock-core.js';
 
 export const AVATARES = Array.from({ length: 9 }, (_, i) => `robo-${i}`);
@@ -32,7 +32,6 @@ export function escolherAvatar(conta, titulo = 'Escolha o avatar') {
         el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(null) }))));
     overlayHooks.push();
     document.addEventListener('keydown', esc, true);
-    document.body.append(overlay);
-    (overlay.querySelector('.av-op.on') || overlay.querySelector('.av-op'))?.focus();
+    usarCss('sob-demanda/avatar').then(() => { document.body.append(overlay); (overlay.querySelector('.av-op.on') || overlay.querySelector('.av-op'))?.focus(); });
   });
 }

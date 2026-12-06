@@ -9,6 +9,7 @@
 // Arquivos chegam pelo protocolo asset; o disco só é lido no Rust via files::scoped (ou pasta externa escolhida).
 import { invoke, fileSrc, pickFile, listen } from '../api.js';
 import { el, clear, toast, errMsg } from '../util.js';
+import { icon } from '../icons.js';
 import { popMenu } from '../desktop/menu.js';
 import * as wm from '../windows/wm.js';
 import { tipoMidia, fmtTempo, paraVtt, legendasPara, proximo, embaralhar, limitarVelocidade, filtroVideo, extensao, nomeArquivo, VELOCIDADES, itemFila, caminhoDeToque } from './taliesin-core.js';
@@ -112,7 +113,7 @@ export async function mount(root, ctx) {
     mini.hidden = !x;
     if (!x) return;
     miniT.textContent = x.title; miniS.textContent = x.sub || '';
-    miniCapa.replaceChildren(x.cover ? el('img', { src: fileSrc(x.cover), alt: '' }) : document.createTextNode(x.kind === 'audio' ? '♪' : '▶'));
+    miniCapa.replaceChildren(x.cover ? el('img', { src: fileSrc(x.cover), alt: '' }) : icon(x.kind === 'audio' ? 'musica' : 'filme', { size: 18 }));
   }
   function mostrarTela() { if (S.i < 0) return; box.classList.add('tocando'); box.focus(); }
 

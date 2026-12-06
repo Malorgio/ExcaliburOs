@@ -3,6 +3,7 @@
 // SQLite pelo Rust (tl_lib_list / tl_lib_groups); nada aqui lê o disco.
 import { invoke, fileSrc, listen } from '../api.js';
 import { el, clear, toast, errMsg, debounce, ask, encolhivel } from '../util.js';
+import { icon } from '../icons.js';
 import { popMenu } from '../desktop/menu.js';
 import { fmtTempo, fmtLonga, itemFila } from './taliesin-core.js';
 import { listaVirtual, gradeVirtual } from './taliesin-virtual.js';
@@ -199,7 +200,7 @@ export function criarBiblioteca(p) {
 
   function capaOu(path, ic, tam = '') {
     if (path) return el('img', { class: 'tl-capa ' + tam, src: fileSrc(path), alt: '', loading: 'lazy', draggable: 'false' });
-    return el('span', { class: 'tl-capa vazia ' + tam, 'aria-hidden': 'true', text: ic === 'nota' ? '♪' : '▶' });
+    return el('span', { class: 'tl-capa vazia ' + tam, 'aria-hidden': 'true' }, icon(ic === 'nota' ? 'musica' : 'filme', { size: 18 }));
   }
 
   // seleção (clique, ⌘ e ⇧), duplo clique toca, Enter toca, arrastar para a fila, menu de contexto

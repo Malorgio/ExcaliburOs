@@ -205,6 +205,15 @@ export async function mount(root, ctx) {
   };
 
   // ---------- render
+  // Aba com marca própria (decisão #138): a inicial do site num quadradinho de cor fixa por domínio — sem buscar
+  // favicon na rede — e o título da página (ou o domínio sem "www."), nunca o endereço cru em itálico.
+  const hostDe = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+  function marcaAba(t) {
+    const h = hostDe(t.url);
+    if (!h) return el('span', { class: 'fav vazia', 'aria-hidden': 'true' }, svg('estrela'));
+    let n = 0; for (const c of h) n = (n * 31 + c.charCodeAt(0)) % 360;
+    return el('span', { class: 'fav', 'aria-hidden': 'true', style: `--fav-h:${n}`, text: h[0].toUpperCase() });
+  }
   function renderTabs() {
     clear(tabsBox);
     for (const t of S.snap.tabs) {
@@ -215,7 +224,7 @@ export async function mount(root, ctx) {
         onclick: () => (ativa && S.compacta ? editar(true) : call('tab_activate', { id: t.id })),
         onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.click(); } },
         onauxclick: (e) => { if (e.button === 1) call('tab_close', { id: t.id }); },
-      }, el('span', { class: 't', text: t.title || t.url }), el('span', { class: 'x', role: 'button', 'aria-label': 'Fechar aba', title: 'Fechar aba (⌘W)', onclick: (e) => { e.stopPropagation(); call('tab_close', { id: t.id }); } }, svg('fechar'))));
+      }, marcaAba(t), el('span', { class: 't', text: t.title || hostDe(t.url) || 'Nova aba' }), el('span', { class: 'x', role: 'button', 'aria-label': 'Fechar aba', title: 'Fechar aba (⌘W)', onclick: (e) => { e.stopPropagation(); call('tab_close', { id: t.id }); } }, svg('fechar'))));
     }
   }
 

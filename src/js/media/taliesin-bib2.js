@@ -2,6 +2,7 @@
 // biblioteca e miniaturas dos filmes (quadro desenhado pelo <video>, enviado ao Rust por corpo binário).
 import { invoke, fileSrc } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
+import { icon } from '../icons.js';
 import { fmtTempo, fmtLonga, itemFila } from './taliesin-core.js';
 
 const T = window.__TAURI__;
@@ -17,7 +18,7 @@ export function partes(c) {
     acoes.append(el('button', { class: 'btn primary', text: 'Abrir arquivo…', onclick: p.abrirArquivo }), el('button', { class: 'btn', text: 'Abrir pasta…', onclick: p.abrirPasta }));
     const lista = hist.slice(0, 12).map((h) => el('li', {},
       el('button', { class: 'tl-hist', onclick: () => p.tocar([itemFila({ path: h.path, title: h.name.replace(/\.[^.]+$/, ''), kind: h.kind, dur: h.dur })], 0) },
-        el('span', { class: 'tl-hist-ic', 'aria-hidden': 'true', text: h.kind === 'audio' ? '♪' : '▶' }),
+        el('span', { class: 'tl-hist-ic', 'aria-hidden': 'true' }, icon(h.kind === 'audio' ? 'musica' : 'filme', { size: 18 })),
         el('span', { class: 'tl-hist-t' }, el('strong', { text: h.name }),
           el('span', { class: 'muted', text: h.pos > 0 ? `Parou em ${fmtTempo(h.pos)} de ${fmtTempo(h.dur)}` : h.dur ? `${fmtTempo(h.dur)} · visto` : '' }),
           h.pos > 0 && h.dur ? el('span', { class: 'tl-hist-prog' }, el('i', { style: `width:${Math.round((h.pos / h.dur) * 100)}%` })) : null)),

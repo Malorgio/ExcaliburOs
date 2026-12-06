@@ -82,3 +82,15 @@ body[data-icons="tiles"] .hm-badge { color: var(--tile); background: color-mix(i
 .bw-compacta .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .bw-compacta .bw-end { flex: 1 1 55%; min-width: 200px; max-width: 760px; height: 28px; margin: 0 4px; } /* endereço sempre à vista (decisão #133) */
 body.foco:not(.foco-ver) .win.foco .bw-compacta { display: none; }
+
+/* Abas (revisão #138): marca do site, título, fechar à vista na ativa; hibernada só mais apagada (sem itálico). */
+.bw-tabs .tab { gap: 7px; cursor: default; }
+.bw-tabs .tab.sleep { font-style: normal; opacity: 1; } .bw-tabs .tab.sleep .t { color: var(--muted); } .bw-tabs .tab.sleep .fav { filter: saturate(.35); opacity: .7; }
+.bw-tabs .fav { flex: none; width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center; font: 700 9.5px/1 var(--font-ui, inherit); color: #fff; background: hsl(var(--fav-h, 210) 45% 42%); }
+.bw-tabs .fav.vazia { background: none; color: var(--muted); } .bw-tabs .fav.vazia .bw-ic svg { width: 13px; height: 13px; }
+.bw-tabs .tab .t { flex: 1; min-width: 0; font-size: 12.5px; }
+.bw-compacta .tabs { gap: 4px; align-items: center; }
+.bw-compacta .tab { min-width: 96px; max-width: 200px; padding: 0 4px 0 9px; color: var(--muted); border: 1px solid transparent; }
+.bw-compacta .tab:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); color: var(--text); }
+.bw-compacta .tab.active { background: var(--s2); border-color: var(--border); color: var(--text); font-weight: 500; }
+.bw-compacta .tab .x { opacity: 0; } .bw-compacta .tab:hover .x, .bw-compacta .tab.active .x, .bw-compacta .tab:focus-within .x { opacity: 1; }

@@ -32,12 +32,4 @@
 .acc-avatar-b { border: 0; padding: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 17px; }
 .acc-avatar-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .acc-avatar:has(.av-robo) { background: none; }
-/* escolha de avatar (Ajustes; decisão #116) */
-.av-grade { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-.av-op { border: 2px solid transparent; background: none; padding: 3px; border-radius: 50%; cursor: pointer; aspect-ratio: 1; }
-.av-op.on { border-color: var(--accent); }
-.av-op:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.av-circ { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-weight: 600; font-size: 18px;
-  background: hsl(var(--av-cor, 210) 35% 42%); color: #fff; }
-.av-circ:has(.av-robo) { background: none; }
-.av-circ .av-robo { width: 100%; height: 100%; display: block; }
+/* escolha de avatar: em components.css (o diálogo abre também fora dos Ajustes) */

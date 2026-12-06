@@ -22,8 +22,9 @@
 @media (prefers-reduced-motion: reduce) { .nq-box, .nv-step.running .nv-step-ic { animation: none; } }
 .nq-bar { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
 .nq-star { font-size: 22px; background: linear-gradient(135deg, #0a8dff, #2ee8a0); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.nq-bar input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 18px; color: var(--text); outline: none; padding: 4px 0; }
-.nq-mic, .nq-more { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--s2); color: var(--text); cursor: pointer; font-size: 15px; }
+.nq-bar input { flex: 1; min-width: 0; font-size: 18px; color: var(--text); padding: 6px 0 !important; }
+.nq-mic, .nq-more { flex: none; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 0; background: transparent; color: var(--muted); cursor: pointer; transition: background .12s, color .12s; }
+.nq-mic:hover, .nq-more:hover { background: var(--s2); color: var(--text); }
 .nq-mic.on { background: #e5484d; color: #fff; animation: nvpulse 1.2s ease-in-out infinite; }
 .nq-mic:focus-visible, .nq-more:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
 .nq-out { overflow: auto; padding: 0 14px; display: flex; flex-direction: column; gap: 12px; }

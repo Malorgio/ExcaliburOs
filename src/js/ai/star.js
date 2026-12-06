@@ -35,7 +35,7 @@ export async function mount(root, ctx) {
   const msgs = el('div', { class: 'ai-msgs' });
   const col = el('div', { class: 'ai-col' });
   const chips = el('div', { class: 'refs' });
-  const input = el('textarea', { rows: '1', placeholder: 'Como posso ajudar?', 'aria-label': 'Mensagem' });
+  const input = el('textarea', { rows: '1', class: 'campo-nu', placeholder: 'Como posso ajudar?', 'aria-label': 'Mensagem' });
   const sendBtn = el('button', { class: 'btn primary ai-b', title: 'Enviar (Enter)', 'aria-label': 'Enviar', onclick: () => send() }, ico('<path d="M12 19V5M6 11l6-6 6 6"/>'));
   const stopBtn = el('button', { class: 'btn ai-b', title: 'Parar', 'aria-label': 'Parar', hidden: true, onclick: () => { S.abort?.abort(); invoke('ai_cancel', { conv: S.conv }); } }, ico('<rect x="7" y="7" width="10" height="10" rx="2"/>'));
   let dict = null;

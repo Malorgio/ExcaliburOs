@@ -11,7 +11,7 @@
 .preview blockquote { border-left: 3px solid var(--accent); padding-left: 12px; color: var(--muted); } .preview ul { padding-left: 22px; }
 .ac { position: absolute; z-index: 6; background: var(--card); border: 1px solid var(--border); border-radius: 8px; min-width: 200px; max-height: 200px; overflow: auto; }
 .ac div { padding: 6px 10px; cursor: pointer; } .ac div.sel, .ac div:hover { background: var(--s2); }
-.msgs { display: flex; flex-direction: column; gap: 6px; flex: 1; overflow: auto; } .msg.mine { align-self: flex-end; background: var(--ac-soft); }
+.msgs { display: flex; flex-direction: column; gap: 6px; flex: 1; overflow: auto; } .msg.mine { align-self: flex-end; background: var(--accent-soft); }
 
 @media print {
   body * { visibility: hidden; } body:not(.printing-doc) .preview, body:not(.printing-doc) .preview * { visibility: visible; }

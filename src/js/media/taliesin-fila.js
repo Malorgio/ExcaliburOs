@@ -3,6 +3,7 @@
 // limpa e tem modo compacto. O estado (S.fila, S.i, S.ordem…) é do player; aqui só se mexe nele pelas funções abaixo.
 import { invoke, pickSave } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
+import { icon } from '../icons.js';
 import { popMenu } from '../desktop/menu.js';
 import { fmtTempo, fmtLonga, duracaoFila, embaralhar, mover, inserir, itemFila, tipoMidia } from './taliesin-core.js';
 import { MIME } from './taliesin-bib.js';
@@ -97,7 +98,7 @@ export function criarFila(h) {
             node.querySelector(`li[data-k="${e.key === 'ArrowUp' ? k - 1 : k + 1}"] .tl-fila-item`)?.focus();
           } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); e.stopPropagation(); tirar(k); node.querySelector(`li[data-k="${Math.min(k, S.fila.length - 1)}"] .tl-fila-item`)?.focus(); }
         } },
-      S.compacto ? null : (x.cover ? el('img', { class: 'tl-fila-capa', src: window.__TAURI__.core.convertFileSrc(x.cover), alt: '', draggable: 'false' }) : el('span', { class: 'tl-fila-capa vazia', 'aria-hidden': 'true', text: x.kind === 'audio' ? '♪' : '▶' })),
+      S.compacto ? null : (x.cover ? el('img', { class: 'tl-fila-capa', src: window.__TAURI__.core.convertFileSrc(x.cover), alt: '', draggable: 'false' }) : el('span', { class: 'tl-fila-capa vazia', 'aria-hidden': 'true' }, icon(x.kind === 'audio' ? 'musica' : 'filme', { size: 16 }))),
       el('span', { class: 'tx' }, el('span', { class: 't', text: x.title }), S.compacto || !x.sub ? null : el('span', { class: 's muted', text: x.sub })),
       el('span', { class: 'd muted', text: x.dur ? fmtTempo(x.dur) : '' }),
       x.playable === 0 || (!tipoMidia(x.path).toca && !/\.mkv$/i.test(x.path)) ? el('span', { class: 'x', title: 'Formato sem suporte', text: '!' }) : null),

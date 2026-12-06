@@ -1,7 +1,14 @@
 /* busca universal (#spot continua no boot, escondido): carregado sob demanda no primeiro uso (decisão #65); saiu de desktop.css */
 .spot-box { width: min(620px, 92vw); background: var(--glass); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.6); }
-.spot-box input { width: 100%; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; padding: 14px 18px; font-size: 16px; }
+.spot-campo { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--border); color: var(--muted); cursor: text; }
+.spot-campo svg { flex: none; }
+.spot-campo input { flex: 1; min-width: 0; padding: 15px 0 !important; font-size: 17px; color: var(--fg); }
+.spot-esc { flex: none; font: 500 10.5px/1 var(--font-ui, inherit); color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 3px 5px; }
 .spot-res { max-height: 52vh; overflow: auto; padding: 6px; }
-.spot-sec { color: var(--muted); font-size: 11px; padding: 8px 10px 3px; letter-spacing: .06em; }
-.spot-it { display: flex; gap: 10px; padding: 7px 10px; border-radius: 7px; cursor: pointer; align-items: baseline; }
+.spot-sec { color: var(--muted); font-size: 10.5px; font-weight: 600; padding: 10px 10px 4px; letter-spacing: .07em; }
+.spot-it { display: flex; gap: 10px; padding: 6px 10px; border-radius: 8px; cursor: pointer; align-items: center; min-height: 34px; }
+.spot-it .rot { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.spot-ico { flex: none; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: color-mix(in srgb, var(--fg) 7%, transparent); color: var(--muted); }
+.spot-ico.app { background: var(--tile); color: #fff; }
+.spot-ico.app svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .spot-it.sel, .spot-it:hover { background: var(--accent-soft); } .spot-it .sub { color: var(--muted); font-size: 11px; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%; }

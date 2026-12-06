@@ -65,6 +65,10 @@ select, textarea {
 textarea { line-height: var(--lh-text); }
 input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--dim) 75%, transparent); }
 input:focus, select:focus, textarea:focus { border-color: var(--ac); box-shadow: var(--ring); }
+/* Campo nu: quando o contêiner já é a moldura (busca, Nova), o campo não
+   desenha a sua — senão aparece caixa dentro de caixa. O anel de foco vai
+   para o contêiner (:focus-within). */
+.campo-nu, .campo-nu:focus, .campo-nu:hover { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; outline: none !important; }
 
 .card { padding: var(--sp-5); border-radius: var(--r-lg); border: 1px solid var(--line-strong); }
 
