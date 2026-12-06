@@ -49,7 +49,7 @@ export function init({ openSettings, openSearch, lock }) {
   };
   const recentes = () => { try { return JSON.parse(localStorage.getItem('exc.recentFiles') || '[]'); } catch { return []; } };
   const atalhos = [['⌘K', 'Busca universal'], ['⌥Espaço', 'Nova rápida'], ['⌘T', 'Nova aba na Avalon'], ['⌘L', 'Barra de endereço'], ['⌘W', 'Fechar aba ou janela'],
-    ['⌘O', 'Abrir arquivo'], ['⌘M', 'Minimizar janela'], ['⌃⌘↑', 'Maximizar / restaurar'], ['⌃⌘F', 'Modo foco'], ['⌃⌘E', 'Modo Excalibur'], ['Segure Esc', 'Sair do Modo Excalibur'], ['⇧⇧', 'Visão geral das janelas'], ['⌃⌘← / ⌃⌘→', 'Encaixar à esquerda / direita'], ['⌘,', 'Ajustes'], ['⌃⇧L', 'Bloquear tela']];
+    ['⌘O', 'Abrir arquivo'], ['⌘M', 'Minimizar janela'], ['⌃⌘↑', 'Maximizar / restaurar'], ['⌃⌘F', 'Modo foco'], ['⌃⌘E', 'Modo Excalibur'], ['Segure Esc', 'Sair do Modo Excalibur'], ['⇧⇧', 'Visão geral das janelas'], ['⌃⌘← / ⌃⌘→', 'Encaixar à esquerda / direita'], ['⌘,', 'Ajustes'], ['⌃⇧L', 'Bloquear tela'], ['⌘?', 'Guia']];
 
   // Menu do sistema, no botão de energia da Albion (decisão #110). Os menus de cada app ficam no clique direito do
   // ícone dele na Dock; Editar e Janela ficam nos atalhos de teclado, nos botões da janela e no menu nativo.
@@ -65,6 +65,7 @@ export function init({ openSettings, openSearch, lock }) {
     'sep',
     { label: 'Configurações do sistema…', kbd: '⌘,', action: openSettings },
     { label: 'Ajustes da Albion…', action: () => settingsAt('albion') },
+    { label: 'Guia do Excalibur', kbd: '⌘?', action: () => wm.open('help') },
     { label: 'Sobre este Excalibur', action: () => settingsAt('sobre') },
     { label: 'Atualização de software…', action: () => settingsAt('sobre', true) },
   ];
@@ -72,7 +73,8 @@ export function init({ openSettings, openSearch, lock }) {
   addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.altKey) return;
     const w = wm.focusedWin();
-    if (e.metaKey && !e.ctrlKey && !e.shiftKey && e.code === 'KeyO') { e.preventDefault(); abrirArquivo(); }
+    if (e.metaKey && !e.ctrlKey && e.key === '?') { e.preventDefault(); wm.open('help'); } // ⌘? (⌘⇧/): o Guia (decisão #136)
+    else if (e.metaKey && !e.ctrlKey && !e.shiftKey && e.code === 'KeyO') { e.preventDefault(); abrirArquivo(); }
     else if (e.metaKey && !e.ctrlKey && !e.shiftKey && e.code === 'KeyM' && w) { e.preventDefault(); wm.minimize(w.id); }
     else if (e.metaKey && e.ctrlKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && w) { e.preventDefault(); wm.snap(w.id, e.key === 'ArrowLeft' ? 'w' : 'e'); }
   });

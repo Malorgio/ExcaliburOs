@@ -10,7 +10,7 @@ Leia este arquivo inteiro e depois `docs/README.md`. Não comece a codar antes d
 2. **`docs/specs/prompt-definitivo-excalibur-os.txt`** — requisitos funcionais, segurança, desempenho, etapas.
 3. **`docs/specs/NEW-FEATURES.md`** — Mosaico (inspirações), Fonte (Google Fonts), Repositórios (Git + GitHub), pedidos depois do prompt definitivo.
 4. `docs/specs/SUPERSEDED-*` e `docs/design/SUPERSEDED-*` — **só histórico**. Não implemente a dock lateral nem a paleta `#10b981` por causa deles.
-5. O código existente em `src/` e `src-tauri/` — compila, tem 267 testes Rust (239 + 28 do núcleo do Cofre), 245 testes JS e 118 passos de autoteste no app real (2026-12-06). O que ainda não foi verificado está listado em `docs/STATUS.md` e `docs/AUDIT.md`: não afirme mais do que isso.
+5. O código existente em `src/` e `src-tauri/` — compila, tem 267 testes Rust (239 + 28 do núcleo do Cofre), 249 testes JS e 119 passos de autoteste no app real (2026-12-06). O que ainda não foi verificado está listado em `docs/STATUS.md` e `docs/AUDIT.md`: não afirme mais do que isso.
 
 ## 2. O HTML do design system é um protótipo, não uma especificação de código
 

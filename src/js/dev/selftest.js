@@ -1919,6 +1919,35 @@ export async function runUi() {
     return `tela cheia ${screen.width}×${screen.height}, volta a ${antes.w}×${antes.h}`;
   });
 
+  await step('Guia: ⌘? abre, primeiros passos conferidos de verdade, busca sem acento, botão abre o app, coluna encolhe', async () => {
+    const wm = await import('../windows/wm.js');
+    dispatchEvent(new KeyboardEvent('keydown', { key: '?', metaKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Guia' && focusedWin(), 4000, 'janela do Guia');
+    const conta = await invoke('account_get'), cofre = await invoke('bainha_status');
+    const prog = await waitFor(() => w.querySelector('.gu-prog')?.textContent, 3000, 'progresso');
+    const esperado = (conta.has_pin ? 1 : 0) + (cofre.existe ? 1 : 0);
+    assert(prog.startsWith(`${esperado} de 2`), `progresso "${prog}", esperado ${esperado} (senha ${conta.has_pin}, Cofre ${cofre.existe})`);
+    assert(!!w.querySelector('[data-id="senha"]').classList.contains('feito') === !!conta.has_pin, 'marca da senha não bate com a conta');
+    const busca = w.querySelector('.gu-busca');
+    busca.value = 'MESAS teclas'; busca.dispatchEvent(new Event('input'));
+    const titulos = [...w.querySelectorAll('.gu-item h3')].map((h) => h.textContent);
+    assert(titulos.length && titulos.every((t) => t) && w.querySelector('#gu-t-janelas'), `busca: ${titulos}`);
+    busca.value = 'xyzzy'; busca.dispatchEvent(new Event('input'));
+    assert(w.querySelector('.gu-vazio'), 'busca sem resultado deveria dizer');
+    busca.value = ''; busca.dispatchEvent(new Event('input'));
+    [...w.querySelectorAll('.gu-nav-btn')].find((b) => b.getAttribute('aria-label') === 'Apps').click();
+    const apps = w.querySelectorAll('.gu-apps .gu-item').length;
+    assert(apps >= 20, `tópico Apps com ${apps} apps`);
+    [...w.querySelectorAll('.gu-apps .gu-item')].find((a) => a.querySelector('h3').textContent === 'Lixeira').querySelector('button').click();
+    await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Lixeira', 4000, 'botão Abrir levou à Lixeira');
+    const nav = w.querySelector('.gu-nav');
+    nav.querySelector(':scope > .lado-encolher').click();
+    try { await waitFor(() => nav.offsetWidth === 52, 2000, 'coluna do Guia encolhida').catch(() => { throw new Error(`coluna ${nav.offsetWidth}px`); }); }
+    finally { nav.querySelector(':scope > .lado-encolher').click(); try { localStorage.removeItem('excalibur.lado.guia'); } catch { /* sem armazenamento */ } }
+    for (const x of wm.list().filter((j) => j.appId === 'help' || j.appId === 'trash')) await wm.close(x.id, { force: true });
+    return `${esperado}/2 passos conferidos, ${apps} apps descritos`;
+  });
+
   await step('Gambito: lances por clique e digitados, navegação, PGN, partida guardada e jogo contra o motor (UCI falso)', async () => {
     (await import('../windows/wm.js')).open('chess');
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Gambito' && focusedWin(), 4000, 'janela do Gambito');

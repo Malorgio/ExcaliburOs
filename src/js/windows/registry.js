@@ -50,6 +50,8 @@ const I = {
   usb: '<path d="M12 3v14.5"/><circle cx="12" cy="19" r="2"/><path d="M12 13l-4.5-3V7.5M12 11l4.5-2.5V6"/><path d="M10.5 4.5L12 3l1.5 1.5"/><circle cx="7.5" cy="6.5" r="1"/><rect x="15.5" y="4.5" width="2" height="2"/>',
   // Rede: três aparelhos ligados a um ponto
   rede: '<circle cx="12" cy="5.5" r="2.5"/><circle cx="5" cy="18.5" r="2.5"/><circle cx="19" cy="18.5" r="2.5"/><path d="M12 8v4.5M12 12.5l-5.3 4.2M12 12.5l5.3 4.2"/>',
+  // Guia: ponto de interrogação num círculo
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.6v.5"/><path d="M12 17h.01"/>',
   fluxo: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8v8M12 8v4.5M15.5 8v6"/>',
 };
 
@@ -89,6 +91,7 @@ export const APPS = {
   usb: app('USB', 'usb', () => import('../settings/usb.js'), [1040, 700], { group: 4, dock: false }),
   privacy: app('Segurança', 'privacy', () => import('../settings/privacy.js'), [640, 640], { group: 4 }),
   settings: app('Ajustes', 'settings', () => import('../settings/settings.js'), [760, 600], { group: 5 }),
+  help: app('Guia', 'help', () => import('../help/guia.js'), [900, 680], { group: 5, dock: false }),
   trash: app('Lixeira', 'trash', () => import('../files/trash.js'), [640, 460], { group: 5 }),
   torrents: app('Torrents', 'torrents', () => import('../files/torrents.js'), [720, 480], { group: 2, dock: false }),
 };
@@ -101,7 +104,7 @@ export function retirar(ids) {
 
 /** CSS de cada app, carregado só quando o app abre (Leveza em Primeiro Lugar; decisão #60). Caminhos relativos a styles/. */
 export const APP_CSS = {
-  agenda: ['apps/agenda'], ai: ['apps/ai'], apps: ['apps/apps'], chat: ['apps/chat'], rede: ['apps/rede'], usb: ['apps/usb'], cloud: ['apps/cloud'], expenses: ['apps/expenses'], files: ['apps/files'], fluxo: ['apps/fluxo'], git: ['apps/git'], library: ['apps/library'], mail: ['apps/mail'], meet: ['apps/meet'], mosaic: ['apps/mosaic'], notes: ['apps/notes'], office: ['apps/office'], reader: ['apps/reader'], settings: ['apps/settings'],
+  agenda: ['apps/agenda'], ai: ['apps/ai'], apps: ['apps/apps'], chat: ['apps/chat'], rede: ['apps/rede'], usb: ['apps/usb'], cloud: ['apps/cloud'], expenses: ['apps/expenses'], files: ['apps/files'], fluxo: ['apps/fluxo'], git: ['apps/git'], library: ['apps/library'], mail: ['apps/mail'], meet: ['apps/meet'], mosaic: ['apps/mosaic'], notes: ['apps/notes'], office: ['apps/office'], reader: ['apps/reader'], settings: ['apps/settings'], help: ['apps/guia'],
   player: ['taliesin'], vault: ['bainha'], studio: ['studio'], browser: ['apps/browser'],
 };
 

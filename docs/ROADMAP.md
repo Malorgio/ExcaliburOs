@@ -19,7 +19,7 @@ A base está pronta e verificada no app real:
 - **Escritório** com Documento, Planilha e Apresentação sobre motores dedicados, isolados num processo com sandbox.
 - **Estúdio** com Foto, Vetor e Página.
 - **Segurança**: abas web sem nenhuma permissão, caminhos confinados à pasta pessoal, segredos só no Cofre, zero telemetria.
-- **Qualidade**: 267 testes Rust, 245 testes JS e 118 passos de autoteste de ponta a ponta; integração contínua a cada push.
+- **Qualidade**: 267 testes Rust, 249 testes JS e 119 passos de autoteste de ponta a ponta; integração contínua a cada push.
 
 O que separa a prévia de uma versão pública é **distribuição** e **validação com contas e aparelhos reais**.
 
@@ -33,7 +33,7 @@ Instalar e atualizar sem ferramentas de desenvolvimento.
 - [ ] Assinatura e notarização no macOS; instalador `.dmg`
 - [x] Verificar atualização só sob clique, consultando a página de versões do repositório (Ajustes; teste ao vivo `atualizacao_ao_vivo` em 2026-12-06: o GitHub respondeu 404 = nenhuma versão publicada, decisão #127)
 - [ ] Medir boot, RAM e tamanho do app com os motores embutidos e registrar em `PERF.md`
-- [ ] Guia de primeiros passos dentro do app (app **Guia**)
+- [x] Guia de primeiros passos dentro do app (app **Guia**, decisão #136; autoteste "Guia")
 
 ## 0.3 · Comunicação validada
 
