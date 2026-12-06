@@ -33,3 +33,37 @@
 .nq-reply { font-size: 13.5px; line-height: 1.5; } .nq-reply p { margin: 4px 0; }
 .nq-thinking { font-size: 12.5px; animation: nvpulse 1.2s ease-in-out infinite; }
 .nq-foot { padding: 8px 14px; font-size: 11px; border-top: 1px solid var(--border); }
+
+/* Rosto da Nova (decisão #116): pisca, piscadinha, fala, pensa. Só transform/opacity; nada com "reduzir movimento". */
+.nr { display: block; flex: none; overflow: visible; }
+.nr .nr-rosto { transform-box: fill-box; transform-origin: center; animation: nr-troca .24s ease-out; }
+.nr .nr-pisca, .nr .nr-pisca2, .nr .nr-olho { transform-box: fill-box; transform-origin: center; }
+.nr[data-pisca] .nr-pisca { animation: nr-piscar 4.6s infinite; }
+.nr[data-pisca] .nr-pisca2 { animation: nr-piscar 11.3s 2.2s infinite; } /* piscadinha: só o olho direito */
+.nr[data-x="apaixonada"] .nr-olho { animation: nr-pulsar 1.1s ease-in-out infinite; }
+.nr[data-x="chorando"] .nr-olho { animation: nr-escorrer 1.6s ease-in-out infinite; }
+.nr[data-x="rindo"] .nr-rosto { animation: nr-troca .24s ease-out, nr-chacoalhar .5s .24s ease-in-out 4; }
+.nr .nr-falas { display: none; }
+.nr.falando .nr-boca { display: none; }
+.nr.falando .nr-falas { display: inline; }
+.nr.falando .nr-fala { opacity: 0; animation: nr-fala .54s step-end infinite; }
+.nr.falando .nr-fala1 { animation-delay: -.18s; }
+.nr.falando .nr-fala2 { animation-delay: -.36s; }
+.nr.falando .nr-fala1 path { transform: scale(.62); transform-box: fill-box; transform-origin: center; }
+.nr.pensando .nr-olhos { animation: nr-olhar 2.4s ease-in-out infinite; }
+.nr.pensando .nr-antena { animation: nr-antena 1.2s ease-in-out infinite; }
+@keyframes nr-troca { from { transform: scale(.9); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes nr-piscar { 0%, 92%, 100% { transform: none; } 95% { transform: scaleY(.1); } }
+@keyframes nr-pulsar { 0%, 100% { transform: none; } 50% { transform: scale(1.18); } }
+@keyframes nr-escorrer { 0%, 100% { transform: none; } 50% { transform: translateY(3px); } }
+@keyframes nr-chacoalhar { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
+@keyframes nr-fala { 0% { opacity: 1; } 33.3% { opacity: 0; } }
+@keyframes nr-olhar { 0%, 100% { transform: translateX(-7px); } 50% { transform: translateX(7px); } }
+@keyframes nr-antena { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) {
+  .nr *, .nr .nr-rosto { animation: none !important; }
+  .nr.falando .nr-fala0 { opacity: 1; }
+}
+.ai-ola .nr { margin: 0 auto 14px; }
+.nq-bar .nr { margin-right: 2px; }
+.ai-linha .nr { margin-right: 4px; }

@@ -147,6 +147,16 @@ pub struct ContaReg {
     /// matiz (0–359) do avatar
     pub cor: u16,
     pub criada: i64,
+    /// avatar pronto (`robo-0` a `robo-8`); vazio = iniciais na cor da conta
+    #[serde(default)]
+    pub avatar: String,
+}
+
+pub const AVATARES: usize = 9;
+
+/// Avatar aceito: vazio (iniciais) ou um dos robôs que vêm com o Excalibur.
+pub fn avatar_valido(a: &str) -> bool {
+    a.is_empty() || a.strip_prefix("robo-").and_then(|n| n.parse::<usize>().ok()).is_some_and(|n| n < AVATARES && a.len() == 6)
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -165,7 +175,7 @@ pub struct Registro {
 
 impl Default for Registro {
     fn default() -> Self {
-        Registro { ativa: PRINCIPAL.into(), contas: vec![ContaReg { id: PRINCIPAL.into(), nome: String::new(), cor: 210, criada: 0 }], entrada: None }
+        Registro { ativa: PRINCIPAL.into(), contas: vec![ContaReg { id: PRINCIPAL.into(), nome: String::new(), cor: 210, criada: 0, avatar: String::new() }], entrada: None }
     }
 }
 
@@ -299,6 +309,7 @@ pub struct ContaPub {
     pub id: String,
     pub nome: String,
     pub cor: u16,
+    pub avatar: String,
     pub principal: bool,
     pub tem_senha: bool,
     /// pasta dos arquivos da conta
@@ -322,6 +333,7 @@ fn publica(app: &AppHandle, c: &ContaReg) -> ContaPub {
         nome: if c.nome.is_empty() && c.id == PRINCIPAL { crate::conta::nome_de(app, PRINCIPAL).unwrap_or_default() } else { c.nome.clone() },
         id: c.id.clone(),
         cor: c.cor,
+        avatar: if avatar_valido(&c.avatar) { c.avatar.clone() } else { String::new() },
     }
 }
 
@@ -426,7 +438,8 @@ pub async fn conta_criar(app: AppHandle, nome: String, senha: String) -> Result<
             std::fs::create_dir_all(raiz.join(n)).map_err(|e| e.to_string())?;
         }
         let cor = ((reg.contas.len() as u16) * 67 + 140) % 360;
-        let c = ContaReg { id, nome, cor, criada: agora() };
+        let avatar = format!("robo-{}", reg.contas.len() % AVATARES); // conta nova já nasce com um robô (dá para trocar)
+        let c = ContaReg { id, nome, cor, criada: agora(), avatar };
         reg.contas.push(c.clone());
         gravar(&base, &reg)?;
         Ok(publica(&app, &c))
@@ -455,6 +468,24 @@ pub fn conta_renomear(app: AppHandle, id: String, nome: String) -> Result<ContaP
     let c = c.clone();
     gravar(&base, &reg)?;
     crate::conta::renomear(&app, &id, &nome)?;
+    Ok(publica(&app, &c))
+}
+
+/// Escolhe o avatar de uma conta (a própria; a principal escolhe o de qualquer uma).
+#[tauri::command]
+pub fn conta_avatar(app: AppHandle, id: String, avatar: String) -> Result<ContaPub, String> {
+    if !principal() && id != id_ativa() {
+        return Err("Só a conta principal muda o avatar de outras contas.".into());
+    }
+    if !avatar_valido(&avatar) {
+        return Err("Avatar desconhecido.".into());
+    }
+    let (base, ..) = bases(&app)?;
+    let mut reg = ler(&base);
+    let c = reg.contas.iter_mut().find(|c| c.id == id).ok_or("Conta não encontrada.")?;
+    c.avatar = avatar;
+    let c = c.clone();
+    gravar(&base, &reg)?;
     Ok(publica(&app, &c))
 }
 
@@ -506,6 +537,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn avatares_validos() {
+        assert!(avatar_valido("") && avatar_valido("robo-0") && avatar_valido("robo-8"));
+        for a in ["robo-9", "robo-10", "robo-", "robo-01", "../x", "robo-1.svg", "Robo-1"] {
+            assert!(!avatar_valido(a), "{a}");
+        }
+        let r: Registro = serde_json::from_str(r#"{"ativa":"principal","contas":[{"id":"principal","nome":"","cor":210,"criada":0}]}"#).unwrap();
+        assert_eq!(r.contas[0].avatar, "", "registro antigo (sem avatar) continua lendo");
+    }
+
+    #[test]
     fn ids_de_pasta() {
         assert_eq!(novo_id("Ana Lúcia", &[]), "ana-lucia");
         assert_eq!(novo_id("Ana Lúcia", &["ana-lucia"]), "ana-lucia-2");
@@ -528,7 +569,7 @@ mod tests {
     fn registro_grava_e_le() {
         let d = std::env::temp_dir().join(format!("contas-test-{}", std::process::id()));
         let mut r = Registro::default();
-        r.contas.push(ContaReg { id: "bia".into(), nome: "Bia".into(), cor: 20, criada: 1 });
+        r.contas.push(ContaReg { id: "bia".into(), nome: "Bia".into(), cor: 20, criada: 1, avatar: String::new() });
         r.ativa = "bia".into();
         r.entrada = Some(Entrada { id: "bia".into(), ate: 5 });
         gravar(&d, &r).unwrap();

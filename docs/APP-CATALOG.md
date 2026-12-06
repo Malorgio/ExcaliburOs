@@ -34,7 +34,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | `hub` | **Hub** | CRM: contas, contatos, leads com conversão, funil de oportunidades | real | Módulo de Marketing (ROADMAP 0.4) |
 | `reader` | **Leitor** | PDF, HTML e imagens avulsos | real | Sumário do PDF |
 | `library` | **Livreiro** | Biblioteca de EPUB e PDF com estante, coleções, leitor paginado e destaques | real | — |
-| `ai` | **Nova** | Assistente de IA local que age nos apps com confirmação; nunca lê o Cofre | real | Estabilidade com modelos pequenos |
+| `ai` | **Nova** | Assistente de IA local que age nos apps com confirmação; nunca lê o Cofre; rosto animado que reage ao pedido | real | Estabilidade com modelos pequenos |
 
 ## Criação
 

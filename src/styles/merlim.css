@@ -88,3 +88,5 @@ body[data-icons="tiles"] .merlim-mini svg { width: 50%; height: 50%; stroke-widt
 .merlim-energia { width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: var(--text); } .merlim-energia:hover { background: var(--s2); }
 .merlim-energia svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 @media (prefers-reduced-motion: reduce) { .merlim-cat-grade { transition: none; } }
+.merlim-avatar { overflow: hidden; }
+.merlim-avatar .av-robo { width: 100%; height: 100%; display: block; }

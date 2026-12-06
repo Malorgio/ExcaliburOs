@@ -3,6 +3,7 @@
 // Exibição (decisão #49, como o menu Iniciar do Windows 11): Categoria (blocos 2×2 por categoria que abrem a lista
 // completa), Grade (todos os cartões) ou Lista (A–Z com letras); rodapé com a conta e o botão de energia.
 // Aba Utilidades (merlim-utils.js): área de transferência, trechos, monitor, captura com OCR, desinstalador…
+import { avatarConteudo } from '../desktop/avatar.js';
 import { invoke } from '../api.js';
 import { el, clear, toast, confirmBox, errMsg } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
@@ -101,7 +102,8 @@ export async function mount(root, ctx) {
 
   // rodapé: conta e energia (como no Iniciar do Windows)
   const quem = el('button', { class: 'merlim-quem', title: 'Conta (Ajustes)' });
-  const offConta = lockScreen.onAccount((a) => quem.replaceChildren(el('span', { class: 'merlim-avatar', text: lockScreen.initials(a?.name) }), el('span', { text: a?.name || 'Conta' })));
+  const offConta = lockScreen.onAccount((a) => quem.replaceChildren(
+    el('span', { class: 'merlim-avatar' }, avatarConteudo({ ...lockScreen.contaAtiva(), nome: a?.name }) || lockScreen.initials(a?.name)), el('span', { text: a?.name || 'Conta' })));
   if (!lockScreen.getAccount()) quem.replaceChildren(el('span', { class: 'merlim-avatar', text: '•' }), el('span', { text: 'Conta' }));
   quem.onclick = () => wm.open('settings', { payload: { section: 'conta' } });
   const energia = el('button', { class: 'merlim-energia', 'aria-label': 'Energia', title: 'Energia', onclick: (e) => {

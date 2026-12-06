@@ -9,6 +9,7 @@ import { el, overlayHooks, usarCss } from '../util.js';
 import { icon } from '../icons.js';
 import { applyWallpaper } from './wallpapers.js';
 import { precisaBloquear, podeTrocar, iniciaisDe, relogio, teclado, aplicarTecla } from './lock-core.js';
+import { avatarConteudo } from './avatar.js';
 
 let account = null, node = null, lastActive = Date.now(), timer = null;
 let sessao = { ativa: 'principal', principal: true, contas: [], entrada_ok: false };
@@ -23,7 +24,12 @@ export const getSessao = () => sessao;
 /** Avisa quando a conta muda (Ajustes, Courier, Morse leem daqui). */
 export function onAccount(fn) { subs.add(fn); if (account) fn(account); return () => subs.delete(fn); }
 export function setAccount(a) { account = a; subs.forEach((f) => { try { f(a); } catch { /* ignora */ } }); }
-export async function recarregarContas() { try { sessao = { ...sessao, contas: await invoke('contas_listar') } } catch { /* mantém */ } return sessao; }
+export async function recarregarContas() {
+  try { sessao = { ...sessao, contas: await invoke('contas_listar') }; if (account) subs.forEach((f) => f(account)); } catch { /* mantém */ }
+  return sessao;
+}
+/** A conta aberta como aparece no registro (nome, cor e avatar). */
+export const contaAtiva = () => sessao?.contas?.find((c) => c.id === sessao.ativa) || null;
 
 export const initials = (name) => iniciaisDe(name) || '•';
 
@@ -78,7 +84,7 @@ export function lock() {
   const centro = el('div', { class: 'lk-centro' });
 
   const avatar = (c, grande = true) => el('div', { class: 'lk-avatar' + (grande ? '' : ' peq'), style: `--lk-cor:${c.cor ?? 210}`, 'aria-hidden': 'true' },
-    iniciaisDe(c.nome) ? el('span', { text: iniciaisDe(c.nome) }) : svg('pessoa', grande ? 54 : 30));
+    avatarConteudo(c) || svg('pessoa', grande ? 54 : 30));
 
   function pintarCentro() {
     if (escolhendo) {

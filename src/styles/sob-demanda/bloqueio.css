@@ -60,3 +60,7 @@
 @media (max-height: 640px) { .lk-avatar { width: 88px; height: 88px; font-size: 30px; } }
 @media (max-height: 860px) { #lock.com-teclado .lk-top { display: none; } }
 @media (prefers-reduced-motion: reduce) { #lock, .lk-card.shake { animation: none; } }
+/* avatar de robô (decisão #116) */
+.lk-avatar { overflow: hidden; }
+.lk-avatar .av-robo { width: 100%; height: 100%; display: block; }
+.lk-avatar:has(.av-robo) { background: none; }

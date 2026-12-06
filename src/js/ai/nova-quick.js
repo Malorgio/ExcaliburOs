@@ -10,8 +10,9 @@ import { escolher } from './nova-modelos.js';
 import { stepEl, askConfirm, dictation } from './nova-ui.js';
 import { isIntent, parseIntent } from './nova-intent.js';
 import { intentCard } from './agent.js';
+import { criarRosto } from './nova-rosto.js';
 
-let node = null, history = [], busy = false;
+let node = null, history = [], busy = false, rosto = null;
 
 // a Nova rápida abre sem nenhum app aberto: traz também o CSS compartilhado e o dos cartões do agente
 export const css = () => { usarCss('apps/compartilhado'); usarCss('apps/ai'); if (!document.getElementById('nova-css')) document.head.append(el('link', { id: 'nova-css', rel: 'stylesheet', href: 'styles/nova.css' })); };
@@ -24,6 +25,7 @@ export function toggle(force) {
 
 function close() {
   if (!node) return;
+  rosto?.destruir(); rosto = null;
   node.remove(); node = null; overlayHooks.pop();
 }
 
@@ -42,6 +44,7 @@ function open() {
     const text = input.value.trim();
     if (!text || busy) return;
     busy = true; input.value = '';
+    rosto?.fase('pensando');
     const turn = el('div', { class: 'nq-turn' }, el('div', { class: 'nq-you', text: text }));
     const steps = el('div', { class: 'nv-steps' });
     const thinking = el('div', { class: 'muted nq-thinking', text: 'Pensando…' });
@@ -53,6 +56,7 @@ function open() {
       if (!status?.reachable || !usar) {
         thinking.remove();
         if (isIntent(text)) { const p = parseIntent(text); if (p.title) { turn.append(intentCard(p, () => input.focus())); return; } }
+        rosto?.fase('pronta', { pedido: text });
         turn.append(el('div', { class: 'nq-reply', text: 'Estou sem modelo de IA agora (abra a Nova e toque em Configurar). Lembretes e compromissos funcionam mesmo assim: “lembrar de … amanhã às 9”.' }));
         return;
       }
@@ -65,20 +69,23 @@ function open() {
       thinking.remove();
       const b = el('div', { class: 'nq-reply md' }); b.innerHTML = renderMarkdown(reply); // o renderizador escapa antes
       turn.append(b);
+      rosto?.falar(reply, { pedido: text });
       history.push({ role: 'user', content: text }, { role: 'assistant', content: reply });
       history = history.slice(-12);
     } catch (e) {
-      thinking.remove();
+      thinking.remove(); rosto?.fase('erro');
       turn.append(el('div', { class: 'nq-reply', text: 'Não consegui: ' + errMsg(e).replace(/^NO_TOOLS: /, '') }));
     } finally { busy = false; out.scrollTop = out.scrollHeight; input.focus(); }
   }
+  // o rosto reage ao que você escreve (pedido ou busca)
+  input.addEventListener('input', () => { if (!busy) rosto?.fase('digitando', { pedido: input.value }); });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); go(); }
     if (e.key === 'Escape') { e.preventDefault(); close(); }
   });
   node = el('div', { class: 'nq', role: 'dialog', 'aria-label': 'Nova rápida', onclick: (e) => { if (e.target === node) close(); } },
     el('div', { class: 'nq-box' },
-      el('div', { class: 'nq-bar' }, el('span', { class: 'nq-star', 'aria-hidden': 'true', text: '✦' }), input, mic,
+      el('div', { class: 'nq-bar' }, (rosto = criarRosto({ tamanho: 34, classe: 'nr-mini' })).el, input, mic,
         el('button', { class: 'nq-more', title: 'Abrir a Nova', 'aria-label': 'Abrir a janela da Nova', text: '⤢', onclick: () => { close(); wm.open('ai'); } })),
       out,
       el('div', { class: 'nq-foot muted', text: '⌥Espaço abre e fecha · Enter envia · Esc fecha · ações sensíveis pedem confirmação' })));

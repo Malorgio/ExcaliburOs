@@ -3,6 +3,7 @@ import { invoke } from '../api.js';
 import { el, clear, toast, errMsg, fmtBytes, ask, confirmBox } from '../util.js';
 import { APPS } from '../windows/registry.js';
 import { setAccount, initials, lock, getSessao, recarregarContas } from '../desktop/lock.js';
+import { avatarConteudo, escolherAvatar, nomeAvatar } from '../desktop/avatar.js';
 import { WALLPAPERS, wallpaperUrl } from '../desktop/wallpapers.js';
 
 /** Grade de miniaturas de papel de parede; `lock_wallpaper` ganha "Igual à mesa". */
@@ -113,25 +114,35 @@ export async function mount(root, ctx) {
     try { await invoke('conta_remover', { id: c.id, confirmacao: digitado }); await recarregarContas(); toast(`Conta ${c.nome} removida.`); } catch (e) { toast(errMsg(e), true); }
     paint();
   }
+  async function trocarAvatar(c) {
+    const a = await escolherAvatar(c, `Avatar de ${c.nome || 'sua conta'}`); if (a == null || a === (c.avatar || '')) return;
+    try { await invoke('conta_avatar', { id: c.id, avatar: a }); await recarregarContas(); toast(`Avatar: ${nomeAvatar(a)}.`); } catch (e) { toast(errMsg(e), true); }
+    paint();
+  }
   const contasSection = () => {
     const ses = getSessao();
     const casa = (p) => p.replace(/^\/Users\/[^/]+/, '~');
     return [
       el('h3', { text: 'Contas neste computador' }),
       el('ul', { class: 'st-contas', role: 'list' }, ...ses.contas.map((c) => el('li', { class: 'row', style: 'gap:10px;align-items:center;padding:6px 0' },
-        el('div', { class: 'acc-avatar', style: 'width:34px;height:34px;font-size:13px', 'aria-hidden': 'true', text: initials(c.nome) }),
+        el('div', { class: 'acc-avatar', style: 'width:34px;height:34px;font-size:13px', 'aria-hidden': 'true' }, avatarConteudo(c) || initials(c.nome)),
         el('div', { class: 'col', style: 'gap:1px;flex:1;min-width:0' },
           el('strong', { text: `${c.nome || 'Conta principal'}${c.id === ses.ativa ? ' (esta conta)' : ''}` }),
           el('span', { class: 'muted', style: 'font-size:11px', text: `${c.principal ? 'Principal · ' : ''}${casa(c.pasta)}${c.tem_senha ? '' : ' · sem senha'}` })),
+        ses.principal || c.id === ses.ativa ? el('button', { class: 'btn', text: 'Avatar…', 'aria-label': `Trocar o avatar de ${c.nome || 'conta principal'}`, onclick: () => trocarAvatar(c) }) : null,
         ses.principal && !c.principal ? el('button', { class: 'btn', text: 'Renomear', onclick: () => renomearConta(c) }) : null,
         ses.principal && !c.principal ? el('button', { class: 'btn', text: 'Remover…', onclick: () => removerConta(c) }) : null))),
       ses.principal ? el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Nova conta…', onclick: novaConta })) : null,
       note('Cada conta tem os próprios ajustes, histórico, Cofre e pastas (Mesa, Documentos, Downloads, Imagens, Músicas e Filmes em ~/Excalibur/Contas). Para trocar, use Mudar usuário na tela de bloqueio: o Excalibur reinicia na outra conta. As contas separam o Excalibur, não o macOS: quem usa o Finder com o mesmo usuário do Mac vê os arquivos; só o que está no Cofre é cifrado.'),
     ];
   };
-  const accountSection = () => [
+  const accountSection = () => {
+    const ses = getSessao();
+    const eu = ses.contas.find((c) => c.id === ses.ativa) || { id: ses.ativa, nome: acc.name, cor: 210, avatar: '' };
+    return [
     el('div', { class: 'row', style: 'gap:12px;align-items:center' },
-      el('div', { class: 'acc-avatar', 'aria-hidden': 'true', text: initials(acc.name) }),
+      el('button', { class: 'acc-avatar acc-avatar-b', type: 'button', title: 'Trocar avatar', 'aria-label': `Trocar avatar (agora: ${nomeAvatar(eu.avatar)})`, onclick: () => trocarAvatar({ ...eu, nome: eu.nome || acc.name }) },
+        avatarConteudo({ ...eu, nome: eu.nome || acc.name }) || initials(acc.name)),
       el('div', { class: 'col', style: 'gap:2px' }, el('strong', { text: acc.name || 'Sem nome' }), el('span', { class: 'muted', style: 'font-size:12px', text: [acc.email, acc.phone].filter(Boolean).join(' · ') || 'Preencha abaixo' }))),
     accField('Nome', 'name', { maxlength: '80', autocomplete: 'name' }),
     accField('E-mail', 'email', { type: 'email', autocomplete: 'email' }),
@@ -148,6 +159,7 @@ export async function mount(root, ctx) {
           .map(([v, n]) => el('option', { value: String(v), text: n, selected: acc.lock_min === v })))),
     el('span', { class: 'muted', style: 'font-size:11px', text: 'O bloqueio protege o acesso à interface. Para proteger os arquivos em disco, use o Cofre e o FileVault do macOS.' }),
   ];
+  };
 
   async function checkUpdate(out) {
     clear(out).append(el('span', { class: 'muted', text: 'Consultando o GitHub…' }));

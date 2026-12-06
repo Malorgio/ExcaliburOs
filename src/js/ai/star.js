@@ -1,5 +1,6 @@
 // AI Star: conversa em streaming com modelo local (Ollama) ou endpoint configurado pelo usuário.
 // O contexto enviado é sempre o que o usuário adicionou explicitamente (chips removíveis).
+import { criarRosto, juntos } from './nova-rosto.js';
 import { invoke, listen, pickFile } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, fmtDate } from '../util.js';
 import { renderMarkdown } from '../md.js';
@@ -24,6 +25,9 @@ export async function mount(root, ctx) {
   if (!document.getElementById('nova-css')) document.head.append(el('link', { id: 'nova-css', rel: 'stylesheet', href: 'styles/nova.css' }));
   const S = { conv: null, msgs: [], context: [], status: null, streaming: false, stream: '', editing: null, raf: 0 };
   const call = (cmd, args) => invoke(cmd, args).catch((e) => { toast(errMsg(e), true); throw e; });
+  // rosto: o grande aparece na conversa vazia; o pequeno fica ao lado da caixa de texto. Os dois reagem juntos.
+  const rosto = juntos(criarRosto({ tamanho: 104 }), criarRosto({ tamanho: 30, classe: 'nr-mini' }));
+  const ultimoPedido = () => S.msgs.findLast((m) => m.role === 'user')?.content || '';
 
   const list = el('div', { class: 'list' });
   const model = el('select', { title: 'Modelo', 'aria-label': 'Modelo' });
@@ -57,7 +61,7 @@ export async function mount(root, ctx) {
   }
   modeBtns.append(el('button', { 'data-m': 'chat', class: 'on', text: 'Conversa', onclick: () => setMode('chat') }), el('button', { 'data-m': 'agent', text: 'Agente', onclick: () => setMode('agent') }));
   const aiIn = el('div', { class: 'ai-in' }, el('div', { class: 'box' }, intentSlot, chips,
-    el('div', { class: 'ai-caixa' }, input, el('div', { class: 'ai-linha' }, ctxBtn, model, el('span', { class: 'grow' }), micBtn, stopBtn, sendBtn)), badge));
+    el('div', { class: 'ai-caixa' }, input, el('div', { class: 'ai-linha' }, rosto.rostos[1].el, ctxBtn, model, el('span', { class: 'grow' }), micBtn, stopBtn, sendBtn)), badge));
 
   // Configurar: tela própria, no lugar da conversa
   const conf = el('div', { class: 'ai-conf', hidden: true });
@@ -150,7 +154,7 @@ export async function mount(root, ctx) {
     clear(col);
     if (!S.msgs.length && !S.streaming) {
       const s = S.status;
-      col.append(el('div', { class: 'ai-ola' },
+      col.append(el('div', { class: 'ai-ola' }, rosto.rostos[0].el,
         el('h2', { text: saudacao(new Date(), getAccount()?.name) }),
         s && !s.reachable ? el('p', { class: 'muted', title: s.error || '', text: 'Estou sem um modelo de IA agora. Toque em Configurar para conectar um. Lembretes e compromissos funcionam mesmo assim.' }) : null));
     }
@@ -215,10 +219,10 @@ export async function mount(root, ctx) {
   async function start(content, context) {
     const texto = content ?? S.msgs.findLast((m) => m.role === 'user')?.content ?? '';
     try {
-      S.streaming = true; S.stream = ''; paint(true);
+      S.streaming = true; S.stream = ''; paint(true); rosto.fase('pensando');
       await invoke('ai_send', { conv: S.conv, content, context, model: usar(texto, !!context?.length) });
     } catch (e) {
-      S.streaming = false; toast(errMsg(e), true);
+      S.streaming = false; toast(errMsg(e), true); rosto.fase('erro');
       S.msgs = await invoke('conv_messages', { id: S.conv }).catch(() => S.msgs); paint(true);
     }
   }
@@ -249,6 +253,7 @@ export async function mount(root, ctx) {
   // ---------- agente: a Nova usa as ferramentas dos apps
   async function agent(text) {
     S.streaming = true; S.agindo = true; S.msgs.push({ id: -1, role: 'user', content: text }); paint(true);
+    rosto.fase('pensando');
     const live = el('div', { class: 'm assistant', id: 'live' }, el('div', { class: 'who', text: 'Nova' }));
     const stepsBox = el('div', { class: 'nv-steps' });
     const thinking = el('div', { class: 'bubble muted ai-pensando', role: 'status', text: 'Pensando…' });
@@ -267,6 +272,7 @@ export async function mount(root, ctx) {
       await call('ai_msg_add', { conv: S.conv, role: 'assistant', content: reply + (log ? `\n\n*Ações:*\n${log}` : '') });
       S.streaming = false; thinking.remove();
       const b = el('div', { class: 'bubble md' }); b.innerHTML = renderMarkdown(reply); live.append(b); // o renderizador escapa antes de formatar
+      rosto.falar(reply, { pedido: text });
       live.removeAttribute('id');
       S.msgs = await invoke('conv_messages', { id: S.conv }).catch(() => S.msgs);
       await loadList();
@@ -279,7 +285,7 @@ export async function mount(root, ctx) {
         await call('msgs_truncate', { conv: S.conv, fromId: (S.msgs[S.msgs.length - 1]?.id ?? 0) + 1 }).catch(() => {});
         input.value = text; return send();
       }
-      live.append(el('div', { class: 'bubble', text: 'Não consegui: ' + m }));
+      live.append(el('div', { class: 'bubble', text: 'Não consegui: ' + m })); rosto.fase('erro');
     } finally { S.agindo = false; sendBtn.hidden = false; stopBtn.hidden = true; S.abort = null; }
   }
 
@@ -292,26 +298,30 @@ export async function mount(root, ctx) {
 
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
   // a caixa cresce com o texto, até o limite do CSS
-  input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; });
+  input.addEventListener('input', () => {
+    input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px';
+    if (!S.streaming) rosto.fase('digitando', { pedido: input.value }); // o rosto reage ao que você escreve
+  });
   // a escolha fica gravada (a Nova rápida usa a mesma)
   model.addEventListener('change', () => { invoke('settings_set', { patch: { ai_model: model.value } }).catch(() => {}); paint(); });
 
   const un = [
     await listen('ai-chunk', (e) => {
       if (e.payload.conv !== S.conv) return;
+      if (!S.stream) rosto.fase('falando', { pedido: ultimoPedido() });
       S.stream += e.payload.text;
       cancelAnimationFrame(S.raf);
       S.raf = requestAnimationFrame(() => { const live = document.querySelector('#live .bubble'); if (live && root.contains(live)) { live.innerHTML = renderMarkdown(S.stream); msgs.scrollTop = msgs.scrollHeight; } });
     }),
     await listen('ai-done', async (e) => {
       if (e.payload.conv !== S.conv) { loadList(); return; }
-      S.streaming = false; S.stream = '';
-      if (e.payload.error) toast(e.payload.error, true);
+      const dito = S.stream; S.streaming = false; S.stream = '';
+      if (e.payload.error) { toast(e.payload.error, true); rosto.fase('erro'); } else rosto.fase('pronta', { pedido: ultimoPedido(), resposta: dito });
       S.msgs = await invoke('conv_messages', { id: S.conv }).catch(() => S.msgs);
       await loadList(); paint(true);
     }),
   ];
-  inst = { openConv, addCtx, input, un, ctx, setMode, configurar };
+  inst = { openConv, addCtx, input, un, ctx, setMode, configurar, rosto };
 
   await Promise.all([loadStatus(), loadList()]);
   paint();
@@ -329,4 +339,4 @@ function handle(p) {
 }
 
 export function onOpen(opts) { handle(opts?.payload); }
-export function unmount() { inst?.configurar(false); inst?.un.forEach((u) => u()); inst = null; }
+export function unmount() { inst?.configurar(false); inst?.un.forEach((u) => u()); inst?.rosto.destruir(); inst = null; }

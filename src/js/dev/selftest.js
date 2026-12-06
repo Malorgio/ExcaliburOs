@@ -971,6 +971,11 @@ export async function runUi() {
     // segunda conta: pastas próprias, fora do alcance da principal
     const bia = await invoke('conta_criar', { nome: 'Bia', senha: 'segredo-bia' });
     assert(bia.id === 'bia' && bia.tem_senha && /\/Excalibur\/Contas\/bia$/.test(bia.pasta), JSON.stringify(bia));
+    // avatares prontos: conta nova nasce com um robô; a principal escolhe o dela; nome fora da lista é recusado
+    assert(bia.avatar === 'robo-1', `avatar da conta nova: ${bia.avatar}`);
+    assert((await invoke('conta_avatar', { id: 'principal', avatar: 'robo-3' })).avatar === 'robo-3', 'avatar da principal');
+    await rejects(invoke('conta_avatar', { id: 'principal', avatar: '../segredo' }), /desconhecido/);
+    await rejects(invoke('conta_avatar', { id: 'principal', avatar: 'robo-9' }), /desconhecido/);
     const pastas = (await invoke('fs_list', { path: bia.pasta }).catch((e) => e)); // a principal não lista a pasta da outra conta
     assert(!Array.isArray(pastas) && /negado/i.test(String(pastas?.message ?? pastas)), 'principal alcançou a pasta da outra conta');
     await rejects(invoke('pin_clear', { current: 'céu azul 7' }), /toda conta precisa de senha/);
@@ -998,6 +1003,9 @@ export async function runUi() {
     // Mudar usuário: escolhe a Bia; senha errada avisa; a certa pede reinício (não reiniciamos aqui)
     [...lk.querySelectorAll('.lk-acao')].find((b) => b.textContent === 'Mudar usuário').click();
     const cartoes = await waitFor(() => lk.querySelectorAll('.lk-conta').length === 2 && lk.querySelectorAll('.lk-conta'), 2000, 'lista de contas');
+    const robo = [...cartoes].find((b) => b.textContent.includes('Bia')).querySelector('img.av-robo');
+    assert(robo && robo.getAttribute('src') === 'assets/avatares/robo-1.svg', 'avatar de robô na lista de contas');
+    await waitFor(() => robo.complete && robo.naturalWidth > 0, 3000, 'imagem do robô carregada');
     [...cartoes].find((b) => b.textContent.includes('Bia')).click();
     await waitFor(() => lk.querySelector('.lk-name')?.textContent === 'Bia' && lk.querySelector('.lk-sub'), 2000, 'conta Bia escolhida');
     const r1 = await invoke('conta_entrar', { id: 'bia', senha: 'errada!' });
@@ -2117,6 +2125,36 @@ export async function runLeakScenarios() {
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;height:600px'; document.body.append(host);
     try { createDocumento(host); await waitFor(() => [...host.querySelectorAll('select[aria-label="Fonte"] option')].some((o) => o.value === 'Lora'), 4000, 'Lora no Documento'); } finally { host.remove(); }
     return `${cat.families.length} no Google Fonts; ${sys.length} famílias do sistema; Lora baixada pela tela (${lora.faces.length} faces) com eixo, recurso “${tag}”, glifos e licença; coleção por arrastar; ativar preservou o arquivo do usuário; pasta local indexada; Vetor e Documento ok`;
+  });
+
+  await step('Nova: rosto animado reage ao que você escreve (janela e Nova rápida)', async () => {
+    (await import('../windows/wm.js')).open('ai');
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Nova' && focusedWin(), 5000, 'janela da Nova');
+    // uma conversa de um passo anterior pode estar aberta: começa outra (a tela vazia é a do rosto grande)
+    if (!w.querySelector('.ai-ola')) [...w.querySelectorAll('button')].find((b) => b.textContent.includes('Nova conversa'))?.click();
+    const grande = await waitFor(() => w.querySelector('.ai-ola .nr'), 4000, 'rosto na conversa vazia');
+    const mini = w.querySelector('.ai-linha .nr');
+    assert(mini, 'rosto pequeno ao lado da caixa de texto');
+    const caixa = w.querySelector('.ai-caixa textarea');
+    const vistos = [];
+    for (const [t, esperado] of [['obrigado, Nova!', 'apaixonada'], ['meu gato morreu', 'chorando'], ['abra a agenda', 'neutra']]) {
+      caixa.value = t; caixa.dispatchEvent(new Event('input', { bubbles: true }));
+      assert(grande.dataset.x === esperado && mini.dataset.x === esperado, `“${t}” → ${grande.dataset.x}/${mini.dataset.x}, esperado ${esperado}`);
+      vistos.push(grande.getAttribute('aria-label'));
+    }
+    caixa.value = ''; caixa.dispatchEvent(new Event('input', { bubbles: true }));
+    const anim = getComputedStyle(grande.querySelector('.nr-pisca')).animationName;
+    const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    assert(reduzir ? anim === 'none' : anim === 'nr-piscar', `piscar: ${anim}`);
+    const quick = await import('../ai/nova-quick.js');
+    quick.toggle(true);
+    const nq = await waitFor(() => document.querySelector('.nq-bar .nr'), 3000, 'rosto na Nova rápida');
+    const campo = document.querySelector('.nq-bar input');
+    campo.value = 'kkkk que piada'; campo.dispatchEvent(new Event('input', { bubbles: true }));
+    assert(nq.dataset.x === 'rindo', `Nova rápida: ${nq.dataset.x}`);
+    quick.toggle();
+    assert(!document.querySelector('.nq-bar'), 'Nova rápida não fechou');
+    return vistos.join(' · ');
   });
 
   await step('Nova agente: ferramentas reais nos apps (modelo simulado), Desfazer e confirmação obrigatória', async () => {

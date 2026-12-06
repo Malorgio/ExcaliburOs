@@ -464,6 +464,7 @@ pub fn run() {
             contas::contas_listar,
             contas::conta_criar,
             contas::conta_renomear,
+            contas::conta_avatar,
             contas::conta_remover,
             estudio::studio_menu,
             estudio::studio_ler,
