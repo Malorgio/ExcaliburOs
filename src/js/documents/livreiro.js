@@ -135,7 +135,7 @@ export async function mount(root, ctx) {
       el('button', { class: 'lv-grupo-cab', 'aria-expanded': String(aberto), onclick: alternar }, el('span', { text: rotulo }), svgEl(LI.seta, 'lv-ic seta' + (aberto ? '' : ' fechada'))),
       aberto || ladoEncolhido('livreiro') ? el('div', { class: 'lv-grupo-itens' }, ...itens) : null); // encolhida: só os ícones, sempre à vista
 
-    const busca = el('input', { type: 'search', placeholder: 'Pesquisar', value: S.q, 'aria-label': 'Pesquisar título ou autor' });
+    const busca = el('input', { type: 'search', class: 'campo-nu', placeholder: 'Pesquisar', value: S.q, 'aria-label': 'Pesquisar título ou autor' });
     busca.addEventListener('input', () => { S.q = busca.value; const p = busca.selectionStart; paintShelf(); const i = box.querySelector('.lv-busca input'); i.focus(); i.setSelectionRange(p, p); });
     const dropColecao = (nome) => ({
       ondragover: (e) => { if (e.dataTransfer.types.includes('text/x-lv-book')) { e.preventDefault(); e.currentTarget.classList.add('alvo'); } },

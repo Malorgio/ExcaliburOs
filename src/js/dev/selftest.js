@@ -1602,6 +1602,9 @@ export async function runUi() {
     wm.open('library', { payload: { path: caminho } });
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Livreiro' && focusedWin(), 5000, 'janela do Livreiro');
     const capa = await waitFor(() => [...w.querySelectorAll('.lv-book')].find((b) => (b.title || '').includes('autoteste paginas')), 8000, 'PDF na estante');
+    // a busca com lupa tem UMA moldura: o campo de dentro não desenha borda nem fundo próprios
+    const bi = w.querySelector('.lv-busca input'), cs = bi && getComputedStyle(bi);
+    assert(cs && cs.borderTopWidth === '0px' && /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor), `busca com moldura dupla: borda ${cs?.borderTopWidth}, fundo ${cs?.backgroundColor}`);
     capa.click();
     const emb = await waitFor(() => w.querySelector('embed.lv-pdf'), 8000, 'visualizador de PDF no Livreiro');
     assert(emb.src.startsWith('blob:') && !/asset/.test(emb.src), `PDF do Livreiro por ${emb.src.slice(0, 40)}`);
@@ -2600,7 +2603,8 @@ export async function runLeakScenarios() {
       lines: [{ description: 'Design', qty: 10, unit: 'h', price: 15000 }, { description: 'Hospedagem', qty: 12, unit: 'mês', price: 4990 }] } });
     const props = await invoke('op_proposals');
     const p = props.find((x) => x.id === pid);
-    assert(p && /^\d{4}-001$/.test(p.number) && p.total === 150000 + 59880 - 5000, JSON.stringify(p));
+    // número sequencial do ano: as etapas do Camelot anteriores (Faturamento, PDV) já criam propostas neste HOME
+    assert(p && /^\d{4}-\d{3}$/.test(p.number) && p.total === 150000 + 59880 - 5000, JSON.stringify(p));
     await invoke('op_proposal_accept', { id: pid, firstDue: '2026-06-10', installments: 3 });
     const rec = (await invoke('op_entries')).filter((e) => e.proposal === pid);
     assert(rec.length === 3 && rec.reduce((s, e) => s + e.amount, 0) === p.total && rec[2].due === '2026-08-10', JSON.stringify(rec));

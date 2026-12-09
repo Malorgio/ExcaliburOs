@@ -77,8 +77,11 @@
 .icb:focus-visible { outline: 0; box-shadow: var(--ring); color: var(--fg); }
 
 /* 2. Campos, busca e dropdown -------------------------------------------------- */
-input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]),
-select, textarea {
+/* :where() zera a especificidade: isto é o padrão dos campos, e qualquer regra de app vence (ex.: o campo dentro de uma
+   moldura de busca com lupa, que não deve ganhar uma segunda moldura). Sem o :where(), os cinco :not() venciam
+   `.lv-busca input { border: 0 }` e cia. e toda busca com lupa aparecia com duas molduras. */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]),
+select, textarea) {
   min-height: var(--ctl-h);
   border-radius: var(--r-md);
   background: var(--s1);
@@ -87,11 +90,11 @@ select, textarea {
   font-size: var(--fs-sm);
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
-input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):hover,
-select:hover, textarea:hover { border-color: color-mix(in srgb, var(--dim) 45%, var(--bd)); }
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):hover,
+select:hover, textarea:hover) { border-color: color-mix(in srgb, var(--dim) 45%, var(--bd)); }
 textarea { line-height: var(--lh-text); }
 input::placeholder, textarea::placeholder { color: var(--dim); opacity: .85; }
-input:focus, select:focus, textarea:focus { border-color: var(--ac); box-shadow: var(--ring); outline: 0; }
+:where(input:focus, select:focus, textarea:focus) { border-color: var(--ac); box-shadow: var(--ring); outline: 0; }
 input:disabled, select:disabled, textarea:disabled { opacity: .5; cursor: default; }
 /* Dropdown: seta própria, sem o cromo do sistema */
 select {

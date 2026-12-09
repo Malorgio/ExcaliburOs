@@ -39,7 +39,8 @@ export async function montar(root, ctx, opcoes = {}) {
       S.items = items; S.saldos = new Map(saldos.map((s) => [s.item, s.qty])); S.company = company; S.vendas = vendas; S.caixa = caixa; S.caixas = caixas;
     } catch (e) { toast(errMsg(e), true); }
   }
-  const go = (k) => { if (!SECOES.some(([x]) => x === k)) return; S.sec = k; paint(); };
+  // Vendas de hoje e Caixa releem o banco ao abrir: o caixa pode ter mudado fora desta tela (outra janela, a Nova)
+  const go = async (k) => { if (!SECOES.some(([x]) => x === k)) return; S.sec = k; paint(); if (k !== 'caixa') { await load(); if (S.sec === k) paint(); } };
   const focarBusca = () => page.querySelector('.cm-pdv-busca input')?.focus();
   const por = (item) => { S.cart = adicionar(S.cart, item); paint(); focarBusca(); };
   const imprimir = (v) => exportMarkdown('pdf', { md: cupomMarkdown(v, S.company), title: `Cupom ${v.number}` });
