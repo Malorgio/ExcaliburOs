@@ -92,6 +92,16 @@ fn in_cache(p: &std::path::Path, cache: &std::path::Path) -> Result<PathBuf, Str
     if real.starts_with(&c) { Ok(real) } else { Err("Caminho fora do cache de PDFs.".into()) }
 }
 
+/// Bytes de um PDF do cache, para a interface montar um `blob:` e mostrar no `<embed>`. Mostrar por `asset://`
+/// derrubava o app: o visualizador de PDF do WebKit pede o arquivo em pedaços e cancela muitos pedidos; o wry
+/// confere se o pedido ainda vale numa thread e responde em seguida, e quando o WebKit cancela no meio disso a
+/// resposta cai numa tarefa já parada → exceção do Objective-C → abort (panic = "abort"). Com `blob:` não há pedido.
+#[tauri::command]
+pub async fn pdf_bytes(path: String) -> Result<tauri::ipc::Response, String> {
+    let p = in_cache(&PathBuf::from(&path), &cache_dir())?;
+    Ok(tauri::ipc::Response::new(tokio::fs::read(&p).await.map_err(es)?))
+}
+
 #[tauri::command]
 pub async fn pdf_text(path: String) -> Result<String, String> {
     let p = in_cache(&PathBuf::from(&path), &cache_dir())?;

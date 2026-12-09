@@ -1573,6 +1573,50 @@ export async function runUi() {
     return `${v.videoWidth}×${v.videoHeight}, ${faixasSom < 0 ? 'som não inspecionável' : faixasSom + ' faixa(s) de som'}; reabrir do cache em ${Math.round(ms)} ms`;
   });
 
+  await step('Livreiro e Leitor: PDF de 40 páginas abre por blob: (nunca asset://) e o app continua de pé', async () => {
+    // Antes, o PDF ia ao <embed> por asset://; o visualizador do WebKit pede pedaços e cancela pedidos, e a resposta do
+    // wry a um pedido cancelado derrubava o app (abort). Agora vem da memória (pdf_bytes → blob:).
+    const home = (await invoke('fs_places'))[0].path;
+    const caminho = `${home}/Documents/Livros/autoteste-paginas.pdf`;
+    // PDF mínimo válido, montado aqui (só ASCII: posição em caracteres = posição em bytes)
+    const objs = [], kids = [];
+    const N = 40;
+    objs.push('<< /Type /Catalog /Pages 2 0 R >>');
+    objs.push('PAGES');
+    objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+    for (let i = 0; i < N; i++) {
+      const txt = `BT /F1 36 Tf 72 700 Td (Pagina ${i + 1} do autoteste) Tj ET`;
+      objs.push(`<< /Length ${txt.length} >>\nstream\n${txt}\nendstream`);
+      objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${objs.length} 0 R >>`);
+      kids.push(`${objs.length} 0 R`);
+    }
+    objs[1] = `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${N} >>`;
+    let pdf = '%PDF-1.4\n'; const off = [];
+    objs.forEach((o, i) => { off.push(pdf.length); pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+    const xref = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + off.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+    pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+    await invoke('fs_mkdir', { parent: `${home}/Documents`, name: 'Livros' }).catch(() => {});
+    await invoke('fs_write_text', { path: caminho, content: pdf });
+    const wm = await import('../windows/wm.js');
+    wm.open('library', { payload: { path: caminho } });
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Livreiro' && focusedWin(), 5000, 'janela do Livreiro');
+    const capa = await waitFor(() => [...w.querySelectorAll('.lv-book')].find((b) => (b.title || '').includes('autoteste paginas')), 8000, 'PDF na estante');
+    capa.click();
+    const emb = await waitFor(() => w.querySelector('embed.lv-pdf'), 8000, 'visualizador de PDF no Livreiro');
+    assert(emb.src.startsWith('blob:') && !/asset/.test(emb.src), `PDF do Livreiro por ${emb.src.slice(0, 40)}`);
+    await sleep(4000); // o visualizador carrega e pagina; com asset:// era aqui que o app caía
+    assert((await invoke('fs_places')).length > 0, 'o app parou de responder');
+    w.querySelector('.lv-rhead button[aria-label="Biblioteca"]')?.click();
+    // Leitor
+    wm.open('reader', { payload: { path: caminho } });
+    const r = await waitFor(() => focusedWin()?.getAttribute('aria-label')?.startsWith('Leitor') && focusedWin()?.querySelector('embed[type="application/pdf"][src^="blob:"]') && focusedWin(), 8000, 'PDF no Leitor por blob:');
+    await sleep(3000);
+    assert((await invoke('fs_places')).length > 0, 'o app parou de responder depois do Leitor');
+    r.querySelectorAll('.win-ctl .c').forEach((b) => b.click());
+    return `${N} páginas; Livreiro e Leitor por blob:, app de pé depois de 7 s com o visualizador aberto`;
+  });
+
   await step('Livreiro: abrir EPUB, ler o capítulo e marcar um destaque selecionando o texto', async () => {
     const home = (await invoke('fs_places'))[0].path;
     const caminho = `${home}/Documents/Livros/autoteste.epub`;

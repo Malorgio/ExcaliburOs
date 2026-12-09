@@ -277,6 +277,7 @@ pub fn run() {
             // PDF
             pdf::pdf_prepare,
             pdf::pdf_text,
+            pdf::pdf_bytes,
             // cofre
             comandos::bainha_status,
             comandos::bainha_criar,

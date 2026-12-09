@@ -1,6 +1,6 @@
 // Document Reader: PDF, Markdown, TXT, HTML e imagens. Anotações e marcadores locais (exportáveis para o Vault).
 // Para PDF, navegação/zoom/seleção ficam a cargo do visualizador nativo do sistema (WebKit).
-import { invoke, arquivoSrc, pickFile } from '../api.js';
+import { invoke, arquivoSrc, pdfBlobSrc, pickFile } from '../api.js';
 import { el, clear, toast, errMsg, ask } from '../util.js';
 import { renderMarkdown } from '../md.js';
 import { iconBtn } from '../icons.js';
@@ -49,7 +49,9 @@ export async function mount(root, ctx) {
     if (!S.kind) return body.append(el('div', { class: 'empty', style: 'padding:30px;text-align:center', text: 'Abra um PDF, Markdown, TXT, HTML ou imagem.' }));
     if (S.kind === 'pdf') {
       const e = el('embed', { type: 'application/pdf', style: 'width:100%;height:100%;border:0' });
-      arquivoSrc(S.pdf.path).then((s) => { e.src = s; }).catch((er) => toast(errMsg(er), true));
+      // blob: na memória, nunca asset:// (ver pdfBlobSrc); o anterior é solto ao redesenhar
+      if (S.pdfUrl && S.pdfUrlDe === S.pdf.path) e.src = S.pdfUrl;
+      else pdfBlobSrc(S.pdf.path).then((s) => { if (S.pdfUrl) URL.revokeObjectURL(S.pdfUrl); S.pdfUrl = s; S.pdfUrlDe = S.pdf.path; e.src = s; }).catch((er) => toast(errMsg(er), true));
       if (S.dark) e.style.filter = 'invert(1) hue-rotate(180deg)';
       body.append(e);
     } else if (S.kind === 'img') {
@@ -109,11 +111,11 @@ export async function mount(root, ctx) {
   find.addEventListener('keydown', (e) => { if (e.key === 'Enter' && find.value) { if (S.kind === 'pdf') toast('Para PDF, use a busca do visualizador (⌘F com o PDF em foco).'); else if (!window.find(find.value)) toast('Não encontrado.'); } });
   ctx.getText = async () => (S.kind === 'pdf' && S.pdf ? invoke('pdf_text', { path: S.pdf.path }) : S.text);
 
-  inst = { openPath };
+  inst = { openPath, soltar: () => { if (S.pdfUrl) URL.revokeObjectURL(S.pdfUrl); S.pdfUrl = null; } };
   render();
   const p = ctx.payload?.path || ctx.payload?.url;
   if (p) await openPath(p);
 }
 
 export function onOpen(opts) { const p = opts?.payload?.path || opts?.payload?.url; if (p) inst?.openPath(p); }
-export function unmount() { inst = null; }
+export function unmount() { inst?.soltar(); inst = null; }

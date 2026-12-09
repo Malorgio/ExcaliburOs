@@ -2,7 +2,7 @@
 // barra lateral com busca, Biblioteca e Coleções, cartão "continuar lendo"; grade ou lista de capas). Leitor de EPUB paginado
 // (tema, fonte, tamanho, margens), sumário, destaques e notas (exportáveis para as Notas). Os livros ficam onde estão.
 // O capítulo chega do Rust já limpo (src-tauri/src/livreiro.rs) e roda num iframe SEM scripts, com CSP sem rede.
-import { invoke, arquivoSrc } from '../api.js';
+import { invoke, arquivoSrc, pdfBlobSrc } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask, overlayHooks, encolhivel, ladoEncolhido } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import { share } from '../share.js';
@@ -351,14 +351,21 @@ export async function mount(root, ctx) {
     inst.reader = { next, prev, R, frame };
   }
 
+  // o PDF aberto fica num blob: na memória (ver pdfBlobSrc); solta ao voltar à estante ou abrir outro
+  let pdfUrl = null;
+  const soltarPdf = () => { if (pdfUrl) { URL.revokeObjectURL(pdfUrl); pdfUrl = null; } };
+
   async function openPdf(b) {
     let prepared;
     try { prepared = await invoke('pdf_prepare', { source: b.path, tor: false }); } catch (e) { toast(errMsg(e), true); S.book = null; return paintShelf(); }
     const page = Number((b.position || '').split(':')[1]) || 1;
     const pageIn = el('input', { type: 'number', min: '1', value: String(page), style: 'width:70px', 'aria-label': 'Página' });
-    const embed = el('embed', { src: (await arquivoSrc(prepared.path)) + `#page=${page}`, type: 'application/pdf', class: 'lv-pdf' });
+    let src;
+    try { src = await pdfBlobSrc(prepared.path); } catch (e) { toast(errMsg(e), true); S.book = null; return paintShelf(); }
+    soltarPdf(); pdfUrl = src;
+    const embed = el('embed', { src: `${src}#page=${page}`, type: 'application/pdf', class: 'lv-pdf' });
     clear(box).append(el('div', { class: 'lv-reader' },
-      el('header', { class: 'lv-rhead' }, iconBtn('back', 'Biblioteca', () => { S.book = null; loadBooks(); }),
+      el('header', { class: 'lv-rhead' }, iconBtn('back', 'Biblioteca', () => { soltarPdf(); S.book = null; loadBooks(); }),
         el('strong', { class: 'lv-rtitle', style: 'flex:1;text-align:center', text: b.title }),
         el('label', { class: 'row muted', style: 'gap:6px' }, el('span', { text: 'Parei na página' }), pageIn),
         el('button', { class: 'btn', text: 'Marcar', title: 'Guarda a página onde você parou (o visualizador de PDF do sistema não informa a página sozinho)', onclick: async () => {
@@ -369,10 +376,10 @@ export async function mount(root, ctx) {
     call('lv_update', { id: b.id, patch: { position: `pdf:${page}` } }).catch(() => {});
   }
 
-  inst = { reload: loadBooks, openBook: (id) => { const b = S.books.find((x) => x.id === id); if (b) openBook(b); }, addPaths };
+  inst = { reload: loadBooks, openBook: (id) => { const b = S.books.find((x) => x.id === id); if (b) openBook(b); }, addPaths, soltarPdf };
   await loadBooks();
   const p = ctx.payload?.path;
   if (p && /\.(epub|pdf)$/i.test(p)) await addPaths([p]);
 }
 export function onOpen(opts) { if (opts?.payload?.path) inst?.addPaths([opts.payload.path]); else inst?.reload(); }
-export function unmount() { inst = null; }
+export function unmount() { inst?.soltarPdf(); inst = null; }
