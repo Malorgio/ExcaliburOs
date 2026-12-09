@@ -171,8 +171,36 @@ pub(crate) fn texto_legivel(c: &Connection, server: &str, texto: &str) -> rusqli
 
 // ---------------------------------------------------------------- identidade
 
+thread_local! {
+    /// Membro em nome de quem esta thread age agora (Arauto pelo navegador, arauto_web.rs). Vazio = o dono deste Mac.
+    static ATUANDO: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Roda `f` agindo como `membro` (todas as funções deste módulo usam `eu()`, então permissões, canais privados e
+/// autoria valem para ele). A sobreposição vale só nesta thread e acaba ao sair, mesmo se `f` falhar.
+pub fn como<T>(membro: &str, f: impl FnOnce() -> T) -> T {
+    struct Volta(Option<String>);
+    impl Drop for Volta {
+        fn drop(&mut self) {
+            let antes = self.0.take();
+            ATUANDO.with(|a| *a.borrow_mut() = antes);
+        }
+    }
+    let _volta = Volta(ATUANDO.with(|a| a.borrow_mut().replace(membro.to_string())));
+    f()
+}
+
+/// Agindo em nome de outro membro (navegador)? Aí não se mexe no que é só do dono deste Mac (ex.: lido/não lido).
+pub fn atuando() -> bool {
+    ATUANDO.with(|a| a.borrow().is_some())
+}
+
 /// Meu id de membro nesta conta (criado no primeiro uso). Na Etapa 3 ele ganha a chave de assinatura (Ed25519).
+/// Dentro de `como(membro, …)` é o membro do navegador.
 pub fn eu(c: &Connection) -> rusqlite::Result<String> {
+    if let Some(m) = ATUANDO.with(|a| a.borrow().clone()) {
+        return Ok(m);
+    }
     if let Some(v) = c.query_row("SELECT value FROM ar_settings WHERE key='me'", [], |r| r.get::<_, String>(0)).optional()? {
         return Ok(v);
     }
@@ -646,8 +674,10 @@ pub fn enviar(c: &Connection, canal: &str, texto: &str, pai: Option<&str>) -> Re
     let tx = c.unchecked_transaction().map_err(es)?;
     let e = ev::registrar(&tx, &server, "msg", Some(canal), &escopo, json!({ "id": id, "parent": raiz, "text": texto, "ts": ts }))?;
     ev::aplicar_local(&tx, &e)?;
-    // o que eu escrevo não fica como não lido para mim
-    tx.execute("UPDATE ar_channels SET last_read=MAX(last_read, ?2) WHERE id=?1", params![canal, ts]).map_err(es)?;
+    // o que eu escrevo não fica como não lido para mim (o "lido" é do dono deste Mac: quem escreve pelo navegador não mexe)
+    if !atuando() {
+        tx.execute("UPDATE ar_channels SET last_read=MAX(last_read, ?2) WHERE id=?1", params![canal, ts]).map_err(es)?;
+    }
     tx.commit().map_err(es)?;
     msg(c, &id)
 }

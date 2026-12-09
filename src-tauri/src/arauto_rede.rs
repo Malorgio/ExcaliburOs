@@ -189,13 +189,13 @@ fn msg_cofre(e: String) -> String {
     }
 }
 
-fn cofre_ler(app: &AppHandle, nome: &str) -> Result<Option<Chave>, String> {
+pub(crate) fn cofre_ler(app: &AppHandle, nome: &str) -> Result<Option<Chave>, String> {
     let st = app.state::<crate::state::AppState>();
     let v = crate::bainha::comandos::segredo(&st, nome).map_err(msg_cofre)?;
     Ok(v.and_then(|h| ev::de_hex::<32>(h.trim()).map(Zeroizing::new)))
 }
 
-fn cofre_gravar(app: &AppHandle, nome: &str, k: &[u8; 32]) -> Result<(), String> {
+pub(crate) fn cofre_gravar(app: &AppHandle, nome: &str, k: &[u8; 32]) -> Result<(), String> {
     let st = app.state::<crate::state::AppState>();
     let h = Zeroizing::new(ev::hex(k));
     crate::bainha::comandos::definir_segredo(&st, nome, &h).map_err(msg_cofre)
@@ -281,6 +281,10 @@ pub async fn ar_net_start(app: AppHandle) -> Result<EstadoRede, String> {
     }
     preparar(&app)?;
     sinal.notify_one();
+    // Arauto pelo navegador (arauto_web.rs): mesmo ciclo da rede; sem porta livre, o resto da rede funciona igual
+    if let Err(e) = crate::arauto_web::ligar(&app).await {
+        emitir(&app, "rede", None, Some(e));
+    }
     emitir(&app, "rede", None, None);
     com(|r| estado(r)).ok_or_else(|| "A rede foi desligada.".into())
 }
@@ -288,6 +292,7 @@ pub async fn ar_net_start(app: AppHandle) -> Result<EstadoRede, String> {
 /// Desliga: para de escutar e de anunciar; as chaves saem da memória.
 #[tauri::command]
 pub fn ar_net_stop(app: AppHandle) -> Result<(), String> {
+    crate::arauto_web::desligar();
     let r = REDE.lock().map_err(es)?.take();
     if let Some(r) = r {
         for t in &r.tarefas {
@@ -347,10 +352,14 @@ pub fn esquecer(app: &AppHandle, server: &str) {
 
 #[derive(Serialize)]
 pub struct ConviteTela {
+    /// código ARAUTO-… para quem tem o Excalibur (Arauto › + › Entrar com convite)
     pub code: String,
+    /// QR do endereço do navegador (a câmera do celular abre direto a página do Arauto)
     pub svg: String,
     pub host: String,
     pub port: u16,
+    /// endereço do Arauto pelo navegador, com o segredo do convite (15 min); vazio se o servidor web não ligou
+    pub web: String,
 }
 
 /// Gera o convite do servidor (cria a chave do servidor na primeira vez).
@@ -383,8 +392,14 @@ pub async fn ar_invite(app: AppHandle, server: String) -> Result<ConviteTela, St
     }
     let porta = com(|r| r.porta).ok_or("A rede foi desligada.")?;
     let code = convite_codificar(&server, &k, ip, porta)?;
+    // o QR leva ao navegador (um QR com o texto ARAUTO-… a câmera do celular só sabe pesquisar na web)
+    if crate::arauto_web::ligar(&app).await.is_ok() {
+        let (web, _) = crate::arauto_web::novo_convite(&server, ip)?;
+        let svg = crate::elo::qr_svg(&web)?;
+        return Ok(ConviteTela { code, svg, host: ip.to_string(), port: porta, web });
+    }
     let svg = crate::elo::qr_svg(&code)?;
-    Ok(ConviteTela { code, svg, host: ip.to_string(), port: porta })
+    Ok(ConviteTela { code, svg, host: ip.to_string(), port: porta, web: String::new() })
 }
 
 /// Entra num servidor com o código do convite e busca a cópia com quem convidou.

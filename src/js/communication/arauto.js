@@ -135,23 +135,46 @@ export async function mount(root, ctx) {
   }
   function convidar() {
     const s = S.vs.server;
-    const quadro = el('div', { class: 'ar-qr', 'aria-label': 'QR do convite', role: 'img' });
+    const quadro = el('div', { class: 'ar-qr', 'aria-label': 'QR do convite pelo navegador', role: 'img' });
+    const link = el('input', { readonly: true, spellcheck: 'false', 'aria-label': 'Link do convite pelo navegador', value: 'Gerando…' });
     const codigo = el('input', { readonly: true, spellcheck: 'false', 'aria-label': 'Código do convite', value: 'Gerando…' });
     const onde = el('p', { class: 'muted', style: 'margin:0;font-size:12px' });
-    const copiar = el('button', { class: 'btn', text: 'Copiar código', disabled: true, onclick: async () => {
-      try { await navigator.clipboard.writeText(codigo.value); toast('Código copiado.'); } catch { codigo.select(); toast('Selecione e copie com ⌘C.', true); }
+    const aparelhos = el('div', { class: 'col', style: 'gap:4px' });
+    const copiar = (campo, o_que) => el('button', { class: 'btn', text: 'Copiar', disabled: true, onclick: async () => {
+      try { await navigator.clipboard.writeText(campo.value); toast(`${o_que} copiado.`); } catch { campo.select(); toast('Selecione e copie com ⌘C.', true); }
     } });
+    const copLink = copiar(link, 'Link'), copCod = copiar(codigo, 'Código');
+    const quando = (ms) => (ms ? new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
+    async function pintarAparelhos() {
+      let l = [];
+      try { l = await invoke('ar_web_devices', { server: s.id }); } catch { /* sem a lista */ }
+      clear(aparelhos).append(l.length
+        ? el('div', { class: 'col', style: 'gap:4px' }, ...l.map((a) => el('div', { class: 'row', style: 'gap:8px;align-items:center' },
+          el('span', { style: 'flex:1', text: `${a.name} · visto ${quando(a.seen)}` }),
+          el('button', { class: 'btn', text: 'Tirar acesso', onclick: async () => {
+            if (!(await confirmBox(`Tirar o acesso de “${a.name}”? O aparelho sai do servidor; as mensagens dele continuam no histórico.`, { ok: 'Tirar acesso' }))) return;
+            try { await invoke('ar_web_revoke', { server: s.id, id: a.id }); toast('Acesso removido.'); pintarAparelhos(); } catch (e) { toast(errMsg(e), true); }
+          } }))))
+        : el('p', { class: 'muted', style: 'margin:0;font-size:12px', text: 'Nenhum aparelho entrou pelo navegador ainda.' }));
+    }
     dialogo(`Convidar pessoas para ${s.name}`, [
-      el('p', { class: 'muted', style: 'margin:0;font-size:13px', text: 'Quem estiver na mesma rede (Wi‑Fi ou cabo) abre o Arauto, toca em + › Entrar com convite e cola o código abaixo. As mensagens vão direto de computador para computador, cifradas, sem passar pela internet.' }),
-      quadro, el('div', { class: 'row', style: 'gap:6px' }, codigo, copiar), onde,
-      el('p', { class: 'ar-aviso', text: 'Qualquer pessoa com este código entra no servidor, e não dá para cancelar um convite depois. Mande só para quem deve participar.' }),
+      el('strong', { text: 'Celular, tablet ou outro computador' }),
+      el('p', { class: 'muted', style: 'margin:0;font-size:13px', text: 'Aponte a câmera para o QR (ou abra o link) num aparelho na mesma rede Wi‑Fi: o Arauto abre no navegador, sem instalar nada. O convite vale 15 minutos e serve para quantas pessoas abrirem nesse tempo.' }),
+      quadro, el('div', { class: 'row', style: 'gap:6px' }, link, copLink),
+      el('strong', { text: 'Quem tem o Excalibur' }),
+      el('p', { class: 'muted', style: 'margin:0;font-size:13px', text: 'No Arauto: + › Entrar com convite, e cole este código. Entre computadores as mensagens vão direto, cifradas, sem servidor no meio.' }),
+      el('div', { class: 'row', style: 'gap:6px' }, codigo, copCod), onde,
+      el('p', { class: 'ar-aviso', text: 'Qualquer pessoa com o link ou o código entra no servidor. Pelo navegador, a conexão na rede local não é cifrada (como no Elo): use só em redes de confiança. O servidor só funciona com o Arauto aberto neste Mac.' }),
+      el('strong', { text: 'Aparelhos pelo navegador' }), aparelhos,
     ], { aoOk: null });
+    pintarAparelhos();
     invoke('ar_invite', { server: s.id }).then((c) => {
-      codigo.value = c.code; copiar.disabled = false;
+      codigo.value = c.code; copCod.disabled = false;
+      if (c.web) { link.value = c.web; copLink.disabled = false; } else link.value = 'Não deu para ligar o Arauto pelo navegador (porta ocupada).';
       quadro.innerHTML = c.svg; // SVG gerado no Rust a partir do QR (só <rect>/<path>, sem texto externo), como no Elo
       onde.textContent = `Este computador: ${c.host}, porta ${c.port}. Fica online enquanto o Arauto estiver aberto.`;
       Promise.all([carregarVisao(), invoke('ar_server', { id: s.id }).then((v) => { if (S.srv === s.id) S.vs = v; })]).then(lerPresenca).then(pintar).catch(() => {});
-    }).catch((e) => { codigo.value = ''; onde.textContent = errMsg(e); });
+    }).catch((e) => { codigo.value = ''; link.value = ''; onde.textContent = errMsg(e); });
   }
   function entrarComConvite() {
     const cod = el('textarea', { rows: '3', spellcheck: 'false', 'aria-label': 'Código do convite', placeholder: 'ARAUTO-…', style: 'font-family:var(--mono, monospace);font-size:12px' });

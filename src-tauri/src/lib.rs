@@ -25,6 +25,7 @@ mod agenda;
 mod arauto;
 mod arauto_eventos;
 mod arauto_rede;
+mod arauto_web;
 mod organizer;
 mod mosaico;
 mod cloud;
@@ -506,6 +507,9 @@ pub fn run() {
             arauto_rede::ar_net_status,
             arauto_rede::ar_presence,
             arauto_rede::ar_invite,
+            arauto_web::ar_web_devices,
+            arauto_web::ar_web_revoke,
+            arauto_web::ar_web_teste,
             arauto_rede::ar_join,
             conta::account_get,
             conta::account_set,

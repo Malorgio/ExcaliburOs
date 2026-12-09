@@ -1,0 +1,51 @@
+:root { --bg: #f6f7f9; --s1: #ffffff; --tx: #16181d; --dim: #5f6673; --bd: #dfe3ea; --ac: #1d7f80; --ac-tx: #ffffff; --minha: #e6f4f4; --erro: #a4262c; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg: #121417; --s1: #1b1e23; --tx: #eceef2; --dim: #9aa3b2; --bd: #2c3139; --ac: #30bebf; --ac-tx: #06292a; --minha: #16302f; --erro: #ff8a8f; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--tx); font: 16px/1.45 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+.vazio { padding: 24px; color: var(--dim); }
+.cartao { max-width: 420px; margin: 8vh auto; padding: 24px; background: var(--s1); border: 1px solid var(--bd); border-radius: 14px; }
+.cartao h1 { margin: 0 0 8px; font-size: 24px; }
+.cartao form { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+.cartao input { padding: 10px 12px; border: 1px solid var(--bd); border-radius: 10px; background: var(--bg); }
+.cartao button, .escrever button { padding: 10px 16px; border: 0; border-radius: 10px; background: var(--ac); color: var(--ac-tx); font-weight: 600; }
+.erro { color: var(--erro); }
+.nota { font-size: 13px; color: var(--dim); }
+.tela { display: flex; height: 100dvh; }
+.canais { width: 260px; flex: none; display: flex; flex-direction: column; background: var(--s1); border-right: 1px solid var(--bd); overflow: auto; }
+.srv { padding: 14px 16px; border-bottom: 1px solid var(--bd); display: flex; flex-direction: column; }
+.srv .eu { font-size: 13px; color: var(--dim); }
+.canais ul { list-style: none; margin: 0; padding: 8px; flex: 1; }
+.canal { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 0; border-radius: 8px; background: none; text-align: left; color: var(--dim); }
+.canal.on { background: var(--ac); color: var(--ac-tx); }
+.canal.novo { color: var(--tx); font-weight: 700; }
+.badge { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--ac); color: var(--ac-tx); font-size: 12px; text-align: center; }
+.canal.on .badge { background: var(--ac-tx); color: var(--ac); }
+.sair { margin: 8px; padding: 8px; border: 1px solid var(--bd); border-radius: 8px; background: none; color: var(--dim); font-size: 14px; }
+.conversa { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.conversa header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--bd); background: var(--s1); }
+.menu { display: none; border: 0; background: none; font-size: 20px; padding: 4px 8px; }
+.tit { display: flex; flex-direction: column; min-width: 0; }
+.tit span { font-size: 13px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msgs { flex: 1; overflow: auto; list-style: none; margin: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.msg { padding: 8px 12px; border-radius: 12px; background: var(--s1); border: 1px solid var(--bd); }
+.msg.minha { background: var(--minha); }
+.cab { display: flex; gap: 8px; align-items: baseline; }
+.cab time { font-size: 12px; color: var(--dim); }
+.msg p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg p.apagada { color: var(--dim); font-style: italic; }
+.resp { font-size: 13px; color: var(--ac); }
+.reacoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.reacao { padding: 2px 8px; border: 1px solid var(--bd); border-radius: 12px; background: none; font-size: 14px; }
+.reacao.on { border-color: var(--ac); }
+.reacao.mais { color: var(--dim); }
+.escrever { display: flex; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--bd); background: var(--s1); }
+.escrever textarea { flex: 1; resize: none; padding: 10px 12px; border: 1px solid var(--bd); border-radius: 10px; background: var(--bg); max-height: 30vh; }
+@media (max-width: 720px) {
+  .menu { display: block; }
+  .canais { position: fixed; inset: 0 auto 0 0; width: 82vw; max-width: 320px; z-index: 5; transform: translateX(-100%); transition: transform .2s; box-shadow: 0 0 24px rgba(0,0,0,.25); }
+  .canais.aberta { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .canais { transition: none; } }

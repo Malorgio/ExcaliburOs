@@ -1263,6 +1263,19 @@ export async function runUi() {
       assert(cv.erro || (await invoke('ar_state')).servers.find((s) => s.id === srv.id)?.shared, 'servidor não marcado como em rede');
       await rejects(invoke('ar_join', { code: 'ARAUTO-lixo' }), /inválido/);
       rede = cv.erro ? '; rede ligada (sem IP local para convite)' : `; rede ligada na porta ${net.port}, convite de ${cv.code.length} caracteres com QR`;
+      if (!cv.erro) {
+        // Arauto pelo navegador: o QR leva a um endereço (não ao texto ARAUTO-…, que a câmera só sabe pesquisar)
+        assert(/^http:\/\/[\d.]+:\d+\/#c=[A-Za-z0-9_-]{20,}$/.test(cv.web), `endereço do navegador: ${cv.web}`);
+        const geralWeb = await invoke('ar_web_teste', { url: cv.web }); // celular: página, recusas, entra e manda mensagem
+        const ms = await invoke('ar_messages', { channel: geralWeb, before: null });
+        const doCel = ms.find((m) => m.text === 'Oi do celular de teste');
+        assert(doCel && doCel.author_name === 'Celular de teste' && !doCel.mine, `mensagem do navegador: ${JSON.stringify(ms.slice(-2))}`);
+        const ap = await invoke('ar_web_devices', { server: srv.id });
+        assert(ap.length === 1 && ap[0].name === 'Celular de teste', JSON.stringify(ap));
+        await invoke('ar_web_revoke', { server: srv.id, id: ap[0].id });
+        assert(!(await invoke('ar_web_devices', { server: srv.id })).length, 'acesso não saiu');
+        rede += '; celular pelo navegador entrou pelo QR, mandou mensagem (autor “Celular de teste”) e teve o acesso tirado';
+      }
     }
     await invoke('ar_server_delete', { id: srv.id });
     assert(!(await invoke('ar_state')).servers.some((s) => s.id === srv.id), 'servidor não saiu');
