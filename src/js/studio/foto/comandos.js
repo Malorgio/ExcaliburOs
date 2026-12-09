@@ -21,6 +21,7 @@ import { verificar } from '../ortografia.js';
 import { COMANDOS3 } from './comandos3.js';
 import { COMANDOS2 } from './comandos2.js';
 import { COMANDOS_JANELA } from './janela.js';
+import { COMANDOS_OT } from './opentype.js';
 import { COMANDOS_SO, anexar, inserir, converter, refazer, mudarFiltros, rasterVm } from './inteligente.js';
 
 const doc = (A) => !!A.s, cam = (A) => !!A.c, pxl = (A) => A.c?.tipo === 'px', pxf = (A) => pxl(A) || !!A.c?.so, sel = (A) => !!A.d?.sel, naoF = (A) => !!A.c && !A.c.fundo, masc = (A) => !!A.c?.mask;
@@ -247,7 +248,7 @@ Object.assign(C0, {
   'x.lum': { run: (A) => { const b = D.compor(A.d), m = new Uint8ClampedArray(A.d.w * A.d.h); for (let i = 0; i < m.length; i++) m[i] = luma(b[i * 4], b[i * 4 + 1], b[i * 4 + 2]); S.combinar(A.d, m); A.palco.sobrepor(); A.registrar('Carregar luminosidade'); }, on: doc }, 'x.camSel': { run: (A) => { S.combinar(A.d, mascaraCaminho(A.d, A.camAtivo().subs.map((s) => ({ ...s, f: true })))); A.palco.sobrepor(); A.registrar('Demarcador em seleção'); }, on: (A) => !!A.d && !!A.camAtivo?.() }, 'x.aba': { run: (A) => A.trocarAba((A.i + 1) % A.docs.length), on: (A) => A.docs.length > 1 }, 'x.mascara': { run: (A) => { A.alvo = A.alvo === 'mask' ? 'px' : 'mask'; A.casca.atualizar(); }, on: masc },
 });
 const nav = (A, s) => { const l = [...D.todas(A.d.camadas)], i = l.indexOf(A.c), n = l[i + s]; if (n) { A.d.ativas = [n.id]; A.alvo = 'px'; A.casca.atualizar(); A.casca.pintarOpcoes(); A.palco.sobrepor(); } };
-Object.assign(C0, COMANDOS_SO, COMANDOS_JANELA); C0['file.openAsSmartObject'] = { run: async (A) => { const n = A.docs.length; await A.abrir(); if (A.docs.length > n) converter(A); } };
+Object.assign(C0, COMANDOS_SO, COMANDOS_JANELA, COMANDOS_OT); C0['file.openAsSmartObject'] = { run: async (A) => { const n = A.docs.length; await A.abrir(); if (A.docs.length > n) converter(A); } };
 Object.assign(C0, COMANDOS2, COMANDOS3); delete C0._cmds; COMANDOS3._cmds = () => C0;
 C0['window.panel.actions'] = { ...C0['window.panel.actions'], nota: 'grava comandos de menu e atalhos, com as respostas dos diálogos; gestos de ferramenta no documento não são gravados' };
 // ---------- atalhos, espaços de trabalho, preferências e ortografia (comuns aos três editores)

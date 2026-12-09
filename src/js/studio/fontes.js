@@ -3,6 +3,8 @@ import { invoke } from '../api.js';
 import { Fonte } from './ttf.js';
 let indice = null;
 const faces = (novo) => (indice = indice || Promise.all([import('../fonts/fonts-load.js').then((m) => m.libraryFonts(novo)).catch(() => []), invoke('font_faces', { refresh: false }).catch(() => [])]).then(([l, f]) => ({ lib: l || [], f: f || [] })));
+/** Índice das faces (sistema, pastas, biblioteca) — o mesmo do app Fonte. */
+export const indiceFaces = () => faces();
 export const PADROES = ['Helvetica Neue', 'Arial', 'Georgia', 'Times New Roman', 'Menlo'];
 /** Nomes de família disponíveis no sistema e na biblioteca. */
 export const familias = async (novo = false) => { if (novo) indice = null; const { lib, f } = await faces(novo); return [...new Set([...PADROES, ...lib.map((x) => x.family), ...f.map((x) => x.family)])].filter((x) => x && !x.startsWith('.')).sort((a, b) => a.localeCompare(b)); };

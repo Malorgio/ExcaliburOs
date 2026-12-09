@@ -12,6 +12,14 @@ use tauri::Manager;
 /// Script injetado no WebView `ui` só quando a feature está ligada.
 pub const FLAG_SCRIPT: &str = "window.__EXC_SELFTEST__ = true;";
 
+/// Script de inicialização do autoteste. `EXC_SELFTEST_SO=<trecho>` no ambiente roda só as etapas cujo nome contém o
+/// trecho (para iterar rápido numa parte; a rodada completa continua sendo a que vale).
+#[cfg(feature = "selftest")]
+pub fn script() -> String {
+    let so = std::env::var("EXC_SELFTEST_SO").unwrap_or_default();
+    format!("{FLAG_SCRIPT} window.__EXC_SELFTEST_SO__ = {};", serde_json::Value::String(so))
+}
+
 #[derive(serde::Deserialize, serde::Serialize)]
 pub struct CaseResult {
     pub name: String,

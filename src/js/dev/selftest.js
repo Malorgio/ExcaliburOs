@@ -6,6 +6,9 @@ const results = [];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function step(name, fn) {
+  // EXC_SELFTEST_SO=<trecho> (tools/selftest.sh): só as etapas cujo nome contém o trecho
+  const so = window.__EXC_SELFTEST_SO__;
+  if (so && !name.includes(so) && !name.startsWith('HOME é temporário')) return;
   try {
     const detail = await fn();
     results.push({ name, ok: true, detail: String(detail ?? '') });
@@ -1049,8 +1052,8 @@ export async function runUi() {
     assert(l.includes('Transformar') && l.includes('Organizar') && l.includes('Agrupar'), `Vetor com seleção: ${l}`);
     // o submenu abre e traz os itens da barra (Objeto › Organizar)
     const org = [...document.querySelectorAll('.menu[data-depth="0"] [role=menuitem]')].find((x) => x.querySelector('.lb')?.textContent.trim() === 'Organizar');
-    org.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true })); await sleep(150);
-    const sub = [...document.querySelectorAll('.menu[data-depth="1"] [role^=menuitem] .lb')].map((x) => x.textContent.trim());
+    org.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+    const sub = await waitFor(() => { const l = [...document.querySelectorAll('.menu[data-depth="1"] [role^=menuitem] .lb')].map((x) => x.textContent.trim()); return l.length ? l : null; }, 3000, 'submenu Organizar abrir').catch(() => []);
     await fechar();
     assert(sub.length >= 4, `submenu Organizar: ${sub}`);
     void c;
@@ -1086,6 +1089,41 @@ export async function runUi() {
       const pr2 = P.querySelector('.fo-principal').getBoundingClientRect();
       assert(Math.abs(pr2.width - tudo.width) < 2, 'o palco volta a ocupar tudo');
       return '3 janelas empilhadas (2 células + a ativa); clique trocou o ativo; zoom correspondido; consolidado em abas';
+    } finally {
+      for (const x of [...document.querySelectorAll('#windows .win')].filter((x) => !antesDela.has(x))) {
+        x.querySelector('.win-ctl .c')?.click();
+        for (let k = 0; k < 20 && document.body.contains(x); k++) { const b = [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === 'Fechar sem salvar'); if (b) b.click(); await sleep(100); }
+      }
+    }
+  });
+
+  await step('Estúdio › Foto: Texto › OpenType — recursos por camada mudam o desenho (variante FontFace no canvas), marca no menu e numerais de escolha única', async () => {
+    const antesDela = new Set(document.querySelectorAll('#windows .win'));
+    try {
+      const wm = await import('../windows/wm.js');
+      wm.open('studio');
+      const w = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Foto"]') && focusedWin(), 6000, 'janela nova do Estúdio');
+      w.querySelector('[aria-label="Novo Foto"]').click();
+      const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor da Foto');
+      const D = await import('../studio/foto/doc.js'), { COMANDOS } = await import('../studio/foto/comandos.js'), { Plano } = await import('../studio/foto/plano.js'), { redesenhar } = await import('../studio/foto/texto.js');
+      A.abrirDoc(D.novoDoc({ w: 700, h: 160 }));
+      await waitFor(() => A.s.vista.pronta, 4000, 'imagem na tela');
+      const c = D.camada({ tipo: 'texto', nome: 'Texto OT', px: new Plano(4), txt: { ...A.op.type, fonte: 'Hoefler Text', peso: '400', it: false, tam: 56, t: 'Th fi ffl & Qu 1/2', cor: '#000000', al: 'left', larg: null, m: null, warp: null, x: 20, y: 100 } });
+      redesenhar(c); A.d.camadas.push(c); A.d.ativas = [c.id]; A.mudou(); A.casca.atualizar();
+      const px = () => { const l = c.px.limites(); return l ? c.px.ler(l.x, l.y, l.w, l.h).join(',') : ''; };
+      const antes = px();
+      assert(antes, 'texto não desenhou');
+      assert(COMANDOS['type.openType.standardLigatures'].ck(A), 'ligaduras padrão começam ligadas');
+      for (const id of ['discretionaryLigatures', 'swash', 'fractions']) COMANDOS[`type.openType.${id}`].run(A);
+      assert(['discretionaryLigatures', 'swash', 'fractions'].every((id) => COMANDOS[`type.openType.${id}`].ck(A)), 'marcas no menu');
+      await waitFor(() => px() !== antes, 6000, 'o desenho mudou com a variante OpenType');
+      COMANDOS['type.openType.numerals.tabularOldstyle'].run(A);
+      assert(COMANDOS['type.openType.numerals.tabularOldstyle'].ck(A) && !COMANDOS['type.openType.numerals.default'].ck(A), 'numerais: escolha única');
+      COMANDOS['type.openType.numerals.default'].run(A);
+      for (const id of ['discretionaryLigatures', 'swash', 'fractions']) COMANDOS[`type.openType.${id}`].run(A);
+      assert(!Object.keys(c.txt.ot || {}).length, `de volta ao padrão: ${JSON.stringify(c.txt.ot)}`);
+      await waitFor(() => px() === antes, 6000, 'de volta ao desenho original');
+      return 'Hoefler Text: ligaduras discricionárias, floreio e frações mudaram o desenho; numerais tabulares de estilo antigo; tudo desligado volta ao original';
     } finally {
       for (const x of [...document.querySelectorAll('#windows .win')].filter((x) => !antesDela.has(x))) {
         x.querySelector('.win-ctl .c')?.click();

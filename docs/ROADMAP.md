@@ -96,6 +96,8 @@ Unidades móveis com segurança, no macOS, no Windows e no Linux.
 - [ ] Listas grandes medidas com cerca de mil itens (Camelot › CRM, Livreiro, Fluxo) e paginadas onde pesar
 - [ ] Meta de RAM documentada e cumprida numa máquina de 4–8 GB
 - [ ] Itens de menu ainda desabilitados no Estúdio e no Escritório reduzidos ao que não faz sentido no produto
+      (andamento em 2026-12-08: Foto 455 → 505 de 678 com Janela › Organizar e Texto › OpenType; clique direito com submenus nos três;
+      o que falta por item em `docs/studio/inventario-{foto,vetor,pagina}.md`, gerado por `node tools/studio-inventario.mjs`)
 - [ ] Escritório › PDF: ler, anotar, juntar e assinar
 
 ---

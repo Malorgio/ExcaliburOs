@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 678 itens: 466 feitos, 30 parciais, 182 faltam.
+- Menus: 678 itens: 505 feitos, 30 parciais, 143 faltam.
 - Ferramentas: 63 de 70.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -478,45 +478,45 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Suavização de serrilhado › Suave |  |  |
 | ✓ | Orientação › Horizontal |  |  |
 | ✓ | Orientação › Vertical |  |  |
-| · | OpenType › Ligaduras padrão |  |  |
-| · | OpenType › Alternativas contextuais |  |  |
-| · | OpenType › Ligaduras discricionárias |  |  |
-| · | OpenType › Floreio |  |  |
-| · | OpenType › Estilo antigo |  |  |
-| · | OpenType › Alternativas estilísticas |  |  |
-| · | OpenType › Alternativas para títulos |  |  |
-| · | OpenType › Ornamentos |  |  |
-| · | OpenType › Ordinais |  |  |
-| · | OpenType › Frações |  |  |
-| · | OpenType › Numerais › Padrão |  |  |
-| · | OpenType › Numerais › Alinhados |  |  |
-| · | OpenType › Numerais › Estilo antigo |  |  |
-| · | OpenType › Numerais › Proporcionais |  |  |
-| · | OpenType › Numerais › Tabulares |  |  |
-| · | OpenType › Numerais › Proporcionais alinhados |  |  |
-| · | OpenType › Numerais › Tabulares alinhados |  |  |
-| · | OpenType › Numerais › Proporcionais de estilo antigo |  |  |
-| · | OpenType › Numerais › Tabulares de estilo antigo |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 1 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 2 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 3 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 4 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 5 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 6 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 7 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 8 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 9 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 10 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 11 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 12 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 13 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 14 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 15 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 16 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 17 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 18 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 19 |  |  |
-| · | OpenType › Conjuntos estilísticos › Conjunto 20 |  |  |
+| ✓ | OpenType › Ligaduras padrão |  |  |
+| ✓ | OpenType › Alternativas contextuais |  |  |
+| ✓ | OpenType › Ligaduras discricionárias |  |  |
+| ✓ | OpenType › Floreio |  |  |
+| ✓ | OpenType › Estilo antigo |  |  |
+| ✓ | OpenType › Alternativas estilísticas |  |  |
+| ✓ | OpenType › Alternativas para títulos |  |  |
+| ✓ | OpenType › Ornamentos |  |  |
+| ✓ | OpenType › Ordinais |  |  |
+| ✓ | OpenType › Frações |  |  |
+| ✓ | OpenType › Numerais › Padrão |  |  |
+| ✓ | OpenType › Numerais › Alinhados |  |  |
+| ✓ | OpenType › Numerais › Estilo antigo |  |  |
+| ✓ | OpenType › Numerais › Proporcionais |  |  |
+| ✓ | OpenType › Numerais › Tabulares |  |  |
+| ✓ | OpenType › Numerais › Proporcionais alinhados |  |  |
+| ✓ | OpenType › Numerais › Tabulares alinhados |  |  |
+| ✓ | OpenType › Numerais › Proporcionais de estilo antigo |  |  |
+| ✓ | OpenType › Numerais › Tabulares de estilo antigo |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 1 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 2 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 3 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 4 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 5 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 6 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 7 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 8 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 9 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 10 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 11 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 12 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 13 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 14 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 15 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 16 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 17 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 18 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 19 |  |  |
+| ✓ | OpenType › Conjuntos estilísticos › Conjunto 20 |  |  |
 | ✓ | Criar demarcador de trabalho |  |  |
 | ✓ | Converter em forma |  |  |
 | ✓ | Rasterizar camada de texto |  |  |

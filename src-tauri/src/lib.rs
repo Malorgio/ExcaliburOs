@@ -136,7 +136,7 @@ pub fn run() {
                         .disable_drag_drop_handler()
                         .initialization_script(contas::script_interface()); // conta ativa + localStorage separado por conta
                     #[cfg(feature = "selftest")]
-                    let ui = ui.initialization_script(selftest::FLAG_SCRIPT);
+                    let ui = ui.initialization_script(selftest::script());
                     ui
                 },
                 LogicalPosition::new(0.0, 0.0),

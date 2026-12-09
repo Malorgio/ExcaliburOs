@@ -3,9 +3,11 @@ import { dePixels, Plano } from './plano.js';
 import { tracar, limites, transformar } from '../caminho.js';
 import { tela, deTela } from './foto.js';
 import { deformarMalha, deformaTexto, grade } from './malha.js';
+import { familiaCss } from './opentype.js';
 export const TXT = { t: '', fonte: 'Helvetica Neue', peso: '400', it: false, tam: 48, ent: null, trk: 0, eh: 100, ev: 100, base: 0, cor: '#000000', al: 'left', larg: null, sub: false, tach: false, caixaAlta: false, x: 0, y: 0, m: null };
 const ID = [1, 0, 0, 1, 0, 0];
-export const fonteCss = (t) => `${t.it ? 'italic ' : ''}${t.peso} ${t.tam}px "${t.fonte}", sans-serif`;
+/** Fonte do canvas; com recursos OpenType fora do padrão, a variante registrada (opentype.js) quando pronta. */
+export const fonteCss = (t) => `${t.it ? 'italic ' : ''}${t.peso} ${t.tam}px "${familiaCss(t)}", "${t.fonte}", sans-serif`;
 let med; const g0 = () => (med = med || tela(4, 4).getContext('2d'));
 export const largura = (g, s, t) => g.measureText(s).width * (t.eh / 100) + ([...s].length * t.trk * t.tam) / 1000;
 /** Linhas com quebra automática quando há caixa. */

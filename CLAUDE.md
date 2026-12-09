@@ -77,6 +77,11 @@ node tools/check-invokes.mjs         # invoke() do JS x assinaturas dos comandos
 node tools/contrast.mjs              # contraste AA dos tokens de tema
 node tools/check-append-null.mjs     # nenhum append nativo recebendo null (escreveria "null" na tela)
 tools/selftest.sh                    # autoteste no app real, HOME temporário (Ollama para os passos da Nova)
+EXC_SELFTEST_SO="OpenType" tools/selftest.sh  # só as etapas cujo nome contém o trecho (iterar rápido; a rodada completa é a que vale)
+node tools/studio-inventario.mjs     # regenera docs/studio/inventario-*.md (o que cada menu do Estúdio já faz)
+# Autoteste: ele lê a interface (src/) do disco enquanto roda — não edite src/ durante uma rodada (o resultado mistura
+# versões). E deixe a janela do teste visível: o Estúdio desenha com requestAnimationFrame, que o macOS pausa em janela
+# escondida ou coberta (as etapas do Estúdio e "Consultas periódicas" falham por isso, não por defeito).
 node --input-type=module --check < src/js/app.js   # sintaxe de um módulo
 ```
 

@@ -16,6 +16,8 @@ import { ligarAcoes } from '../acoes.js';
 import { achatar, menuContexto } from '../shell-core.js';
 import { MODOS } from './mistura.js';
 import { celulas, quais } from './janela.js';
+import { aoCarregar, apelido } from './opentype.js';
+import { redesenhar } from './texto.js';
 import { lerPrefs, aplicarPrefs } from '../comum.js';
 import { COMANDOS, ATALHOS, DINAMICOS } from './comandos.js';
 import { criarPaineis, LAYOUT } from './paineis.js';
@@ -122,6 +124,13 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
     for (const x of principal.querySelectorAll('.fo-nome')) if (x !== principal.lastChild) x.remove();
     palco.medir(); palco.pedir();
   }
+  // variante OpenType ficou pronta: redesenha os textos que a usam (o primeiro desenho saiu com a fonte normal)
+  const tiraOt = aoCarregar((a) => {
+    let algum = false;
+    for (const s of A.docs) for (const c of D.todas(s.doc.camadas)) if (c.txt && apelido(c.txt) === a) { redesenhar(c); algum = true; }
+    if (algum && A.s) A.mudou();
+  });
+  void tiraOt;
   A.organizar = (modo) => { A.lado = modo ? { modo } : null; arranjar(); A.casca.atualizar(); };
   A.corresponder = (campos) => { for (const s of A.docs) if (s !== A.s) for (const k of campos) s.vista[k] = A.v[k]; for (const c of celulasVivas) c.p.pedir(); };
   const trocou = () => { if (A.lado) arranjar(); A.casca.pintarAbas(); vazio.hidden = !!A.s; A.casca.pintarOpcoes(); A.casca.atualizar(); status(); palco.pedir(); titulo?.(A.d?.nome || ''); };
