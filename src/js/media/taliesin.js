@@ -7,7 +7,7 @@
 // #114); o que ele não decodifica (XviD, DTS…) aparece com o nome do codec, nunca "tocando".
 // Biblioteca, fila arrastável e editor de etiquetas: taliesin-bib.js, taliesin-fila.js, taliesin-editor.js (decisão #114).
 // Arquivos chegam pelo protocolo asset; o disco só é lido no Rust via files::scoped (ou pasta externa escolhida).
-import { invoke, fileSrc, pickFile, listen } from '../api.js';
+import { invoke, fileSrc, midiaSrc, pickFile, listen } from '../api.js';
 import { el, clear, toast, errMsg } from '../util.js';
 import { icon } from '../icons.js';
 import { popMenu } from '../desktop/menu.js';
@@ -183,7 +183,7 @@ export async function mount(root, ctx) {
     capa.hidden = t.kind !== 'audio';
     if (t.kind === 'audio') clear(capa).append(x.cover ? el('img', { class: 'tl-disco', src: fileSrc(x.cover), alt: '' }) : el('div', { class: 'tl-disco' }, ico('nota')), el('strong', { text: x.title }), el('span', { class: 'muted', text: x.sub || `${i + 1} de ${S.fila.length}` }));
     let url;
-    try { url = src === path ? fileSrc(await invoke('tl_asset', { path })) : fileSrc(src); } catch (e) { toast(errMsg(e), true); return; }
+    try { url = src === path ? midiaSrc(await invoke('tl_asset', { path })) : midiaSrc(src); } catch (e) { toast(errMsg(e), true); return; }
     video.src = url; espiao.src = t.kind === 'video' ? url : '';
     video.playbackRate = 1; bVel.textContent = '1×';
     S.legendas = t.kind === 'video' ? [...extras, ...legendasPara(path, S.info.subs)] : [];

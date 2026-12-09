@@ -1,6 +1,6 @@
 // Biblioteca do Taliesin, parte 2 (decisão #114): Início (continuar), listas de reprodução, estatísticas, pastas da
 // biblioteca e miniaturas dos filmes (quadro desenhado pelo <video>, enviado ao Rust por corpo binário).
-import { invoke, fileSrc } from '../api.js';
+import { invoke, fileSrc, midiaSrc } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
 import { icon } from '../icons.js';
 import { fmtTempo, fmtLonga, itemFila } from './taliesin-core.js';
@@ -127,7 +127,7 @@ export function partes(c) {
       for (const x of fila.slice(0, 200)) {
         if (parar) break;
         try {
-          v.src = fileSrc(await invoke('tl_asset', { path: x.path }));
+          v.src = midiaSrc(await invoke('tl_asset', { path: x.path }));
           await new Promise((ok, erro) => { v.onloadedmetadata = ok; v.onerror = erro; setTimeout(erro, 8000); });
           v.currentTime = Math.min(60, (v.duration || 10) * 0.1);
           await new Promise((ok, erro) => { v.onseeked = ok; setTimeout(erro, 8000); });

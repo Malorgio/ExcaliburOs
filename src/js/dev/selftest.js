@@ -996,6 +996,68 @@ export async function runUi() {
     return `3 formas; união com curvas; .svg reaberto; PDF de ${Math.round(pdf.length / 1024)} KB`;
   });
 
+  await step('Estúdio: clique direito como no original — Foto por ferramenta (seleção, zoom, conta-gotas, pintura) e Vetor com Transformar ▸ e Organizar ▸', async () => {
+    const itens = () => [...document.querySelectorAll('.menu[data-depth="0"] [role^=menuitem]')].map((x) => x.querySelector('.lb')?.textContent.trim());
+    const fechar = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(120); };
+    const direito = async (A) => { const P = A.casca.palco, r = P.getBoundingClientRect(); P.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); await sleep(150); return itens(); };
+    // janelas abertas por esta etapa: fechadas no fim, mesmo se algo falhar (documentos novos pedem confirmação)
+    const antesDela = new Set(document.querySelectorAll('#windows .win'));
+    const limpar = async () => {
+      for (const x of [...document.querySelectorAll('#windows .win')].filter((x) => !antesDela.has(x))) {
+        x.querySelector('.win-ctl .c')?.click();
+        for (let k = 0; k < 20 && document.body.contains(x); k++) {
+          const b = [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === 'Fechar sem salvar');
+          if (b) b.click();
+          await sleep(100);
+        }
+      }
+    };
+    try {
+    // Foto
+    let w = await focusApp('Estúdio');
+    (await waitFor(() => w.querySelector('[aria-label="Novo Foto"]'), 4000, 'bloco Foto')).click();
+    let { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor da Foto');
+    const D = await import('../studio/foto/doc.js'), { COMANDOS } = await import('../studio/foto/comandos.js');
+    A.abrirDoc(D.novoDoc({ w: 320, h: 200 })); await waitFor(() => A.s.vista.pronta, 4000, 'imagem na tela');
+    A.casca.usar('rectMarquee');
+    let l = await direito(A); await fechar();
+    assert(l.some((x) => /^(Selecionar )?[Tt]udo$/.test(x)) && l.includes('Selecionar novamente') && !l.includes('Desmarcar'), `seleção vazia: ${l}`);
+    COMANDOS['select.all'].run(A);
+    l = await direito(A); await fechar();
+    assert(['Desmarcar', 'Difusão…', 'Camada via cópia', 'Transformação livre', 'Traçado…'].every((x) => l.includes(x)), `com seleção: ${l}`);
+    A.casca.usar('zoom'); l = await direito(A); await fechar();
+    assert(l.includes('Ajustar à tela') && l.includes('Aumentar zoom'), `zoom: ${l}`);
+    A.casca.usar('eyedropper'); l = await direito(A); await fechar();
+    assert(l.includes('Média de 5 × 5') && l.includes('Copiar código hexadecimal da cor'), `conta-gotas: ${l}`);
+    A.casca.usar('brush'); l = await direito(A); await fechar();
+    assert(l.includes('Multiplicação') && l.includes('Normal'), `modos do pincel: ${l}`);
+    // Vetor numa janela nova do Estúdio (a da Foto fica aberta): desenha um retângulo e abre o menu sobre ele
+    const antes = focusedWin();
+    (await import('../windows/wm.js')).open('studio');
+    w = await waitFor(() => focusedWin() !== antes && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela nova do Estúdio');
+    (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova ilustração'), 6000, 'botão Nova ilustração')).click();
+    ({ A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor do Vetor'));
+    await waitFor(() => A.s?.vista.pronta, 4000, 'prancheta na tela');
+    l = await direito(A); await fechar();
+    assert(l.includes('Colar') && l.some((x) => /^(Selecionar )?[Tt]udo$/.test(x)) && !l.includes('Transformar'), `Vetor sem seleção: ${l}`);
+    const P = A.casca.palco, r = P.getBoundingClientRect(); P.setPointerCapture = () => {};
+    A.casca.usar('rectangle');
+    const c = A.palco.paraTela(0, 0), meio = [r.left + r.width / 2, r.top + r.height / 2];
+    for (const [n, dx] of [['pointerdown', -40], ['pointermove', 40], ['pointerup', 40]]) P.dispatchEvent(new PointerEvent(n, { bubbles: true, clientX: meio[0] + dx, clientY: meio[1] + dx, button: 0, buttons: n === 'pointerup' ? 0 : 1, pointerId: 1 }));
+    await waitFor(() => A.d.sel.length, 3000, 'retângulo selecionado');
+    l = await direito(A);
+    assert(l.includes('Transformar') && l.includes('Organizar') && l.includes('Agrupar'), `Vetor com seleção: ${l}`);
+    // o submenu abre e traz os itens da barra (Objeto › Organizar)
+    const org = [...document.querySelectorAll('.menu[data-depth="0"] [role=menuitem]')].find((x) => x.querySelector('.lb')?.textContent.trim() === 'Organizar');
+    org.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true })); await sleep(150);
+    const sub = [...document.querySelectorAll('.menu[data-depth="1"] [role^=menuitem] .lb')].map((x) => x.textContent.trim());
+    await fechar();
+    assert(sub.length >= 4, `submenu Organizar: ${sub}`);
+    void c;
+    return `Foto: 5 menus por ferramenta; Vetor: sem/com seleção, submenu Organizar com ${sub.length} itens (${sub.slice(0, 2).join(', ')}…)`;
+    } finally { await limpar(); }
+  });
+
   await step('Estúdio › Foto: pincel, camada, ajuste, filtro, desfazer e .psd de ida e volta', async () => {
     const w = await focusApp('Estúdio');
     (await waitFor(() => w.querySelector('[aria-label="Novo Foto"]'), 4000, 'bloco Foto')).click();

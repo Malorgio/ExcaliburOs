@@ -16,7 +16,7 @@ import { px, cssPadrao } from './visual.js';
 import { GRUPOS, criarFerramentas } from './ferramentas.js';
 import { lerPrefs, aplicarPrefs } from '../comum.js';
 import { ligarAcoes } from '../acoes.js';
-import { achatar } from '../shell-core.js';
+import { achatar, menuContexto } from '../shell-core.js';
 import { COMANDOS, ATALHOS, DINAMICOS, UN, colar } from './comandos.js';
 import { criarPaineis, LAYOUT } from './paineis.js';
 import { tela, lerBytes, gravarBytes, bytesDe, ext } from '../foto/foto.js';
@@ -117,8 +117,17 @@ export function criarVetor(root, { path, titulo, novo } = {}, X = {}) {
   P.addEventListener('pointermove', (e) => { if (!A.s) return; const p = palco.ponto(e); palco.mouse = [p.sx, p.sy]; A.mouseDoc = p; if (palco.regua) palco.sobrepor(); if (arr?.mao) { palco.rolar(arr.mao[0] - e.clientX, arr.mao[1] - e.clientY); arr.mao = [e.clientX, e.clientY]; return; } if (arr?.guia) { arr.guia.p = +(arr.guia.v ? p.x : p.y).toFixed(1); palco.sobrepor(); return; } if (arr) F.move(p); else { F.hover(p); cursor(); } if (A.casca.painelVisivel('info')) A.casca.atualizar(); });
   const solta = (e) => { if (!arr || !A.s) return; const a = arr, p = palco.ponto(e); arr = null; if (a.guia) { const g = a.guia, fora = g.v ? p.sx < 18 || p.sx > palco.w : p.sy < 18 || p.sy > palco.h; if (fora) A.d.guias = A.d.guias.filter((x) => x !== g); const n = g.nova; delete g.nova; A.registrar(fora ? 'Excluir guia' : n ? 'Nova guia' : 'Mover guia'); palco.pedir(); } else if (a.f) F.up(p); cursor(); };
   P.addEventListener('pointerup', solta); P.addEventListener('pointercancel', solta); P.addEventListener('pointerleave', () => { palco.mouse = null; }); P.addEventListener('dblclick', (e) => A.s && F.dbl(palco.ponto(e)));
-  const CTX = [['Desfazer', 'edit.undo'], ['Refazer', 'edit.redo'], 'sep', ['Recortar', 'edit.cut'], ['Copiar', 'edit.copy'], ['Colar', 'edit.paste'], 'sep', ['Agrupar', 'object.group'], ['Desagrupar', 'object.ungroup'], ['Unir', 'path.join'], ['Criar máscara de recorte', 'object.clippingMask.make'], ['Liberar máscara de recorte', 'object.clippingMask.release'], ['Criar caminho composto', 'object.compoundPath.make'], ['Criar contornos', 'type.createOutlines'], 'sep', ['Transformar novamente', 'object.transformAgain'], ['Mover…', 'object.move'], ['Girar…', 'object.rotate'], ['Escala…', 'object.scale'], 'sep', ['Trazer para a frente', 'object.arrange.bringToFront'], ['Avançar', 'object.arrange.bringForward'], ['Recuar', 'object.arrange.sendBackward'], ['Enviar para o fundo', 'object.arrange.sendToBack']];
-  P.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!A.s) return; const p = palco.ponto(e), o = D.acertar(A.d, p.x, p.y, 4 / A.v.z); if (o && !A.d.sel.includes(o.id)) { A.d.sel = [o.id]; A.mudouSel(); } popMenu(e.clientX, e.clientY, (X.contexto?.(A, p) || CTX).map((x) => (x === 'sep' ? x : { label: x[0], disabled: !CM[x[1]] || !!CM[x[1]].on && !CM[x[1]].on(A, x[2]), action: () => A.rodar(x[1], x[2]) })), { onClose: () => A.casca.focar() }); });
+  // clique direito no canvas (VectorCraft, vetor-spec §5.5): sem seleção / com seleção, com Transformar ▸ e Organizar ▸
+  const CTX = {
+    sem: ['edit.undo', 'edit.redo', 'sep', 'edit.paste', 'sep', 'view.zoomIn', 'view.zoomOut', 'view.fitArtboard', 'sep', 'view.rulers', 'view.grid', 'view.guides', 'view.guides.lock', 'sep', 'select.all'],
+    com: ['edit.undo', 'edit.redo', 'sep', 'edit.cut', 'edit.copy', 'edit.paste', 'sep', 'object.group', 'object.ungroup', 'path.join', 'path.average', 'object.path.outlineStroke', 'path.removeAnchors',
+      'object.path.simplify', 'object.path.smooth', { id: 'object.clippingMask.make', label: 'Criar máscara de recorte' }, { id: 'object.clippingMask.release', label: 'Liberar máscara de recorte' },
+      { id: 'object.compoundPath.make', label: 'Criar caminho composto' }, { id: 'object.compoundPath.release', label: 'Liberar caminho composto' }, 'view.guides.make', 'sep',
+      { menu: ['Objeto', 'Transformar'] }, { menu: ['Objeto', 'Organizar'] }],
+  };
+  // listas antigas [rótulo, id, args] (a Página ainda passa assim pelo X.contexto) viram { id, label, args }
+  const comoSpec = (l) => l.map((x) => (Array.isArray(x) ? { id: x[1], label: x[0], args: x[2] } : x));
+  P.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!A.s) return; const p = palco.ponto(e), o = D.acertar(A.d, p.x, p.y, 4 / A.v.z); if (o && !A.d.sel.includes(o.id)) { A.d.sel = [o.id]; A.mudouSel(); } const spec = comoSpec(X.contexto?.(A, p) || (A.d.sel.length ? CTX.com : CTX.sem)), m = menuContexto(spec, X.menus || MENUS, CM, A, X.dinamicos || DINAMICOS); if (m.length) popMenu(e.clientX, e.clientY, m, { onClose: () => A.casca.focar() }); });
   P.addEventListener('dragover', (e) => e.preventDefault()); P.addEventListener('drop', async (e) => { e.preventDefault(); if (!A.s) return; const p = palco.ponto(e); for (const f of e.dataTransfer.files) try { const b = new Uint8Array(await f.arrayBuffer()); if (/svg/.test(f.type)) porSvg(new TextDecoder().decode(b), f.name); else if (/^image\/(png|jpeg|webp|gif)$/.test(f.type)) await porImagem(b, f.type, f.name, p); } catch (x) { erro(x); } });
   async function aoColar(e) { if (!A.s) return; const f = [...(e.clipboardData?.items || [])].find((i) => /^image\/(png|jpeg|webp|gif)$/.test(i.type))?.getAsFile(), t = e.clipboardData?.getData('text/plain') || ''; try { if (A.area && (!t || t.trim() === A.area.marca) && !f) return colar(A); if (/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/.test(t)) return porSvg(t); if (f) return await porImagem(new Uint8Array(await f.arrayBuffer()), f.type, 'Imagem'); if (t.trim()) A.colarTexto(t); } catch (x) { erro(x); } }
 

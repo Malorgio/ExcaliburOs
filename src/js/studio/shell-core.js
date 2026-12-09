@@ -38,6 +38,37 @@ export function itensMenu(items, cmds, app, dinamicos = {}) {
   return out;
 }
 
+/**
+ * Menu de contexto (clique direito) a partir dos MESMOS comandos da barra de menus: rótulo, atalho, marca e habilitação
+ * vêm do item da barra. `spec`: 'sep' | id de comando | { id, label } (rótulo próprio do contexto, ex.: "Criar máscara de
+ * recorte" no lugar do "Criar" do submenu) | { menu: ['Objeto', 'Transformar'], label? } (submenu inteiro da
+ * barra) | { label, items: spec } (submenu montado aqui) | item pronto do desktop/menu.js ({ label, action, … }).
+ * Ids sem comando (ainda não feitos) são omitidos, como nos originais; os que existem mas não podem rodar agora ficam
+ * desabilitados.
+ */
+export function menuContexto(spec, menus, cmds, app, dinamicos = {}) {
+  const porId = new Map(achatar(menus).map((i) => [i.id, i]));
+  const subBarra = (caminho) => {
+    let l = menus;
+    for (const r of caminho) { const m = l.find((x) => x && x !== 'sep' && x.label === r); if (!m?.items) return null; l = m.items; }
+    return l;
+  };
+  const out = [];
+  for (const x of spec) {
+    if (x === 'sep') { if (out.length && out[out.length - 1] !== 'sep') out.push('sep'); continue; }
+    if (typeof x === 'string' || (x.id && !x.action)) {
+      const id = typeof x === 'string' ? x : x.id, it = porId.get(id);
+      if (it && cmds[id]) out.push(...itensMenu([typeof x === 'string' ? it : { ...it, label: x.label || it.label, ...(x.args ? { args: x.args } : {}) }], cmds, app, dinamicos));
+      continue;
+    }
+    if (x.menu) { const l = subBarra(x.menu); if (l) out.push({ label: x.label || x.menu[x.menu.length - 1], items: () => itensMenu(l, cmds, app, dinamicos) }); continue; }
+    if (x.items && !x.action) { const filhos = menuContexto(x.items, menus, cmds, app, dinamicos); if (filhos.length) out.push({ label: x.label, items: filhos }); continue; }
+    out.push(x);
+  }
+  while (out[out.length - 1] === 'sep') out.pop();
+  return out;
+}
+
 /** Todos os itens com comando (achatados). */
 export function achatar(menus) {
   const out = [];

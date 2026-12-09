@@ -13,7 +13,8 @@ import { dePixels, Plano } from './plano.js';
 import * as S from './selecao.js';
 import { GRUPOS, criarFerramentas, opcoesPadrao } from './ferramentas.js';
 import { ligarAcoes } from '../acoes.js';
-import { achatar } from '../shell-core.js';
+import { achatar, menuContexto } from '../shell-core.js';
+import { MODOS } from './mistura.js';
 import { lerPrefs, aplicarPrefs } from '../comum.js';
 import { COMANDOS, ATALHOS, DINAMICOS } from './comandos.js';
 import { criarPaineis, LAYOUT } from './paineis.js';
@@ -163,7 +164,35 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
   const solta = (e) => { if (!arrasto || !A.s) return; const a = arrasto, p = palco.ponto(e); arrasto = null; if (a.guia) { const g = a.guia, fora = g.v ? p.sx < 18 || p.sx > palco.w : p.sy < 18 || p.sy > palco.h; if (fora) A.d.guias = A.d.guias.filter((x) => x !== g); A.registrar(fora ? 'Excluir guia' : g.nova ? 'Nova guia' : 'Arrastar guia'); delete g.nova; palco.pedir(); } else if (a.f) F.up(p); };
   P.addEventListener('pointerup', solta); P.addEventListener('pointercancel', solta); P.addEventListener('pointerleave', () => { palco.mouse = null; circ.hidden = true; });
   P.addEventListener('dblclick', (e) => A.s && F.dbl(palco.ponto(e)));
-  P.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!A.s) return; const m = F.menu(palco.ponto(e)); if (m?.length) popMenu(e.clientX, e.clientY, m, { onClose: () => A.casca.focar() }); });
+  // ---------- clique direito no canvas: o menu depende da ferramenta (PhotoCraft, foto-spec §4.18)
+  const SELECAO = new Set(['rectMarquee', 'ellipseMarquee', 'singleRowMarquee', 'singleColumnMarquee', 'lasso', 'polygonLasso', 'magneticLasso', 'objectSelection', 'quickSelection', 'magicWand']);
+  const PINTURA = new Set(['brush', 'pencil', 'eraser', 'cloneStamp', 'patternStamp', 'historyBrush', 'blur', 'sharpen', 'smudge', 'dodge', 'burn', 'sponge', 'spotHealing', 'healing', 'colorReplacement', 'backgroundEraser', 'mixerBrush']);
+  const CTX = {
+    comSel: ['select.deselect', 'select.inverse', 'select.modify.feather', 'select.selectAndMask', 'sep', 'select.saveSelection', 'sep', 'layer.new.layerViaCopy', 'layer.new.layerViaCut', 'layer.new.layer', 'sep',
+      'edit.freeTransform', 'select.transformSelection', 'edit.transform.distort', 'edit.transform.perspective', 'sep', 'edit.fill', 'edit.stroke', 'edit.contentAwareFill', 'sep', 'filter.lastFilter', 'edit.fade'],
+    semSel: ['select.all', 'select.reselect', 'select.colorRange', 'sep', 'select.loadSelection'],
+    zoom: ['view.fitOnScreen', 'view.actualPixels', 'view.twoHundredPercent', 'view.printSize', 'sep', 'view.zoomIn', 'view.zoomOut'],
+    hand: ['view.fitOnScreen', 'view.actualPixels', 'view.twoHundredPercent', 'view.printSize'],
+  };
+  const TAM_GOTA = [[1, 'Amostra pontual'], [3, 'Média de 3 × 3'], [5, 'Média de 5 × 5'], [11, 'Média de 11 × 11'], [31, 'Média de 31 × 31'], [51, 'Média de 51 × 51'], [101, 'Média de 101 × 101']];
+  const copiar = (t) => navigator.clipboard.writeText(t).then(() => toast('Copiado.'), () => toast('Não foi possível copiar.', true));
+  function menuDaTela(p) {
+    const ferr = F.atual(), ctx = (l) => menuContexto(l, MENUS, COMANDOS, A, DINAMICOS);
+    if (SELECAO.has(ferr)) return ctx(A.d.sel ? CTX.comSel : CTX.semSel);
+    if (ferr === 'zoom' || ferr === 'hand') return ctx(CTX[ferr]);
+    if (ferr === 'eyedropper') {
+      const o = A.op.eyedropper, cor = A.corEm(p);
+      return [...TAM_GOTA.map(([n, label]) => ({ label, checked: o.tam === n, action: () => { o.tam = n; A.casca.pintarOpcoes(); } })), 'sep',
+        { label: 'Copiar cor como HTML', disabled: !cor, action: () => copiar(`color="${cor}"`) },
+        { label: 'Copiar código hexadecimal da cor', disabled: !cor, action: () => copiar(String(cor).replace('#', '')) }];
+    }
+    if (PINTURA.has(ferr) && A.op[ferr]?.modo !== undefined) {
+      const o = A.op[ferr];
+      return MODOS.map((x) => (x === 'sep' ? 'sep' : { label: x[1], checked: o.modo === x[0], action: () => { o.modo = x[0]; A.casca.pintarOpcoes(); } }));
+    }
+    return F.menu(p); // Mover e o resto: as camadas sob o cursor
+  }
+  P.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!A.s) return; const m = menuDaTela(palco.ponto(e)); if (m?.length) popMenu(e.clientX, e.clientY, m, { onClose: () => A.casca.focar() }); });
   P.addEventListener('dragover', (e) => e.preventDefault());
   P.addEventListener('drop', async (e) => { e.preventDefault(); for (const f of e.dataTransfer.files) if (/^image\//.test(f.type)) try { const c = await imagemDe(new Uint8Array(await f.arrayBuffer()), f.type); A.s ? A.colocar(c, f.name.replace(/\.\w+$/, '')) : novoDe(c, f.name); } catch (x) { erro(x); } });
 

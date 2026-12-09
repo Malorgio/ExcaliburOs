@@ -13,6 +13,9 @@ export const arquivoSrc = async (path, opts = {}) => T.core.convertFileSrc(await
  * Quem chama libera com URL.revokeObjectURL quando o PDF sai da tela.
  */
 export const pdfBlobSrc = async (path) => URL.createObjectURL(new Blob([await invoke('pdf_bytes', { path })], { type: 'application/pdf' }));
+/** URL de áudio/vídeo já liberado (tl_asset ou tl_remux) no protocolo excmidia:// (midia.rs): sem a corrida do
+ *  asset:// que derrubava o app ao avançar/voltar. Capas e miniaturas continuam em fileSrc. */
+export const midiaSrc = (path) => T.core.convertFileSrc(path, 'excmidia');
 export const pickFile = (filters) => T.dialog.open({ multiple: false, filters });
 /** Vários arquivos de uma vez (lista de caminhos) e uma pasta. */
 export const pickFiles = async (filters) => { const r = await T.dialog.open({ multiple: true, filters }); return r ? [].concat(r) : null; };

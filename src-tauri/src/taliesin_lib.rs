@@ -390,6 +390,7 @@ pub fn tl_asset(app: AppHandle, path: String) -> Result<String, String> {
         return Err("Arquivo não encontrado.".into());
     }
     app.asset_protocol_scope().allow_file(&p).map_err(es)?;
+    crate::midia::liberar(&p); // tocar vai por excmidia:// (midia.rs); o asset:// fica para capas e miniaturas
     Ok(texto(&p))
 }
 
@@ -1366,6 +1367,7 @@ pub async fn tl_remux(app: AppHandle, path: String) -> Result<Remux, String> {
     };
     if destino.is_file() {
         let _ = filetime_agora(&destino);
+        crate::midia::liberar(&destino);
         return Ok(Remux { mp4: texto(&destino), aviso: None, legendas: legendas(&dir) });
     }
     let cancelar = Arc::new(AtomicBool::new(false));
@@ -1382,6 +1384,7 @@ pub async fn tl_remux(app: AppHandle, path: String) -> Result<Remux, String> {
     .map_err(es)?;
     limpar_remux(&dir, 2);
     let r = r?;
+    crate::midia::liberar(&destino);
     Ok(Remux { mp4: texto(&destino), aviso: r.aviso, legendas: r.legendas })
 }
 

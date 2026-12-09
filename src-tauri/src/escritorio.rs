@@ -52,7 +52,19 @@ fn es<E: std::fmt::Display>(e: E) -> String {
 fn achar() -> Option<PathBuf> {
     const NOME: &str = "excalibur-escritorio";
     let lado = std::env::current_exe().ok().and_then(|p| Some(p.parent()?.join(NOME)));
-    let dev = cfg!(debug_assertions).then(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../motor-escritorio/target/release").join(NOME));
+    // em desenvolvimento: `cargo build --release` sem alvo (target/release) ou o tools/empacotar.sh, que compila com
+    // `--target <host>` (target/<host>/release) — sem este segundo caminho o autoteste não achava o motor e o passo da
+    // Apresentação respondia "não se aplica"
+    let raiz = Path::new(env!("CARGO_MANIFEST_DIR")).join("../motor-escritorio/target");
+    let dev: Vec<PathBuf> = if cfg!(debug_assertions) {
+        let mut v = vec![raiz.join("release").join(NOME)];
+        if let Ok(d) = std::fs::read_dir(&raiz) {
+            v.extend(d.filter_map(Result::ok).map(|e| e.path().join("release").join(NOME)));
+        }
+        v
+    } else {
+        Vec::new()
+    };
     lado.into_iter().chain(dev).find(|p| p.is_file()).and_then(|p| p.canonicalize().ok())
 }
 

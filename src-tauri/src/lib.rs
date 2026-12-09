@@ -5,6 +5,7 @@ mod adblock;
 mod bandeja;
 mod ai;
 mod modelos;
+mod midia;
 mod browser;
 mod chat;
 mod controle;
@@ -81,6 +82,14 @@ use tauri::TitleBarStyle;
 pub fn run() {
     let _ = system::INICIO.set(std::time::Instant::now());
     let app = tauri::Builder::default()
+        // áudio e vídeo do Taliesin: protocolo síncrono (sem a corrida do asset:// que derrubava o app; ver midia.rs),
+        // só para a interface — abas da web nunca leem por ele
+        .register_uri_scheme_protocol(midia::ESQUEMA, |ctx, req| {
+            if ctx.webview_label() != "ui" {
+                return tauri::http::Response::builder().status(403).body(Vec::new()).unwrap_or_default();
+            }
+            midia::atender(&req, "tauri://localhost")
+        })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
