@@ -1058,6 +1058,42 @@ export async function runUi() {
     } finally { await limpar(); }
   });
 
+  await step('Estúdio › Foto: Janela › Organizar — 3 janelas empilhadas, clicar troca o ativo, corresponder zoom e voltar às abas', async () => {
+    const antesDela = new Set(document.querySelectorAll('#windows .win'));
+    try {
+      const wm = await import('../windows/wm.js');
+      wm.open('studio');
+      const w = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Foto"]') && focusedWin(), 6000, 'janela nova do Estúdio');
+      w.querySelector('[aria-label="Novo Foto"]').click();
+      const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor da Foto');
+      const D = await import('../studio/foto/doc.js'), { COMANDOS } = await import('../studio/foto/comandos.js');
+      for (const [w2, h2] of [[300, 200], [200, 300], [400, 400]]) A.abrirDoc(D.novoDoc({ w: w2, h: h2 }));
+      await waitFor(() => A.s.vista.pronta, 4000, 'imagem na tela');
+      assert(!COMANDOS['window.arrange.fourUp'].on(A), '4 janelas com só 3 documentos deveria ficar desabilitado');
+      COMANDOS['window.arrange.threeUpStacked'].run(A);
+      const P = A.casca.palco;
+      await waitFor(() => P.querySelectorAll('.fo-passiva').length === 2, 3000, 'duas células passivas');
+      const pr = P.querySelector('.fo-principal').getBoundingClientRect(), tudo = P.getBoundingClientRect();
+      assert(pr.width < tudo.width * 0.6, `o palco do ativo deveria ser uma célula (${Math.round(pr.width)} de ${Math.round(tudo.width)})`);
+      assert(COMANDOS['window.arrange.threeUpStacked'].ck(A), 'marca no menu');
+      const antes = A.i, cel = P.querySelector('.fo-passiva');
+      cel.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }));
+      await waitFor(() => A.i !== antes && P.querySelectorAll('.fo-passiva').length === 2, 3000, 'clicar numa célula ativa o documento dela');
+      A.v.z = 0.37; COMANDOS['window.arrange.matchZoom'].run(A);
+      assert(A.docs.every((s) => s.vista.z === 0.37), 'corresponder zoom');
+      COMANDOS['window.arrange.consolidateAllToTabs'].run(A);
+      await waitFor(() => !P.querySelector('.fo-passiva') && !A.lado, 3000, 'de volta às abas');
+      const pr2 = P.querySelector('.fo-principal').getBoundingClientRect();
+      assert(Math.abs(pr2.width - tudo.width) < 2, 'o palco volta a ocupar tudo');
+      return '3 janelas empilhadas (2 células + a ativa); clique trocou o ativo; zoom correspondido; consolidado em abas';
+    } finally {
+      for (const x of [...document.querySelectorAll('#windows .win')].filter((x) => !antesDela.has(x))) {
+        x.querySelector('.win-ctl .c')?.click();
+        for (let k = 0; k < 20 && document.body.contains(x); k++) { const b = [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === 'Fechar sem salvar'); if (b) b.click(); await sleep(100); }
+      }
+    }
+  });
+
   await step('Estúdio › Foto: pincel, camada, ajuste, filtro, desfazer e .psd de ida e volta', async () => {
     const w = await focusApp('Estúdio');
     (await waitFor(() => w.querySelector('[aria-label="Novo Foto"]'), 4000, 'bloco Foto')).click();

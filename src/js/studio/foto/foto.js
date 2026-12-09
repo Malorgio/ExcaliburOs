@@ -15,6 +15,7 @@ import { GRUPOS, criarFerramentas, opcoesPadrao } from './ferramentas.js';
 import { ligarAcoes } from '../acoes.js';
 import { achatar, menuContexto } from '../shell-core.js';
 import { MODOS } from './mistura.js';
+import { celulas, quais } from './janela.js';
 import { lerPrefs, aplicarPrefs } from '../comum.js';
 import { COMANDOS, ATALHOS, DINAMICOS } from './comandos.js';
 import { criarPaineis, LAYOUT } from './paineis.js';
@@ -92,7 +93,38 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
     const s = { doc, hist: new D.Historico(doc, arq ? 'Abrir' : 'Novo', A.pref.historico || 50), vista: novaVista(), comp: tela(doc.w, doc.h), sujos: new Set(), path: arq, salvo: 0 };
     s.salvo = s.hist.l[0]; A.docs.push(s); A.i = A.docs.length - 1; A.rapida = null; A.mudou(); trocou(); return s;
   };
-  const trocou = () => { A.casca.pintarAbas(); vazio.hidden = !!A.s; A.casca.pintarOpcoes(); A.casca.atualizar(); status(); palco.pedir(); titulo?.(A.d?.nome || ''); };
+  // ---------- Janela › Organizar: documentos lado a lado (janela.js calcula as áreas)
+  A.lado = null; let celulasVivas = [];
+  const desenharPassivo = (s) => (g, p) => {
+    const d = s.doc, m = p.m(), D2 = p.dpr; g.save(); g.setTransform(D2 * m[0], D2 * m[1], D2 * m[2], D2 * m[3], D2 * m[4], D2 * m[5]);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, d.w, d.h); g.imageSmoothingEnabled = s.vista.z < 1.5; g.drawImage(s.comp, 0, 0); g.restore();
+  };
+  function arranjar() {
+    for (const c of celulasVivas) c.no.remove();
+    celulasVivas = [];
+    const P = A.casca.palco, l = A.lado ? celulas(A.lado.modo, A.docs.length) : [];
+    if (!l.length) { A.lado = null; principal.querySelectorAll('.fo-nome').forEach((x) => x.remove()); Object.assign(principal.style, { left: '0', top: '0', width: '100%', height: '100%' }); principal.classList.remove('fo-celula'); palco.medir(); palco.pedir(); return; }
+    const idx = quais(A.docs.length, l.length, A.i);
+    idx.forEach((di, k) => {
+      const a = l[k], pos = { left: a.x * 100 + '%', top: a.y * 100 + '%', width: a.w * 100 + '%', height: a.h * 100 + '%' };
+      if (di === A.i) { Object.assign(principal.style, pos); principal.classList.add('fo-celula'); return; }
+      const s = A.docs[di], no = el('div', { class: 'fo-celula fo-passiva', title: `Clique para editar ${s.doc.nome}`, style: Object.entries(pos).map(([k2, v]) => `${k2}:${v}`).join(';') },
+        el('span', { class: 'fo-nome', text: s.doc.nome }));
+      // documento que nunca foi mostrado: compõe a imagem inteira uma vez
+      if (s.sujos.size || s.rets) { s.comp.getContext('2d').putImageData(new ImageData(D.compor(s.doc, 0, 0, s.doc.w, s.doc.h), s.doc.w, s.doc.h), 0, 0); s.sujos.clear(); s.rets = null; }
+      no.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); A.trocarAba(di); });
+      P.append(no);
+      const p = new Palco(no, { tem: () => true, v: () => s.vista, tam: () => ({ w: s.doc.w, h: s.doc.h }), pintar: desenharPassivo(s), sobre: () => {} });
+      if (!s.vista.pronta) { p.ajustar(null, 20, 1); s.vista.pronta = true; }
+      p.pedir(); celulasVivas.push({ no, p });
+    });
+    principal.append(el('span', { class: 'fo-nome', text: A.d?.nome || '' }));
+    for (const x of principal.querySelectorAll('.fo-nome')) if (x !== principal.lastChild) x.remove();
+    palco.medir(); palco.pedir();
+  }
+  A.organizar = (modo) => { A.lado = modo ? { modo } : null; arranjar(); A.casca.atualizar(); };
+  A.corresponder = (campos) => { for (const s of A.docs) if (s !== A.s) for (const k of campos) s.vista[k] = A.v[k]; for (const c of celulasVivas) c.p.pedir(); };
+  const trocou = () => { if (A.lado) arranjar(); A.casca.pintarAbas(); vazio.hidden = !!A.s; A.casca.pintarOpcoes(); A.casca.atualizar(); status(); palco.pedir(); titulo?.(A.d?.nome || ''); };
   A.sujo = (s = A.s) => !!s && s.hist.l[s.hist.i] !== s.salvo;
   /** Registra um passo do histórico. */
   A.registrar = (nome) => { A.s.hist.registrar(A.d, nome); refazer(A); A.casca.pintarAbas(); A.casca.atualizar(); };
@@ -138,10 +170,12 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
     opcoes: (t) => (A.s ? F.opcoes(t) : []), aoTrocar: (id, antes) => { F.trocar(id, antes); palco?.sobrepor(); cursor(); },
     duplo: (id) => { if (id === 'zoom') palco.zoom(1); if (id === 'hand') palco.ajustar(); },
     abas: () => A.docs.map((s, i) => ({ nome: s.doc.nome, ativa: i === A.i, sujo: A.sujo(s) })), trocarAba: (i) => A.trocarAba(i), fecharAba: (i) => A.fechar(i),
-    redimensionou: () => palco?.medir(), teclas: (e, campo) => !!A.s && F.tecla(e, campo), soltou: (e) => F.soltou(e), colar: (e) => colar(e), aoDestruir: () => { clearInterval(relogio); if (W) W.terminate(); },
+    redimensionou: () => { palco?.medir(); for (const c of celulasVivas) { c.p.medir(); c.p.pedir(); } }, teclas: (e, campo) => !!A.s && F.tecla(e, campo), soltou: (e) => F.soltou(e), colar: (e) => colar(e), aoDestruir: () => { clearInterval(relogio); if (W) W.terminate(); },
   }, A);
-  const palco = (A.palco = new Palco(A.casca.palco, palcoCfg)); A.casca.palco.append(vazio); ligarRoda(palco);
-  const circ = el('div', { class: 'es-cursor', hidden: true }); A.casca.palco.append(circ);
+  // o palco interativo mora numa área interna: em Janela › Organizar ela vira a célula do documento ativo
+  const principal = el('div', { class: 'fo-principal' }); A.casca.palco.append(principal);
+  const palco = (A.palco = new Palco(principal, palcoCfg)); A.casca.palco.append(vazio); ligarRoda(palco);
+  const circ = el('div', { class: 'es-cursor', hidden: true }); principal.append(circ);
   const cursor = (A.cursor = () => { const r = A.s && A.pref.cursor === 'tamanho' && F.raio(); A.casca.palco.style.cursor = r ? 'none' : (A.s && F.cursor()) || 'default'; circ.hidden = !r || !palco.mouse; circ.classList.toggle('cruz', A.pref.cruz); if (r && palco.mouse) { const k = Math.max(3, r * 2 * A.v.z); circ.style.width = circ.style.height = k + 'px'; circ.style.transform = `translate(${palco.mouse[0] - k / 2 - 1}px, ${palco.mouse[1] - k / 2 - 1}px)`; } });
   const zi = el('input', { 'aria-label': 'Zoom', onchange: () => { const z = parseFloat(zi.value.replace(',', '.')); if (z) palco.zoom(z / 100); } }), info = el('span');
   A.casca.status.append(zi, info);

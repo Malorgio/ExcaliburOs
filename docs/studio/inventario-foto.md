@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 678 itens: 455 feitos, 30 parciais, 193 faltam.
+- Menus: 678 itens: 466 feitos, 30 parciais, 182 faltam.
 - Ferramentas: 63 de 70.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
@@ -741,18 +741,18 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 
 | Estado | Item | Atalho | Observação |
 | --- | --- | --- | --- |
-| · | Organizar › Todas lado a lado verticalmente |  |  |
-| · | Organizar › Todas lado a lado horizontalmente |  |  |
-| · | Organizar › 2 janelas horizontal |  |  |
-| · | Organizar › 2 janelas vertical |  |  |
-| · | Organizar › 3 janelas horizontal |  |  |
-| · | Organizar › 3 janelas vertical |  |  |
-| · | Organizar › 3 janelas empilhadas |  |  |
-| · | Organizar › 4 janelas |  |  |
-| · | Organizar › 6 janelas |  |  |
-| · | Organizar › Consolidar tudo em guias |  |  |
+| ✓ | Organizar › Todas lado a lado verticalmente |  |  |
+| ✓ | Organizar › Todas lado a lado horizontalmente |  |  |
+| ✓ | Organizar › 2 janelas horizontal |  |  |
+| ✓ | Organizar › 2 janelas vertical |  |  |
+| ✓ | Organizar › 3 janelas horizontal |  |  |
+| ✓ | Organizar › 3 janelas vertical |  |  |
+| ✓ | Organizar › 3 janelas empilhadas |  |  |
+| ✓ | Organizar › 4 janelas |  |  |
+| ✓ | Organizar › 6 janelas |  |  |
+| ✓ | Organizar › Consolidar tudo em guias |  |  |
 | · | Organizar › Cascata |  |  |
-| · | Organizar › Lado a lado |  |  |
+| ✓ | Organizar › Lado a lado |  |  |
 | · | Organizar › Flutuar na janela |  |  |
 | · | Organizar › Flutuar tudo em janelas |  |  |
 | ✓ | Organizar › Corresponder zoom |  |  |

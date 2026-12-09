@@ -30,6 +30,13 @@
 .es-aba .es-ic { width: 12px; height: 12px; } .es-aba .es-ib { padding: 3px; }
 .es-palco { flex: 1; position: relative; overflow: hidden; background: var(--pal); min-height: 0; touch-action: none; }
 .es-palco canvas { position: absolute; inset: 0; }
+/* Foto › Janela › Organizar: o palco interativo numa área interna; os outros documentos em células só de exibição */
+.fo-principal { position: absolute; inset: 0; }
+.fo-celula { position: absolute; box-sizing: border-box; border: 1px solid var(--bd, rgba(128,128,128,.4)); overflow: hidden; }
+.fo-principal.fo-celula { outline: 2px solid var(--ac); outline-offset: -2px; z-index: 1; }
+.fo-passiva { cursor: pointer; }
+.fo-passiva:hover { border-color: var(--ac); }
+.fo-nome { position: absolute; left: 6px; top: 4px; z-index: 2; padding: 1px 6px; border-radius: 4px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; pointer-events: none; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .es-status { height: 24px; flex: none; display: flex; gap: 14px; align-items: center; padding: 0 10px; border-top: 1px solid var(--border); color: var(--muted); white-space: nowrap; overflow: hidden; }
 .es-status input { width: 58px; height: 18px; font-size: 11px; padding: 0 4px; }
 .es-icones { width: 34px; flex: none; border-left: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 0; overflow: auto; scrollbar-width: none; }
