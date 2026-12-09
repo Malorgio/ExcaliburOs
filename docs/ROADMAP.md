@@ -29,10 +29,13 @@ O que separa a prévia de uma versão pública é **distribuição** e **valida�
 
 Instalar e atualizar sem ferramentas de desenvolvimento.
 
-- [ ] Motores do Escritório empacotados dentro do app (hoje são compilados à parte)
-- [ ] Assinatura e notarização no macOS; instalador `.dmg`
+- [ ] Motores do Escritório empacotados dentro do app (hoje são compilados à parte) — `tools/empacotar.sh`, decisão #142;
+      falta rodar no Mac e abrir o Escritório pelo `.app`
+- [ ] Assinatura e notarização no macOS; instalador `.dmg` — `tools/empacotar.sh`, decisão #143; falta o certificado
+      Developer ID e a chave de notarização, e rodar no Mac
 - [x] Verificar atualização só sob clique, consultando a página de versões do repositório (Ajustes; teste ao vivo `atualizacao_ao_vivo` em 2026-12-06: o GitHub respondeu 404 = nenhuma versão publicada, decisão #127)
-- [ ] Medir boot, RAM e tamanho do app com os motores embutidos e registrar em `PERF.md`
+- [ ] Medir boot, RAM e tamanho do app com os motores embutidos e registrar em `PERF.md` — comando pronto:
+      `tools/perf.sh --app <caminho do Excalibur.app>`
 - [x] Guia de primeiros passos dentro do app (app **Guia**, decisão #136; autoteste "Guia")
 
 ## 0.3 · Comunicação validada
@@ -40,7 +43,8 @@ Instalar e atualizar sem ferramentas de desenvolvimento.
 Os apps de comunicação saem de 🟡 para 🟢.
 
 - [ ] Courier com contas reais de e-mail (roteiro manual em `TESTE-MANUAL-FASE2.md`)
-- [ ] Morse e Tavola entre dois computadores reais, inclusive atravessando NAT
+- [ ] Tavola entre dois computadores reais, inclusive atravessando NAT
+- [ ] Arauto (#152): convites e sincronização na rede local com mensagens assinadas (Ed25519) e cifradas (AES-256-GCM), presença e migração das equipes da Tavola (Etapa 3); arquivos com prévia e download (Etapa 4); notificações e Nova (Etapa 5). Etapas 1 e 2 (renomear, tirar conectores, motor e tela numa máquina) feitas, ainda sem compilar; Etapa 3 escrita (#153: eventos assinados, rede local, convites, presença), sem compilar e sem teste entre duas máquinas; falta a migração das equipes da Távola
 - [ ] App do celular do Elo (Android e iOS): pareamento por QR, notificações, mensagens e área de transferência
 - [x] Taliesin: biblioteca, fila arrastável, editor de etiquetas e MKV (H.264 + AAC) por conversão sem recodificar — decisão #114, autoteste
 - [ ] Taliesin: MKV com HEVC, AC‑3 e legendas embutidas verificado com arquivos reais
@@ -56,7 +60,7 @@ Relacionamento com leads em escala local (até cerca de 50 mil contatos em SQLit
 - [x] Relatórios por campanha com exportação CSV e PDF
 - [x] Ferramentas da Nova para consultar métricas e rascunhar segmentos e e-mails, com registro de auditoria
 - [ ] Marketing: envio e resultados conferidos com uma conta real do Brevo e domínio verificado (SPF/DKIM)
-- [ ] Marketing: outros provedores (Amazon SES, Mailgun) pela mesma interface
+- [ ] Marketing: outros provedores (Amazon SES, Mailgun) pela mesma interface — código feito (decisão #151: envio pelos dois, resultados pelo Mailgun; o SES não deixa consultar resultados); falta rodar `cargo test` e conferir com contas reais
 
 ## 0.5 · Rede e Elo automático
 
@@ -109,7 +113,7 @@ Unidades móveis com segurança, no macOS, no Windows e no Linux.
 | Fundação | Compilação, design system unificado, temas claro/escuro, catálogo de apps |
 | Leveza | CSS por app (boot com 37,6 KB), consultas só com a janela visível, hibernação de abas, motores sob demanda, build leve de 9,3 MB |
 | Segurança | Zero `unwrap()` fora de testes, permissões mínimas, escopo de arquivos por arquivo, abas web isoladas |
-| Apps | Navegador, arquivos, Cofre, Escritório, Estúdio, Notas, Agenda, Fluxo, Controle, Operador, Hub, Código, Repositórios, Gambito, Taliesin, Livreiro, Torrents |
+| Apps | Navegador, arquivos, Cofre, Escritório, Estúdio, Notas, Agenda, Fluxo, Controle, Camelot (antigos Operador e Hub), Código, Repositórios, Gambito, Taliesin, Livreiro, Torrents |
 | Processo | Integração contínua com build de release e limite de tamanho do binário; autoteste no app real a cada entrega |
 
 O histórico completo das decisões está em [`DECISIONS.md`](DECISIONS.md).

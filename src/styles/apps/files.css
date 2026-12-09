@@ -24,10 +24,14 @@ button.ac-pasta:hover { background: var(--s2); color: var(--text); }
 .ac-lugar { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 4px 8px; border-radius: 6px; text-align: left; font-size: 13px; color: var(--text); }
 .ac-lugar > span:last-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ac-lugar:hover { background: var(--s2); } .ac-lugar.on { background: var(--accent-soft); }
-.ac-lugar:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.ac-lico { flex: none; display: inline-grid; color: var(--accent); } .ac-lico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ac-lugar:focus-visible { outline: 2px solid var(--ac-text); outline-offset: -2px; }
+/* ícone no padrão da Dock (decisão #159): cinza neutro; só o lugar atual ganha o destaque */
+.ac-lico { flex: none; display: inline-grid; color: color-mix(in srgb, var(--fg) 80%, transparent); }
+.ac-lugar:hover .ac-lico { color: var(--fg); } .ac-lugar.on .ac-lico { color: var(--ac-text); }
+.ac-lico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .ac-lugar.falta { color: var(--muted); } .ac-lugar.falta .ac-lico { color: var(--muted); }
-.ac-grupo:last-child .ac-lugar:last-child { color: var(--muted); } .ac-grupo:last-child .ac-lugar:last-child .ac-lico { color: var(--muted); }
+/* "Conectar uma nuvem" (último item): texto de apoio na coluna aberta; o ícone fica no cinza da Dock, como os outros */
+.ac-grupo:last-child .ac-lugar:last-child { color: var(--muted); }
 /* grade: ícones grandes em sob-demanda/icones-grandes.css (os mesmos da Albion) */
 .grid-view { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
 .gi .ico.ig { margin: 0 auto 6px; }

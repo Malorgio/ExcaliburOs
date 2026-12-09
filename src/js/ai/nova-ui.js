@@ -6,11 +6,10 @@ const ICON = { running: '…', done: '✓', error: '!', denied: '×', confirm: '
 
 function describe(name, a) {
   switch (name) {
-    case 'call_contact': return `Ligar para ${a.who}${a.via === 'facetime' ? ' pelo FaceTime' : ''}?`;
     case 'delete_event': return `Apagar o compromisso ${a.title ? `“${a.title}”` : a.id} da Agenda?`;
     case 'write_file': return `Gravar ${String(a.path).split('/').pop()}? ${a.summary || ''}`;
     case 'lock_screen': return 'Bloquear a tela agora?';
-    case 'message_contact': return `Enviar pelo Morse para ${a.who}?`;
+    case 'message_contact': return `Enviar pela Távola para ${a.who}?`;
     default: return `${TOOL_LABEL[name] || name}?`;
   }
 }

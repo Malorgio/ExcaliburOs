@@ -6,5 +6,5 @@
 
 /* coluna com ícones (decisão #132) */
 .nt-item { display: flex; align-items: center; gap: 8px; } .nt-item .lado-texto:not(.nt-n) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nt-ico { flex: none; display: inline-grid; color: var(--accent); } .nt-ico svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.nt-ico { flex: none; display: inline-grid; color: var(--ac-text); } .nt-ico svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .nt-nova { width: 100%; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; } .nt-nova .nt-ico { color: inherit; }

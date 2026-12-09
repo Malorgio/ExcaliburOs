@@ -1,11 +1,13 @@
 // Operador (ERP leve): Início, Propostas, Clientes e fornecedores, Produtos e serviços, Financeiro, Folha de
 // pagamento e Empresa. Dados no SQLite local (operador.rs); propostas e holerites saem em Word/PDF pelo exportador.
-import { invoke } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, overlayHooks, encolhivel } from '../util.js';
-import { exportMarkdown } from '../export.js';
-import { popMenu } from '../desktop/menu.js';
-import { parseMoney, fmtMoney, thisMonth, today } from '../workspace/controle-core.js';
-import { STATUS, lineTotal, proposalTotal, proposalMarkdown, payslipMarkdown, monthName, entryState, fmtDoc, statementMarkdown } from './operador-core.js';
+// Desde a decisão #144 não é mais um app: os módulos Vendas, Financeiro, RH e Configurações do Camelot montam esta
+// tela com só as suas seções.
+import { invoke } from '../../../api.js';
+import { el, clear, toast, errMsg, confirmBox, overlayHooks, encolhivel, usarCss } from '../../../util.js';
+import { exportMarkdown } from '../../../export.js';
+import { popMenu } from '../../../desktop/menu.js';
+import { parseMoney, fmtMoney, thisMonth, today } from '../../../workspace/controle-core.js';
+import { STATUS, lineTotal, proposalTotal, proposalMarkdown, payslipMarkdown, monthName, entryState, fmtDoc, statementMarkdown, rotuloPapeis, papeis } from './operador-core.js';
 
 const SECTIONS = [
   ['inicio', 'Início', '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>'],
@@ -21,8 +23,29 @@ const money = (c) => fmtMoney(c || 0);
 const brDate = (ymd) => (ymd ? ymd.split('-').reverse().join('/') : '');
 const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return today(d); };
 
-/** Formulário em diálogo. fields: [{ key, label, type?, value?, options?, hint?, money? }] → objeto ou null. */
-function formDialog(title, fields, { ok = 'Salvar', width = 460, extra = null } = {}) {
+/** Formulário em diálogo. fields: [{ key, label, type?, value?, options?, hint?, money? }] → objeto ou null.
+ *  Exportado: Estoque e Compras do Camelot usam o mesmo diálogo. */
+/** Ficha do parceiro do cadastro único (#149), usada em Vendas e em Contatos. Devolve o id salvo ou null. */
+export async function editarParceiro(p = { id: 0, kind: 'cliente', client: true, supplier: false, name: '', doc: '', email: '', phone: '', address: '', notes: '' }) {
+  const v = await formDialog(p.id ? 'Editar cadastro' : 'Novo cadastro', [
+    { key: 'name', label: 'Nome ou razão social', value: p.name },
+    { key: 'client', label: 'Cliente', type: 'checkbox', value: p.client },
+    { key: 'supplier', label: 'Fornecedor', type: 'checkbox', value: p.supplier },
+    { key: 'doc', label: 'CPF ou CNPJ', value: fmtDoc(p.doc), hint: 'Opcional; os dígitos verificadores são conferidos. Cada CPF/CNPJ é de um cadastro só.' },
+    { key: 'email', label: 'E-mail', type: 'email', value: p.email },
+    { key: 'phone', label: 'Telefone', type: 'tel', value: p.phone },
+    { key: 'address', label: 'Endereço', value: p.address },
+    { key: 'notes', label: 'Observações', type: 'textarea', value: p.notes },
+  ]);
+  if (!v) return null;
+  try {
+    const id = await invoke('op_party_save', { party: { ...p, ...v, kind: v.client ? 'cliente' : v.supplier ? 'fornecedor' : 'contato' } });
+    toast('Cadastro salvo.');
+    return id;
+  } catch (e) { toast(errMsg(e), true); return null; }
+}
+
+export function formDialog(title, fields, { ok = 'Salvar', width = 460, extra = null } = {}) {
   return new Promise((resolve) => {
     const inputs = {};
     const done = (v) => { overlay.remove(); overlayHooks.pop(); resolve(v); };
@@ -58,13 +81,20 @@ function formDialog(title, fields, { ok = 'Salvar', width = 460, extra = null } 
   });
 }
 
-let current = null;
-
-export async function mount(root, ctx) {
-  if (!document.getElementById('op-css')) document.head.append(el('link', { id: 'op-css', rel: 'stylesheet', href: 'styles/operador.css' }));
-  const S = { sec: ctx?.payload?.section || 'inicio', company: {}, parties: [], items: [], proposals: [], entries: [], employees: [], edit: null, finTab: 'receber', month: thisMonth(), pfilter: 'todos', payroll: null };
-  const nav = el('nav', { class: 'st-nav', 'aria-label': 'Seções do Operador' });
-  encolhivel(nav, 'operador', 'as seções', { icones: true }); // decisão #132
+/**
+ * Monta a gestão em `root`. Todo o estado fica neste fechamento (várias janelas do Camelot ao mesmo tempo).
+ * opcoes: { secoes?: ids visíveis, titulo?, rotulos?: { id: nome }, lado?: chave do encolher,
+ *           voltar?: () => void (botão "Camelot"), fora?: (base, secao, payload) => void (seção de outro módulo) }.
+ * Devolve o controle { go, openProposal, load }.
+ */
+export async function montar(root, ctx, opcoes = {}) {
+  await usarCss('operador');
+  const visiveis = SECTIONS.filter(([k]) => !opcoes.secoes || opcoes.secoes.includes(k)).map(([k, n, d]) => [k, opcoes.rotulos?.[k] || n, d]);
+  const visivel = (k) => visiveis.some(([x]) => x === k);
+  const pedida = ctx?.payload?.section;
+  const S = { sec: visivel(pedida) ? pedida : visiveis[0][0], company: {}, parties: [], items: [], proposals: [], entries: [], employees: [], edit: null, finTab: 'receber', month: thisMonth(), pfilter: 'todos', payroll: null };
+  const nav = el('nav', { class: 'st-nav', 'aria-label': `Seções de ${opcoes.titulo || 'Operador'}` });
+  encolhivel(nav, opcoes.lado || 'operador', 'as seções', { icones: true }); // decisão #132
   const page = el('div', { class: 'page col st-page op-page' });
   root.append(el('div', { class: 'st op' }, nav, el('div', { class: 'st-scroll' }, page)));
 
@@ -93,7 +123,9 @@ export async function mount(root, ctx) {
     const late = S.entries.filter((e) => entryState(e, t) === 'atrasada');
     const card = (label, value, sub, sec) => el('button', { class: 'op-kpi', onclick: () => go(sec) }, el('span', { class: 'muted', text: label }), el('strong', { text: value }), sub ? el('span', { class: 'muted', style: 'font-size:11.5px', text: sub }) : null);
     const empty = !S.company.name;
-    return [head('Início', el('button', { class: 'btn primary', text: 'Nova proposta', onclick: () => { S.edit = null; newProposal(); } })),
+    // antes ficava em Início e o editor não aparecia; agora vai para Propostas (ou para Vendas, se Propostas mora lá)
+    const nova = () => { if (!visivel('propostas')) return void opcoes.fora?.('ops', 'propostas', { nova: true }); S.sec = 'propostas'; newProposal(); };
+    return [head(opcoes.rotulos?.inicio || 'Início', el('button', { class: 'btn primary', text: 'Nova proposta', onclick: nova })),
       empty ? el('div', { class: 'op-hint' }, el('strong', { text: 'Comece pelos dados da empresa' }), el('span', { class: 'muted', text: 'Eles aparecem no cabeçalho das propostas e dos holerites.' }), el('button', { class: 'btn', text: 'Preencher', onclick: () => go('empresa') })) : null,
       el('div', { class: 'op-kpis' },
         card('Propostas em aberto', String(open.length), money(open.reduce((s, p) => s + p.total, 0)), 'propostas'),
@@ -139,7 +171,7 @@ export async function mount(root, ctx) {
       } })) : [{ label: 'Nenhum produto ou serviço cadastrado', disabled: true }]);
     };
     const client = el('select', { 'aria-label': 'Cliente', onchange: (e) => { p.client = e.target.value ? Number(e.target.value) : null; } },
-      el('option', { value: '', text: 'Sem cliente' }), ...S.parties.filter((x) => x.kind === 'cliente').map((c) => el('option', { value: String(c.id), text: c.name, selected: p.client === c.id })));
+      el('option', { value: '', text: 'Sem cliente' }), ...S.parties.filter((x) => papeis(x).includes('cliente') || x.id === p.client).map((c) => el('option', { value: String(c.id), text: c.name, selected: p.client === c.id })));
     const title = el('input', { value: p.title, placeholder: 'Ex.: Desenvolvimento do site institucional', 'aria-label': 'Assunto', oninput: (e) => { p.title = e.target.value; } });
     const disc = el('input', { value: p.discount ? (p.discount / 100).toFixed(2).replace('.', ',') : '', placeholder: '0,00', inputmode: 'decimal', 'aria-label': 'Desconto', oninput: (e) => { const v = parseMoney(e.target.value || '0'); if (v != null) { p.discount = v; recalc(); } } });
     const valid = el('input', { type: 'number', min: '1', max: '365', value: String(p.valid_days), 'aria-label': 'Validade em dias', oninput: (e) => { p.valid_days = Number(e.target.value); } });
@@ -185,6 +217,8 @@ export async function mount(root, ctx) {
         p.status === 'rascunho' ? el('button', { class: 'btn', text: 'Marcar como enviada', onclick: () => setStatus('enviada') }) : null,
         p.status !== 'aceita' ? el('button', { class: 'btn primary', text: 'Cliente aceitou…', onclick: accept }) : null,
         p.status !== 'recusada' && p.status !== 'aceita' ? el('button', { class: 'btn', text: 'Cliente recusou', onclick: () => setStatus('recusada') }) : null,
+        // Camelot › Faturamento (decisão #146): fatura de cobrança a partir da proposta aceita
+        p.status === 'aceita' && opcoes.fora ? el('button', { class: 'btn', text: 'Faturar…', onclick: () => opcoes.fora('faturamento', 'faturas', { proposta: p.id }) }) : null,
         el('div', { class: 'grow' }),
         el('button', { class: 'btn danger', text: 'Excluir', onclick: async () => { if (await confirmBox(`Excluir a proposta ${p.number}? Lançamentos já pagos continuam no Financeiro.`, { ok: 'Excluir' })) { await call('op_proposal_delete', { id: p.id }); S.edit = null; await load(); paint(); } } })) : null,
     ];
@@ -198,26 +232,20 @@ export async function mount(root, ctx) {
   }
 
   // ---------- Pessoas e itens
-  async function editParty(p = { id: 0, kind: 'cliente', name: '', doc: '', email: '', phone: '', address: '', notes: '' }) {
-    const v = await formDialog(p.id ? 'Editar cadastro' : 'Novo cadastro', [
-      { key: 'kind', label: 'Tipo', type: 'select', value: p.kind, options: [['cliente', 'Cliente'], ['fornecedor', 'Fornecedor']] },
-      { key: 'name', label: 'Nome ou razão social', value: p.name },
-      { key: 'doc', label: 'CPF ou CNPJ', value: fmtDoc(p.doc), hint: 'Opcional; os dígitos verificadores são conferidos.' },
-      { key: 'email', label: 'E-mail', type: 'email', value: p.email },
-      { key: 'phone', label: 'Telefone', type: 'tel', value: p.phone },
-      { key: 'address', label: 'Endereço', value: p.address },
-      { key: 'notes', label: 'Observações', type: 'textarea', value: p.notes },
-    ]);
-    if (!v) return;
-    try { await call('op_party_save', { party: { ...p, ...v } }); await load(); paint(); toast('Cadastro salvo.'); } catch { /* toast */ }
+  async function editParty(p) {
+    if (await editarParceiro(p)) { await load(); paint(); document.dispatchEvent(new CustomEvent('exc-hub-changed')); }
   }
   function pagePessoas() {
-    const list = S.parties.filter((p) => S.pfilter === 'todos' || p.kind === S.pfilter);
+    const list = S.parties.filter((p) => S.pfilter === 'todos' || papeis(p).includes(S.pfilter));
     return [head('Clientes e fornecedores', el('button', { class: 'btn primary', text: '+ Cadastro', onclick: () => editParty() })),
+      el('p', { class: 'muted', style: 'margin:0', text: 'O mesmo cadastro das contas do CRM: mudar nome, CPF/CNPJ, e-mail ou telefone aqui muda lá também.' }),
       el('div', { class: 'hm-tabs' }, ...[['todos', 'Todos'], ['cliente', 'Clientes'], ['fornecedor', 'Fornecedores']].map(([k, n]) => el('button', { class: 'chip' + (S.pfilter === k ? ' on' : ''), text: n, onclick: () => { S.pfilter = k; paint(); } }))),
-      table([{ label: 'Nome' }, { label: 'Tipo' }, { label: 'CPF/CNPJ' }, { label: 'Contato' }],
-        list.map((p) => ({ cells: [p.name, p.kind === 'cliente' ? 'Cliente' : 'Fornecedor', fmtDoc(p.doc), [p.email, p.phone].filter(Boolean).join(' · ')], onclick: () => editParty(p),
-          menu: [{ label: 'Editar', action: () => editParty(p) }, { label: 'Excluir', action: async () => { if (await confirmBox(`Excluir “${p.name}”?`, { ok: 'Excluir' })) { await call('op_party_delete', { id: p.id }); await load(); paint(); } } }] })),
+      table([{ label: 'Nome' }, { label: 'Papel' }, { label: 'CPF/CNPJ' }, { label: 'Contato' }],
+        list.map((p) => ({ cells: [p.name, rotuloPapeis(p), fmtDoc(p.doc), [p.email, p.phone].filter(Boolean).join(' · ')], onclick: () => editParty(p),
+          menu: [{ label: 'Editar', action: () => editParty(p) }, { label: 'Excluir', action: async () => {
+            if (!(await confirmBox(`Excluir “${p.name}”? Propostas, lançamentos, compras e faturas dele ficam, sem o nome.`, { ok: 'Excluir' }))) return;
+            try { await call('op_party_delete', { id: p.id }); await load(); paint(); } catch { /* toast */ }
+          } }] })),
         'Nenhum cadastro ainda.')];
   }
   async function editItem(it = { id: 0, kind: 'servico', code: '', name: '', unit: 'un', price: 0 }) {
@@ -458,24 +486,35 @@ export async function mount(root, ctx) {
   }
 
   // ---------- navegação
-  function go(sec) { S.sec = sec; S.edit = null; if (sec === 'folha') loadPayroll().then(paint); if (sec === 'empresa') pageEmpresaAsync(); paint(); page.parentElement.scrollTop = 0; }
-  // abrir uma proposta específica (o Hub pede pelo id)
-  const openProposal = (id) => { const p = S.proposals.find((x) => x.id === id); if (!p) return; S.sec = 'propostas'; S.edit = JSON.parse(JSON.stringify(p)); paint(); };
-  current = { go, openProposal, load };
+  function go(sec) {
+    if (!visivel(sec)) return void opcoes.fora?.('ops', sec); // mora em outro módulo do Camelot
+    S.sec = sec; S.edit = null; if (sec === 'folha') loadPayroll().then(paint); if (sec === 'empresa') pageEmpresaAsync(); paint(); page.parentElement.scrollTop = 0;
+  }
+  // abrir uma proposta específica (o CRM pede pelo id)
+  const openProposal = (id) => {
+    if (!visivel('propostas')) return void opcoes.fora?.('ops', 'propostas', { proposal: id });
+    const p = S.proposals.find((x) => x.id === id); if (!p) return; S.sec = 'propostas'; S.edit = JSON.parse(JSON.stringify(p)); paint();
+  };
+  const voltar = opcoes.voltar ? el('button', { class: 'st-nav-btn cm-voltar', title: 'Voltar aos módulos do Camelot', onclick: opcoes.voltar },
+    svg('<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>'), el('span', { text: 'Camelot' })) : null;
   function paint() {
-    clear(nav).append(nav.botaoEncolher, el('div', { class: 'st-nav-title', text: 'Operador' }),
-      ...SECTIONS.map(([k, n, d]) => el('button', { class: 'st-nav-btn' + (S.sec === k ? ' on' : ''), 'aria-current': S.sec === k ? 'page' : null, onclick: () => go(k) }, svg(d), el('span', { text: n }))));
+    clear(nav).append(nav.botaoEncolher, ...(voltar ? [voltar] : []), el('div', { class: 'st-nav-title', text: opcoes.titulo || 'Operador' }),
+      ...visiveis.map(([k, n, d]) => el('button', { class: 'st-nav-btn' + (S.sec === k ? ' on' : ''), 'aria-current': S.sec === k ? 'page' : null, onclick: () => go(k) }, svg(d), el('span', { text: n }))));
     const pages = { inicio: pageInicio, propostas: pagePropostas, pessoas: pagePessoas, itens: pageItens, financeiro: pageFinanceiro, folha: pageFolha, empresa: pageEmpresa };
     clear(page).append(...pages[S.sec]().filter(Boolean));
   }
+  // cadastro único (#149): Contatos e o CRM mudam os mesmos parceiros; só a lista é trocada (sem repintar um editor aberto)
+  const parceirosMudaram = async () => {
+    try { S.parties = await invoke('op_parties'); } catch { return; }
+    if (S.sec === 'pessoas') paint();
+  };
+  document.addEventListener('exc-hub-changed', parceirosMudaram);
+  const ctrl = { go, openProposal, load, off: () => document.removeEventListener('exc-hub-changed', parceirosMudaram) };
   await load();
-  if (ctx?.payload?.proposal) { const p = S.proposals.find((x) => x.id === ctx.payload.proposal); if (p) { S.sec = 'propostas'; S.edit = JSON.parse(JSON.stringify(p)); } }
+  if (ctx?.payload?.proposal && visivel('propostas')) { const p = S.proposals.find((x) => x.id === ctx.payload.proposal); if (p) { S.sec = 'propostas'; S.edit = JSON.parse(JSON.stringify(p)); } }
+  if (ctx?.payload?.nova && visivel('propostas')) { S.sec = 'propostas'; return (newProposal(), ctrl); } // newProposal pinta
   if (S.sec === 'folha') await loadPayroll();
   if (S.sec === 'empresa') await pageEmpresaAsync();
   paint();
+  return ctrl;
 }
-export async function onOpen(opts) {
-  if (opts?.payload?.proposal && current) { await current.load(); current.openProposal(opts.payload.proposal); return; }
-  if (opts?.payload?.section) current?.go(opts.payload.section);
-}
-export function unmount() { current = null; }

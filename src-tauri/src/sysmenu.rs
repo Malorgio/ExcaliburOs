@@ -21,7 +21,7 @@ pub struct About {
 pub fn system_about() -> About {
     let mut features = Vec::new();
     if cfg!(feature = "nostr") {
-        features.push("Morse/Tavola (Nostr)".to_string());
+        features.push("Tavola (Nostr)".to_string());
     }
     if cfg!(feature = "torrent") {
         features.push("Torrents".to_string());
@@ -36,7 +36,7 @@ pub fn system_about() -> About {
 }
 
 /// Apps (ids do registro) que esta compilação não tem: a interface os tira da Dock, do Merlim e da busca.
-/// Morse e Tavola ficam mesmo sem Nostr: WhatsApp, Telegram e chamadas do Google Meet não dependem dele.
+/// Arauto e Tavola ficam mesmo sem Nostr: o Arauto é local e as reuniões por link (Teams, Meet, Zoom) não dependem dele.
 #[tauri::command]
 pub fn apps_ausentes() -> Vec<&'static str> {
     [("mail", cfg!(feature = "mail")), ("torrents", cfg!(feature = "torrent")), ("code", cfg!(feature = "code"))]

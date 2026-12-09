@@ -17,7 +17,7 @@
 .win-ctl button.c { order: 3; --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3l6 6M9 3L3 9'/%3E%3C/svg%3E"); }
 .win-ctl button:hover { background: var(--s2); color: var(--text); }
 .win-ctl button.c:hover { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
-.win-ctl button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; color: var(--text); }
+.win-ctl button:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 1px; color: var(--text); }
 .win:not(.focused) .win-ctl button { opacity: .55; } .win:not(.focused) .win-ctl:hover button { opacity: 1; }
 .win-title { flex: 1; text-align: left; color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .win.focused .win-title { color: var(--text); }
@@ -50,7 +50,7 @@ body.dragging-win .win-body { pointer-events: none; }
 .win.max .wb-menu { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; min-height: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted); }
 .win.max .wb-menu::before { content: ""; width: 10px; height: 10px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4l2.5 2.5L7.5 4'/%3E%3C/svg%3E") center / 10px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4l2.5 2.5L7.5 4'/%3E%3C/svg%3E") center / 10px no-repeat; }
 .win.max .wb-menu:hover, .win.max .wb-menu[aria-expanded="true"] { background: var(--s2); color: var(--text); }
-.win.max .wb-menu:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; color: var(--text); }
+.win.max .wb-menu:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 1px; color: var(--text); }
 /* Modo foco (⌃⌘F): sem barra e sem faixa da Albion até o ponteiro tocar a borda de cima (body.foco-ver) */
 body.foco:not(.foco-ver) .win.foco > .win-bar { display: none; }
 body.foco #menubar { transition: transform .18s ease; }

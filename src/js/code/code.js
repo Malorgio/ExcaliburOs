@@ -105,8 +105,8 @@ export async function mount(root, ctx) {
   function applyTheme() {
     const dark = document.documentElement.dataset.theme === 'dark' || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
     const cs = getComputedStyle(document.documentElement);
-    const bg = cs.getPropertyValue('--bg').trim() || (dark ? '#17191d' : '#ffffff');
-    const ac = cs.getPropertyValue('--ac').trim() || '#536f96';
+    const bg = cs.getPropertyValue('--bg').trim() || (dark ? '#0f1115' : '#ffffff');
+    const ac = cs.getPropertyValue('--ac').trim() || '#30bebf';
     const name = dark ? 'excalibur-escuro' : 'excalibur-claro';
     monaco.editor.defineTheme(name, { base: dark ? 'vs-dark' : 'vs', inherit: true, rules: [], colors: { 'editor.background': bg, 'editorCursor.foreground': ac, 'focusBorder': ac } });
     monaco.editor.setTheme(name);

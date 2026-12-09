@@ -64,8 +64,8 @@
 .tv-btn:hover { background: #333a44; } .tv-btn:active { transform: scale(.96); }
 .tv-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tv-btn.off { background: #f1f3f6; color: #1b1f26; }
-.tv-btn.sharing { background: var(--ac); color: var(--ac-ink, #fff); }
+.tv-btn.sharing { background: var(--ac-fill); color: var(--ac-fill-ink); }
 .tv-btn.hang { background: #e5484d; width: 64px; border-radius: 24px; } .tv-btn.hang:hover { background: #d13d42; }
-.tv-btn:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+.tv-btn:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 2px; }
 .tv-ring { position: absolute; right: 16px; top: 14px; z-index: 5; display: flex; align-items: center; gap: 10px; width: min(420px, calc(100% - 32px)); padding: 12px 14px; border-radius: 14px; background: var(--card, var(--s1)); border: 1px solid var(--border); box-shadow: 0 14px 40px rgba(0,0,0,.35); animation: tvring 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .tv-ring { animation: none; } }

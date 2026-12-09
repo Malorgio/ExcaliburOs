@@ -16,7 +16,7 @@
 /* conversa nova: saudação e caixa no meio da janela */
 .ai-main.vazia .ai-msgs { flex: 0 1 auto; margin-top: auto; padding: 0 0 18px; } .ai-main.vazia .ai-in { margin-bottom: auto; padding-bottom: 9vh; } .ai-main.vazia .ai-in .box { max-width: 680px; }
 .ai-ola { text-align: center; } .ai-ola h2 { margin: 0; font-size: 26px; font-weight: 500; letter-spacing: -.01em; text-wrap: balance; } .ai-ola p { margin: 8px auto 0; max-width: 460px; font-size: 13px; }
-.typing::after { content: "▍"; color: var(--accent); animation: blink 1s steps(2) infinite; }
+.typing::after { content: "▍"; color: var(--ac-text); animation: blink 1s steps(2) infinite; }
 @container (max-width: 520px) { .split { grid-template-columns: minmax(120px, 38%) 1fr; } .ai { grid-template-columns: 1fr; } .ai-side { display: none; } .kv { grid-template-columns: 1fr; } }
 .ai-top { flex-wrap: wrap; row-gap: 6px; } .ai-top > * { min-width: 0; }
 /* ---------- Nova › Agente */

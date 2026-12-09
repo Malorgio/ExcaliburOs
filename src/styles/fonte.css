@@ -20,7 +20,7 @@
 .gf-tile { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--s2); color: var(--text); font-size: 17px; line-height: 1; cursor: pointer; overflow: hidden; }
 .gf-tile:hover { box-shadow: inset 0 0 0 1px var(--muted); }
 .gf-tile.on { background: var(--accent-soft, var(--s2)); color: var(--accent-2, var(--ac)); box-shadow: inset 0 0 0 1.5px currentColor; }
-.gf-tile:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+.gf-tile:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 1px; }
 .gf-tile.drop { outline: 2px dashed var(--ac); }
 .gf-add { background: none; color: var(--muted); }
 .gf-pasta { display: grid; place-items: center; font-size: 10px; font-weight: 600; }
@@ -30,7 +30,7 @@
 .gf-chip { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 12.5px; cursor: pointer; }
 .gf-chip:hover { background: var(--s2); }
 .gf-chip.on { background: var(--accent-soft, var(--s2)); border-color: transparent; color: var(--accent-2, var(--ac)); font-weight: 600; }
-.gf-chip:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+.gf-chip:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 1px; }
 
 .gf-main { flex: 1; min-width: 0; overflow: auto; padding: 12px 18px 24px; }
 .gf-res-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
@@ -42,7 +42,7 @@
 .gf-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--s1); cursor: pointer; min-width: 0; overflow: hidden; }
 .gf-results.lista .gf-card { border-radius: 0; border-width: 0 0 1px; }
 .gf-card:hover { border-color: var(--muted); }
-.gf-card:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+.gf-card:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 2px; }
 .gf-card-head { display: flex; align-items: flex-start; gap: 8px; }
 .gf-card-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .gf-card-t strong { font-size: 15px; }
@@ -66,7 +66,7 @@
 .gf-tab { display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 13.5px; cursor: pointer; white-space: nowrap; }
 .gf-tab.on { color: var(--accent-2, var(--ac)); border-bottom-color: currentColor; font-weight: 600; }
 .gf-tab:disabled { opacity: .4; cursor: default; }
-.gf-tab:focus-visible { outline: 2px solid var(--ac); }
+.gf-tab:focus-visible { outline: 2px solid var(--ac-text); }
 .gf-styles { display: flex; flex-direction: column; }
 .gf-style { padding: 12px 0; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
 .gf-style-h { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }

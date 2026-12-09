@@ -166,12 +166,12 @@ export function setPosition(p) { side = ['left', 'right'].includes(p) ? p : 'bot
 export function init(settings) {
   // ordens salvas antes da Avalon virar o navegador: `home` -> `browser`, sem repetir
   if (settings.dock_order?.length) {
-    // migrações: `home` virou a Avalon (`browser`); o Editor de Documentos virou o Escritório
+    // migrações: `home` virou a Avalon (`browser`); o Editor de Documentos virou o Escritório; Hub e Operador viraram o Camelot (#144)
     const hasOffice = settings.dock_order.includes('office');
-    const map = (a) => (a === 'home' ? 'browser' : a === 'editor' && !hasOffice ? 'office' : a);
+    const map = (a) => (a === 'home' ? 'browser' : a === 'editor' && !hasOffice ? 'office' : a === 'hub' || a === 'ops' ? 'camelot' : a);
     pinned = [...new Set(settings.dock_order.map(map))].filter((a) => APPS[a]);
     // apps novos entram uma vez no Dock de quem já tinha um Dock salvo (depois, removê-los é respeitado)
-    for (const [id, after] of [['studio', 'office'], ['agenda', 'fluxo'], ['mosaic', 'studio'], ['library', 'reader'], ['git', 'studio'], ['code', 'studio'], ['ops', 'agenda'], ['hub', 'ops'], ['player', 'library']]) {
+    for (const [id, after] of [['studio', 'office'], ['agenda', 'fluxo'], ['mosaic', 'studio'], ['library', 'reader'], ['git', 'studio'], ['code', 'studio'], ['camelot', 'agenda'], ['player', 'library']]) {
       let seen = false;
       try { seen = localStorage.getItem('exc.dock.seen.' + id) === '1'; localStorage.setItem('exc.dock.seen.' + id, '1'); } catch { seen = true; }
       if (!seen && !pinned.includes(id)) { const i = pinned.indexOf(after); pinned.splice(i < 0 ? pinned.length : i + 1, 0, id); persist(); }

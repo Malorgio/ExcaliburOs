@@ -35,7 +35,7 @@ test('caixas coloridas por categoria: todo app tem categoria e o glifo tem contr
     assert.ok(APP_CATEGORIA[id] && CATEGORIAS[APP_CATEGORIA[id]], `sem categoria: ${id}`);
     const c = TILE_COLORS[id].toLowerCase();
     assert.match(c, /^#[0-9a-f]{6}$/, `sem cor: ${id}`);
-    const escuro = contrast(c, mix(c, '#202329', 0.16));
+    const escuro = contrast(c, mix(c, '#171A1F', 0.16));
     const claroGlifo = mix(c, '#000000', 0.72), claro = contrast(claroGlifo, mix(c, '#ffffff', 0.13));
     assert.ok(escuro >= 3, `${id} escuro ${escuro.toFixed(2)}`);
     assert.ok(claro >= 3, `${id} claro ${claro.toFixed(2)}`);

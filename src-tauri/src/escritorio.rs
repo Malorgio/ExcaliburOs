@@ -47,7 +47,8 @@ fn es<E: std::fmt::Display>(e: E) -> String {
     e.to_string()
 }
 
-/// Ao lado do executável (app instalado) ou na pasta de compilação do motor (desenvolvimento).
+/// Ao lado do executável (app instalado: `tools/empacotar.sh` o põe em `Contents/MacOS`, decisão #142) ou na pasta de
+/// compilação do motor (desenvolvimento).
 fn achar() -> Option<PathBuf> {
     const NOME: &str = "excalibur-escritorio";
     let lado = std::env::current_exe().ok().and_then(|p| Some(p.parent()?.join(NOME)));

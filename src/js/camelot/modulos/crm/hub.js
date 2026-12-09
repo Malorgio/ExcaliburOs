@@ -1,11 +1,12 @@
-// Hub (CRM): Início, Funil, Leads, Contas, Contatos e Atividades. Dados no SQLite local (hub.rs).
+// Hub (CRM): Início, Funil, Leads, Contas, Contatos, Atividades e Marketing. Dados no SQLite local (hub.rs).
 // Modelo inspirado no SuiteCRM, reescrito do zero. Integra com o Operador (cliente, proposta; aceite → ganha),
 // a Agenda (atividades com data viram evento ou lembrete) e o Courier (escrever e-mail; o envio vira atividade).
+// Desde a decisão #144 não é mais um app: os módulos CRM e Marketing do Camelot montam esta tela com só as suas seções.
 // Todo texto vindo do banco entra por textContent (el()); nada de HTML guardado.
-import { invoke, pickSave, pickFile } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, overlayHooks, encolhivel } from '../util.js';
-import { popMenu } from '../desktop/menu.js';
-import { parseMoney, fmtMoney, thisMonth } from '../workspace/controle-core.js';
+import { invoke, pickSave, pickFile } from '../../../api.js';
+import { el, clear, toast, errMsg, confirmBox, overlayHooks, encolhivel, usarCss } from '../../../util.js';
+import { popMenu } from '../../../desktop/menu.js';
+import { parseMoney, fmtMoney, thisMonth } from '../../../workspace/controle-core.js';
 import {
   STAGES, STAGE_LABEL, stageProbability, isClosed, neighborStage, ACCOUNT_KINDS, LEAD_STATUS, LEAD_SOURCES, ACTIVITY_KINDS, PARENT_LABEL,
   isOpenLead, forecast, wonIn, byStage, activityState, ACTIVITY_STATE, fmtDue, search, contactsCsv, initials, ymdOf, fmtDoc,
@@ -66,15 +67,23 @@ function formDialog(title, fields, { ok = 'Salvar', width = 480, extra = null } 
   });
 }
 
-let current = null;
-
-let mk = null; // módulo do Marketing, quando aberto
-export async function mount(root, ctx) {
-  if (!document.getElementById('op-css')) document.head.append(el('link', { id: 'op-css', rel: 'stylesheet', href: 'styles/operador.css' }));
-  if (!document.getElementById('hub-css')) document.head.append(el('link', { id: 'hub-css', rel: 'stylesheet', href: 'styles/hub.css' }));
-  const S = { sec: ctx?.payload?.section || 'inicio', d: { accounts: [], contacts: [], leads: [], opps: [], activities: [] }, detail: null, q: '', leadFilter: 'abertos', actFilter: 'pendentes' };
-  const nav = el('nav', { class: 'st-nav', 'aria-label': 'Seções do Hub' });
-  encolhivel(nav, 'hub', 'as seções', { icones: true }); // decisão #132
+/**
+ * Monta o CRM em `root`. Todo o estado fica neste fechamento (várias janelas do Camelot ao mesmo tempo).
+ * opcoes: { secoes?: ids visíveis, titulo?, lado?: chave do encolher, voltar?: () => void (botão "Camelot"),
+ *           fora?: (base, secao, payload) => void (seção que mora em outro módulo) }.
+ * Devolve o controle { go, reload, off }; `off` solta o evento e o Marketing.
+ */
+export async function montar(root, ctx, opcoes = {}) {
+  await Promise.all([usarCss('operador'), usarCss('hub')]);
+  const visiveis = SECTIONS.filter(([k]) => !opcoes.secoes || opcoes.secoes.includes(k));
+  const pedida = ctx?.payload?.section;
+  let mk = null; // módulo do Marketing, quando aberto
+  const S = { sec: visiveis.some(([k]) => k === pedida) ? pedida : visiveis[0][0], d: { accounts: [], contacts: [], leads: [], opps: [], activities: [] }, detail: null, q: '', leadFilter: 'abertos', actFilter: 'pendentes' };
+  // ficha pedida por outro módulo (ex.: Contatos do Camelot): { kind: 'conta'|'contato'|'lead'|'oportunidade', id }
+  const fichaPedida = ctx?.payload?.detail;
+  if (fichaPedida?.kind && fichaPedida.id) S.detail = { kind: fichaPedida.kind, id: fichaPedida.id };
+  const nav = el('nav', { class: 'st-nav', 'aria-label': `Seções de ${opcoes.titulo || 'Hub'}` });
+  encolhivel(nav, opcoes.lado || 'hub', 'as seções', { icones: true }); // decisão #132
   const page = el('div', { class: 'page col st-page op-page hub-page' });
   root.append(el('div', { class: 'st op hub' }, nav, el('div', { class: 'st-scroll' }, page)));
 
@@ -209,7 +218,7 @@ export async function mount(root, ctx) {
     } catch { /* toast */ }
   }
   async function toOperador(a) {
-    try { await call('hub_account_to_operador', { id: a.id }); await reload(); toast('Cliente cadastrado no Operador.'); } catch { /* toast */ }
+    try { await call('hub_account_to_operador', { id: a.id }); await reload(); toast('Cliente cadastrado em Vendas.'); } catch { /* toast */ }
   }
   async function toProposal(o) {
     if (o.op_proposal) return openProposal(o);
@@ -217,7 +226,7 @@ export async function mount(root, ctx) {
       const proposal = await call('hub_opp_to_proposal', { id: o.id });
       await reload();
       openProposal({ op_proposal: proposal });
-      toast('Rascunho de proposta criado no Operador. Quando o cliente aceitar lá, a oportunidade vira ganha aqui.');
+      toast('Rascunho de proposta criado em Vendas. Quando o cliente aceitar lá, a oportunidade vira ganha aqui.');
     } catch { /* toast */ }
   }
   async function exportContacts() {
@@ -400,7 +409,7 @@ export async function mount(root, ctx) {
       return [head(a.name, chip(ACCOUNT_KINDS[a.kind] || a.kind), back('Contas'),
         el('button', { class: 'btn', text: 'Editar', onclick: () => editAccount(a) }),
         emailBtn({ to: a.email || contacts.find((c) => c.email)?.email, name: a.email ? '' : contacts.find((c) => c.email)?.name, kind: 'conta', id }),
-        el('button', { class: 'btn', text: a.op_party ? 'Abrir no Operador' : 'Cadastrar no Operador', title: 'Cria (uma vez) o cliente no Operador para propostas e contas a receber', onclick: () => (a.op_party ? ctx.openApp?.('ops', { payload: { section: 'pessoas' } }) : toOperador(a)) })),
+        el('button', { class: 'btn', text: a.op_party ? 'Abrir em Vendas' : 'Cadastrar em Vendas', title: 'Cria (uma vez) o cliente em Vendas para propostas e contas a receber', onclick: () => (a.op_party ? ctx.openApp?.('ops', { payload: { section: 'pessoas' } }) : toOperador(a)) })),
       el('div', { class: 'st-group hub-fields' }, field('Ramo', a.industry), field('CNPJ/CPF', fmtDoc(a.doc)), field('E-mail', a.email), field('Telefone', a.phone),
         a.website ? el('div', { class: 'hub-field' }, el('span', { class: 'muted', text: 'Site' }), el('a', { href: '#', text: a.website, onclick: (e) => { e.preventDefault(); ctx.navigate?.(a.website); } })) : null,
         field('Cidade', a.city), field('Observações', a.notes)),
@@ -441,9 +450,9 @@ export async function mount(root, ctx) {
       return [head(o.title, chip(STAGE_LABEL[o.stage], 'st-' + o.stage), back(S.sec === 'funil' ? 'Funil' : 'Voltar'), el('button', { class: 'btn', text: 'Editar', onclick: () => editOpp(o) }),
         el('button', { class: 'btn', text: 'Etapa ▾', onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); popMenu(r.left, r.bottom + 4, stageMenu(o)); } }),
         emailBtn({ to: byId('contacts', o.contact)?.email || byId('accounts', o.account)?.email, name: byId('contacts', o.contact)?.name, kind: 'oportunidade', id, subject: o.title }),
-        el('button', { class: 'btn primary', text: o.op_proposal ? 'Abrir proposta' : 'Gerar proposta', title: 'Rascunho de proposta no Operador com o valor da oportunidade', onclick: () => toProposal(o) })),
+        el('button', { class: 'btn primary', text: o.op_proposal ? 'Abrir proposta' : 'Gerar proposta', title: 'Rascunho de proposta em Vendas com o valor da oportunidade', onclick: () => toProposal(o) })),
       o.op_proposal && o.proposal_number ? el('div', { class: 'op-hint' }, el('strong', { text: `Proposta ${o.proposal_number}` }), chip(PROPOSAL_STATUS[o.proposal_status] || o.proposal_status, o.proposal_status),
-        el('span', { class: 'muted', text: 'Aceita no Operador → oportunidade ganha com o valor da proposta; recusada → perdida.' })) : null,
+        el('span', { class: 'muted', text: 'Aceita em Vendas → oportunidade ganha com o valor da proposta; recusada → perdida.' })) : null,
       el('div', { class: 'op-kpis small' },
         el('div', { class: 'op-kpi' }, el('span', { class: 'muted', text: 'Valor' }), el('strong', { text: money(o.amount) })),
         el('div', { class: 'op-kpi' }, el('span', { class: 'muted', text: 'Probabilidade' }), el('strong', { text: `${o.probability}%` })),
@@ -463,26 +472,30 @@ export async function mount(root, ctx) {
   // Marketing: módulo próprio, carregado só quando a seção abre (marketing.js)
   function pageMarketing() {
     const host = el('div', { class: 'mk' });
-    if (!document.getElementById('mk-css')) document.head.append(el('link', { id: 'mk-css', rel: 'stylesheet', href: 'styles/marketing.css' }));
-    import('./marketing.js').then((m) => { mk = m; return m.render(host, { formDialog, head, table, chip, tabs }); }).catch((e) => toast(errMsg(e), true));
+    Promise.all([usarCss('marketing'), import('./marketing.js')])
+      .then(([, m]) => { mk = m; return m.render(host, { formDialog, head, table, chip, tabs }); }).catch((e) => toast(errMsg(e), true));
     return [host];
   }
 
   // ---------- navegação
   const pages = { inicio: pageInicio, funil: pageFunil, leads: pageLeads, contas: pageContas, contatos: pageContatos, atividades: pageAtividades, marketing: pageMarketing };
-  function go(sec) { if (!pages[sec]) return; S.sec = sec; S.detail = null; S.q = ''; paint(); page.parentElement.scrollTop = 0; }
-  // Courier (e-mail enviado) e Operador (proposta aceita/recusada) avisam; o Hub recarrega se estiver aberto
+  function go(sec) {
+    if (!pages[sec]) return;
+    if (!visiveis.some(([k]) => k === sec)) return void opcoes.fora?.('hub', sec); // mora em outro módulo do Camelot
+    S.sec = sec; S.detail = null; S.q = ''; paint(); page.parentElement.scrollTop = 0;
+  }
+  // Courier (e-mail enviado) e Vendas (proposta aceita/recusada) avisam; o CRM recarrega se estiver aberto
   const onChanged = () => { reload(); };
   document.addEventListener('exc-hub-changed', onChanged);
-  current = { go, reload, off: () => { document.removeEventListener('exc-hub-changed', onChanged); mk?.desligar(); } };
+  const voltar = opcoes.voltar ? el('button', { class: 'st-nav-btn cm-voltar', title: 'Voltar aos módulos do Camelot', onclick: opcoes.voltar },
+    svg('<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>'), el('span', { text: 'Camelot' })) : null;
   function paint() {
-    clear(nav).append(nav.botaoEncolher, el('div', { class: 'st-nav-title', text: 'Hub' }),
-      ...SECTIONS.map(([k, n, d]) => el('button', { class: 'st-nav-btn' + (S.sec === k ? ' on' : ''), 'aria-current': S.sec === k ? 'page' : null, onclick: () => go(k) }, svg(d), el('span', { text: n }))));
+    clear(nav).append(nav.botaoEncolher, ...(voltar ? [voltar] : []), el('div', { class: 'st-nav-title', text: opcoes.titulo || 'Hub' }),
+      ...visiveis.map(([k, n, d]) => el('button', { class: 'st-nav-btn' + (S.sec === k ? ' on' : ''), 'aria-current': S.sec === k ? 'page' : null, onclick: () => go(k) }, svg(d), el('span', { text: n }))));
     // a ficha aberta (de qualquer seção) ocupa a página até "‹ Voltar"
     clear(page).append(...(S.detail ? detailView() : pages[S.sec]()).filter(Boolean));
   }
   await load();
   paint();
+  return { go, reload, off: () => { document.removeEventListener('exc-hub-changed', onChanged); mk?.desligar(); mk = null; } };
 }
-export function onOpen(opts) { if (opts?.payload?.section) current?.go(opts.payload.section); else current?.reload(); }
-export function unmount() { current?.off(); current = null; }

@@ -32,8 +32,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | `agenda` | **Agenda** | Calendário, lembretes, .ics | real | — |
 | `fluxo` | **Fluxo** | Quadros de tarefas: listas, cartões, etiquetas, checklists, modelos e fundos | real | Colaboração entre computadores |
 | `expenses` | **Controle** | Finanças pessoais em centavos, categorias, 50/30/20, CSV | real | Metas por categoria |
-| `ops` | **Operador** | Propostas, cadastros, financeiro e folha de pagamento (férias, 13º, rescisão) | real | Estoque e notas fiscais |
-| `hub` | **Hub** | CRM: contas, contatos, leads com conversão, funil de oportunidades; Marketing (segmentos, e-mails em blocos, campanhas A/B pelo Brevo, relatórios) | real | Marketing com conta real do Brevo; outros provedores |
+| `camelot` | **Camelot** | Gestão da empresa em grade de módulos (#144): CRM (contas, contatos, leads com conversão, funil, atividades), Vendas (propostas, cadastros, itens), Financeiro, RH e Folha (férias, 13º, rescisão), Marketing (segmentos, e-mails em blocos, campanhas A/B pelo Brevo, relatórios), Contatos (cadastro único de parceiros para CRM e Vendas, com possíveis duplicados; #149), Configurações, Estoque (saldo, custo médio, mínimo, inventário; #145) , Compras (pedidos a fornecedores; receber entra no estoque e em A pagar; #145) e Faturamento (faturas de cobrança sem valor fiscal, da proposta aceita ou avulsas, com parcelas e baixa no estoque; #146) e PDV (venda de balcão com leitor de código de barras, troco e cupom não fiscal; #147, com sessão de caixa: abertura, sangria, suprimento e fechamento com diferença; #148). Os ids antigos `hub` e `ops` abrem o Camelot | real (módulos herdados do Hub e do Operador); a grade, Contatos, Estoque, Compras, Faturamento e PDV ainda sem testes e autoteste rodados no Mac | NF-e/NFS-e/NFC-e; PDV com um caixa por vez; Marketing com conta real do Brevo |
 | `reader` | **Leitor** | PDF, HTML e imagens avulsos | real | Sumário do PDF |
 | `library` | **Livreiro** | Biblioteca de EPUB e PDF com estante, coleções, leitor paginado e destaques | real | — |
 | `ai` | **Nova** | Assistente de IA local que age nos apps com confirmação; nunca lê o Cofre; rosto animado que reage ao pedido | real | Estabilidade com modelos pequenos |
@@ -59,7 +58,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | id | Nome | Função | Estado | O que falta |
 |---|---|---|---|---|
 | `mail` | **Courier** | E-mail IMAP/SMTP: pastas, rascunhos, anexos, HTML isolado | parcial | Teste com contas reais |
-| `chat` | **Morse** | Contatos e mensagens cifradas ponta a ponta (Nostr, NIP‑17) | parcial | Grupos, arquivos, teste com relays reais |
+| `chat` | **Arauto** (ex-Morse, #152) | Chat de equipe 100% local no estilo do Slack: servidores sem administrador, canais, DMs, fios, reações, menções, busca; agenda de contatos | parcial | Rede local escrita (#153: convites, sincronização assinada e cifrada, presença) mas não compilada nem testada entre duas máquinas; arquivos, notificações; migração das equipes da Távola |
 | `meet` | **Tavola** | Equipes, canais e chamadas de vídeo ponto a ponto | parcial | TURN, chamada com a Tavola fechada |
 | `elo` | **Elo** | O celular no computador pela rede local: pelo navegador do celular (sem instalar) texto nos dois sentidos e bateria; notificações, mensagens e chamadas com o app | parcial | App do celular (Android e iOS) para notificações, mensagens e chamadas |
 | `rede` | **Rede** | Aparelhos na rede local (IP, MAC, fabricante, nome, histórico de presença), tráfego deste Mac, Elo automático, registro | parcial | Varredura no app instalado com a permissão de Rede Local do macOS; adaptadores para roteadores com API (MikroTik, UniFi, OpenWrt); aviso e revogação no celular |

@@ -8,7 +8,7 @@
 .app-erro code { display: block; margin-top: 6px; padding: 8px; border-radius: 6px; background: var(--s2); white-space: pre-wrap; word-break: break-word; -webkit-user-select: text; user-select: text; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
 .btn { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; } .btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--accent); color: var(--ac-ink); border-color: var(--accent); font-weight: 600; }
+.btn.primary { background: var(--ac-fill); color: var(--ac-fill-ink); border-color: var(--ac-fill); font-weight: 600; }
 .muted { color: var(--muted); } h1,h2,h3 { font-weight: 600; } h2 { font-size: 15px; margin-bottom: 10px; }
 .row { display: flex; gap: 8px; align-items: center; } .col { display: flex; flex-direction: column; gap: 8px; }
 .grow { flex: 1; }
@@ -24,8 +24,8 @@
 .notes { display: grid; grid-template-columns: 200px 260px 1fr; height: 100%; }
 .notes > div { min-height: 0; overflow: auto; border-right: 1px solid var(--border); padding: 10px; }
 .notes .side { background: var(--panel); } .notes .editor { padding: 0; display: flex; flex-direction: column; border-right: 0; }
-.wikilink { color: var(--accent); cursor: pointer; border-bottom: 1px dashed var(--accent); } .wikilink.ghost { opacity: .6; }
-.tag { color: var(--accent); }
+.wikilink { color: var(--ac-text); cursor: pointer; border-bottom: 1px dashed var(--accent); } .wikilink.ghost { opacity: .6; }
+.tag { color: var(--ac-text); }
 
 /* chat / mail */
 .split { display: grid; grid-template-columns: 280px 1fr; height: 100%; } .split > div { overflow: auto; padding: 12px; border-right: 1px solid var(--border); min-height: 0; }
@@ -47,14 +47,14 @@ input[type="color"] { width: 44px; height: 30px; padding: 2px; cursor: pointer; 
 input[type="checkbox"] { accent-color: var(--ac); }
 /* Merlim */
 .merlim { display: flex; flex-direction: column; height: 100%; }
-#dock.drop { outline: 1px solid var(--accent); }
+#dock.drop { outline: 1px solid var(--ac-text); }
 /* Fluxo */
 .fluxo { display: flex; height: 100%; }
 .fc-meta { display: flex; gap: 10px; font-size: 11px; margin-top: 4px; }
 .fluxo-modal { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.35); z-index: 5; }
 /* Controle */
 .controle { container-type: inline-size; padding: 18px; display: flex; flex-direction: column; gap: 14px; overflow: auto; height: 100%; }
-.controle .pos { color: var(--accent); }
+.controle .pos { color: var(--ac-text); }
 
 /* ---------- Escritório */
 .win-body > .office { height: 100%; display: flex; flex-direction: column; min-height: 0; }
@@ -90,14 +90,14 @@ input[type="checkbox"].sw { appearance: none; -webkit-appearance: none; width: 3
 input[type="checkbox"].sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .16s; }
 input[type="checkbox"].sw:checked { background: var(--ac); border-color: var(--ac); }
 input[type="checkbox"].sw:checked::after { transform: translateX(15px); }
-input[type="checkbox"].sw:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+input[type="checkbox"].sw:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 2px; }
 input[type="checkbox"].sw:disabled { opacity: .5; cursor: default; }
 @media (prefers-reduced-motion: reduce) { input[type="checkbox"].sw, input[type="checkbox"].sw::after { transition: none; } }
 
 /* ---------- Ajustes com barra lateral (como no protótipo) */
 .st { display: flex; height: 100%; min-height: 0; }
 @keyframes rpspin { to { transform: rotate(360deg); } }
-.btn.link { background: none; border: 0; color: var(--ac); padding: 0; }
+.btn.link { background: none; border: 0; color: var(--ac-text); padding: 0; }
 
 /* Ícones de contorno (icons.js) e botões só de ícone */
 .ic { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
@@ -105,7 +105,7 @@ input[type="checkbox"].sw:disabled { opacity: .5; cursor: default; }
 .icb { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
 .icb:hover:not(:disabled) { background: var(--s2); color: var(--text); }
 .icb.on { color: var(--accent-2, var(--ac)); background: var(--accent-soft, var(--s2)); }
-.icb:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+.icb:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 1px; }
 .icb:disabled { opacity: .4; cursor: default; }
-.icb-badge { position: absolute; top: 1px; right: 0; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--ac); color: var(--ac-ink, #fff); font-size: 9.5px; font-weight: 700; line-height: 15px; text-align: center; }
+.icb-badge { position: absolute; top: 1px; right: 0; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--ac-fill); color: var(--ac-fill-ink); font-size: 9.5px; font-weight: 700; line-height: 15px; text-align: center; }
 .export-print { position: fixed; left: -100000px; top: 0; }

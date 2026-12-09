@@ -10,16 +10,42 @@ const short = (s, n = 140) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 /** Destinos. `accepts(item)` decide se aparece; `run(item, ui)` executa (pode abrir um passo extra no painel). */
 const TARGETS = [
   {
-    id: 'morse', label: 'Morse', hint: 'Mensagem cifrada (Nostr) para um contato', accepts: (i) => !!(i.text || i.url),
+    id: 'arauto', label: 'Arauto', hint: 'Publica num canal ou conversa da sua equipe (fica neste computador)', accepts: (i) => !!(i.text || i.url),
+    async run(item, ui) {
+      const destinos = [];
+      try {
+        const v = await invoke('ar_state');
+        for (const s of v.servers) {
+          const vs = await invoke('ar_server', { id: s.id });
+          const nome = (c) => (c.kind === 'dm' ? (c.members.filter((id) => id !== v.me).map((id) => vs.members.find((m) => m.id === id)?.name || 'alguém').join(', ') || 'Você (anotações)') : `#${c.name}`);
+          for (const c of vs.channels.filter((x) => !x.archived)) destinos.push({ s, c, nome: nome(c) });
+        }
+      } catch (e) { toast(errMsg(e), true); return; }
+      if (!destinos.length) { toast('Nenhum servidor no Arauto ainda. Crie um primeiro.', true); wm.open('chat'); ui.close(); return; }
+      const msg = [item.title ? `**${item.title}**` : '', item.text, item.url].filter(Boolean).join('\n\n');
+      ui.step('Publicar no Arauto em…', destinos.map(({ s, c, nome }) => ({
+        label: nome, sub: s.name,
+        run: async () => {
+          try {
+            await invoke('ar_send', { channel: c.id, text: msg.slice(0, 40000), parent: null });
+            toast(`Publicado em ${nome} (${s.name}).`); ui.close();
+            wm.open('chat', { payload: { server: s.id, channel: c.id } });
+          } catch (e) { toast(errMsg(e), true); }
+        },
+      })));
+    },
+  },
+  {
+    id: 'tavola', label: 'Távola', hint: 'Mensagem cifrada (Nostr) para um contato com npub', accepts: (i) => !!(i.text || i.url),
     async run(item, ui) {
       let contacts = [];
       try { contacts = await invoke('contacts_list'); } catch (e) { toast(errMsg(e), true); return; }
-      if (!contacts.length) { toast('Nenhum contato no Morse ainda. Adicione um contato primeiro.', true); wm.open('chat'); ui.close(); return; }
+      if (!contacts.length) { toast('Nenhum contato com npub ainda. Adicione a npub na agenda do Arauto.', true); wm.open('chat'); ui.close(); return; }
       const msg = [item.title, item.text, item.url].filter(Boolean).join('\n\n');
-      ui.step('Enviar pelo Morse para…', contacts.map((c) => ({
+      ui.step('Enviar pela Távola para…', contacts.map((c) => ({
         label: c.name, sub: c.npub.slice(0, 16) + '…',
         run: async () => {
-          try { await invoke('chat_send', { to: c.npub, text: msg.slice(0, 20000) }); toast(`Enviado para ${c.name} pelo Morse.`); ui.close(); } catch (e) { toast(errMsg(e), true); }
+          try { await invoke('chat_send', { to: c.npub, text: msg.slice(0, 20000) }); toast(`Enviado para ${c.name} pela Távola.`); ui.close(); } catch (e) { toast(errMsg(e), true); }
         },
       })));
     },

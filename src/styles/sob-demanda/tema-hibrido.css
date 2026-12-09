@@ -1,22 +1,22 @@
 /* Tema Híbrido (decisão #124): o claro com as colunas da esquerda das janelas escuras (a Dock e a Albion escurecem por
    barras-escuras.css). Carregado só com o Híbrido escolhido. Mesmos tokens do tema escuro, que passam no contraste AA. */
-:root[data-laterais="escuras"] :is(.ac-lado, .notes > .side, .mail-folders, .ai-side, .morse-side, .ag-side, .st-nav, .bn-side,
+:root[data-laterais="escuras"] :is(.ac-lado, .notes > .side, .mail-folders, .ai-side, .ar-rail, .ar-side, .ag-side, .st-nav, .bn-side,
   .mu-nav, .lv-lado, .tl-lado, .mz-side, .tm-rail, .rp-left, .cd-side, .fxq-lado) {
-  --bg: #17191D; --s1: #202329; --s2: #2A2E36;
-  --fg: #E8EAF0; --dim: #A0A6B2; --bd: #383D47;
-  --glass: rgba(32, 35, 41, .97);
-  --ctl: #3a3f4a; --ctl-f: #4b5160;
+  --bg: #0F1115; --s1: #171A1F; --s2: #22252C;
+  --fg: #F3F4F6; --dim: #9CA3AF; --bd: #2A2E36; --toggle-off: #6B7280;
+  --glass: rgba(23, 26, 31, .94);
+  --ctl: #2F333C; --ctl-f: #3E434D;
   --danger-bg: #3b1518; --danger-bd: #7f1d1d; --danger-fg: #fca5a5;
   --warn-bg: #2a2110; --warn-bd: #78350f; --warn-fg: #fcd34d;
   --ok-bg: #12261d; --ok-bd: #1f5e43;
   --tile-bg-mix: 16%; --tile-bd-mix: 22%; --tile-base: var(--s1);
   /* os apelidos são resolvidos na raiz: refeitos aqui para seguir as cores escuras */
   --panel: var(--bg); --card: var(--s1); --border: var(--bd); --text: var(--fg); --muted: var(--dim);
-  --accent-soft: color-mix(in srgb, var(--ac) 14%, var(--s1));
+  --accent-soft: color-mix(in srgb, var(--ac) 16%, var(--s1));
   background-color: var(--panel); color: var(--fg); color-scheme: dark;
 }
 /* sem destaque próprio, o do tema escuro (o do claro fica abaixo de 4,5:1 sobre o escuro) */
-:root[data-laterais="escuras"]:not([data-destaque]) :is(.ac-lado, .notes > .side, .mail-folders, .ai-side, .morse-side, .ag-side,
+:root[data-laterais="escuras"]:not([data-destaque]) :is(.ac-lado, .notes > .side, .mail-folders, .ai-side, .ar-rail, .ar-side, .ag-side,
   .st-nav, .bn-side, .mu-nav, .lv-lado, .tl-lado, .mz-side, .tm-rail, .rp-left, .cd-side, .fxq-lado) {
-  --ac: #8BA4C7; --ac-ink: #101418; --accent: var(--ac); --accent-2: var(--ac); --accent-soft: color-mix(in srgb, var(--ac) 14%, var(--s1));
+  --ac: #38B09D; --ac-ink: #0B0D12; --ac-hover: #5CC9B6; --ac-text: #38B09D; --ac-fill: #38B09D; --ac-fill-ink: #0B0D12; --ac-fill-hover: #5CC9B6; --accent: var(--ac); --accent-2: var(--ac); --accent-soft: color-mix(in srgb, var(--ac) 16%, var(--s1));
 }

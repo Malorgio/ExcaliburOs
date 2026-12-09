@@ -8,7 +8,7 @@
 .bw { display: flex; flex-direction: column; height: 100%; } .bw-tabs { display: flex; align-items: center; gap: 4px; padding: 5px 8px 0; background: var(--panel); }
 .bw-tabs .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; } .bw-tabs .tabs::-webkit-scrollbar { display: none; }
 .bw-content { flex: 1; min-height: 0; position: relative; overflow: auto; } .bw-idle { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 20px; }
-.dl-badge { position: absolute; top: -3px; right: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--accent); color: var(--ac-ink); font-size: 9px; line-height: 14px; text-align: center; }
+.dl-badge { position: absolute; top: -3px; right: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--ac-fill); color: var(--ac-fill-ink); font-size: 9px; line-height: 14px; text-align: center; }
 .perm-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--warn-bg); border-bottom: 1px solid var(--warn-bd); color: var(--text); font-size: 12px; } .perm-bar[hidden] { display: none; }
 
 /* ---------- Avalon: favoritos, previsão do tempo, downloads */
@@ -21,7 +21,7 @@
 .hm-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .hm-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px 10px; border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--text); cursor: pointer; min-width: 0; }
 .hm-tile:hover { background: var(--s2); border-color: var(--border); }
-.hm-tile:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+.hm-tile:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 1px; }
 .hm-badge { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 500; font-size: 19px; color: color-mix(in srgb, var(--fg) 80%, transparent); }
 .hm-badge svg { width: 21px; height: 21px; fill: currentColor; }
 /* mesma caixa da Dock quando "Caixas coloridas" está ligado (o JS põe data-icons no body) */
@@ -33,7 +33,7 @@ body[data-icons="tiles"] .hm-badge { color: var(--tile); background: color-mix(i
 .hm-note { font-size: 12px; margin: 0 0 10px; }
 .hm-city input { flex: 1; min-width: 0; }
 .hm-wx-now { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.hm-wx-ic { display: inline-grid; place-items: center; color: var(--ac); }
+.hm-wx-ic { display: inline-grid; place-items: center; color: var(--ac-text); }
 .hm-wx-ic.ic-sol, .hm-wx-ic.ic-parcial { color: #e8a93b; } .hm-wx-ic.ic-chuva, .hm-wx-ic.ic-garoa, .hm-wx-ic.ic-trovoada { color: #4f8fd6; } .hm-wx-ic.ic-nuvem, .hm-wx-ic.ic-neblina, .hm-wx-ic.ic-neve { color: var(--muted); }
 .hm-wx-t { font-size: 38px; font-weight: 300; line-height: 1; letter-spacing: -.02em; }
 .hm-wx-d { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
@@ -61,7 +61,7 @@ body[data-icons="tiles"] .hm-badge { color: var(--tile); background: color-mix(i
 .bw-compacta .tabs { flex: 1 1 45%; min-width: 120px; margin: 0; }
 .bw-compacta .tab { height: 32px; border-radius: 8px; }
 .bw-compacta .tab.active { background: var(--s2); color: var(--text); }
-.bw-compacta .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.bw-compacta .tab:focus-visible { outline: 2px solid var(--ac-text); outline-offset: -2px; }
 .bw-compacta .bw-end { flex: 1 1 55%; min-width: 200px; max-width: 760px; margin: 0; } /* endereço sempre à vista (decisão #133) */
 body.foco:not(.foco-ver) .win.foco .bw-compacta { display: none; }
 
@@ -84,18 +84,18 @@ body.foco:not(.foco-ver) .win.foco .bw-compacta { display: none; }
 .bw-grupo { display: flex; align-items: center; gap: 2px; flex: none; }
 .bw-tool .ib, .bw-tabs .ib { position: relative; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; display: inline-grid; place-items: center; font-size: 0; color: var(--muted); background: transparent; transition: background .12s, color .12s; }
 .bw-tool .ib:hover, .bw-tabs .ib:hover { background: var(--s2); color: var(--text); }
-.bw-tool .ib:focus-visible, .bw-tabs .ib:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.bw-tool .ib.on { color: var(--accent); }
+.bw-tool .ib:focus-visible, .bw-tabs .ib:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 1px; }
+.bw-tool .ib.on { color: var(--ac-text); }
 .bw-tool:not(.bw-compacta) > .bw-end { flex: 1 1 auto; max-width: 880px; margin: 0 auto; }
 .bw-end { min-width: 0; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 3px 0 12px; border-radius: 10px; background: var(--s2); border: 1px solid transparent; transition: background .12s, border-color .12s; }
 .bw-end:hover { border-color: var(--border); }
 .bw-end:focus-within { background: var(--s1); border-color: var(--accent); box-shadow: var(--ring); }
 .bw-end input { flex: 1; min-width: 0; height: 100% !important; padding: 0 !important; border: 0 !important; background: transparent !important; border-radius: 0 !important; box-shadow: none !important; outline: none; color: var(--text); font-size: 13.5px; }
 .bw-seguro { display: inline-flex; flex: none; color: var(--muted); } .bw-seguro:empty { display: none; }
-.bw-seguro .bw-ic svg { width: 15px; height: 15px; } .bw-seguro.aberto { color: var(--warn-fg, #b45309); } .bw-seguro.tor { color: var(--accent); }
+.bw-seguro .bw-ic svg { width: 15px; height: 15px; } .bw-seguro.aberto { color: var(--warn-fg, #b45309); } .bw-seguro.tor { color: var(--ac-text); }
 .bw-star { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; display: inline-grid; place-items: center; color: var(--muted); background: transparent; }
 .bw-star:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); color: var(--text); } .bw-star .bw-ic svg { width: 16px; height: 16px; }
-.bw-star.on { color: var(--accent); } .bw-star.on svg { fill: currentColor; }
+.bw-star.on { color: var(--ac-text); } .bw-star.on svg { fill: currentColor; }
 .bw-tabs:not(.bw-compacta) { gap: 6px; padding: 7px 10px 0; } .bw-tabs:not(.bw-compacta) .tab { height: 32px; border-radius: 8px 8px 0 0; padding: 0 6px 0 10px; }
 .bw-tabs:not(.bw-compacta) > .ib { width: 28px; height: 28px; margin-bottom: 2px; }
 .dl-badge { top: 2px; right: 1px; }

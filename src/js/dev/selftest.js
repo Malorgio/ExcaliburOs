@@ -42,7 +42,7 @@ export async function run() {
     const naDock = [...document.querySelectorAll('#dock .dk')].map((b) => b.dataset.app).filter((a) => DEFAULT_DOCK.includes(a));
     assert(DEFAULT_DOCK.length === 10 && DEFAULT_DOCK.filter((a) => APPS[a]).every((a) => naDock.includes(a)), `Dock inicial: ${naDock}`);
     // os passos antigos clicam em apps que saíram da Dock padrão (Leitor, Cofre, Fluxo…): fixa todos, só neste HOME temporário
-    dock.setPinned(['browser', 'apps', 'ai', 'files', 'notes', 'reader', 'library', 'player', 'office', 'studio', 'code', 'git', 'mosaic', 'fluxo', 'agenda', 'ops', 'hub', 'expenses', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'].filter((a) => APPS[a]));
+    dock.setPinned(['browser', 'apps', 'ai', 'files', 'notes', 'reader', 'library', 'player', 'office', 'studio', 'code', 'git', 'mosaic', 'fluxo', 'agenda', 'camelot', 'expenses', 'mail', 'chat', 'meet', 'vault', 'privacy', 'settings', 'trash'].filter((a) => APPS[a]));
     return `${DEFAULT_DOCK.join(', ')}`;
   });
 
@@ -72,8 +72,13 @@ export async function run() {
     await waitFor(() => w.querySelector('.st-page h2')?.textContent === 'Sobre' && w.querySelector('.st-hero'), 3000, 'seção Sobre');
     [...w.querySelectorAll('.st-nav-btn')].find((b) => b.textContent === 'Mesa e Dock').click();
     await waitFor(() => w.querySelector('.st-page input.sw[role="switch"]'), 3000, 'chave deslizante');
+    // busca rápida (decisão #154): sem acento acha com acento; Enter abre a seção
+    const q = w.querySelector('.st-busca input'); q.value = 'notificacoes'; q.dispatchEvent(new Event('input'));
+    assert([...w.querySelectorAll('.st-nav-btn')].map((b) => b.textContent).join('|') === 'Notificações', 'busca rápida dos Ajustes');
+    q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await waitFor(() => w.querySelector('.st-page h2')?.textContent === 'Notificações', 2000, 'Enter abre a seção achada');
     w.querySelector('.win-ctl .c').click();
-    return `versão ${a.version}; seções e chave deslizante ok`;
+    return `versão ${a.version}; seções, busca rápida e chave deslizante ok`;
   });
   await step('Ajustes: salvar e ler', async () => {
     const s = await invoke('settings_set', { patch: { wallpaper: 'plain', theme: 'dark' } });
@@ -186,7 +191,7 @@ export async function run() {
     return `conv ${conv}`;
   });
 
-  await step('Morse: agenda de contatos no banco local', async () => {
+  await step('Távola: contatos Nostr no banco local', async () => {
     const npub = 'npub10elfcs4fr0l0r8af98jlmgdh9c8tcxjvz9qkw038js35mp4dma8qzvjptg';
     await rejects(invoke('contact_save', { npub: npub.slice(0, -1) + 'h', name: 'Ana' }), /inválida/);
     await rejects(invoke('contact_save', { npub, name: '' }), /nome/);
@@ -238,10 +243,10 @@ export async function run() {
     const b = await runAgent({ text: 'Crie uma nota chamada "Ideias do projeto" com três ideias curtas para um app de tarefas.', model, confirm });
     const notes = await invoke('notes_search', { query: 'Ideias do projeto' });
     assert(notes.length || b.steps.some((x) => x.name === 'create_note' && x.status === 'done'), `nota: ${JSON.stringify(b.steps.map((x) => [x.name, x.status, x.error]))} | ${b.reply}`);
-    const c = await runAgent({ text: 'Ligue para o Carlos Real.', model, confirm });
-    assert(asked.includes('call_contact'), `ligação sem pedir confirmação: ${JSON.stringify(c.steps.map((x) => [x.name, x.status]))} | ${c.reply}`);
+    const c = await runAgent({ text: 'Apague da agenda o compromisso "Reunião com Carlos" de amanhã.', model, confirm });
+    assert(asked.includes('delete_event'), `exclusão sem pedir confirmação: ${JSON.stringify(c.steps.map((x) => [x.name, x.status]))} | ${c.reply}`);
     const trail = [a, b, c].map((r) => r.steps.map((x) => `${x.name}:${x.status}`).join('+')).join(' | ');
-    return `${model} em ${Math.round((Date.now() - t0) / 1000)}s: compromisso às 15h, nota criada, ligação só com confirmação (negada) [${trail}] — “${c.reply.slice(0, 60)}”`;
+    return `${model} em ${Math.round((Date.now() - t0) / 1000)}s: compromisso às 15h, nota criada, exclusão só com confirmação (negada) [${trail}] — “${c.reply.slice(0, 60)}”`;
   });
 
   await step('Avalon: favorito com o logo do site; botão com hidden some de verdade (QR do Elo)', async () => {
@@ -635,13 +640,13 @@ export async function runUi() {
       const fundo = getComputedStyle(dk).backgroundColor, texto = getComputedStyle(notch).color, janela = getComputedStyle(document.body).backgroundColor;
       assert(escuro(fundo) && !escuro(texto) && !escuro(janela), `Dock ${fundo}, texto da Albion ${texto}, mesa ${janela}`);
       const ac = getComputedStyle(notch).getPropertyValue('--accent').trim();
-      assert(ac.toUpperCase() === '#8BA4C7', `destaque do tema claro nas barras escuras: ${ac}`);
+      assert(ac.toUpperCase() === '#38B09D', `destaque do tema claro nas barras escuras: ${ac}`);
       assert((await invoke('settings_get')).bars_dark === true, 'não gravou');
       [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Ajustes')?.querySelector('.win-ctl .c')?.click(); // salvar redesenha o painel: o interruptor antigo já saiu da janela
     } finally {
       aplica(await invoke('settings_set', { patch: { theme: saved.theme, accent: saved.accent, bars_dark: saved.bars_dark } }));
     }
-    return 'tema claro: Dock e Albion escuras, janelas claras, destaque #8BA4C7, gravado; tema restaurado';
+    return 'tema claro: Dock e Albion escuras, janelas claras, destaque #38B09D, gravado; tema restaurado';
   });
 
   await step('Tema Híbrido: Dock, Albion e colunas da esquerda escuras com janelas claras; coluna das Notas encolhe e lembra', async () => {
@@ -670,7 +675,7 @@ export async function runUi() {
       assert(escuro(getComputedStyle(lado).backgroundColor) && !escuro(getComputedStyle(lado).color), `coluna das Notas ${getComputedStyle(lado).backgroundColor} / ${getComputedStyle(lado).color}`);
       assert(!escuro(getComputedStyle(editor).backgroundColor) || getComputedStyle(editor).backgroundColor === 'rgba(0, 0, 0, 0)', `editor escureceu: ${getComputedStyle(editor).backgroundColor}`);
       const ac = getComputedStyle(lado).getPropertyValue('--accent').trim();
-      assert(ac.toUpperCase() === '#8BA4C7', `destaque na coluna escura: ${ac}`);
+      assert(ac.toUpperCase() === '#38B09D', `destaque na coluna escura: ${ac}`);
       const b = lado.querySelector(':scope > .lado-encolher');
       assert(b && b.getAttribute('aria-label') === 'Encolher as pastas', `botão de encolher: ${b?.getAttribute('aria-label')}`);
       const w0 = lado.offsetWidth;
@@ -684,7 +689,7 @@ export async function runUi() {
       lado2.querySelector(':scope > .lado-encolher').click();
       await waitFor(() => lado2.offsetWidth === w0, 2000, 'coluna de volta').catch(() => { throw new Error(`não voltou: ${lado2.offsetWidth}px (antes ${w0}px)`); });
       fecha('Notas');
-      return `Híbrido: Dock e colunas escuras, janelas claras, destaque #8BA4C7; Notas ${w0}→52px, lembrado ao reabrir e de volta`;
+      return `Híbrido: Dock e colunas escuras, janelas claras, destaque #38B09D; Notas ${w0}→52px, lembrado ao reabrir e de volta`;
     } finally {
       try { localStorage.removeItem('excalibur.lado.notas'); } catch { /* sem armazenamento */ }
       aplica(await invoke('settings_set', { patch: { theme: saved.theme, accent: saved.accent, bars_dark: saved.bars_dark } }));
@@ -1080,7 +1085,7 @@ export async function runUi() {
     assert(lk.textContent.includes('Teste Excalibur') && /\d{2}:\d{2}/.test(lk.querySelector('.lk-clock').textContent), 'nome e relógio no bloqueio');
     assert(lk.querySelector('.lk-date').textContent.match(/\d{4}$/), 'data completa');
     const senha = lk.querySelector('.lk-senha');
-    assert(lk.querySelector('.lk-card .lk-campo .lk-ir') && lk.querySelector('.lk-rodape .lk-acoes') && lk.querySelector('.lk-caps'), 'cartão com campo, aviso de Caps Lock e barra de ações');
+    assert(lk.querySelector('.lk-card .lk-campo .lk-senha') && lk.querySelector('.lk-card .lk-ir')?.textContent === 'Desbloquear' && lk.querySelector('.lk-rodape .lk-acoes') && lk.querySelector('.lk-caps'), 'cartão com campo, botão Desbloquear, aviso de Caps Lock e barra de ações');
     assert(document.getElementById('dock').inert && document.getElementById('windows').inert, 'janelas e Dock fora do alcance do teclado e do leitor de tela');
     lk.querySelector('.lk-olho').click(); assert(senha.type === 'text', 'mostrar senha'); lk.querySelector('.lk-olho').click();
     // teclado virtual digita no campo
@@ -1146,22 +1151,63 @@ export async function runUi() {
     return '.docx com título, negrito e lista; cartão criado pelo painel Enviar para…';
   });
 
-  await step('Morse: contato com telefone pelo formulário e botões dos mensageiros', async () => {
-    const w = await focusApp('Morse');
-    (await waitFor(() => w.querySelector('.morse-side button[aria-label="Novo contato"]'), 4000, 'botão Novo contato')).click();
-    const dlg = await waitFor(() => document.querySelector('[role=dialog][aria-label="Novo contato"]'), 2000, 'ficha');
-    const set = (label, v) => { const i = dlg.querySelector(`[aria-label="${label}"]`); i.value = v; };
-    set('Nome', 'Carla Teste'); set('Telefone (com DDD)', '(31) 91234-5678'); set('E-mail', 'carla@exemplo.com');
-    [...dlg.querySelectorAll('button')].find((b) => b.textContent === 'Salvar').click();
-    await waitFor(() => !document.querySelector('[role=dialog][aria-label="Novo contato"]'), 3000, 'ficha fecha');
-    const hero = await waitFor(() => w.querySelector('.morse-hero'), 3000, 'contato aberto');
-    assert(hero.textContent.includes('Carla Teste') && hero.textContent.includes('+55 31 91234-5678'), hero.textContent);
-    const enabled = [...w.querySelectorAll('.morse-app')].filter((b) => !b.disabled).map((b) => b.dataset.svc).join();
-    assert(enabled === 'whatsapp,telegram,signal,sms,tel,facetime,mail', enabled);
-    const people = await invoke('people_list');
-    assert(people.some((p) => p.name === 'Carla Teste' && p.phone === '+5531912345678'), JSON.stringify(people));
-    await rejects(invoke('morse_open', { service: 'whatsapp', phone: 'abc' }), /inválid/);
-    return 'contato salvo em E.164; 7 botões habilitados (os apps externos não são abertos no teste)';
+  await step('Arauto: servidor sem administrador, canal, mensagem em Markdown, fio, reação, busca, canal privado, DM, rede local e convite', async () => {
+    document.querySelectorAll('#windows .win[aria-label="Arauto"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    const w = await focusApp('Arauto');
+    (await waitFor(() => w.querySelector('.ar-srv.mais'), 4000, 'botão +')).click();
+    (await waitFor(() => [...document.querySelectorAll('.ar-dialogo button')].find((x) => x.textContent === 'Criar servidor'), 2000, 'escolha Criar servidor')).click();
+    const campo = await waitFor(() => [...document.querySelectorAll('.card input')].find((i) => i.parentElement.textContent.includes('Nome do novo servidor')), 2000, 'pergunta do nome');
+    campo.value = 'Equipe Teste';
+    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await waitFor(() => w.querySelector('.ar-side h2')?.textContent === 'Equipe Teste' && /geral/.test(w.querySelector('.ar-main .ar-cab h3')?.textContent || ''), 4000, 'servidor aberto em #geral');
+    const caixa = w.querySelector('.ar-main textarea');
+    caixa.value = 'Olá **equipe**\n```\nconst x = 1;\n```';
+    caixa.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const msg = await waitFor(() => w.querySelector('.ar-main .ar-msg .ar-texto strong'), 4000, 'mensagem na tela');
+    assert(msg.textContent === 'equipe' && msg.closest('.ar-texto').querySelector('pre code')?.textContent === 'const x = 1;', msg.closest('.ar-texto').innerHTML);
+    const v = await invoke('ar_state');
+    const srv = v.servers.find((s) => s.name === 'Equipe Teste');
+    const vs = await invoke('ar_server', { id: srv.id });
+    assert(vs.members.length === 1 && vs.members[0].me && vs.channels.some((c) => c.name === 'geral'), JSON.stringify(vs));
+    const geral = vs.channels.find((c) => c.name === 'geral');
+    const [raiz] = (await invoke('ar_messages', { channel: geral.id, before: null })).slice(-1);
+    await invoke('ar_send', { channel: geral.id, text: 'resposta no fio', parent: raiz.id });
+    const fio = await invoke('ar_thread', { id: raiz.id });
+    assert(fio.length === 2 && fio[1].parent === raiz.id, JSON.stringify(fio));
+    const r = await invoke('ar_react', { id: raiz.id, emoji: '👍' });
+    assert(r.reactions[0]?.emoji === '👍' && r.reactions[0].mine, JSON.stringify(r.reactions));
+    const achou = await invoke('ar_search', { server: srv.id, query: 'ÉQUIPE' });
+    assert(achou.length === 1 && achou[0].msg.id === raiz.id, JSON.stringify(achou));
+    const priv = await invoke('ar_channel_create', { server: srv.id, name: 'Diretoria Geral', private: true, topic: null, members: null });
+    const dm = await invoke('ar_dm_open', { server: srv.id, members: [] });
+    assert(dm === await invoke('ar_dm_open', { server: srv.id, members: [] }), 'DM de anotações duplicada');
+    const vs2 = await invoke('ar_server', { id: srv.id });
+    assert(vs2.channels.find((c) => c.id === priv)?.name === 'diretoria-geral' && vs2.channels.find((c) => c.id === dm)?.kind === 'dm', JSON.stringify(vs2.channels));
+    await rejects(invoke('ar_send', { channel: geral.id, text: '   ', parent: null }), /Escreva/);
+    // Etapa 3 (#153): rede local e convite (com o Cofre desbloqueado lá em cima; bloqueado, o erro tem de ser o amigável)
+    let rede = '';
+    const net = await invoke('ar_net_start').catch((e) => ({ erro: String(e) }));
+    if (net.erro) {
+      assert(/desbloqueie o Cofre/.test(net.erro), net.erro);
+      await rejects(invoke('ar_invite', { server: srv.id }), /Cofre/);
+      rede = '; rede: Cofre bloqueado, recusa amigável';
+    } else {
+      assert(net.active && net.port > 0 && (await invoke('ar_net_status')).active, JSON.stringify(net));
+      assert((await invoke('ar_presence', { server: srv.id })).includes(vs.members[0].id), 'eu fora da presença');
+      const cv = await invoke('ar_invite', { server: srv.id }).catch((e) => ({ erro: String(e) }));
+      if (cv.erro) assert(/rede local/.test(cv.erro), cv.erro); // máquina sem Wi‑Fi/cabo
+      else assert(/^ARAUTO-[A-Za-z0-9_-]{70,76}$/.test(cv.code) && cv.svg.startsWith('<svg') && cv.port === net.port, JSON.stringify(cv));
+      assert(cv.erro || (await invoke('ar_state')).servers.find((s) => s.id === srv.id)?.shared, 'servidor não marcado como em rede');
+      await rejects(invoke('ar_join', { code: 'ARAUTO-lixo' }), /inválido/);
+      rede = cv.erro ? '; rede ligada (sem IP local para convite)' : `; rede ligada na porta ${net.port}, convite de ${cv.code.length} caracteres com QR`;
+    }
+    await invoke('ar_server_delete', { id: srv.id });
+    assert(!(await invoke('ar_state')).servers.some((s) => s.id === srv.id), 'servidor não saiu');
+    w.querySelector('.win-ctl .c').click();
+    await invoke('ar_net_stop');
+    assert(!(await invoke('ar_net_status')).active, 'rede continuou ligada');
+    return 'servidor criado (sem admin), #geral, negrito e bloco de código renderizados, fio, 👍, busca sem acento, #diretoria-geral privado, DM de anotações única' + rede;
   });
 
   await step('Código: abre pasta, edita no Monaco, salva com ⌘S, ⌘P, ⇧⌘P e Localizar nos arquivos', async () => {
@@ -1583,9 +1629,9 @@ export async function runUi() {
     return `96 KB conferidos sem rede; removido com arquivos para a Lixeira (${lixo.length} item)`;
   });
 
-  await step('Hub: novo lead pelo formulário, converter em conta/contato/oportunidade e mover a oportunidade no Funil pelo teclado', async () => {
+  await step('Camelot › CRM: novo lead pelo formulário, converter em conta/contato/oportunidade e mover a oportunidade no Funil pelo teclado', async () => {
     (await import('../windows/wm.js')).open('hub', { payload: { section: 'leads' } });
-    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Hub' && focusedWin(), 5000, 'janela do Hub');
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Camelot' && focusedWin()?.querySelector('[data-modulo="crm"]') && focusedWin(), 5000, 'Camelot › CRM');
     const dialogo = (titulo) => waitFor(() => document.querySelector(`[role="dialog"][aria-label="${titulo}"]`), 3000, `diálogo ${titulo}`);
     const preencher = (d, rotulo, valor) => { const i = d.querySelector(`[aria-label="${rotulo}"]`); assert(i, `campo ${rotulo}`); i.value = valor; i.dispatchEvent(new Event('input', { bubbles: true })); };
     const nome = `Lead Autoteste ${Date.now() % 100000}`;
@@ -1616,13 +1662,13 @@ export async function runUi() {
     return `${nome} → conta, contato e oportunidade de R$ 12.500,00; etapa ${antes} → ${depois}`;
   });
 
-  await step('Hub › Marketing: segmento pela tela com contagem ao vivo, e-mail em blocos, campanha A/B pelo Brevo (de teste, em 127.0.0.1), vencedora, resultados e descadastro', async () => {
+  await step('Camelot › Marketing: segmento pela tela com contagem ao vivo, e-mail em blocos, campanha A/B pelo Brevo (de teste, em 127.0.0.1), vencedora, resultados e descadastro', async () => {
     await invoke('bainha_itens').catch(() => invoke('bainha_desbloquear', { mestra: 'senha-mestra-teste', secretKey: null }));
     await invoke('mk_selftest_provider'); // Brevo de mentira: exige rodapé e List-Unsubscribe; devolve entregas, aberturas, cliques e um descadastro
     for (let i = 0; i < 9; i++) await invoke('hub_lead_save', { lead: { id: 0, name: `Pessoa Marketing ${i}`, email: `mk${i}@mkteste.com`, source: 'evento', status: 'novo', company: 'Camelot' } });
     await invoke('mk_settings_save', { sender: { nome: 'Távola Redonda', email: 'contato@tavola.com.br', endereco: 'Rua do Castelo, 1 — Camelot' } });
     (await import('../windows/wm.js')).open('hub', { payload: { section: 'marketing' } });
-    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Hub' && focusedWin()?.querySelector('.mk-abas') && focusedWin(), 6000, 'Hub › Marketing');
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Camelot' && focusedWin()?.querySelector('.mk-abas') && focusedWin(), 6000, 'Camelot › Marketing');
     // segmento pela tela: origem = evento E domínio = mkteste.com
     byText(w, '[role="tab"]', 'Segmentos').click();
     (await waitFor(() => byText(w, '.btn', 'Novo segmento'), 3000, 'botão Novo segmento')).click();
@@ -2323,29 +2369,186 @@ export async function runLeakScenarios() {
     assert(tabs >= 1 && s.existing.length === 0 && s.active === null, `abas na barra: ${tabs}; ${JSON.stringify(s)}`);
     return `${tabs} aba(s) hibernada(s) na barra, nenhum WebView criado`;
   });
-  await step('Morse: WhatsApp e Telegram dentro da janela, troca em 1 clique, fechar libera', async () => {
-    document.querySelectorAll('#windows .win[aria-label="Morse"] .win-ctl .c').forEach((b) => b.click());
+  await step('Camelot: grade de módulos, abrir e voltar, ids antigos, Contatos unificados sem duplicar e Nova proposta indo para Vendas', async () => {
+    const wm = await import('../windows/wm.js');
+    document.querySelectorAll('#windows .win[aria-label="Camelot"] .win-ctl .c').forEach((b) => b.click());
     await sleep(300);
-    const w = await focusApp('Morse');
-    const tab = (n) => [...w.querySelectorAll('.morse-tab')].find((b) => b.textContent.includes(n));
-    await waitFor(() => ['Morse', 'WhatsApp', 'Telegram', 'Signal'].every((n) => tab(n)), 5000, 'abas');
-    const wait = async (cond) => { let st; for (let i = 0; i < 40; i++) { st = await invoke('messenger_state'); if (cond(st)) return st; await sleep(250); } return st; };
-    tab('WhatsApp').click();
-    let st = await wait((x) => x.active === 'whatsapp' && x.visible && x.open.includes('whatsapp'));
-    assert(st.visible && /^https:\/\/web\.whatsapp\.com/.test(st.url || ''), `${JSON.stringify(st)} notch:${!!document.getElementById('notch')} menu:${!!document.querySelector('.menu')} janela no topo:${focusedWin()?.getAttribute('aria-label')} ponto central:${document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('[id], .win')?.id}`);
-    tab('Telegram').click();
-    st = await wait((x) => x.active === 'telegram' && x.open.includes('telegram'));
-    assert(st.visible && /^https:\/\/web\.telegram\.org/.test(st.url || '') && st.open.length === 2, JSON.stringify(st));
-    tab('Morse').click();
-    st = await wait((x) => !x.visible);
-    assert(!st.visible && w.querySelector('.morse-side'), 'Morse não voltou');
-    await rejects(invoke('messenger_open', { service: 'signal', phone: null }), /desconhecido/);
+    wm.open('camelot');
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Camelot' && focusedWin()?.querySelector('.office-grid') && focusedWin(), 5000, 'grade do Camelot');
+    const tiles = [...w.querySelectorAll('.office-tile strong')].map((s) => s.textContent);
+    for (const m of ['CRM', 'Vendas', 'Financeiro', 'RH e Folha', 'Marketing', 'Contatos', 'Configurações', 'Estoque', 'Compras', 'Faturamento', 'PDV']) assert(tiles.includes(m), `falta o módulo ${m}: ${tiles}`);
+    const tile = (nome) => [...w.querySelectorAll('.office-tile')].find((x) => x.querySelector('strong')?.textContent === nome);
+    tile('Financeiro').click();
+    await waitFor(() => w.querySelector('[data-modulo="financeiro"] .op-kpis'), 4000, 'Financeiro › Visão geral');
+    assert(w.querySelector('.win-title').textContent === 'Financeiro — Camelot', w.querySelector('.win-title').textContent);
+    // Nova proposta mora em Vendas: a mesma janela troca de módulo e abre o editor
+    byText(w, '.btn', 'Nova proposta').click();
+    await waitFor(() => w.querySelector('[data-modulo="vendas"] .op-lines'), 4000, 'editor de proposta em Vendas');
+    byText(w, '.st-nav-btn', 'Camelot').click();
+    await waitFor(() => w.querySelector('.office-grid'), 3000, 'voltou à grade');
+    // id antigo reaproveita a janela
+    const n = wm.byApp('camelot').length;
+    wm.open('hub', { payload: { section: 'contas' } });
+    await waitFor(() => w.querySelector('[data-modulo="crm"]'), 4000, 'hub → Camelot › CRM');
+    assert(wm.byApp('camelot').length === n, 'o id antigo abriu outra janela');
+    // cadastro único (#149): a conta nova do CRM já nasce com parceiro; aparece uma vez em Contatos e a ficha edita os dois
+    const nome = `Contato Unificado ${Date.now() % 100000}`;
+    const conta = await invoke('hub_account_save', { account: { id: 0, name: nome, kind: 'cliente', industry: '', doc: '', email: 'unif@exemplo.com', phone: '', website: '', city: '', notes: '', op_party: null } });
+    const parte = (await invoke('hub_all')).accounts.find((a) => a.id === conta)?.op_party;
+    assert(parte && (await invoke('op_parties')).find((p) => p.id === parte)?.client === true, 'conta cliente sem parceiro cliente');
+    assert(await invoke('hub_account_to_operador', { id: conta }) === parte, 'hub_account_to_operador criou outro parceiro');
+    byText(w, '.st-nav-btn', 'Camelot').click();
+    (await waitFor(() => tile('Contatos'), 3000, 'módulo Contatos')).click();
+    const linhas = await waitFor(() => w.querySelector('[data-modulo="contatos"] .op-table') && [...w.querySelectorAll('[data-modulo="contatos"] .op-tr')].filter((r) => r.textContent.includes(nome)), 4000, 'lista de Contatos');
+    assert(linhas.length === 1 && linhas[0].textContent.includes('CRM · Vendas'), `esperava 1 linha CRM · Vendas: ${linhas.map((l) => l.textContent)}`);
+    linhas[0].click();
+    const ficha = await waitFor(() => document.querySelector('.share-overlay [role="dialog"][aria-label="Editar cadastro"]'), 3000, 'ficha do parceiro');
+    ficha.querySelector('input[type="email"]').value = 'novo@exemplo.com';
+    byText(ficha, 'button', 'Salvar').click();
+    await sleep(600);
+    assert((await invoke('hub_all')).accounts.find((a) => a.id === conta)?.email === 'novo@exemplo.com', 'e-mail editado em Contatos não chegou à conta do CRM');
+    // mesmo nome sem documento: possível duplicado; juntar passa a proposta para o que fica
+    const copia = await invoke('op_party_save', { party: { id: 0, kind: 'fornecedor', name: `${nome.toUpperCase()} LTDA`, doc: '', email: '', phone: '', address: '', notes: '' } });
+    const prop = await invoke('op_proposal_save', { proposal: { id: 0, number: '', client: copia, title: 'Duplicado', status: 'rascunho', created: 0, valid_days: 15, discount: 0, terms: '', notes: '', lines: [{ description: 'x', qty: 1, unit: 'un', price: 100 }] } });
+    document.dispatchEvent(new CustomEvent('exc-hub-changed')); // Contatos relê os parceiros
+    (await waitFor(() => [...w.querySelectorAll('.st-nav-btn')].find((b) => b.textContent.trim().startsWith('Possíveis duplicados (')), 3000, 'contagem de duplicados')).click();
+    await waitFor(() => w.textContent.includes(`${nome.toUpperCase()} LTDA`), 3000, 'grupo de possíveis duplicados');
+    await invoke('op_party_merge', { fica: parte, sai: copia });
+    const depois = await invoke('op_parties');
+    assert(!depois.some((p) => p.id === copia) && depois.find((p) => p.id === parte)?.supplier === true, 'junção não somou os papéis');
+    assert((await invoke('op_proposals')).find((p) => p.id === prop)?.client === parte, 'proposta não passou para o cadastro que fica');
+    await rejects(invoke('op_party_delete', { id: parte }), /conta/);
     w.querySelector('.win-ctl .c').click();
-    st = await wait((x) => x.open.length === 0);
-    assert(st.open.length === 0, `WebViews continuam: ${JSON.stringify(st)}`);
-    return 'WhatsApp Web e Telegram Web abriram na janela; troca e fechamento ok';
+    return `${tiles.length} módulos; Financeiro → Vendas; hub → mesma janela; “${nome}” uma vez em Contatos, editado nos dois lados e juntado ao duplicado`;
   });
-  await step('Operador: proposta aceita vira conta a receber; folha de 2026 calculada e mostrada na tela', async () => {
+  await step('Camelot › Estoque e Compras: produto no mínimo vira pedido, recebido pela tela entra no estoque e em A pagar', async () => {
+    const wm = await import('../windows/wm.js');
+    const sufixo = Date.now() % 100000;
+    const nome = `Parafuso Teste ${sufixo}`;
+    const item = await invoke('op_item_save', { item: { id: 0, kind: 'produto', code: `PT-${sufixo}`, name: nome, unit: 'un', price: 100 } });
+    const forn = await invoke('op_party_save', { party: { id: 0, kind: 'fornecedor', name: `Ferragens ${sufixo}`, doc: '', email: '', phone: '', address: '', notes: '' } });
+    await invoke('op_stock_min_set', { item, min: 10 });
+    await rejects(invoke('op_stock_move', { movement: { item, kind: 'saida', qty: 1, cost: null, date: '2026-12-01', note: '' } }), /Saldo insuficiente/);
+    document.querySelectorAll('#windows .win[aria-label="Camelot"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    wm.open('camelot', { payload: { modulo: 'estoque' } });
+    const w = await waitFor(() => focusedWin()?.querySelector('[data-modulo="estoque"] .op-kpis') && focusedWin(), 5000, 'Estoque');
+    const linhaEstoque = () => [...w.querySelectorAll('[data-modulo="estoque"] .op-tr')].find((r) => r.textContent.includes(nome));
+    assert((await waitFor(linhaEstoque, 3000, 'produto no Estoque')).textContent.includes('Sem estoque'), linhaEstoque()?.textContent);
+    // reposição: o Estoque monta o pedido em Compras com o que está no mínimo
+    byText(w, '.btn', 'Pedir em Compras').click();
+    const linha = await waitFor(() => [...w.querySelectorAll('[data-modulo="compras"] .cm-compra-line:not(.op-lhead)')].find((l) => l.querySelector('input')?.value === nome), 4000, 'pedido sugerido em Compras');
+    assert(linha.querySelectorAll('input')[1].value === '20', `quantidade sugerida: ${linha.querySelectorAll('input')[1].value}`);
+    const sel = w.querySelector('[data-modulo="compras"] select[aria-label="Fornecedor"]');
+    sel.value = String(forn); sel.dispatchEvent(new Event('change'));
+    const custo = linha.querySelector('input[aria-label="Custo unitário"]');
+    custo.value = '2,50'; custo.dispatchEvent(new Event('input'));
+    byText(w, '.btn', 'Salvar').click();
+    await waitFor(() => /Pedido C\d{4}-\d{3}/.test(w.querySelector('[data-modulo="compras"] .op-head h2')?.textContent || ''), 4000, 'pedido salvo');
+    const numero = w.querySelector('[data-modulo="compras"] .op-head h2').textContent.replace('Pedido ', '');
+    byText(w, '.btn', 'Receber…').click();
+    (await waitFor(() => byText(document, '.share-overlay .btn.primary', 'Receber'), 3000, 'diálogo de recebimento')).click();
+    await waitFor(() => w.textContent.includes('Recebido em'), 4000, 'pedido recebido');
+    const s = (await invoke('op_stock')).find((x) => x.item === item);
+    assert(s && s.qty === 20 && s.cost === 250 && s.value === 5000, JSON.stringify(s));
+    const pagar = (await invoke('op_entries')).filter((e) => e.kind === 'pagar' && e.description.includes(numero));
+    assert(pagar.length === 1 && pagar[0].amount === 5000 && pagar[0].party === forn, JSON.stringify(pagar));
+    const pid = (await invoke('op_purchases')).find((x) => x.number === numero)?.id;
+    await rejects(invoke('op_purchase_delete', { id: pid }), /não se exclui/);
+    await invoke('op_stock_move', { movement: { item, kind: 'ajuste', qty: 18, cost: null, date: new Date().toISOString().slice(0, 10), note: 'contagem' } });
+    const movs = await invoke('op_stock_moves', { item });
+    assert(movs.length === 2 && movs.some((m) => m.kind === 'compra' && m.purchase === pid) && movs.some((m) => m.kind === 'ajuste' && m.qty === -2), JSON.stringify(movs));
+    // a outra ponta: o Estoque desta janela mostra o saldo novo
+    byText(w, '.st-nav-btn', 'Camelot').click();
+    (await waitFor(() => [...w.querySelectorAll('.office-tile')].find((x) => x.querySelector('strong')?.textContent === 'Estoque'), 3000, 'grade')).click();
+    await waitFor(() => linhaEstoque()?.textContent.includes('18 un') && linhaEstoque().textContent.includes('Em estoque'), 4000, 'saldo 18 no Estoque');
+    w.querySelector('.win-ctl .c').click();
+    return `${numero}: 20 un a R$ 2,50 recebidas (A pagar R$ 50,00), inventário 18; recebido não se exclui`;
+  });
+  await step('Camelot › Faturamento: proposta aceita faturada pela tela troca as parcelas, baixa o estoque e o cancelamento estorna', async () => {
+    const wm = await import('../windows/wm.js');
+    const sufixo = Date.now() % 100000;
+    const produto = `Lâmpada Teste ${sufixo}`;
+    const item = await invoke('op_item_save', { item: { id: 0, kind: 'produto', code: '', name: produto, unit: 'un', price: 1500 } });
+    await invoke('op_stock_move', { movement: { item, kind: 'entrada', qty: 5, cost: 800, date: '2026-12-01', note: '' } });
+    const client = await invoke('op_party_save', { party: { id: 0, kind: 'cliente', name: `Cliente Fatura ${sufixo}`, doc: '', email: '', phone: '', address: '', notes: '' } });
+    const pid = await invoke('op_proposal_save', { proposal: { id: 0, number: '', client, title: 'Iluminação', status: 'rascunho', created: 0, valid_days: 15, discount: 0, terms: '', notes: '',
+      lines: [{ description: produto, qty: 2, unit: 'un', price: 1500 }, { description: 'Instalação', qty: 1, unit: 'h', price: 9000 }] } });
+    await invoke('op_proposal_accept', { id: pid, firstDue: '2027-01-10', installments: 2 });
+    document.querySelectorAll('#windows .win[aria-label="Camelot"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    wm.open('camelot', { payload: { modulo: 'vendas', section: 'propostas', proposal: pid } });
+    const w = await waitFor(() => focusedWin()?.querySelector('[data-modulo="vendas"] .op-lines') && focusedWin(), 5000, 'proposta em Vendas');
+    (await waitFor(() => byText(w, '.btn', 'Faturar…'), 3000, 'botão Faturar')).click();
+    await waitFor(() => /Fatura F\d{4}-\d{3}/.test(w.querySelector('[data-modulo="faturamento"] .op-head h2')?.textContent || ''), 4000, 'rascunho da fatura');
+    const numero = w.querySelector('[data-modulo="faturamento"] .op-head h2').textContent.replace('Fatura ', '');
+    assert(w.querySelector('[data-modulo="faturamento"] .cm-compra-line:not(.op-lhead) select').value === String(item), 'item da proposta ligado ao produto do catálogo');
+    byText(w, '.btn', 'Emitir…').click();
+    const dlg = await waitFor(() => document.querySelector('.share-overlay'), 3000, 'diálogo de emissão');
+    assert(dlg.querySelector('input[type="checkbox"]')?.checked, 'baixa no estoque marcada por padrão');
+    byText(dlg, '.btn.primary', 'Emitir').click();
+    await waitFor(() => w.textContent.includes('Emitida em'), 4000, 'fatura emitida');
+    const entradas = await invoke('op_entries');
+    assert(!entradas.some((e) => e.proposal === pid), 'parcelas da proposta continuam no Financeiro');
+    const fat = (await invoke('op_invoices')).find((f) => f.number === numero);
+    assert(fat && fat.total === 12000 && fat.parcelas.length === 1 && fat.parcelas[0].amount === 12000 && fat.stock, JSON.stringify(fat));
+    assert((await invoke('op_stock')).find((s) => s.item === item)?.qty === 3, 'baixa de 2 unidades');
+    await rejects(invoke('op_invoice_from_proposal', { proposal: pid }), /já tem a fatura/);
+    await invoke('op_invoice_cancel', { id: fat.id, date: '2026-12-09' });
+    assert((await invoke('op_stock')).find((s) => s.item === item)?.qty === 5, 'estorno devolveu ao estoque');
+    assert(!(await invoke('op_entries')).some((e) => fat.parcelas.some((p) => p.id === e.id)), 'parcelas da fatura cancelada continuam');
+    w.querySelector('.win-ctl .c').click();
+    return `${numero}: R$ 120,00 em A receber no lugar das parcelas da proposta; 2 un baixadas e estornadas ao cancelar`;
+  });
+  await step('Camelot › PDV: caixa aberto, código de barras + Enter, troco, F2 conclui (estoque e Financeiro), cancelar estorna e fechamento com diferença', async () => {
+    const wm = await import('../windows/wm.js');
+    const codigo = `789${String(Date.now()).slice(-10)}`;
+    const item = await invoke('op_item_save', { item: { id: 0, kind: 'produto', code: codigo, name: `Café Teste ${codigo.slice(-4)}`, unit: 'un', price: 1890 } });
+    await invoke('op_stock_move', { movement: { item, kind: 'entrada', qty: 3, cost: 1200, date: '2026-12-01', note: '' } });
+    document.querySelectorAll('#windows .win[aria-label="Camelot"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    // caixa fechado não vende (decisão #148); abre com fundo de R$ 100,00
+    if (await invoke('op_cash_current')) await invoke('op_cash_close', { counted: 0, notes: 'autoteste' });
+    await rejects(invoke('op_sale_finish', { sale: { payment: 'pix', discount: 0, received: 0, lines: [{ item, qty: 1, price: 1890 }] } }), /caixa está fechado/);
+    await invoke('op_cash_open', { opening: 10000 });
+    wm.open('camelot', { payload: { modulo: 'pdv' } });
+    const w = await waitFor(() => focusedWin()?.querySelector('[data-modulo="pdv"] .cm-pdv-busca input') && focusedWin(), 5000, 'PDV');
+    const ler = async () => {
+      const b = w.querySelector('.cm-pdv-busca input');
+      b.value = codigo; b.dispatchEvent(new Event('input'));
+      w.querySelector('.cm-pdv-busca input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await sleep(100);
+    };
+    await ler(); await ler();
+    const linha = await waitFor(() => w.querySelector('.cm-pdv-linha'), 2000, 'item no carrinho');
+    assert(w.querySelectorAll('.cm-pdv-linha').length === 1 && linha.querySelector('input').value === '2', 'o mesmo código soma no carrinho');
+    const rec = w.querySelector('input[aria-label="Valor recebido em dinheiro"]');
+    rec.value = '50,00'; rec.dispatchEvent(new Event('change'));
+    await waitFor(() => w.querySelector('.cm-pdv-carrinho')?.textContent.includes('12,20'), 2000, 'troco de R$ 12,20');
+    w.querySelector('.cm-pdv-busca input').dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+    await waitFor(() => w.textContent.includes('Última venda') && !w.querySelector('.cm-pdv-linha'), 4000, 'venda concluída');
+    const hoje = (await invoke('op_sales', { date: null }))[0];
+    assert(hoje && hoje.total === 3780 && hoje.received === 5000 && hoje.payment === 'dinheiro' && hoje.status === 'concluida', JSON.stringify(hoje));
+    assert((await invoke('op_stock')).find((s) => s.item === item)?.qty === 1, 'baixa de 2');
+    const lanc = (await invoke('op_entries')).find((e) => e.description.startsWith(`Venda ${hoje.number}`));
+    assert(lanc && lanc.amount === 3780 && lanc.paid === lanc.due, JSON.stringify(lanc));
+    await rejects(invoke('op_sale_finish', { sale: { payment: 'pix', discount: 0, received: 0, lines: [{ item, qty: 2, price: 1890 }] } }), /Saldo insuficiente/);
+    await invoke('op_sale_cancel', { id: hoje.id });
+    assert((await invoke('op_stock')).find((s) => s.item === item)?.qty === 3, 'estorno');
+    assert(!(await invoke('op_entries')).some((e) => e.id === lanc.id), 'lançamento da venda cancelada continua');
+    // sessão de caixa: sangria acima do esperado recusa; suprimento soma; fechamento mostra a diferença
+    await rejects(invoke('op_cash_move', { kind: 'sangria', amount: 20000, note: '' }), /Não há tanto dinheiro/);
+    await invoke('op_cash_move', { kind: 'suprimento', amount: 1000, note: 'moedas' });
+    const nav = [...w.querySelectorAll('.st-nav button')].find((b) => b.textContent.includes('Caixa'));
+    nav.click();
+    await waitFor(() => w.textContent.includes('Esperado na gaveta') && w.textContent.includes('110,00'), 3000, 'caixa: esperado R$ 110,00 (venda cancelada não conta)');
+    const f = await invoke('op_cash_close', { counted: 10950, notes: '' });
+    assert(f.expected === 11000 && f.diff === -50 && f.sales === 0, JSON.stringify(f));
+    await rejects(invoke('op_sale_cancel', { id: hoje.id }), /./);
+    w.querySelector('.win-ctl .c').click();
+    return `${hoje.number}: 2 × R$ 18,90 em dinheiro, troco R$ 12,20; estoque 3 → 1 → 3 ao cancelar; caixa fechado com falta de R$ 0,50`;
+  });
+  await step('Camelot › Vendas e RH: proposta aceita vira conta a receber; folha de 2026 calculada e mostrada na tela', async () => {
     await rejects(invoke('op_party_save', { party: { id: 0, kind: 'cliente', name: 'X', doc: '111.111.111-11', email: '', phone: '', address: '', notes: '' } }), /inválido/);
     await invoke('op_company_set', { company: { name: 'Oficina Teste Ltda', doc: '11.222.333/0001-81', email: 'contato@teste.com', phone: '', address: 'Rua A, 1' } });
     const client = await invoke('op_party_save', { party: { id: 0, kind: 'cliente', name: 'Cliente Teste', doc: '529.982.247-25', email: '', phone: '', address: '', notes: '' } });
@@ -2362,17 +2565,17 @@ export async function runLeakScenarios() {
     const s = pr.slips.find((x) => x.name === 'Ana Teste');
     assert(s && s.irrf > 0 && s.net === s.gross - s.inss - s.irrf && s.fgts === 47200, JSON.stringify(s));
     const wm = await import('../windows/wm.js');
-    document.querySelectorAll('#windows .win[aria-label="Operador"] .win-ctl .c').forEach((b) => b.click());
+    document.querySelectorAll('#windows .win[aria-label="Camelot"] .win-ctl .c').forEach((b) => b.click());
     await sleep(300);
     wm.open('ops', { payload: { section: 'folha' } });
-    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Operador' && x.querySelector('.op-table')), 6000, 'folha na tela');
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Camelot' && x.querySelector('[data-modulo="rh"] .op-table')), 6000, 'folha na tela');
     assert(w.textContent.includes('Ana Teste'), 'funcionário não aparece');
-    [...w.querySelectorAll('.st-nav-btn')].find((b) => b.textContent === 'Propostas').click();
+    wm.open('ops', { payload: { section: 'propostas' } }); // Propostas mora em Vendas: a mesma janela troca de módulo
     await waitFor(() => w.textContent.includes('Site novo') && w.querySelector('.op-chip.aceita'), 3000, 'proposta aceita na lista');
     w.querySelector('.win-ctl .c').click();
     return `proposta ${p.number} em 3 parcelas; líquido R$ ${(s.net / 100).toFixed(2)} (INSS ${(s.inss / 100).toFixed(2)}, IRRF ${(s.irrf / 100).toFixed(2)})`;
   });
-  await step('Operador: férias, 13º e rescisão calculados; rescisão pela tela, lançada a pagar e funcionário inativado', async () => {
+  await step('Camelot › RH: férias, 13º e rescisão calculados; rescisão pela tela, lançada a pagar e funcionário inativado', async () => {
     const ana = (await invoke('op_employees')).find((e) => e.name === 'Ana Teste');
     assert(ana, 'funcionária da etapa anterior');
     const amt = (st, re) => st.lines.find((l) => re.test(l.label))?.amount ?? 0;
@@ -2383,10 +2586,10 @@ export async function runLeakScenarios() {
     await rejects(invoke('op_vacation', { employee: ana.id, start: '2026-12-01', absences: 40, days: 0, sell: false, average: 0 }), /faltas/);
     // rescisão pela tela: botão direito › Rescisão… › Calcular
     const wm = await import('../windows/wm.js');
-    document.querySelectorAll('#windows .win[aria-label="Operador"] .win-ctl .c').forEach((b) => b.click());
+    document.querySelectorAll('#windows .win[aria-label="Camelot"] .win-ctl .c').forEach((b) => b.click());
     await sleep(300);
     wm.open('ops', { payload: { section: 'folha' } });
-    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Operador' && x.querySelector('.op-table')), 6000, 'folha na tela');
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Camelot' && x.querySelector('[data-modulo="rh"] .op-table')), 6000, 'folha na tela');
     const row = [...w.querySelectorAll('.op-tr')].find((r) => r.textContent.includes('Ana Teste'));
     row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 300, clientY: 300 }));
     const item = await waitFor(() => [...document.querySelectorAll('.menu .it')].find((x) => x.textContent.includes('Rescisão…')), 2000, 'menu Rescisão');
@@ -2561,7 +2764,7 @@ export async function runLeakScenarios() {
       [{ id: 'c1', name: 'search_contacts', arguments: '{"query":"bruna"}' }],
       [{ id: 'c2', name: 'create_event', arguments: '{"title":"Café com Bruna","start":"2026-12-03T10:00","location":"Padaria"}' },
        { id: 'c3', name: 'create_note', arguments: '{"title":"Pauta do café","content":"- orçamento\\n- prazos"}' }],
-      [{ id: 'c4', name: 'call_contact', arguments: '{"who":"Bruna Agente"}' }],
+      [{ id: 'c4', name: 'delete_event', arguments: '{"id":999999,"title":"Reunião antiga"}' }],
       null,
     ];
     const seen = [];
@@ -2573,12 +2776,12 @@ export async function runLeakScenarios() {
       return calls ? { content: '', tool_calls: calls } : { content: 'Marquei o café com a Bruna na quarta às 10h e criei a pauta.', tool_calls: [] };
     };
     const asked = [];
-    const { reply, steps } = await runAgent({ text: 'marca um café com a Bruna quarta 10h, cria a pauta e liga pra ela', complete, confirm: async (c) => { asked.push(c.name); return false; } });
+    const { reply, steps } = await runAgent({ text: 'marca um café com a Bruna quarta 10h, cria a pauta e apaga a reunião antiga', complete, confirm: async (c) => { asked.push(c.name); return false; } });
     assert(/café/i.test(reply), reply);
     assert(seen.some((m) => m.role === 'tool' && /Bruna Agente/.test(m.content)), 'resultado da busca não voltou ao modelo');
-    assert(asked.join() === 'call_contact', `confirmação: ${asked}`);
+    assert(asked.join() === 'delete_event', `confirmação: ${asked}`);
     const st = Object.fromEntries(steps.map((x) => [x.name, x]));
-    assert(st.create_event.status === 'done' && st.create_note.status === 'done' && st.call_contact.status === 'denied', JSON.stringify(steps.map((x) => [x.name, x.status, x.error])));
+    assert(st.create_event.status === 'done' && st.create_note.status === 'done' && st.delete_event.status === 'denied', JSON.stringify(steps.map((x) => [x.name, x.status, x.error])));
     const occ = await invoke('agenda_range', { from: '2026-12-03T00:00', to: '2026-12-04T00:00' });
     assert(occ.some((o) => o.title === 'Café com Bruna' && o.location === 'Padaria'), 'compromisso não criado');
     const notes = await invoke('notes_search', { query: 'orçamento' });
@@ -2592,7 +2795,7 @@ export async function runLeakScenarios() {
     const { steps: s2 } = await runAgent({ text: 'x', complete: async () => (r2++ === 0 ? { content: '', tool_calls: [{ id: 'z', name: 'format_disk', arguments: '{}' }, { id: 'y', name: 'create_event', arguments: '{"title":"x","start":"amanhã"}' }] } : { content: 'ok', tool_calls: [] }) });
     assert(s2.every((x) => x.status === 'error'), JSON.stringify(s2));
     // decisão #137: a frase de ativação responde sem modelo, com o estado real do Elo; no modo total vão todas as ferramentas;
-    // mandar pelo Morse (que envia de verdade) pede o "sim" mesmo sendo uma ação comum
+    // mandar pela Távola (que envia de verdade) pede o "sim" mesmo sendo uma ação comum
     const ag = await import('../ai/nova-agent.js'), { toolSchemas } = await import('../ai/nova-tools.js');
     const at = await runAgent({ text: 'Ativar modo total de acesso para a Nova no Excalibur.', complete: async () => { throw new Error('a ativação não deveria chamar o modelo'); } });
     assert(ag.modoTotal() && /Modo total de acesso ligado/.test(at.reply) && /Elo: (nenhum celular pareado|pareado com|indisponível)/.test(at.reply) && /Cofre fica fora/.test(at.reply), at.reply);
@@ -2601,10 +2804,10 @@ export async function runLeakScenarios() {
     const r3 = await runAgent({ text: 'oi', confirm: async (c) => { pedido.push(c.name); return false; }, complete: async (msgs, tools) => {
       enviadas = enviadas || tools.length;
       assert(/Modo total de acesso ligado/.test(msgs[0].content) && /nunca lê o Cofre/.test(msgs[0].content), 'prompt do modo total');
-      return msgs.some((m) => m.role === 'tool') ? { content: 'ok', tool_calls: [] } : { content: '', tool_calls: [{ id: 'm1', name: 'message_contact', arguments: '{"who":"Bruna Agente","service":"morse","text":"Oi, Bruna!"}' }] };
+      return msgs.some((m) => m.role === 'tool') ? { content: 'ok', tool_calls: [] } : { content: '', tool_calls: [{ id: 'm1', name: 'message_contact', arguments: '{"who":"Bruna Agente","service":"tavola","text":"Oi, Bruna!"}' }] };
     } });
     assert(enviadas === toolSchemas().length, `modo total levou ${enviadas} de ${toolSchemas().length} ferramentas`);
-    assert(pedido.join() === 'message_contact' && r3.steps[0].status === 'denied', `Morse sem confirmação: ${JSON.stringify(r3.steps.map((x) => [x.name, x.status]))}`);
+    assert(pedido.join() === 'message_contact' && r3.steps[0].status === 'denied', `Távola sem confirmação: ${JSON.stringify(r3.steps.map((x) => [x.name, x.status]))}`);
     const des = await runAgent({ text: 'desativar modo total' });
     assert(!ag.modoTotal() && /desligado/.test(des.reply), des.reply);
     // Nova rápida abre com ⌥Espaço e fecha com Esc
@@ -2612,7 +2815,7 @@ export async function runLeakScenarios() {
     const q = await waitFor(() => document.querySelector('.nq input'), 4000, 'Nova rápida');
     q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await waitFor(() => !document.querySelector('.nq'), 2000, 'fechar Nova rápida');
-    return '4 rodadas: busca, compromisso, nota, ligação negada; Desfazer ok; erros devolvidos ao modelo; modo total com todas as ferramentas; Morse pede o sim; ⌥Espaço ok';
+    return '4 rodadas: busca, compromisso, nota, exclusão negada; Desfazer ok; erros devolvidos ao modelo; modo total com todas as ferramentas; Távola pede o sim; ⌥Espaço ok';
   });
   await step('Merlim › Utilidades: área de transferência (sem senhas), trechos, endereço limpo, monitor, estante, acordado, desinstalador e caches', async () => {
     const home = (await invoke('fs_places'))[0].path;

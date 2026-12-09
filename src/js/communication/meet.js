@@ -1,6 +1,6 @@
 // Tavola (estilo Teams): Atividade, Chat (1:1 e em grupo), Equipes com canais e Chamadas — tudo sobre o canal cifrado
-// do Morse (Nostr NIP-17; a chave fica no Cofre). As chamadas são da própria Tavola: WebRTC ponto a ponto (tavola-rtc.js),
-// com convite e sinalização cifrados pelo Morse — sem Jitsi nem outro serviço. Links de Teams, Meet e Zoom abrem o
+// Nostr (NIP-17; a chave fica no Cofre). As chamadas são da própria Tavola: WebRTC ponto a ponto (tavola-rtc.js),
+// com convite e sinalização cifrados pelo canal Nostr — sem Jitsi nem outro serviço. Links de Teams, Meet e Zoom abrem o
 // cliente web do serviço dentro desta janela, num WebView nativo dedicado (meet.rs).
 import { invoke, listen } from '../api.js';
 import { TavolaCall } from './tavola-rtc.js';
@@ -112,7 +112,7 @@ export async function mount(root, ctx) {
     } catch (e) { toast(errMsg(e), true); }
   }
 
-  // ---------- chamadas da Tavola (WebRTC; sinais pelo Morse, ao vivo)
+  // ---------- chamadas da Tavola (WebRTC; sinais pelo canal Nostr cifrado, ao vivo)
   async function startLive() {
     S.unlive = () => {};
     try {
@@ -225,7 +225,7 @@ export async function mount(root, ctx) {
           S.people.length ? el('div', { class: 'col', style: 'gap:2px;overflow:auto' }, ...S.people.map((p) => el('label', { class: 'tm-pick' },
             el('input', { type: 'checkbox', onchange: (e) => (e.target.checked ? chosen.add(p.npub) : chosen.delete(p.npub)) }),
             el('span', { class: 'fx-avatar sm', text: initials(p.name) }), el('span', { text: p.name }))))
-            : el('div', { class: 'muted', text: 'Nenhum contato com npub no Morse. Adicione a npub das pessoas no Morse primeiro.' }),
+            : el('div', { class: 'muted', text: 'Nenhum contato com npub na agenda. Adicione a npub das pessoas na agenda do Arauto primeiro.' }),
           el('div', { class: 'row', style: 'justify-content:flex-end' },
             el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(null) }),
             el('button', { class: 'btn primary', text: okLabel, onclick: () => { if (!chosen.size) return toast('Escolha ao menos uma pessoa.', true); done({ npubs: [...chosen], name: name.value.trim() }); } }))));
@@ -472,7 +472,7 @@ export async function mount(root, ctx) {
     if (S.loading) { clear(box).append(el('div', { class: 'muted', style: 'padding:30px;text-align:center', text: 'Carregando conversas…' })); return; }
     // sem o Cofre: Chat, Equipes e Atividade explicam o motivo; Chamadas (Reunir agora, entrar por link) funciona sempre
     const locked = () => [el('section', { class: 'tm-main tm-empty', style: 'grid-column: 2 / -1' }, el('h2', { text: 'Conversas indisponíveis' }), el('div', { class: 'muted', text: S.err }),
-      el('div', { class: 'muted', text: 'Chat, equipes e convites usam a identidade do Morse guardada no Cofre. Crie ou desbloqueie o Cofre e tente de novo. Reuniões por link continuam em Chamadas.' }),
+      el('div', { class: 'muted', text: 'Chat, equipes e convites usam a identidade Nostr da Távola guardada no Cofre. Crie ou desbloqueie o Cofre e tente de novo. Reuniões por link continuam em Chamadas.' }),
       el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Abrir o Cofre', onclick: () => wm.open('vault') }), el('button', { class: 'btn primary', text: 'Tentar de novo', onclick: () => { S.loading = true; paint(); load(); } })))];
     const parts = S.view === 'call' && S.call ? tavolaView() : S.view === 'call' && S.room ? callView() : S.view === 'calls' ? callsView() : S.err ? locked() : S.view === 'teams' ? teamsView() : S.view === 'activity' ? activityView() : chatView();
     clear(box).append(rail(), ...parts);

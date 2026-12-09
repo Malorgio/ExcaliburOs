@@ -1,6 +1,6 @@
 // Motor das chamadas da Tavola: WebRTC ponto a ponto em malha (cada pessoa conecta direto com cada outra; bom até ~6).
 // Áudio e vídeo vão cifrados de ponta a ponta pelo próprio WebRTC (DTLS-SRTP), sem servidor de mídia.
-// Sinalização (oferta/resposta SDP, ICE já reunido) vai pelo canal cifrado do Morse (NIP-17) — nenhum serviço de terceiros.
+// Sinalização (oferta/resposta SDP, ICE já reunido) vai pelo canal Nostr cifrado (NIP-17) — nenhum serviço de terceiros.
 // Servidor STUN é opcional (Ajustes da Tavola): sem ele, conecta na mesma rede ou com IPv6/NAT amigável.
 import { forMe, yields } from './tavola-core.js';
 
@@ -70,7 +70,7 @@ export class TavolaCall extends EventTarget {
     await this.send('offer', npub, pc.localDescription.sdp);
   }
 
-  /** Sinal vindo do Morse (mensagem `chat-live` com meta.sig). */
+  /** Sinal vindo do canal Nostr (mensagem `chat-live` com meta.sig). */
   async onSignal(from, sig, text) {
     if (!this.active || !forMe(this.me, this.id, from, sig)) return;
     try {

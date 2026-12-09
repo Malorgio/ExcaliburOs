@@ -1,8 +1,8 @@
 /* Colunas da esquerda que encolhem (decisão #124), como a barra lateral do app do Claude: o botão fica no alto da
    coluna; encolhida, ela vira uma faixa estreita só com o botão. Carregado na primeira coluna que usa. */
-.lado-encolher { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; margin: 0 0 6px auto; border-radius: var(--radius-sm); color: var(--muted); background: transparent; }
+.lado-encolher { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; margin: 0 0 6px auto; border-radius: var(--r-btn, 10px); color: color-mix(in srgb, var(--fg) 80%, transparent); background: transparent; }
 .lado-encolher:hover { background: var(--s2); color: var(--text); }
-.lado-encolher svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.lado-encolher svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .lado-encolhido { width: 44px !important; min-width: 44px !important; padding: 8px !important; overflow: hidden !important; }
 .lado-encolhido > :not(.lado-encolher) { display: none !important; }
 .lado-encolhido > .lado-encolher { margin: 0; }
@@ -12,24 +12,27 @@
 .lado-encolhido.lado-icones > :not(.lado-encolher) { display: flex !important; flex-direction: column; width: 100%; }
 .lado-encolhido.lado-icones > .lado-encolher { margin: 0 auto 2px; }
 .lado-encolhido.lado-icones > .ac-grupo + .ac-grupo, .lado-encolhido.lado-icones .bn-label, .lado-encolhido.lado-icones .bn-side-foot { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px; }
-.lado-encolhido.lado-icones :is(button, .list-item):not(.lado-encolher) { justify-content: center; align-items: center; min-height: 34px; padding: 0 !important; gap: 0 !important; width: 100%; }
+/* encolhida, a coluna segue a Dock (decisões #156 e #159): quadrado de 40 px com raio de 1/4, ícone de 22 px no traço 1,5 */
+/* o botão de mostrar a coluna entra no mesmo padrão dos itens (pedido "padronizar", 2026-12-08) */
+.lado-encolhido.lado-icones :is(button, .list-item) { display: flex; justify-content: center; align-items: center; width: 40px; min-height: 40px; height: 40px; margin: 0 auto; padding: 0 !important; gap: 0 !important; border-radius: 10px; }
+.lado-encolhido.lado-icones :is(button, .list-item) svg { width: 20px; height: 20px; stroke-width: 1.5; } /* 20 px como a barra de ferramentas */
+.lado-encolhido.lado-icones > .lado-encolher { margin: 0 auto 4px; color: color-mix(in srgb, var(--fg) 80%, transparent); }
+.lado-encolhido.lado-icones > .lado-encolher:hover { color: var(--fg); }
 .lado-encolhido.lado-icones :is(
   .lado-texto, .st-nav-btn > span, .mu-nav-btn > span, .bn-nav .t, .bn-nav .n, .bn-conta .nome, .bn-label > span,
-  .lv-nav .t, .lv-nav .n, .mail-folders .list-item > span, .morse-side .morse-row > .col, .lv-ultimo-txt) {
+  .lv-nav .t, .lv-nav .n, .mail-folders .list-item > span, .lv-ultimo-txt) {
   position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.lado-encolhido.lado-icones :is(.lado-some, .st-nav-title, .lv-busca, .lv-grupo-cab, .lv-sep, .morse-side .row > input, .morse-side .fx-sub, .morse-side > .muted) { display: none !important; }
-.lado-encolhido.lado-icones :is(.bn-label, .morse-side .row) { justify-content: center; padding: 0; }
+.lado-encolhido.lado-icones :is(.lado-some, .st-nav-title, .lv-busca, .lv-grupo-cab, .lv-sep) { display: none !important; }
+.lado-encolhido.lado-icones :is(.bn-label) { justify-content: center; padding: 0; }
 .lado-encolhido.lado-icones :is(.bn-conta) { justify-content: center; padding: 4px 0; }
 .lado-encolhido.lado-icones .lv-grupo, .lado-encolhido.lado-icones .lv-grupo-itens, .lado-encolhido.lado-icones .lv-lado-nav { display: flex; flex-direction: column; width: 100%; }
-.lado-encolhido.lado-icones .morse-side .row > .btn { width: 34px; height: 34px; padding: 0; }
 /* as colunas que são trilhas de grade: a trilha também encolhe */
 .notes:has(> .side.lado-encolhido) { grid-template-columns: 44px 260px 1fr; }
 .notes:has(> .side.lado-encolhido.lado-icones) { grid-template-columns: 52px 260px 1fr; }
 .mail-cols:has(> .lado-encolhido) { grid-template-columns: 44px minmax(220px, 34%) 1fr; }
 .mail-cols:has(> .lado-encolhido.lado-icones) { grid-template-columns: 52px minmax(220px, 34%) 1fr; }
 .ai:has(> .ai-side.lado-encolhido) { grid-template-columns: 44px 1fr; }
-.morse-frame > .morse:has(> .lado-encolhido) { grid-template-columns: 44px 1fr; }
-.morse-frame > .morse:has(> .lado-encolhido.lado-icones) { grid-template-columns: 52px 1fr; }
+.arauto:has(> .ar-side.lado-encolhido) { grid-template-columns: 64px 44px minmax(0, 1fr) auto; }
 .win-body > .ag:has(> .lado-encolhido) { grid-template-columns: 44px 1fr; }
 .bn:has(> .bn-side.lado-encolhido) { grid-template-columns: 52px minmax(240px, 300px) 1fr; }
 .lv-estante:has(> .lado-encolhido) { grid-template-columns: 52px minmax(0, 1fr); }

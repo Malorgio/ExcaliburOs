@@ -1,6 +1,7 @@
-//! Morse: agenda de contatos (nome, telefone, e-mail, npub) e atalhos para os mensageiros do usuário.
-//! WhatsApp, Telegram, Signal, Mensagens, telefone e FaceTime abrem pelos links públicos oficiais; a conversa
-//! acontece nesses apps — o Excalibur não lê nem guarda essas mensagens. O canal cifrado próprio continua o Nostr (npub).
+//! Agenda de pessoas do Arauto (antigo Morse; decisão #152): nome, telefone, e-mail e npub. As tabelas mantêm o prefixo
+//! `morse_` para os dados existentes continuarem onde estão. Os atalhos para WhatsApp, Telegram, Signal, SMS e FaceTime
+//! saíram (o Arauto não fala com mensageiros de terceiros); a npub continua porque a Tavola conversa e combina chamadas
+//! pelo Nostr. As conversas do Arauto ficam em arauto.rs.
 use crate::db::with;
 use crate::state::now_secs;
 use rusqlite::{params, Connection, OptionalExtension};
@@ -90,25 +91,6 @@ pub fn save(c: &Connection, p: &Person) -> Result<i64, String> {
     }
 }
 
-/// Links oficiais para abrir a conversa no app do usuário. O primeiro abre o app instalado; o segundo, se houver,
-/// é o endereço web do próprio serviço (usado só quando o app não está instalado).
-pub(crate) fn links(app: &str, phone: &str) -> Result<(String, Option<String>), String> {
-    let e164 = crate::conta::clean_phone(phone)?;
-    if e164.is_empty() {
-        return Err("Este contato não tem telefone.".into());
-    }
-    let digits = &e164[1..];
-    Ok(match app {
-        "whatsapp" => (format!("whatsapp://send?phone={digits}"), Some(format!("https://wa.me/{digits}"))),
-        "telegram" => (format!("tg://resolve?phone={digits}"), Some(format!("https://t.me/{e164}"))),
-        "signal" => (format!("sgnl://signal.me/#p/{e164}"), Some(format!("https://signal.me/#p/{e164}"))),
-        "sms" => (format!("sms:{e164}"), None),
-        "tel" => (format!("tel:{e164}"), None),
-        "facetime" => (format!("facetime:{e164}"), None),
-        _ => return Err("Aplicativo desconhecido.".into()),
-    })
-}
-
 #[tauri::command]
 pub fn people_list(app: AppHandle) -> Result<Vec<Person>, String> {
     with(&app, list)
@@ -129,20 +111,6 @@ pub fn person_delete(app: AppHandle, id: i64) -> Result<(), String> {
     with(&app, |c| c.execute("DELETE FROM morse_people WHERE id=?1", [id]).map(|_| ()))
 }
 
-/// Abre a conversa no app escolhido. Devolve qual link foi usado ("app" ou "web").
-#[tauri::command]
-pub fn morse_open(app: AppHandle, service: String, phone: String) -> Result<String, String> {
-    use tauri_plugin_opener::OpenerExt;
-    let (native, web) = links(&service, &phone)?;
-    match app.opener().open_url(&native, None::<&str>) {
-        Ok(()) => Ok("app".into()),
-        Err(e) => match web {
-            Some(w) => app.opener().open_url(&w, None::<&str>).map(|_| "web".into()).map_err(|e| e.to_string()),
-            None => Err(format!("Não foi possível abrir: {e}")),
-        },
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -154,17 +122,6 @@ mod tests {
         c
     }
     const NPUB: &str = "npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6";
-
-    #[test]
-    fn links_oficiais() {
-        assert_eq!(links("whatsapp", "(11) 98765-4321").unwrap(), ("whatsapp://send?phone=5511987654321".into(), Some("https://wa.me/5511987654321".into())));
-        assert_eq!(links("telegram", "+5511987654321").unwrap().0, "tg://resolve?phone=5511987654321");
-        assert_eq!(links("signal", "+5511987654321").unwrap().1.unwrap(), "https://signal.me/#p/+5511987654321");
-        assert_eq!(links("sms", "+5511987654321").unwrap(), ("sms:+5511987654321".into(), None));
-        assert!(links("whatsapp", "").is_err());
-        assert!(links("x", "+5511987654321").is_err());
-        assert!(links("tel", "11; rm -rf").is_err());
-    }
 
     #[test]
     fn agenda_valida_e_migra() {

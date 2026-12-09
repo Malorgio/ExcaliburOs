@@ -14,7 +14,7 @@
 .hub-act { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--border); font-size: 13px; cursor: default; }
 .hub-act:first-child { border-top: 0; }
 .hub-act:hover { background: var(--s2); }
-.hub-act:focus-visible { outline: 2px solid var(--ac); outline-offset: -2px; }
+.hub-act:focus-visible { outline: 2px solid var(--ac-text); outline-offset: -2px; }
 .hub-act.done .hub-act-sub > :first-child { text-decoration: line-through; color: var(--muted); }
 .hub-act-kind { font-size: 11.5px; color: var(--muted); width: 58px; flex: none; }
 .hub-act-sub { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -42,7 +42,7 @@
 .hub-col-list { display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .hub-card { display: flex; flex-direction: column; gap: 3px; padding: 9px 10px; border-radius: 9px; background: var(--s2); border: 1px solid var(--border); font-size: 12.5px; cursor: grab; }
 .hub-card:hover { border-color: var(--ac); }
-.hub-card:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+.hub-card:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 1px; }
 .hub-card strong { font-weight: 600; overflow-wrap: anywhere; }
 .hub-card .muted { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hub-card-foot { gap: 2px 6px; font-size: 11.5px; flex-wrap: wrap; }

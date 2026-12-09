@@ -7,6 +7,7 @@ import { avatarConteudo, escolherAvatar, nomeAvatar } from '../desktop/avatar.js
 import { WALLPAPERS, wallpaperUrl } from '../desktop/wallpapers.js';
 import { TEMAS } from '../desktop/tema-core.js';
 import * as modo from '../desktop/modo.js';
+import { normalizar, filtrarSecoes } from './settings-core.js';
 
 const MAC = /Mac/.test(navigator.platform || navigator.userAgent);
 
@@ -32,6 +33,19 @@ const SECTIONS = [
   ['rede', 'Rede', '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.6 16a5 5 0 0 1 6.8 0"/><path d="M12 19.5h.01"/>'],
   ['sobre', 'Sobre', '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.5h.01"/>'],
 ];
+// palavras que a busca rápida encontra em cada seção (além do nome), para achar um ajuste sem abrir seção por seção
+const PALAVRAS = {
+  geral: 'modo excalibur tela cheia navegador hibernar abas atalho global modo limpo rastreio uso de recursos memória',
+  aparencia: 'tema claro escuro automático híbrido cor de destaque papel de parede cor do fundo tela de bloqueio dock escura albion',
+  mesa: 'dock posição ocultar automaticamente ícones caixas coloridas contorno barra translúcida sólida tamanho mesa papel de parede',
+  albion: 'painel hora data abrir aba hoje controles arquivos copiados calculadora',
+  notificacoes: 'notificações avisos teste centro de notificações agenda',
+  privacidade: 'telemetria histórico downloads apagar limpar escudo cofre tor proteções',
+  conta: 'nome e-mail telefone senha bloqueio bloquear agora parado avatar contas usuário nova conta',
+  rede: 'nova ia modelos api távola stun chamadas previsão do tempo cidade tor',
+  sobre: 'versão atualização software verificar compromissos',
+};
+const achar = (q) => filtrarSecoes(q, SECTIONS, PALAVRAS);
 let current = null;
 const openApp = (id, opts) => import('../windows/wm.js').then((wm) => { if (APPS[id]) wm.open(id, opts); });
 
@@ -44,9 +58,20 @@ export async function mount(root, ctx) {
   let wantCheck = !!ctx?.payload?.check;
   const nav = el('nav', { class: 'st-nav', 'aria-label': 'Seções dos Ajustes' });
   encolhivel(nav, 'ajustes', 'as seções', { icones: true });
+  // busca rápida: filtra as seções enquanto digita; Enter abre a primeira e marca o ajuste encontrado
+  let busca = '';
+  const lista = el('div', { class: 'st-nav-lista col', style: 'gap:2px' });
+  const campoBusca = el('input', { type: 'search', class: 'campo-nu', placeholder: 'Buscar ajuste', 'aria-label': 'Buscar nos Ajustes', autocomplete: 'off', spellcheck: 'false' });
+  campoBusca.addEventListener('input', () => { busca = campoBusca.value; pintarLista(); });
+  campoBusca.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); const [p] = achar(busca); if (p) { sec = p[0]; paint(); } }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); lista.querySelector('button')?.focus(); }
+    else if (e.key === 'Escape' && campoBusca.value) { e.preventDefault(); e.stopPropagation(); campoBusca.value = ''; busca = ''; pintarLista(); clear(box).append(...conteudo()); }
+  });
+  const icon = (d) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.innerHTML = d; return v; }; // SVG estático
+  const buscaBox = el('label', { class: 'busca st-busca lado-some' }, icon('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>'), campoBusca);
   const box = el('div', { class: 'page col st-page' });
   root.append(el('div', { class: 'st' }, nav, el('div', { class: 'st-scroll' }, box)));
-  const icon = (d) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.innerHTML = d; return v; }; // SVG estático
   current = { go: (k, check) => { if (SECTIONS.some(([x]) => x === k)) { sec = k; wantCheck = !!check; paint(); } }, modo: () => { if (sec === 'geral') paint(); } };
 
   const save = async (patch) => {
@@ -56,17 +81,17 @@ export async function mount(root, ctx) {
   const field = (label, key, type = 'text', hint) => {
     const i = el('input', { type, value: String(s[key] ?? ''), style: 'width:100%', 'aria-label': label });
     i.addEventListener('change', () => save({ [key]: type === 'number' ? Number(i.value) : i.value }));
-    return el('label', { class: 'col' }, el('span', { text: label }), i, hint ? el('span', { class: 'muted', style: 'font-size:11px', text: hint }) : null);
+    return el('label', { class: 'col' }, el('span', { text: label }), i, hint ? el('span', { class: 'muted st-ajuda', text: hint }) : null);
   };
   // chave deslizante (como no protótipo): o texto à esquerda, a chave à direita
   const toggle = (label, key, hint) => el('label', { class: 'st-row' },
-    el('span', { class: 'col', style: 'gap:2px;flex:1;min-width:0' }, el('span', { text: label }), hint ? el('span', { class: 'muted', style: 'font-size:11px', text: hint }) : null),
+    el('span', { class: 'col', style: 'gap:2px;flex:1;min-width:0' }, el('span', { text: label }), hint ? el('span', { class: 'muted st-ajuda', text: hint }) : null),
     el('input', { type: 'checkbox', class: 'sw', role: 'switch', checked: s[key] ? true : null, 'aria-label': label, onchange: (e) => save({ [key]: e.target.checked }) }));
   // lista de opções numa linha (rótulo à esquerda), como a Posição do Dock
   const choice = (label, key, def, opts) => el('label', { class: 'st-row' }, el('span', { style: 'flex:1', text: label }),
     el('select', { 'aria-label': label, 'data-key': key, onchange: (e) => save({ [key]: e.target.value }) },
       ...opts.map(([v, n]) => el('option', { value: v, text: n, selected: (s[key] || def) === v }))));
-  const note = (t) => el('span', { class: 'muted', style: 'font-size:11px', text: t });
+  const note = (t) => el('span', { class: 'muted st-ajuda', text: t });
   const group = (...kids) => el('div', { class: 'st-group' }, ...kids.filter(Boolean));
 
   // ---------- Conta (perfil local + senha). Os dados ficam no seu computador; a senha é guardada só como hash.
@@ -133,12 +158,14 @@ export async function mount(root, ctx) {
         el('div', { class: 'acc-avatar', style: 'width:34px;height:34px;font-size:13px', 'aria-hidden': 'true' }, avatarConteudo(c) || initials(c.nome)),
         el('div', { class: 'col', style: 'gap:1px;flex:1;min-width:0' },
           el('strong', { text: `${c.nome || 'Conta principal'}${c.id === ses.ativa ? ' (esta conta)' : ''}` }),
-          el('span', { class: 'muted', style: 'font-size:11px', text: `${c.principal ? 'Principal · ' : ''}${casa(c.pasta)}${c.tem_senha ? '' : ' · sem senha'}` })),
+          el('span', { class: 'muted st-ajuda', text: `${c.principal ? 'Principal · ' : ''}${casa(c.pasta)}${c.tem_senha ? '' : ' · sem senha'}` })),
         ses.principal || c.id === ses.ativa ? el('button', { class: 'btn', text: 'Avatar…', 'aria-label': `Trocar o avatar de ${c.nome || 'conta principal'}`, onclick: () => trocarAvatar(c) }) : null,
         ses.principal && !c.principal ? el('button', { class: 'btn', text: 'Renomear', onclick: () => renomearConta(c) }) : null,
         ses.principal && !c.principal ? el('button', { class: 'btn', text: 'Remover…', onclick: () => removerConta(c) }) : null))),
       ses.principal ? el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Nova conta…', onclick: novaConta })) : null,
-      note('Cada conta tem os próprios ajustes, histórico, Cofre e pastas (Mesa, Documentos, Downloads, Imagens, Músicas e Filmes em ~/Excalibur/Contas). Para trocar, use Mudar usuário na tela de bloqueio: o Excalibur reinicia na outra conta. As contas separam o Excalibur, não o macOS: quem usa o Finder com o mesmo usuário do Mac vê os arquivos; só o que está no Cofre é cifrado.'),
+      note('Cada conta tem os próprios ajustes, histórico, Cofre e pastas. Para trocar, use Mudar usuário na tela de bloqueio.'),
+      el('details', { class: 'st-mais' }, el('summary', { text: 'Saiba mais' }),
+        note('As pastas (Mesa, Documentos, Downloads, Imagens, Músicas e Filmes) ficam em ~/Excalibur/Contas, e o Excalibur reinicia ao trocar de conta. As contas separam o Excalibur, não o sistema: quem usa o Finder com o mesmo usuário do computador vê os arquivos; só o que está no Cofre é cifrado.')),
     ];
   };
   const accountSection = () => {
@@ -152,7 +179,7 @@ export async function mount(root, ctx) {
     accField('Nome', 'name', { maxlength: '80', autocomplete: 'name' }),
     accField('E-mail', 'email', { type: 'email', autocomplete: 'email' }),
     accField('Telefone (com DDD)', 'phone', { type: 'tel', autocomplete: 'tel', placeholder: '+55 11 98765-4321' }),
-    el('span', { class: 'muted', style: 'font-size:11px', text: 'Usados pelo Courier (remetente), pelo Morse (seu número) e nos documentos. Ficam só neste computador.' }),
+    el('span', { class: 'muted st-ajuda', text: 'Usados pelo Courier (remetente), pelo Arauto (seu nome nos servidores) e nos documentos. Ficam só neste computador.' }),
     el('div', { class: 'col' }, el('span', { text: 'Tela de bloqueio' }),
       el('div', { class: 'row' },
         el('button', { class: 'btn' + (acc.has_pin ? '' : ' primary'), text: acc.has_pin ? 'Trocar senha' : 'Definir senha', onclick: setPin }),
@@ -162,7 +189,7 @@ export async function mount(root, ctx) {
       el('select', { 'aria-label': 'Bloquear depois de parado', disabled: !acc.has_pin, onchange: (e) => saveAcc({ lockMin: Number(e.target.value) }) },
         ...[[0, 'Nunca (só ao abrir e pelo menu)'], [1, '1 minuto'], [5, '5 minutos'], [10, '10 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora']]
           .map(([v, n]) => el('option', { value: String(v), text: n, selected: acc.lock_min === v })))),
-    el('span', { class: 'muted', style: 'font-size:11px', text: 'O bloqueio protege o acesso à interface. Para proteger os arquivos em disco, use o Cofre e o FileVault do macOS.' }),
+    el('span', { class: 'muted st-ajuda', text: 'O bloqueio protege o acesso à interface. Para proteger os arquivos em disco, use o Cofre e o FileVault do macOS.' }),
   ];
   };
 
@@ -185,7 +212,7 @@ export async function mount(root, ctx) {
       group(el('h3', { text: 'Modo Excalibur' }),
         el('label', { class: 'st-row' },
           el('span', { class: 'col', style: 'gap:2px;flex:1;min-width:0' }, el('span', { text: 'Modo Excalibur' }),
-            el('span', { class: 'muted', style: 'font-size:11px', text: MAC
+            el('span', { class: 'muted st-ajuda', text: MAC
               ? 'Tela cheia como sistema principal: a barra de menus e a Dock do macOS somem, e ⌘Tab mostra as janelas do Excalibur.'
               : 'Tela cheia como sistema principal; Alt+Tab mostra as janelas do Excalibur.' })),
           el('input', { type: 'checkbox', class: 'sw', role: 'switch', checked: modo.estaAtivo() ? true : null, 'aria-label': 'Modo Excalibur', onchange: (e) => modo.ligar(e.target.checked).then(paint) })),
@@ -209,13 +236,13 @@ export async function mount(root, ctx) {
             ...TEMAS.map(([v, n]) => el('option', { value: v, text: n, selected: s.theme === v })))),
         el('div', { class: 'col' }, el('span', { text: 'Cor de destaque' }),
           el('div', { class: 'row' },
-            el('input', { type: 'color', value: /^#[0-9a-fA-F]{6}$/.test(s.accent) ? s.accent : '#536F96', 'aria-label': 'Cor de destaque', onchange: (e) => save({ accent: e.target.value }) }),
+            el('input', { type: 'color', value: /^#[0-9a-fA-F]{6}$/.test(s.accent) ? s.accent : (getComputedStyle(document.documentElement).getPropertyValue('--ac').trim() || '#30BEBF'), 'aria-label': 'Cor de destaque', onchange: (e) => save({ accent: e.target.value }) }),
             el('button', { class: 'btn', text: 'Usar a cor do tema', disabled: !s.accent, onclick: () => save({ accent: '' }) }))),
         s.theme === 'hybrid' ? note('No Híbrido, a Dock, a Albion e as colunas da esquerda das janelas já ficam escuras.') : toggle('Dock e Albion escuras no tema claro', 'bars_dark', 'Com o tema claro (ou o automático durante o dia), a Dock e a Albion continuam escuras.')),
       group(wpPicker('Papel de parede da mesa', 'wallpaper', s.wallpaper || 'grid', save),
         el('div', { class: 'col' }, el('span', { text: 'Cor do fundo' }),
           el('div', { class: 'row' },
-            el('input', { type: 'color', value: /^#[0-9a-fA-F]{6}$/.test(s.desktop_color) ? s.desktop_color : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#17191d', 'aria-label': 'Cor do fundo', onchange: (e) => save({ desktop_color: e.target.value }) }),
+            el('input', { type: 'color', value: /^#[0-9a-fA-F]{6}$/.test(s.desktop_color) ? s.desktop_color : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0f1115', 'aria-label': 'Cor do fundo', onchange: (e) => save({ desktop_color: e.target.value }) }),
             el('button', { class: 'btn', text: 'Usar a cor do tema', disabled: !s.desktop_color, onclick: () => save({ desktop_color: '' }) })),
           note('Vale para Pontos e Cor sólida; em Pontos, os pontos ficam por cima da cor.'))),
       group(wpPicker('Tela de bloqueio', 'lock_wallpaper', s.lock_wallpaper || '', save)),
@@ -295,10 +322,28 @@ export async function mount(root, ctx) {
     },
   };
 
+  function pintarLista() {
+    const achadas = achar(busca);
+    clear(lista).append(...achadas.map(([k, n, d]) => el('button', { type: 'button', class: 'st-nav-btn' + (sec === k ? ' on' : ''), 'aria-current': sec === k ? 'page' : null,
+      onclick: () => { sec = k; paint(); box.parentElement.scrollTop = 0; } }, icon(d), el('span', { text: n }))));
+    if (!achadas.length) lista.append(el('div', { class: 'st-nav-vazio lado-some', role: 'status', text: 'Nenhum ajuste com esse nome.' }));
+  }
+  const conteudo = () => [el('h2', { text: SECTIONS.find(([k]) => k === sec)[1] }), ...PAGES[sec]()];
+  /** Com busca, marca as linhas da seção que têm o termo e rola até a primeira. */
+  let marcado = '';
+  function marcarAchados() {
+    const n = normalizar(busca); if (!n || marcado === sec + '\n' + n) return; // salvar um ajuste repinta: não rola de novo
+    marcado = sec + '\n' + n;
+    const linhas = [...box.querySelectorAll('.st-row, .st-group > label.col, .st-group > .col, .st-group > h3')].filter((x) => normalizar(x.textContent).includes(n));
+    linhas.forEach((x) => x.classList.add('st-hit'));
+    linhas[0]?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    setTimeout(() => linhas.forEach((x) => x.classList.remove('st-hit')), 1800);
+  }
   function paint() {
-    clear(nav).append(nav.botaoEncolher, el('div', { class: 'st-nav-title', text: 'Sistema' }),
-      ...SECTIONS.map(([k, n, d]) => el('button', { class: 'st-nav-btn' + (sec === k ? ' on' : ''), 'aria-current': sec === k ? 'page' : null, onclick: () => { sec = k; paint(); box.parentElement.scrollTop = 0; } }, icon(d), el('span', { text: n }))));
-    clear(box).append(el('h2', { text: SECTIONS.find(([k]) => k === sec)[1] }), ...PAGES[sec]());
+    if (!nav.contains(buscaBox)) nav.append(nav.botaoEncolher, buscaBox, lista);
+    pintarLista();
+    clear(box).append(...conteudo());
+    marcarAchados();
   }
   paint();
 }

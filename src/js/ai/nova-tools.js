@@ -3,8 +3,8 @@
 //   read — só consulta (roda direto);
 //   act  — cria ou muda algo reversível (roda direto e deixa "Desfazer");
 //   ask  — liga, apaga, grava arquivo ou mexe em algo sensível (só roda depois de você confirmar).
-// Nada aqui envia mensagem sozinho: WhatsApp, e-mail e SMS abrem o rascunho para você revisar e enviar; o Morse, que envia
-// de verdade, pede confirmação com o texto na tela (`pergunta`).
+// Nada aqui envia mensagem sozinho: o e-mail abre o rascunho para você revisar e enviar; a Távola, que envia de verdade,
+// pede confirmação com o texto na tela (`pergunta`).
 // O Cofre nunca é lido pela Nova.
 import { invoke } from '../api.js';
 import * as wm from '../windows/wm.js';
@@ -20,7 +20,7 @@ const occ = (o) => `${o.all_day ? o.occ_start.slice(0, 10) + ' (dia todo)' : o.o
 async function findPerson(who) {
   const people = await invoke('people_list');
   const hit = matchPeople(people, who);
-  if (!hit.length) throw new Error(`Não achei “${who}” nos contatos do Morse.`);
+  if (!hit.length) throw new Error(`Não achei “${who}” na agenda do Arauto.`);
   if (hit.length > 1 && hit[0].name.toLowerCase() !== String(who).toLowerCase()) throw new Error(`Mais de um contato combina com “${who}”: ${hit.slice(0, 5).map((p) => p.name).join(', ')}. Diga qual.`);
   return hit[0];
 }
@@ -91,10 +91,10 @@ export const TOOLS = [
       return { text: `Lembrete criado (id ${id}).`, say: `⏰ ${title}${when ? ' — ' + when.replace('T', ' ') : ''}`, undo: () => invoke('reminder_delete', { id }) };
     }),
 
-  // ---------------------------------------------------------------- Morse (contatos, ligar, mensagens)
-  tool('search_contacts', 'read', 'Procura pessoas nos contatos do Morse (nome, telefone ou e-mail).', { query: S('string', 'nome, parte do nome, telefone ou e-mail') }, ['query'],
-    async ({ query }) => { const l = matchPeople(await invoke('people_list'), query); return { text: l.length ? l.slice(0, 10).map((p) => `${p.name} [id ${p.id}] tel ${p.phone || '—'} e-mail ${p.email || '—'}${p.npub ? ' (tem Morse cifrado)' : ''}`).join('\n') : 'Ninguém encontrado.' }; }),
-  tool('save_contact', 'act', 'Cria ou corrige um contato no Morse.', { id: S('integer', 'id para corrigir (0 = novo)'), name: S('string', 'nome'), phone: S('string', 'telefone com DDD'), email: S('string', 'e-mail'), notes: S('string', 'observações') }, ['name'],
+  // ---------------------------------------------------------------- Agenda de contatos do Arauto
+  tool('search_contacts', 'read', 'Procura pessoas na agenda de contatos do Arauto (nome, telefone ou e-mail).', { query: S('string', 'nome, parte do nome, telefone ou e-mail') }, ['query'],
+    async ({ query }) => { const l = matchPeople(await invoke('people_list'), query); return { text: l.length ? l.slice(0, 10).map((p) => `${p.name} [id ${p.id}] tel ${p.phone || '—'} e-mail ${p.email || '—'}${p.npub ? ' (tem npub da Távola)' : ''}`).join('\n') : 'Ninguém encontrado.' }; }),
+  tool('save_contact', 'act', 'Cria ou corrige um contato na agenda do Arauto.', { id: S('integer', 'id para corrigir (0 = novo)'), name: S('string', 'nome'), phone: S('string', 'telefone com DDD'), email: S('string', 'e-mail'), notes: S('string', 'observações') }, ['name'],
     async (a) => {
       const people = await invoke('people_list');
       const old = a.id ? people.find((p) => p.id === a.id) : null;
@@ -102,24 +102,22 @@ export const TOOLS = [
       const id = await invoke('person_save', { person });
       return { text: `Contato salvo (id ${id}).`, say: `👤 ${a.name}`, undo: old ? () => invoke('person_save', { person: old }) : () => invoke('person_delete', { id }) };
     }),
-  tool('call_contact', 'ask', 'Liga para um contato (pelo app Telefone do iPhone via Mac, ou FaceTime).', { who: S('string', 'nome do contato ou número'), via: S('string', 'phone ou facetime', { enum: ['phone', 'facetime'] }) }, ['who'],
-    async ({ who, via }) => {
-      const phone = /\d{8,}/.test(String(who).replace(/\D/g, '')) && !/[a-z]/i.test(who) ? who : (await findPerson(who)).phone;
-      if (!phone) throw new Error('Esse contato não tem telefone.');
-      await invoke('morse_open', { service: via === 'facetime' ? 'facetime' : 'tel', phone });
-      return { text: 'Chamada iniciada no macOS.', say: `📞 Ligando para ${who}` };
-    }),
-  tool('message_contact', 'act', 'Abre a conversa com um contato com o texto já escrito, para você revisar e enviar. Serviços: whatsapp, telegram, sms, email, morse.', {
-    who: S('string', 'nome do contato'), service: S('string', 'serviço', { enum: ['whatsapp', 'telegram', 'sms', 'email', 'morse'] }), text: S('string', 'mensagem'), subject: S('string', 'assunto (e-mail)'),
+  // sem mensageiros de terceiros (#152): e-mail abre rascunho no Courier; a Távola envia cifrado de verdade e pede o "sim"
+  tool('message_contact', 'act', 'Manda uma mensagem a um contato. Serviços: email (abre o rascunho no Courier para revisar e enviar) ou tavola (mensagem cifrada pela Távola, para quem tem npub).', {
+    who: S('string', 'nome do contato'), service: S('string', 'serviço', { enum: ['email', 'tavola'] }), text: S('string', 'mensagem'), subject: S('string', 'assunto (e-mail)'),
   }, ['who', 'service', 'text'],
     async ({ who, service, text, subject }) => {
       const p = await findPerson(who);
-      if (service === 'email') { if (!p.email) throw new Error(`${p.name} não tem e-mail.`); wm.open('mail', { payload: { compose: { to: p.email, subject: subject || '', body: text } } }); }
-      else if (service === 'whatsapp' || service === 'telegram') { if (!p.phone) throw new Error(`${p.name} não tem telefone.`); wm.open('chat', { payload: { messenger: service, phone: p.phone, text } }); await navigator.clipboard?.writeText(text).catch(() => {}); }
-      else if (service === 'sms') { if (!p.phone) throw new Error(`${p.name} não tem telefone.`); await navigator.clipboard?.writeText(text).catch(() => {}); await invoke('morse_open', { service: 'sms', phone: p.phone }); }
-      else { if (!p.npub) throw new Error(`${p.name} não tem npub para o Morse cifrado.`); await invoke('chat_send', { to: p.npub, text }); return { text: 'Mensagem cifrada enviada pelo Morse.', say: `✉️ Enviei pelo Morse para ${p.name}` }; }
-      return { text: `Rascunho aberto no ${service} para ${p.name}; o usuário revisa e envia.`, say: `✉️ Rascunho para ${p.name} no ${service} (revise e envie)` };
-    }, { pergunta: (a) => a.service === 'morse' }), // o Morse envia de verdade: pede o "sim" com o texto na tela (decisão #137)
+      if (service === 'email') {
+        if (!p.email) throw new Error(`${p.name} não tem e-mail.`);
+        wm.open('mail', { payload: { compose: { to: p.email, subject: subject || '', body: text } } });
+        return { text: `Rascunho aberto no Courier para ${p.name}; o usuário revisa e envia.`, say: `✉️ Rascunho para ${p.name} no Courier (revise e envie)` };
+      }
+      if (service !== 'tavola') throw new Error('Serviço desconhecido: use email ou tavola.');
+      if (!p.npub) throw new Error(`${p.name} não tem npub para a mensagem cifrada da Távola.`);
+      await invoke('chat_send', { to: p.npub, text });
+      return { text: 'Mensagem cifrada enviada pela Távola.', say: `✉️ Enviei pela Távola para ${p.name}` };
+    }, { pergunta: (a) => a.service === 'tavola' }), // a Távola envia de verdade: pede o "sim" com o texto na tela (decisão #137)
 
   // ---------------------------------------------------------------- Notas
   tool('search_notes', 'read', 'Busca nas Notas.', { query: S('string', 'termos') }, ['query'],
@@ -247,7 +245,7 @@ export const TOOLS = [
     }),
   tool('finance_summary', 'read', 'Resumo do mês no Controle (receitas, despesas, por categoria).', { month: S('string', 'AAAA-MM') }, ['month'],
     async ({ month }) => ({ text: JSON.stringify(await invoke('controle_summary', { month })) })),
-  tool('business_overview', 'read', 'Visão do Operador (empresa): propostas, contas a receber/pagar e funcionários.', {}, [],
+  tool('business_overview', 'read', 'Visão da gestão da empresa no Camelot: propostas, contas a receber/pagar e funcionários.', {}, [],
     async () => {
       const [p, e, f] = await Promise.all([invoke('op_proposals'), invoke('op_entries'), invoke('op_employees')]);
       const brl = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -257,7 +255,7 @@ export const TOOLS = [
     }),
 
   // ---------------------------------------------------------------- Hub › Marketing (nada aqui envia campanha; tudo entra no Registro do Marketing)
-  tool('mk_metrics', 'read', 'Resultados das campanhas de e-mail do Hub (enviados, aberturas, cliques, descadastros, teste A/B). Sem nome, lista as campanhas.', { campaign: S('string', 'nome ou id da campanha (opcional)') }, [],
+  tool('mk_metrics', 'read', 'Resultados das campanhas de e-mail do Camelot › Marketing (enviados, aberturas, cliques, descadastros, teste A/B). Sem nome, lista as campanhas.', { campaign: S('string', 'nome ou id da campanha (opcional)') }, [],
     async ({ campaign }) => {
       const d = await invoke('mk_all');
       const q = String(campaign || '').trim().toLowerCase();
@@ -275,7 +273,7 @@ export const TOOLS = [
         linhas.push(l);
       }
       await invoke('mk_audit_add', { action: 'consultou resultados', detail: alvo.map((c) => c.name).join(', ') }).catch(() => {});
-      return { text: linhas.join('\n') + '\n(Números do Brevo até a última vez que você tocou em “Atualizar resultados”.)' };
+      return { text: linhas.join('\n') + '\n(Números do provedor de e-mail até a última vez que você tocou em “Atualizar resultados”.)' };
     }),
   tool('mk_segment_count', 'read', 'Conta quantas pessoas (leads e contatos com e-mail, sem descadastrados) uma regra de segmento pega. Regra: {"op":"e"|"ou","itens":[...]} com condições {"campo","cmp","valor"}. Campos: tipo (lead|contato), nome, email, dominio, empresa, cidade, origem (site|indicacao|evento|telefone|email|redes|outro), status (novo|contato|qualificado), criado (cmp ultimos_dias com número, ou antes/depois com AAAA-MM-DD), oportunidade/recebeu/abriu/clicou (cmp sim|nao), abriu_campanha/clicou_campanha (cmp sim|nao, valor = id). Texto: contem, nao_contem, igual, diferente, comeca, termina, vazio, nao_vazio.', { rule: S('object', 'regra do segmento') }, ['rule'],
     async ({ rule }) => {
@@ -283,7 +281,7 @@ export const TOOLS = [
       await invoke('mk_audit_add', { action: 'contou segmento', detail: JSON.stringify(rule).slice(0, 300) }).catch(() => {});
       return { text: `${n} pessoa(s).` };
     }),
-  tool('mk_segment_create', 'act', 'Cria um segmento no Hub › Marketing (mesma regra de mk_segment_count).', { name: S('string', 'nome do segmento'), rule: S('object', 'regra do segmento') }, ['name', 'rule'],
+  tool('mk_segment_create', 'act', 'Cria um segmento no Camelot › Marketing (mesma regra de mk_segment_count).', { name: S('string', 'nome do segmento'), rule: S('object', 'regra do segmento') }, ['name', 'rule'],
     async ({ name, rule }) => {
       const id = await invoke('mk_segment_save', { segment: { id: 0, name, rule }, actor: 'nova' });
       const n = await invoke('mk_count', { rule }).catch(() => null);
@@ -294,9 +292,9 @@ export const TOOLS = [
   }, ['name', 'subject', 'blocks'],
     async ({ name, subject, preheader, blocks }) => {
       const id = await invoke('mk_email_save', { email: { id: 0, name, subject, preheader: preheader || '', blocks }, actor: 'nova' });
-      return { text: `Rascunho de e-mail criado (id ${id}). Revise e envie um teste no Hub › Marketing › E-mails.`, say: `✉️ Rascunho “${clip(subject, 50)}”`, undo: () => invoke('mk_delete', { kind: 'email', id, actor: 'nova' }), open: () => wm.open('hub', { payload: { section: 'marketing' } }) };
+      return { text: `Rascunho de e-mail criado (id ${id}). Revise e envie um teste no Camelot › Marketing › E-mails.`, say: `✉️ Rascunho “${clip(subject, 50)}”`, undo: () => invoke('mk_delete', { kind: 'email', id, actor: 'nova' }), open: () => wm.open('hub', { payload: { section: 'marketing' } }) };
     }),
-  tool('mk_insights', 'read', 'Cruza campanhas com o Funil do Hub: de quem clicou, quantos têm oportunidade e quanto foi ganho.', {}, [],
+  tool('mk_insights', 'read', 'Cruza campanhas com o Funil do CRM (Camelot): de quem clicou, quantos têm oportunidade e quanto foi ganho.', {}, [],
     async () => {
       const l = await invoke('mk_insights');
       await invoke('mk_audit_add', { action: 'consultou cruzamento com o Funil', detail: `${l.length} campanha(s)` }).catch(() => {});

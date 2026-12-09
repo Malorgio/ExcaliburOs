@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STAGES, stageProbability, neighborStage, forecast, wonIn, byStage, activityState, fmtDue, search, toCsv, contactsCsv, initials, isOpenLead, fmtDoc, agendaMirror, emailDraft, parseCsv, guessMapping, sourceKey, buildImportRows } from '../../src/js/hub/hub-core.js';
+import { STAGES, stageProbability, neighborStage, forecast, wonIn, byStage, activityState, fmtDue, search, toCsv, contactsCsv, initials, isOpenLead, fmtDoc, agendaMirror, emailDraft, parseCsv, guessMapping, sourceKey, buildImportRows } from '../../src/js/camelot/modulos/crm/hub-core.js';
 
 test('etapas e previsão ponderada (mesmo arredondamento do Rust)', () => {
   assert.deepEqual(STAGES.map((s) => s[0]), ['prospeccao', 'qualificacao', 'proposta', 'negociacao', 'ganha', 'perdida']);

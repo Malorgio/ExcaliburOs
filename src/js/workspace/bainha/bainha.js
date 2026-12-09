@@ -98,16 +98,18 @@ export async function mount(root, ctx) {
     const st = S.status;
     const mestra = el('input', { type: 'password', placeholder: 'Senha mestra', 'aria-label': 'Senha mestra', autocomplete: 'current-password' });
     const sk = el('input', { type: 'text', placeholder: 'Secret Key (B1-…)', 'aria-label': 'Secret Key', autocomplete: 'off', spellcheck: 'false', style: st.pedeSecretKey ? '' : 'display:none' });
-    const btn = el('button', { class: 'btn primary', text: 'Desbloquear' });
+    // padrão de login (decisão #154): cartão centralizado, uma ação principal, erro logo abaixo dela
+    const btn = el('button', { class: 'btn primary lg', type: 'button', text: 'Desbloquear' });
+    const msg = el('div', { class: 'bn-lock-msg', role: 'alert' });
     const ir = async () => {
-      if (!mestra.value) return mestra.focus();
-      btn.disabled = true; btn.textContent = 'Abrindo…';
+      if (!mestra.value) { msg.textContent = 'Digite a senha mestra.'; return mestra.focus(); }
+      btn.disabled = true; btn.textContent = 'Abrindo…'; msg.textContent = '';
       try {
         await invoke('bainha_desbloquear', { mestra: normalizarMestra(mestra.value), secretKey: sk.value.trim() || null });
         mestra.value = ''; sk.value = '';
         await abrir();
       } catch (e) {
-        toast(errMsg(e), true);
+        msg.textContent = errMsg(e);
         btn.disabled = false; btn.textContent = 'Desbloquear';
         mestra.select();
       }
@@ -118,10 +120,10 @@ export async function mount(root, ctx) {
     return el('div', { class: 'bn-lock' }, el('div', { class: 'bn-lock-card' },
       el('div', { class: 'logo' }, ico('bainha', 'bn-ico')),
       el('h1', { text: 'Cofre bloqueado' }),
-      el('div', { class: 'muted', text: st.pedeSecretKey ? 'Este computador ainda não tem a Secret Key desta conta. Digite-a — ela está no seu Kit de Emergência — junto com a senha mestra.' : 'Digite a senha mestra para abrir seus cofres.' }),
-      sk, mestra, btn,
-      st.pedeSecretKey ? null : el('button', { class: 'muted', style: 'font-size:12px', text: 'Abrir com a Secret Key do Kit de Emergência', onclick: (e) => { sk.style.display = ''; e.target.remove(); sk.focus(); } }),
-      el('div', { class: 'muted', text: `Bloqueia sozinha após ${S.prefs.bloqueioMin} min sem uso. Tudo fica neste computador, cifrado com AES-256-GCM.` })));
+      el('div', { class: 'muted', text: st.pedeSecretKey ? 'Este computador ainda não tem a Secret Key. Ela está no seu Kit de Emergência.' : 'Digite a senha mestra para abrir seus cofres.' }),
+      sk, mestra, btn, msg,
+      st.pedeSecretKey ? null : el('button', { class: 'btn link bn-lock-alt', type: 'button', text: 'Usar a Secret Key do Kit de Emergência', onclick: (e) => { sk.style.display = ''; e.target.remove(); sk.focus(); } }),
+      el('div', { class: 'meta bn-lock-rodape', text: `Bloqueia após ${S.prefs.bloqueioMin} min sem uso · AES-256-GCM` })));
   }
 
   function telaCriar() {
@@ -130,7 +132,7 @@ export async function mount(root, ctx) {
     const medidor = medidorForca();
     m1.addEventListener('input', () => medidor.atualizar(m1.value));
     const ciente = el('input', { type: 'checkbox', id: 'bn-ciente' });
-    const btn = el('button', { class: 'btn primary', text: 'Criar conta' });
+    const btn = el('button', { class: 'btn primary lg', type: 'button', text: 'Criar conta' });
     btn.onclick = async () => {
       if (m1.value.length < 10) return toast('A senha mestra precisa de pelo menos 10 caracteres.', true);
       if (m1.value !== m2.value) return toast('As senhas não conferem.', true);
@@ -198,11 +200,11 @@ export async function mount(root, ctx) {
     if (S.status.cofreAntigo && !S.migracaoAdiada) migrarCofre();
   }
 
-  /** O Cofre foi reconstruído (antes: Bainha): traz as entradas e os segredos dos outros apps (Morse, Courier…). */
+  /** O Cofre foi reconstruído (antes: Bainha): traz as entradas e os segredos dos outros apps (Távola, Courier…). */
   async function migrarCofre() {
     const m = el('input', { type: 'password', placeholder: 'Senha mestra do Cofre antigo', 'aria-label': 'Senha mestra do Cofre antigo', autocomplete: 'off' });
     const ok = await dialogo('Trazer o Cofre antigo', [
-      el('div', { class: 'muted', text: 'O Cofre foi reconstruído. Digite a senha mestra do Cofre antigo para trazer as senhas dele (viram logins no primeiro cofre) e as chaves que o Morse, o Courier, os Repositórios, a Nuvem, a Nova e o Typo guardavam lá.' }),
+      el('div', { class: 'muted', text: 'O Cofre foi reconstruído. Digite a senha mestra do Cofre antigo para trazer as senhas dele (viram logins no primeiro cofre) e as chaves que a Távola, o Courier, os Repositórios, a Nuvem, a Nova e o Typo guardavam lá.' }),
       m,
       el('div', { class: 'muted', style: 'font-size:12px', text: 'O arquivo antigo não é apagado: fica renomeado como “.vault.enc.migrado” na pasta de dados do Excalibur.' }),
     ], 'Trazer', () => (m.value ? true : (m.focus(), false)));

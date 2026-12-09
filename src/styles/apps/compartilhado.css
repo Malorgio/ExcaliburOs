@@ -30,7 +30,7 @@ table.tbl { width: 100%; border-collapse: collapse; } .tbl th { text-align: left
 .warn { border: 1px solid var(--warn-bd); background: var(--warn-bg); color: var(--warn-fg); border-radius: 8px; padding: 8px 12px; } .okbox { border: 1px solid var(--ok-bd); background: var(--ok-bg); color: var(--accent-2); border-radius: 8px; padding: 8px 12px; }
 .kv { display: grid; grid-template-columns: 180px 1fr; gap: 8px 14px; align-items: center; } .m .who { font-size: 11px; color: var(--muted); } .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 2px 9px; font-size: 11px; } .chip .x { cursor: pointer; color: var(--muted); } .chip .x:hover { color: var(--danger); }
 .gi .ico { font-size: 0; margin-bottom: 4px; } .gi .ico svg { width: 40px; height: 40px; stroke-width: 1.2; }
-.gi.row-sel .ico, tr.row-sel .fi { color: var(--accent); } .controle .neg { color: var(--danger); }
+.gi.row-sel .ico, tr.row-sel .fi { color: var(--ac-text); } .controle .neg { color: var(--danger); }
 .office-home { padding: 28px 32px; overflow: auto; }
 .office-home h2 { font-size: 20px; margin-bottom: 4px; }
 .office-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 18px; }
@@ -58,41 +58,47 @@ button.list-item > * { overflow: hidden; text-overflow: ellipsis; white-space: n
 .hm-tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
 .hm-tabs .chip { display: inline-flex; align-items: center; gap: 6px; }
 .hm-n { font-size: 11px; min-width: 16px; padding: 0 5px; border-radius: 8px; background: var(--s2); color: var(--text); text-align: center; }
-.chip.on .hm-n { background: color-mix(in srgb, var(--ac-ink, #fff) 25%, transparent); color: inherit; }
+.chip.on .hm-n { background: color-mix(in srgb, var(--ac-fill-ink) 25%, transparent); color: inherit; }
 .home .ib { width: 28px; height: 28px; border-radius: 7px; display: inline-grid; place-items: center; color: var(--muted); background: transparent; font-size: 15px; padding: 0; }
 .home .ib:hover { background: var(--s2); color: var(--text); }
 .hm-tabs .chip { height: 28px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; }
 .hm-tabs .chip:hover { color: var(--text); background: var(--s2); }
-.hm-tabs .chip.on { background: var(--ac); border-color: var(--ac); color: var(--ac-ink, #fff); }
+.hm-tabs .chip.on { background: var(--ac-fill); border-color: var(--ac-fill); color: var(--ac-fill-ink); }
 .seg-btn { width: 28px; height: 24px; border-radius: 6px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
 .seg-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .seg-btn[aria-pressed="true"] { background: var(--s1); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.18); }
-.seg-btn:hover { color: var(--text); } .seg-btn:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
-.st-nav { width: 196px; flex: none; padding: 14px 10px; border-right: 1px solid var(--border); background: var(--s1); display: flex; flex-direction: column; gap: 2px; overflow: auto; }
-.st-nav-title { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 4px 10px 8px; }
-.st-nav-btn { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; border: 0; background: transparent; color: var(--text); font-size: 13px; text-align: left; cursor: pointer; }
-.st-nav-btn svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
-.st-nav-btn:hover { background: var(--s2); }
-.st-nav-btn.on { background: var(--ac); color: var(--ac-ink, #fff); } .st-nav-btn.on svg { color: inherit; }
-.st-nav-btn:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
-.st-scroll { flex: 1; min-width: 0; overflow: auto; }
-.st-page { max-width: 620px; padding: 22px 26px 32px; gap: 14px; }
-.st-page h2 { margin: 0 0 2px; font-size: 20px; }
-.st-group { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--s1); border: 1px solid var(--border); }
-.st-group h3 { margin: 0; font-size: 13px; }
-.st-row { display: flex; align-items: center; gap: 12px; min-height: 30px; cursor: default; }
-@media (max-width: 640px) { .st-nav { width: 56px; } .st-nav-btn span, .st-nav-title { display: none; } }
+.seg-btn:hover { color: var(--text); } .seg-btn:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 1px; }
+/* Telas em duas colunas (Ajustes, Camelot, Guia, Repositórios; decisão #154): menu lateral fixo com busca, conteúdo em
+   seções separadas por divisória fina (sem cartão dentro da janela). Item ativo = fundo --s2 + barra de 3 px no accent. */
+.st-nav { width: 224px; flex: none; padding: var(--sp-3, 12px); border-right: 1px solid var(--bd); background: var(--bg); display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+.st-nav-title { font-size: 11px; font-weight: 500; letter-spacing: var(--tr-caps, .08em); text-transform: uppercase; color: var(--dim); padding: var(--sp-3, 12px) 10px var(--sp-2, 8px); }
+.st-busca { margin: 0 0 var(--sp-3, 12px); flex: none; }
+.st-nav-btn { position: relative; display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: var(--r-sm, 8px); border: 0; background: transparent; color: var(--dim); font-size: var(--fs-sm, 13px); text-align: left; cursor: pointer; transition: background var(--dur, 120ms), color var(--dur, 120ms); }
+.st-nav-btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: inherit; }
+.st-nav-btn:hover { background: var(--s2); color: var(--fg); }
+.st-nav-btn.on { background: var(--s2); color: var(--fg); font-weight: 500; }
+.st-nav-btn.on::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--ac); }
+.st-nav-btn:focus-visible { outline: 0; box-shadow: var(--ring); color: var(--fg); }
+.st-nav-btn mark { background: none; color: var(--fg); font-weight: 600; }
+.st-nav-vazio { padding: var(--sp-2, 8px) 10px; color: var(--dim); font-size: var(--fs-xs, 12px); }
+.st-scroll { flex: 1; min-width: 0; overflow: auto; background: var(--s1); }
+/* gap: o Camelot, o Guia e os Repositórios montam a página com blocos soltos (cartões, avisos, abas, tabela) */
+.st-page { max-width: 680px; padding: var(--sp-8, 32px) var(--sp-10, 40px) var(--sp-12, 48px); gap: var(--sp-4, 16px); }
+.st-page h2 { margin: 0 0 var(--sp-2, 8px); font-size: var(--fs-xl, 20px); font-weight: 500; letter-spacing: var(--tr-tight); }
+.st-group { display: flex; flex-direction: column; gap: var(--sp-3, 12px); padding: var(--sp-4, 16px) 0 var(--sp-2, 8px); border: 0; border-top: 1px solid var(--bd); border-radius: 0; background: none; }
+.st-page > h2 + .st-group { border-top: 0; padding-top: var(--sp-4, 16px); }
+.st-group h3 { margin: 0 0 var(--sp-1, 4px); font-size: var(--fs-md, 14px); font-weight: 600; letter-spacing: var(--tr-tight); color: var(--fg); }
+.st-row { display: flex; align-items: center; gap: var(--sp-4, 16px); min-height: 40px; cursor: default; }
+.st-row > .col > .muted, .st-group > .muted, .st-ajuda { font-size: var(--fs-xs, 12px); line-height: 1.45; color: var(--dim); }
 .st-group > .btn { align-self: flex-start; }
+.st-hit { border-radius: var(--r-sm, 8px); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ac) 12%, transparent); background: color-mix(in srgb, var(--ac) 12%, transparent); transition: background .6s, box-shadow .6s; }
+@media (max-width: 640px) { .st-nav { width: 56px; } .st-nav-btn span, .st-nav-title, .st-busca { display: none; } .st-page { padding: var(--sp-6, 24px); } }
 
 /* ---------- Repositórios (estilo GitHub Desktop) */
 .rp { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .icb.sm { width: 26px; height: 26px; border-radius: 6px; }
 
 /* vindo do refinamentos.css (pacote de design dez/2026): só apps usam */
-.st-group { gap: var(--sp-4); padding: var(--sp-6); border-radius: var(--r-lg); border: 1px solid var(--line-strong); }
-.st-group + .st-group { margin-top: var(--sp-1); }
-.st-group h3 { font-size: var(--fs-md); font-weight: 600; letter-spacing: var(--tr-tight); }
-.st-nav-title { font-size: 11px; font-weight: 600; letter-spacing: var(--tr-caps); }
 /* Notas: o título da nota não pode quebrar linha por baixo dos botões */
 .ed-bar .btn { min-height: 28px; padding: 0 var(--sp-3); }
 .ed-bar > .grow.muted { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

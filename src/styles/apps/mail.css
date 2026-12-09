@@ -6,5 +6,5 @@
 @container (max-width: 640px) { .mail-cols { grid-template-columns: 0 minmax(140px, 42%) 1fr; } .mail-cols > :first-child { overflow: hidden; padding: 0; border: 0; } }
 
 /* ícone de cada pasta (decisão #132) */
-.mail-pasta-ico { flex: none; display: inline-grid; color: var(--accent); } .mail-pasta-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mail-pasta-ico { flex: none; display: inline-grid; color: var(--ac-text); } .mail-pasta-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .mail-folders .list-item > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

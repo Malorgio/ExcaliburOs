@@ -18,7 +18,7 @@ export const CATEGORIAS = {
 };
 /** App novo: acrescente uma linha aqui (o teste de dock-core confere que todo app do registro tem categoria). */
 export const APP_CATEGORIA = {
-  apps: 'sis', browser: 'web', ai: 'ia', files: 'prod', notes: 'prod', code: 'dev', git: 'dev', ops: 'prod', hub: 'prod',
+  apps: 'sis', browser: 'web', ai: 'ia', files: 'prod', notes: 'prod', code: 'dev', git: 'dev', camelot: 'prod',
   library: 'leit', reader: 'leit', office: 'prod', editor: 'prod', studio: 'cria', typeface: 'cria', mosaic: 'cria',
   cloud: 'web', fluxo: 'prod', agenda: 'prod', expenses: 'prod', mail: 'com', chat: 'com', meet: 'com', elo: 'com', rede: 'web', usb: 'seg',
   vault: 'seg', privacy: 'seg', settings: 'sis', trash: 'sis', help: 'sis', torrents: 'web', player: 'lazer', chess: 'lazer',

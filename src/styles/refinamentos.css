@@ -1,22 +1,29 @@
-/* Excalibur — refinamentos visuais (pacote de design dez/2026; decisão #59). Carregado por último no boot.
-   Origem e seções: docs/design/2026-12/ (LEIA-ME.md, APLICADO.md). Regras de um app só vivem no CSS do app (decisão #65).
-   Ajuste do Excalibur: glifo das caixas no tema claro a 72% da cor (contraste ≥ 3:1, ver tests/js/dock-core.test.mjs). */
+/* Excalibur — camada de componentes do padrão visual (decisão #154; antes: pacote de design dez/2026, decisão #59).
+   Carregado por último no boot. Fonte: docs/design/AUDITORIA-UI-2026-12.md §3 (tokens) e §4 (componentes).
+   Regras de um app só vivem no CSS do app (decisão #65). Cores ficam em tokens.css.
+   Regras do padrão: accent só em CTA primário, indicador ativo, toggle ligado e foco; borda de 1 px no lugar de
+   sombra (sombra só no que flutua); vidro só sobre o papel de parede. */
 
-/* 0. Tokens ---------------------------------------------------------------- */
+/* 0. Tokens de forma, espaço e tipo ------------------------------------------ */
 :root {
-  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px; --fs-lg: 16px; --fs-xl: 20px; --fs-2xl: 28px;
+  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px; --fs-lg: 16px; --fs-xl: 20px; --fs-2xl: 28px; --fs-3xl: 40px;
+  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600;
   --lh-tight: 1.2; --lh-ui: 1.4; --lh-text: 1.55;
-  --tr-tight: -0.011em; --tr-caps: 0.06em;
+  --tr-tight: -0.011em; --tr-caps: 0.08em;
 
-  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px;
 
-  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 14px;
+  --r-xs: 6px; --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-pill: 999px;
+  --r-btn: 10px; /* botões: quadrado arredondado (decisão #155) */
 
-  --line: color-mix(in srgb, var(--fg) 9%, transparent);
-  --line-strong: color-mix(in srgb, var(--fg) 14%, transparent);
-  --fill-1: color-mix(in srgb, var(--fg) 5%, transparent);
-  --fill-2: color-mix(in srgb, var(--fg) 9%, transparent);
-  --ring: 0 0 0 3px color-mix(in srgb, var(--ac) 24%, transparent);
+  --line: var(--bd);
+  --line-strong: var(--bd);
+  --fill-1: var(--s2);
+  --fill-2: color-mix(in srgb, var(--fg) 8%, var(--s1));
+  --ring: 0 0 0 2px color-mix(in srgb, var(--ac) 22%, transparent); /* fino: junto da borda no accent já marca o foco */
+  --shadow-float: var(--shadow-panel);
+  --dur: 120ms; --ease: cubic-bezier(.2, 0, 0, 1);
+  --ctl-h: 32px; --ctl-h-lg: 40px;
 
   /* Caixas coloridas: mistura do fundo/borda da caixa com a cor da categoria */
   --tile-bg-mix: 16%; --tile-bd-mix: 22%; --tile-base: var(--s1);
@@ -34,59 +41,121 @@
    do Gambito é a exceção: some, mas guarda o lugar. */
 [hidden]:not(.gb-aval) { display: none !important; }
 
-/* 1. Componentes base ------------------------------------------------------ */
+/* 1. Botões ------------------------------------------------------------------
+   .btn = secundário (contorno) · .btn.primary = CTA sólido · .btn.ghost = sem moldura · .btn.danger · .btn.link
+   Tamanhos: padrão 32 px (apps densos), .btn.lg 40 px (login, boas‑vindas, diálogos). Quadrado arredondado (--r-btn, decisão #155). */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
-  min-height: 32px; padding: 0 var(--sp-4);
-  border-radius: var(--r-md);
-  font-size: var(--fs-sm); font-weight: 500; letter-spacing: -0.005em; line-height: 1;
-  background: var(--fill-1); border: 0; box-shadow: inset 0 0 0 1px var(--line); color: var(--fg);
-  transition: background .15s, box-shadow .15s, color .15s, transform .1s;
+  min-height: var(--ctl-h); min-width: var(--ctl-h); padding: 0 var(--sp-4);
+  border-radius: var(--r-btn);
+  /* line-height 1 cortava a caixa do texto de forma assimétrica (Segoe UI/SF têm descendente grande): o rótulo descia */
+  font-size: var(--fs-sm); font-weight: var(--fw-medium); letter-spacing: -0.005em; line-height: 20px; padding-block: 0; white-space: nowrap;
+  background: var(--s1); border: 1px solid var(--bd); box-shadow: none; color: var(--fg);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), transform 80ms var(--ease);
 }
-.btn:hover { background: var(--fill-2); border-color: transparent; }
-.btn:active { transform: translateY(.5px); }
-.btn:focus-visible { outline: 0; box-shadow: inset 0 0 0 1px var(--ac), var(--ring); }
-.btn.primary { background: var(--ac); color: var(--ac-ink); box-shadow: none; font-weight: 600; }
-.btn.primary:hover { background: color-mix(in srgb, var(--ac) 86%, var(--fg)); }
+.btn:hover { background: var(--s2); border-color: var(--bd); }
+.btn:active { transform: scale(.98); }
+.btn:focus-visible { outline: 0; border-color: var(--ac); box-shadow: var(--ring); }
+.btn.lg { min-height: var(--ctl-h-lg); padding: 0 var(--sp-5); font-size: var(--fs-md); }
+.btn.primary { background: var(--ac-fill); border-color: var(--ac-fill); color: var(--ac-fill-ink); font-weight: var(--fw-semibold); }
+.btn.primary:hover { background: var(--ac-fill-hover); border-color: var(--ac-fill-hover); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--fg); }
+.btn.ghost:hover { background: var(--s2); }
 /* Vermelho só no texto: nada de bloco vermelho permanente numa barra */
-.btn.danger { background: transparent; box-shadow: none; color: var(--danger-fg); }
-.btn.danger:hover { background: var(--danger-bg); border-color: transparent; }
-.btn.link { min-height: 0; padding: 0; background: none; box-shadow: none; color: var(--ac); }
+/* destrutivo (decisão #159): em repouso é um secundário neutro, sem vermelho; o vermelho aparece só no hover/foco e no
+   botão final da confirmação (confirmBox marca `.confirma`), que é onde a ação acontece */
+.btn.danger { background: var(--s1); border-color: var(--bd); color: var(--fg); }
+.btn.danger:hover, .btn.danger:focus-visible { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-fg); }
+.btn.danger.confirma { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-fg); }
+.btn.link { min-height: 0; padding: 0; border: 0; border-radius: var(--r-xs); background: none; box-shadow: none; color: var(--ac-text); }
+.btn.link:hover { background: none; text-decoration: underline; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
 
+/* Só ícone: cinza, hover em --s2; "ligado" sem bloco azul (o accent fica para o que é ação principal) */
+.icb { border-radius: var(--r-sm); transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.icb.on { color: var(--fg); background: var(--s2); }
+.icb:focus-visible { outline: 0; box-shadow: var(--ring); color: var(--fg); }
+
+/* 2. Campos, busca e dropdown -------------------------------------------------- */
 input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]),
 select, textarea {
+  min-height: var(--ctl-h);
   border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--fg) 4%, var(--bg));
-  border: 1px solid var(--line-strong);
-  padding: 7px 12px;
+  background: var(--s1);
+  border: 1px solid var(--bd);
+  padding: 6px 12px;
   font-size: var(--fs-sm);
-  transition: border-color .15s, box-shadow .15s;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
+input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):hover,
+select:hover, textarea:hover { border-color: color-mix(in srgb, var(--dim) 45%, var(--bd)); }
 textarea { line-height: var(--lh-text); }
-input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--dim) 75%, transparent); }
-input:focus, select:focus, textarea:focus { border-color: var(--ac); box-shadow: var(--ring); }
+input::placeholder, textarea::placeholder { color: var(--dim); opacity: .85; }
+input:focus, select:focus, textarea:focus { border-color: var(--ac); box-shadow: var(--ring); outline: 0; }
+input:disabled, select:disabled, textarea:disabled { opacity: .5; cursor: default; }
+/* Dropdown: seta própria, sem o cromo do sistema */
+select {
+  -webkit-appearance: none; appearance: none; padding-right: 32px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%236B7280' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 12px;
+}
+select[multiple], select[size] { background-image: none; padding-right: 12px; }
+/* a lista aberta é o menu nativo (macOS no app; Chromium na prévia): só as cores seguem o tema */
+option, optgroup { background: var(--s1); color: var(--fg); }
 /* Campo nu: quando o contêiner já é a moldura (busca, Nova), o campo não
    desenha a sua — senão aparece caixa dentro de caixa. O anel de foco vai
    para o contêiner (:focus-within). */
-.campo-nu, .campo-nu:focus, .campo-nu:hover { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; outline: none !important; }
+.campo-nu, .campo-nu:focus, .campo-nu:hover { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; outline: none !important; min-height: 0 !important; }
+/* Busca: pílula com lupa à esquerda e campo nu. <label class="busca"><svg/><input class="campo-nu"/></label> */
+.busca { display: flex; align-items: center; gap: var(--sp-2); height: var(--ctl-h); padding: 0 var(--sp-3); border-radius: var(--r-md);
+  background: var(--s1); border: 1px solid var(--bd); color: var(--dim); cursor: text; transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.busca:hover { border-color: color-mix(in srgb, var(--dim) 45%, var(--bd)); }
+.busca:focus-within { border-color: var(--ac); box-shadow: var(--ring); }
+.busca svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.busca input { flex: 1; min-width: 0; padding: 0 !important; height: 100%; font-size: var(--fs-sm); color: var(--fg); }
+.busca kbd { min-width: 0; border: 0; background: none; color: var(--dim); font: var(--fs-xs) var(--font); }
 
-.card { padding: var(--sp-5); border-radius: var(--r-lg); border: 1px solid var(--line-strong); }
+/* 3. Toggle e segmentado --------------------------------------------------------
+   Toggle desligado: trilho --s2 com contorno e botão em --toggle-off (3:1 contra o fundo). Ligado: trilho accent. */
+input[type="checkbox"].sw { width: 40px; height: 24px; border-radius: var(--r-pill); background: var(--s2); border: 1.5px solid var(--toggle-off); }
+input[type="checkbox"].sw::after { top: 3px; left: 3px; width: 15px; height: 15px; background: var(--toggle-off); box-shadow: none; transition: transform var(--dur) var(--ease), background var(--dur) var(--ease); }
+input[type="checkbox"].sw:checked { background: var(--ac); border-color: var(--ac); }
+input[type="checkbox"].sw:checked::after { transform: translateX(16px); background: var(--ac-fill-ink); }
+input[type="checkbox"].sw:focus-visible { outline: 0; box-shadow: var(--ring); }
+/* Segmentado: trilho --s2; a opção escolhida sobe para --s1 com borda (sem azul) */
+.seg { padding: 3px; gap: 2px; border-radius: var(--r-btn); background: var(--s2); border: 0; align-items: stretch; }
+/* opções de texto; os botões só de ícone (.seg-btn) têm tamanho fixo e não levam este recheio */
+.seg > button:not(.seg-btn) { border-radius: 7px; padding: 3px 12px; line-height: 20px; color: var(--dim); font-weight: var(--fw-medium); border: 1px solid transparent; }
+.seg > button:hover { color: var(--fg); }
+.seg > button.on, .seg > button[aria-pressed="true"], .seg > button[aria-selected="true"], .seg > button[aria-checked="true"] { background: var(--s1); color: var(--fg); box-shadow: inset 0 0 0 1px var(--bd); font-weight: var(--fw-medium); }
+.seg-btn { border-radius: 7px; }
+/* o `.seg button` de components.css (4px 10px) vence o `.seg-btn` por especificidade e empurrava o ícone de 15 px para a
+   direita num botão de 28 px; os só de ícone voltam a recheio zero (as abas de texto do Merlim têm role="tab") */
+.seg > .seg-btn:not([role="tab"]) { padding: 0; }
+.seg-btn[aria-pressed="true"], .seg-btn[aria-selected="true"] { box-shadow: inset 0 0 0 1px var(--bd); }
+.seg-btn:focus-visible { outline: 0; box-shadow: var(--ring); }
 
-
+/* 4. Superfícies e tipografia ---------------------------------------------------- */
+.card { padding: var(--sp-5); border-radius: var(--r-lg); border: 1px solid var(--bd); background: var(--s1); box-shadow: none; }
+h1, h2, h3 { font-weight: var(--fw-medium); }
 h1, h2 { letter-spacing: var(--tr-tight); }
+h1 { font-size: var(--fs-2xl); line-height: var(--lh-tight); }
 h2 { font-size: var(--fs-lg); line-height: var(--lh-tight); }
+h3 { font-weight: var(--fw-semibold); }
+/* Rótulo de metadados: caixa alta espaçada */
+.meta, .rotulo-meta { font-size: 11px; font-weight: var(--fw-medium); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--dim); }
+.muted { color: var(--dim); }
+.divisoria { border: 0; border-top: 1px solid var(--bd); margin: var(--sp-4) 0; }
 
-/* 2. Janela ---------------------------------------------------------------- */
-.win { border-radius: var(--r-xl); border-color: var(--line-strong); }
+/* 5. Janela --------------------------------------------------------------------- */
+.win { border-radius: var(--r-lg); border-color: var(--bd); }
 .win.max { border-radius: 0; }
-.win-bar { border-bottom-color: var(--line); }
+.win-bar { border-bottom-color: var(--bd); }
 /* título centralizado e discreto; o recuo à esquerda equilibra os 3 botões da direita */
-.win-title { text-align: center; padding-left: 88px; font-size: var(--fs-sm); font-weight: 500; color: var(--dim); }
+.win-title { text-align: center; padding-left: 88px; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--dim); }
 .win.focused .win-title { color: var(--fg); }
 .win-ctl button { height: 28px; border-radius: var(--r-sm); }
-
-
-/* 7. Correções pontuais ---------------------------------------------------- */
+.snap-ghost { border-radius: var(--r-lg); }
 
 /* 8. Transição — texto mínimo de 12px --------------------------------------
    Vários textos de apoio vêm com style="font-size:11px" direto no JS. Enquanto

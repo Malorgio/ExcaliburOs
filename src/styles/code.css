@@ -7,7 +7,7 @@
 .cd-act-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .cd-act-btn:hover, .cd-act-btn.on { color: var(--text); }
 .cd-act-btn.on::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; background: var(--ac); }
-.cd-act-btn:focus-visible { outline: 2px solid var(--ac); outline-offset: -3px; }
+.cd-act-btn:focus-visible { outline: 2px solid var(--ac-text); outline-offset: -3px; }
 .cd-side { width: 260px; flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--s1); border-right: 1px solid var(--border); }
 .cd-side[hidden] { display: none; }
 .cd-side-title { height: 35px; display: flex; align-items: center; padding: 0 16px; font-size: 11px; letter-spacing: .04em; color: var(--muted); flex: none; }
@@ -27,7 +27,7 @@
 .cd-name { overflow: hidden; text-overflow: ellipsis; }
 .cd-chev { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .1s; }
 .cd-chev.open { transform: rotate(90deg); }
-.cd-ext { width: 14px; flex: none; font: 700 8px/1 ui-monospace, Menlo, monospace; color: var(--ac); text-transform: uppercase; text-align: center; overflow: hidden; }
+.cd-ext { width: 14px; flex: none; font: 700 8px/1 ui-monospace, Menlo, monospace; color: var(--ac-text); text-transform: uppercase; text-align: center; overflow: hidden; }
 .cd-main { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: 1fr; }
 .cd-group { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--border); }
 .cd-group:first-child { border-left: 0; }
@@ -48,7 +48,7 @@
 .cd-crumbs .last { color: var(--text); }
 .cd-sep { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; flex: none; }
 .cd-editor { flex: 1; min-height: 0; }
-.cd-status { height: 22px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 6px; background: var(--ac); color: var(--ac-ink, #fff); font-size: 12px; }
+.cd-status { height: 22px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 6px; background: var(--ac-fill); color: var(--ac-fill-ink); font-size: 12px; }
 .cd-st { padding: 0 7px; height: 100%; display: inline-flex; align-items: center; border: 0; background: transparent; color: inherit; font: inherit; white-space: nowrap; }
 button.cd-st { cursor: pointer; } button.cd-st:hover { background: rgba(255,255,255,.14); }
 .cd-search { display: flex; flex-direction: column; gap: 6px; padding: 0 12px 8px; flex: none; }
@@ -73,7 +73,7 @@ button.cd-st { cursor: pointer; } button.cd-st:hover { background: rgba(255,255,
 .cd-welcome > p { margin: 4px 0 28px; }
 .cd-welcome h3 { font-size: 14px; font-weight: 500; margin: 0 0 8px; }
 .cd-wcols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
-.cd-wlink { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; border: 0; background: transparent; color: var(--ac); text-align: left; cursor: pointer; font-size: 13px; }
+.cd-wlink { display: flex; align-items: baseline; gap: 10px; padding: 3px 0; border: 0; background: transparent; color: var(--ac-text); text-align: left; cursor: pointer; font-size: 13px; }
 .cd-wlink:hover span:first-child { text-decoration: underline; }
 .cd-wlink kbd, .cd-pal kbd { font: 11px ui-monospace, Menlo, monospace; color: var(--muted); }
 .cd-wlink .muted { font-size: 12px; }

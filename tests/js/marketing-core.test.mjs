@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {
   FIELD, CMPS, novaCond, novoGrupo, trocarCampo, noEm, alterar, adicionar, remover, contarConds, problemaRegra, descrever, precisaValor,
   novoBloco, moverBloco, inserirBloco, resumoBloco, inserirTag, pct, kpis, quandoDe, parseEmails, relatorioHtml, toCsv,
-} from '../../src/js/hub/marketing-core.js';
+  PROVEDORES, provedorDe, problemaProvedor,
+} from '../../src/js/camelot/modulos/crm/marketing-core.js';
 
 test('árvore da regra: adicionar, alterar e remover sem mexer no original', () => {
   const r0 = novoGrupo('e');
@@ -71,4 +72,20 @@ test('números, datas, e-mails colados, relatório e CSV', () => {
   assert.ok(h.includes('&lt;Natal&gt;') && !h.includes('<Natal>'));
   assert.ok(h.includes('Versão B') && h.includes('05/12/2026') && h.includes('vencedor: B'));
   assert.equal(toCsv([['a', '=1+1', 'x,y']]), "a,'=1+1,\"x,y\"\n");
+});
+
+test('provedores de envio (#151): padrão Brevo, SES sem resultados, conferência de domínio e região', () => {
+  assert.equal(provedorDe(undefined).kind, 'brevo', 'sem ajuste, como antes');
+  assert.equal(provedorDe({ provider: { kind: 'outro' } }).kind, 'brevo');
+  assert.equal(provedorDe({ provider: { kind: 'mailgun' } }).nome, 'Mailgun');
+  assert.equal(provedorDe({ provider: { kind: 'ses' } }).resultados, false, 'SES não deixa consultar aberturas e cliques');
+  assert.deepEqual(Object.keys(PROVEDORES), ['brevo', 'mailgun', 'ses']);
+  assert.equal(problemaProvedor({ kind: 'brevo' }), '');
+  assert.equal(problemaProvedor({ kind: 'mailgun', mailgun_domain: 'mg.tavola.com.br' }), '');
+  assert.match(problemaProvedor({ kind: 'mailgun', mailgun_domain: 'tavola' }), /domínio/);
+  assert.match(problemaProvedor({ kind: 'mailgun', mailgun_domain: 'x/../y.com' }), /domínio/);
+  assert.equal(problemaProvedor({ kind: 'ses', ses_region: 'sa-east-1' }), '');
+  assert.equal(problemaProvedor({ kind: 'ses', ses_region: 'us-gov-west-1' }), '');
+  assert.match(problemaProvedor({ kind: 'ses', ses_region: 'sa-east' }), /região/);
+  assert.match(problemaProvedor({ kind: 'x' }), /provedor/);
 });

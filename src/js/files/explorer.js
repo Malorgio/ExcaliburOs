@@ -3,6 +3,7 @@ import { invoke, arquivoSrc, fileSrc } from '../api.js';
 import { el, clear, debounce, toast, errMsg, ask, confirmBox, fmtBytes, fmtDate, usarCss, encolhivel } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import * as wm from '../windows/wm.js';
+import { APPS } from '../windows/registry.js';
 
 let inst = null;
 import { fileIconSvg, fileTypeLabel, iconeGrande } from './icons.js';
@@ -19,10 +20,11 @@ const LUGAR = {
   imagens: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.5"/><path d="M5 17.5l4.5-4 3 2.5 3.5-3.5 4 3.5"/>',
   musicas: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
   videos: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7.5 5v14M16.5 5v14M3.5 9.5h4M3.5 14.5h4M16.5 9.5h4M16.5 14.5h4"/>',
-  notas: '<path d="M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 6 4.5zM8.5 9h7M8.5 12.5h7M8.5 16h4"/>',
-  lixeira: '<path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/>',
+  // Notas e Lixeira são apps: o mesmo desenho da Dock (registry.js), para não haver duas lixeiras
+  notas: APPS.notes?.icon || '',
+  lixeira: APPS.trash?.icon || '',
   nuvem: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4.5 4.5 0 0 1-.5 9z"/>',
-  mais: '<path d="M12 6v12M6 12h12"/>',
+  mais: '<path d="M12 5v14M5 12h14"/>',
 };
 const lugarIco = (id) => { const s = el('span', { class: 'ac-lico', 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24">${LUGAR[id] || LUGAR.documentos}</svg>`; return s; };
 
@@ -44,8 +46,8 @@ export async function mount(root, ctx) {
   const status = el('span', { class: 'ac-status-t' });
   const bCaminho = el('button', { class: 'ac-status-b', type: 'button', title: 'Exibir ou ocultar o caminho (⌥⌘P)', onclick: () => alternarCaminho() });
   const rodape = el('div', { class: 'ac-status' }, status, bCaminho);
-  const btn = (t, title, fn) => el('button', { class: 'btn', title, text: t, onclick: fn, style: 'padding:3px 9px' });
-  const bBack = btn('‹', 'Voltar', () => step(-1)), bFwd = btn('›', 'Avançar', () => step(1)), bUp = btn('↑', 'Pasta acima', up);
+  // ícones no lugar dos glifos ‹ › ↑ (texto de um caractere não centraliza no botão em pílula)
+  const bBack = iconBtn('chevronLeft', 'Voltar', () => step(-1)), bFwd = iconBtn('chevronRight', 'Avançar', () => step(1)), bUp = iconBtn('arrowUp', 'Pasta acima', up);
   // visualização (grade/lista) em botões segmentados e ordenação em menu com marca, como no protótipo
   const ico = (d) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.innerHTML = d; return v; }; // SVG estático
   const segBtn = (mode, label, d) => el('button', { class: 'seg-btn', type: 'button', title: label, 'aria-label': label, 'aria-pressed': String(S.view === mode), onclick: () => { S.view = mode; paintSeg(); paint(); } }, ico(d));

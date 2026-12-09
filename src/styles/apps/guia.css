@@ -16,7 +16,7 @@
 .gu-item .btn { margin-top: 10px; }
 .gu-item.feito h3 { color: var(--muted); }
 .gu-marca { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 1.5px solid var(--border); display: grid; place-items: center; }
-.gu-item.feito .gu-marca { background: var(--ac); border-color: var(--ac); color: var(--ac-ink, #fff); }
+.gu-item.feito .gu-marca { background: var(--ac-fill); border-color: var(--ac-fill); color: var(--ac-fill-ink); }
 .gu-marca svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .gu-kbd { flex: none; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); border-bottom-width: 2px; background: var(--s2); font: 600 12px/1.4 inherit; white-space: nowrap; color: var(--text); }
 /* atalhos: linhas compactas, tecla à direita */

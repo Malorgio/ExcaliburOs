@@ -96,7 +96,7 @@ function arrastar(e, w, hit) {
     const x = +hit.dataset.x + dx, y = +hit.dataset.y + dy;
     w.el.style.transform = `translate(${x - w.el.offsetLeft}px, ${y - w.el.offsetTop}px) scale(${hit.dataset.e})`;
     hit.style.transform = `translate(${dx}px, ${dy}px)`;
-    const sob = document.elementsFromPoint(ev.clientX, ev.clientY).find((n) => n.classList?.contains('mesa'));
+    const sob = document.elementsFromPoint(ev.clientX, ev.clientY).find((n) => n.classList?.contains('mesa') || n.classList?.contains('mesa-nova'));
     if (sob !== alvo) { alvo?.classList.remove('soltar'); alvo = sob || null; alvo?.classList.add('soltar'); }
   };
   const soltar = () => {
@@ -104,7 +104,8 @@ function arrastar(e, w, hit) {
     hit.style.transform = ''; hit.classList.remove('arrastando'); w.el.classList.remove('arrastando');
     if (!movendo) { fechar(w.id); return; }
     alvo?.classList.remove('soltar');
-    const n = alvo ? Number(alvo.dataset.mesa) : null;
+    // soltar no "+" cria a mesa e leva a janela para ela (como no Mission Control)
+    const n = !alvo ? null : alvo.classList.contains('mesa-nova') ? wm.novoEspaco() : Number(alvo.dataset.mesa);
     if (n && n !== w.espaco) wm.moverParaEspaco(w.id, n);
     layout(); desenharFaixa();
   };
@@ -115,14 +116,15 @@ export async function abrir() {
   if (aberto || document.body.classList.contains('locked')) return;
   await usarCss('sob-demanda/visao');
   if (aberto) return;
-  wm.pushOverlay(); // esconde as páginas nativas (Avalon, Tavola, Morse), que ficariam por cima
+  wm.pushOverlay(); // esconde as páginas nativas (Avalon, Tavola), que ficariam por cima
   const faixa = el('div', { class: 'mesas', role: 'toolbar', 'aria-label': 'Mesas' });
   const vazio = el('p', { class: 'visao-vazia', text: 'Nenhuma janela nesta mesa.', hidden: true });
   const raiz = el('div', { id: 'visao', role: 'dialog', 'aria-label': 'Visão geral das janelas', tabindex: '-1' }, faixa, vazio,
-    el('p', { class: 'visao-dica', text: '← → trocam de mesa · 1–9 vão à mesa · ⇧← ⇧→ levam a janela · Tab escolhe, Enter abre · arraste uma janela até uma mesa · Esc ou Shift duas vezes fecha' }));
+    el('p', { class: 'visao-dica', text: '← → trocam de mesa · 1–9 vão à mesa · ⇧← ⇧→ levam a janela · Tab escolhe, Enter abre · arraste uma janela até uma mesa ou ao + · Esc ou Shift duas vezes fecha' }));
   raiz.addEventListener('pointerdown', (e) => { if (e.target === raiz || e.target === vazio) fechar(); });
   document.body.append(raiz);
   layer.classList.add('visao');
+  document.getElementById('desktop')?.classList.add('visao'); // o desfoque cobre a tela toda (atrás da barra e da Dock lateral)
   aberto = { raiz, faixa, vazio, alvos: new Map() };
   desenharFaixa(); layout();
   aberto.rel = () => layout();
@@ -136,6 +138,7 @@ export function fechar(focoId = null) {
   removeEventListener('resize', a.rel);
   wm.list().forEach(limparJanela);
   layer.classList.remove('visao');
+  document.getElementById('desktop')?.classList.remove('visao');
   a.raiz.remove();
   wm.popOverlay();
   if (focoId) wm.focus(focoId);

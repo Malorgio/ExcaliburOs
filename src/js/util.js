@@ -46,7 +46,7 @@ export function encolhivel(lado, app, rotulo = 'a barra lateral', { icones = fal
   let fechado = false;
   try { fechado = localStorage.getItem(k) === '1'; } catch { /* sem armazenamento */ }
   const b = el('button', { type: 'button', class: 'lado-encolher' });
-  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg>'; // SVG estático
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5.5" width="15" height="13" rx="2.5"/><path d="M9.5 5.5v13"/></svg>'; // SVG estático
   const aplica = () => {
     lado.classList.toggle('lado-encolhido', fechado);
     b.setAttribute('aria-expanded', String(!fechado));
@@ -150,7 +150,7 @@ export function confirmBox(message, { ok = 'Confirmar', danger = true } = {}) {
       el('div', { class: 'card col', style: 'width:380px' }, el('div', { text: message }),
         el('div', { class: 'row', style: 'justify-content:flex-end' },
           el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(false) }),
-          el('button', { class: 'btn ' + (danger ? 'danger' : 'primary'), text: ok, onclick: () => done(true) }))));
+          el('button', { class: 'btn ' + (danger ? 'danger confirma' : 'primary'), text: ok, onclick: () => done(true) }))));
     overlayHooks.push();
     document.body.append(overlay);
   });

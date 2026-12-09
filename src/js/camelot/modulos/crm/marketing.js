@@ -1,14 +1,14 @@
 // Hub › Marketing: campanhas (com teste A/B), segmentos (E/OU com contagem ao vivo), e-mails em blocos (arrastar e soltar),
 // descadastros, registro e ajustes. Carregado só quando a seção abre. Dados e envio em marketing.rs (decisão #115).
 // Texto do banco entra por textContent (el()); a prévia do e-mail vai num <iframe sandbox> sem scripts, com HTML já escapado no Rust.
-import { invoke, listen, pickSave } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox } from '../util.js';
-import { printHtml } from '../export.js';
-import { fmtMoney } from '../workspace/controle-core.js';
+import { invoke, listen, pickSave } from '../../../api.js';
+import { el, clear, toast, errMsg, confirmBox } from '../../../util.js';
+import { printHtml } from '../../../export.js';
+import { fmtMoney } from '../../../workspace/controle-core.js';
 import {
   FIELDS, FIELD, CMPS, MAX_NIVEL, novaCond, novoGrupo, ehGrupo, trocarCampo, alterar, adicionar, remover, problemaRegra, descrever, precisaValor,
   BLOCK_TYPES, BLOCK_LABEL, MERGE_TAGS, novoBloco, moverBloco, inserirBloco, resumoBloco, inserirTag,
-  STATUS, pct, fmtNum, fmtQuando, kpis, quandoDe, parseEmails, relatorioHtml, toCsv,
+  STATUS, pct, fmtNum, fmtQuando, kpis, quandoDe, parseEmails, relatorioHtml, toCsv, PROVEDORES, provedorDe, problemaProvedor,
 } from './marketing-core.js';
 
 const ABAS = [['campanhas', 'Campanhas'], ['segmentos', 'Segmentos'], ['emails', 'E-mails'], ['descadastros', 'Descadastros'], ['registro', 'Registro'], ['ajustes', 'Ajustes']];
@@ -63,9 +63,10 @@ const voltar = () => el('button', { class: 'btn', text: '‹ Voltar', onclick: (
 function abaCampanhas() {
   const lista = M.d.campaigns;
   const semChave = M.d.has_key === false;
+  const prov = provedorDe(M.d);
   return [
     H.head('Campanhas', btn('Exportar registro .csv', async () => salvarCsv('Marketing - registro', await call('mk_report_csv', { what: 'registro' }))), btn('Nova campanha', () => editarCampanha(), { primary: true })),
-    semChave ? el('div', { class: 'mk-aviso', role: 'note', text: 'Para enviar, guarde a chave da API do Brevo em Ajustes (ela fica no Cofre).' }) : null,
+    semChave ? el('div', { class: 'mk-aviso', role: 'note', text: `Para enviar, guarde a chave do ${prov.nome} em Ajustes (ela fica no Cofre).` }) : null,
     H.table([{ label: 'Campanha' }, { label: 'Situação' }, { label: 'Segmento' }, { label: 'E-mail' }, { label: 'Quando' }],
       lista.map((c) => ({
         cells: [c.name, H.chip(STATUS[c.status] || c.status, 'mk-' + c.status), byId('segments', c.segment)?.name || '—', [byId('emails', c.email_a)?.name, byId('emails', c.email_b)?.name].filter(Boolean).join(' × ') || '—',
@@ -124,7 +125,7 @@ function vistaCampanha() {
   if (c.status === 'agendada') acoes.push(btn('Desfazer agendamento', async () => { await call('mk_schedule', { id: c.id, at: null }); await carregar(); pintar(); }));
   if (c.status === 'enviando' || c.status === 'teste_ab') acoes.push(btn('Pausar', async () => { await call('mk_pause', { id: c.id, resume: false }); await carregar(); pintar(); }));
   if (c.status === 'pausada') acoes.push(btn('Retomar envio', async () => { await call('mk_pause', { id: c.id, resume: true }); await carregar(); pintar(); }, { primary: true }));
-  if (c.started) acoes.push(btn('Atualizar resultados', () => sincronizar(c)));
+  if (c.started && provedorDe(M.d).resultados) acoes.push(btn('Atualizar resultados', () => sincronizar(c)));
   if (!['enviando', 'teste_ab'].includes(c.status)) acoes.push(btn('Apagar', () => apagar('campanha', c.id, c.name), { danger: true }));
   const nums = el('div', { class: 'mk-nums', 'aria-live': 'polite' }, el('div', { class: 'muted', text: c.started ? 'Carregando números…' : 'Ainda não enviada.' }));
   if (c.started) numerosCampanha(c, nums, { seg, ea, eb });
@@ -182,14 +183,16 @@ async function numerosCampanha(c, alvo, nomes) {
   partes.push(el('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px' },
     btn('Destinatários .csv', async () => salvarCsv(`${c.name} - destinatários`, await call('mk_report_csv', { what: 'destinatarios', id: c.id }))),
     btn('Relatório em PDF', () => printHtml(relatorioHtml(c, st, { segmento: nomes.seg?.name, emailA: nomes.ea?.name, emailB: nomes.eb?.name })))),
-  el('p', { class: 'muted mk-nota', text: 'Os números vêm do Brevo quando você toca em “Atualizar resultados”. Aberturas dependem de o leitor carregar imagens; a pré-carga do Mail do Apple não conta.' }));
+  el('p', { class: 'muted mk-nota', text: provedorDe(M.d).resultados
+    ? `Os números vêm do ${provedorDe(M.d).nome} quando você toca em “Atualizar resultados”. Aberturas dependem de o leitor carregar imagens; a pré-carga do Mail do Apple não conta.`
+    : 'Com o Amazon SES só os envios ficam registrados aqui: a Amazon entrega aberturas, cliques e bounces por SNS ou Firehose, que precisariam de um servidor. Números de campanhas enviadas antes por outro provedor continuam valendo.' }));
   clear(alvo).append(...partes);
 }
 
 async function enviar(c, seg) {
   const n = seg ? await invoke('mk_count', { rule: seg.rule }).catch(() => seg.count) : 0;
   const ab = c.email_b ? ` Teste A/B: ${c.ab_pct}% recebem a versão A e ${c.ab_pct}% a versão B; o restante espera a vencedora.` : '';
-  if (!(await confirmBox(`Enviar “${c.name}” para ${fmtNum(n)} pessoa(s) agora, pelo Brevo?${ab} Quem se descadastrou não recebe.`, { ok: 'Enviar', danger: false }))) return;
+  if (!(await confirmBox(`Enviar “${c.name}” para ${fmtNum(n)} pessoa(s) agora, pelo ${provedorDe(M.d).nome}?${ab} Quem se descadastrou não recebe.`, { ok: 'Enviar', danger: false }))) return;
   const q = await call('mk_send', { id: c.id });
   toast(`Envio começou: ${fmtNum(q)} na fila.`);
   await carregar(); pintar();
@@ -217,7 +220,7 @@ async function agendar(c) {
 async function sincronizar(c) {
   try {
     const n = await invoke('mk_sync', { id: c.id });
-    toast(n ? `${fmtNum(n)} evento(s) novo(s).` : 'Nada novo no Brevo.');
+    toast(n ? `${fmtNum(n)} evento(s) novo(s).` : `Nada novo no ${provedorDe(M.d).nome}.`);
   } catch (e) { toast(errMsg(e), true); }
   await carregar(); pintar();
 }
@@ -488,21 +491,51 @@ function abaAjustes() {
   const nome = i('Nome do remetente', s.nome, 'text', 'Ex.: Loja Avalon');
   const email = i('E-mail do remetente', s.email, 'email', 'contato@seudominio.com.br');
   const end = i('Endereço físico', s.endereco, 'text', 'Rua, número, cidade — UF');
-  const chave = i('Chave da API do Brevo', '', 'password', 'xkeysib-…');
+  const prov = provedorDe(M.d);
+  const P = M.d.provider || {};
+  const chave = i(prov.chave, '', 'password', prov.ph);
   const rot = (t, x, dica) => el('label', { class: 'col mk-rot' }, el('span', { class: 'muted', text: t }), x, dica ? el('span', { class: 'muted', style: 'font-size:11.5px', text: dica }) : null);
   const estado = M.d.has_key == null ? 'O Cofre está bloqueado: desbloqueie para ver ou trocar a chave.' : M.d.has_key ? 'Chave guardada no Cofre.' : 'Nenhuma chave guardada.';
   return [
     H.head('Ajustes'),
     el('section', { class: 'card col mk-cartao' }, el('h3', { text: 'Remetente' }),
-      rot('Nome', nome), rot('E-mail', email, 'O domínio precisa estar verificado no Brevo (SPF e DKIM), senão os e-mails caem no spam.'), rot('Endereço', end, 'Obrigatório no rodapé (LGPD e regras dos provedores).'),
+      rot('Nome', nome), rot('E-mail', email, prov.dominio), rot('Endereço', end, 'Obrigatório no rodapé (LGPD e regras dos provedores).'),
       el('div', { class: 'row' }, el('div', { class: 'grow' }), btn('Salvar remetente', async () => { await call('mk_settings_save', { sender: { nome: nome.value, email: email.value, endereco: end.value } }); toast('Remetente salvo.'); await carregar(); }, { primary: true }))),
-    el('section', { class: 'card col mk-cartao' }, el('h3', { text: 'Provedor: Brevo' }),
+    cartaoProvedor(prov, P),
+    el('section', { class: 'card col mk-cartao' }, el('h3', { text: `Chave do ${prov.nome}` }),
       el('p', { class: 'mk-estado', role: 'status', text: estado }),
-      rot('Nova chave', chave, 'Em app.brevo.com › SMTP e API › Chaves de API. Fica só no Cofre; o Excalibur nunca a mostra de volta.'),
+      rot('Nova chave', chave, `${prov.dica} Fica só no Cofre; o Excalibur nunca a mostra de volta.`),
       el('div', { class: 'row' }, el('div', { class: 'grow' }),
-        M.d.has_key ? btn('Remover chave', async () => { if (!(await confirmBox('Remover a chave do Brevo do Cofre? Envios e resultados param até você guardar outra.', { ok: 'Remover' }))) return; await call('mk_key_set', { key: '' }); await carregar(); pintar(); }, { danger: true }) : null,
-        btn('Guardar no Cofre', async () => { if (!chave.value.trim()) { toast('Cole a chave.', true); return; } await call('mk_key_set', { key: chave.value }); chave.value = ''; toast('Chave guardada no Cofre.'); await carregar(); pintar(); }, { primary: true })),
-      el('p', { class: 'muted mk-nota', text: 'O Excalibur só fala com o Brevo quando você envia, manda um teste, uma campanha agendada dispara ou você toca em “Atualizar resultados”. Não há webhook nem servidor: aberturas e cliques chegam quando você pede.' })),
+        M.d.has_key ? btn('Remover chave', async () => { if (!(await confirmBox(`Remover a chave do ${prov.nome} do Cofre? Envios${prov.resultados ? ' e resultados' : ''} param até você guardar outra.`, { ok: 'Remover' }))) return; await call('mk_key_set', { key: '', provider: prov.kind }); await carregar(); pintar(); }, { danger: true }) : null,
+        btn('Guardar no Cofre', async () => { if (!chave.value.trim()) { toast('Cole a chave.', true); return; } await call('mk_key_set', { key: chave.value, provider: prov.kind }); chave.value = ''; toast('Chave guardada no Cofre.'); await carregar(); pintar(); }, { primary: true })),
+      el('p', { class: 'muted mk-nota', text: prov.resultados
+        ? `O Excalibur só fala com o ${prov.nome} quando você envia, manda um teste, uma campanha agendada dispara ou você toca em “Atualizar resultados”. Não há webhook nem servidor: aberturas e cliques chegam quando você pede.`
+        : 'O Excalibur só fala com o Amazon SES quando você envia, manda um teste ou uma campanha agendada dispara. O SES não deixa consultar aberturas, cliques e bounces (só por SNS ou Firehose, que precisariam de um servidor): aqui ficam os envios e os erros. Descadastros pedidos por e-mail você registra em Descadastros.' })),
   ];
+}
+
+/** Escolha do provedor de envio e os dados não secretos dele (domínio, região). As chaves ficam no Cofre, uma por provedor. */
+function cartaoProvedor(prov, P) {
+  const tipo = el('select', { 'aria-label': 'Provedor de envio' }, ...Object.entries(PROVEDORES).map(([k, p]) => el('option', { value: k, text: p.nome, selected: k === prov.kind || null })));
+  const dominio = el('input', { type: 'text', value: P.mailgun_domain || '', 'aria-label': 'Domínio de envio do Mailgun', placeholder: 'mg.suaempresa.com.br' });
+  const eu = el('input', { type: 'checkbox', checked: !!P.mailgun_eu || null, 'aria-label': 'Conta do Mailgun na região europeia' });
+  const regiao = el('input', { type: 'text', value: P.ses_region || '', 'aria-label': 'Região do Amazon SES', placeholder: 'sa-east-1' });
+  const rotulo = (t, x, dica) => el('label', { class: 'col mk-rot' }, el('span', { class: 'muted', text: t }), x, dica ? el('span', { class: 'muted', style: 'font-size:11.5px', text: dica }) : null);
+  const mg = el('div', { class: 'col', style: 'gap:8px' }, rotulo('Domínio de envio', dominio, 'O domínio cadastrado no Mailgun (Sending › Domains).'),
+    el('label', { class: 'row', style: 'gap:6px' }, eu, el('span', { text: 'Conta na região europeia (api.eu.mailgun.net)' })));
+  const ses = rotulo('Região', regiao, 'Onde o SES está configurado na sua conta da AWS (por exemplo, sa-east-1 para São Paulo).');
+  const mostrar = () => { mg.hidden = tipo.value !== 'mailgun'; ses.hidden = tipo.value !== 'ses'; };
+  tipo.addEventListener('change', mostrar);
+  mostrar();
+  return el('section', { class: 'card col mk-cartao' }, el('h3', { text: 'Provedor de envio' }),
+    rotulo('Enviar por', tipo, 'Cada provedor tem a sua chave no Cofre; trocar de provedor não apaga a chave do outro.'), mg, ses,
+    el('div', { class: 'row' }, el('div', { class: 'grow' }), btn('Salvar provedor', async () => {
+      const provider = { kind: tipo.value, mailgun_domain: dominio.value.trim(), mailgun_eu: eu.checked, ses_region: regiao.value.trim().toLowerCase() };
+      const erro = problemaProvedor(provider);
+      if (erro) { toast(erro, true); return; }
+      await call('mk_provider_save', { provider });
+      toast(`Envio pelo ${PROVEDORES[provider.kind].nome}.`);
+      await carregar(); pintar();
+    }, { primary: true })));
 }
 

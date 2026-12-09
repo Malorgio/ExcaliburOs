@@ -21,7 +21,7 @@ GRUPOS = {
     "fluxo": [r"^workspace/fluxo"],
     "agenda": [r"^workspace/agenda"],
     "meet": [r"^communication/meet"],
-    "chat": [r"^communication/chat"],
+    "chat": [r"^communication/(chat|arauto)"],
     "office": [r"^office/(?!doc-model)"],  # doc-model é usado pelo export.js (base)
     "mosaic": [r"^workspace/mosaico"],
     "expenses": [r"^workspace/controle"],

@@ -214,9 +214,12 @@ pub struct Company {
     pub address: String,
 }
 
+/// Parceiro do cadastro único (decisão #149). `kind` acompanha os papéis: "cliente", "fornecedor" ou "contato".
+/// Quem só manda `kind` (formato antigo) ganha o papel correspondente.
 #[derive(Serialize, Deserialize)]
 pub struct Party {
     pub id: i64,
+    #[serde(default)]
     pub kind: String,
     pub name: String,
     pub doc: String,
@@ -224,6 +227,10 @@ pub struct Party {
     pub phone: String,
     pub address: String,
     pub notes: String,
+    #[serde(default)]
+    pub client: bool,
+    #[serde(default)]
+    pub supplier: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -332,37 +339,76 @@ pub fn op_company_set(app: AppHandle, company: Company) -> Result<Company, Strin
 #[tauri::command]
 pub fn op_parties(app: AppHandle) -> Result<Vec<Party>, String> {
     with(&app, |c| {
-        let mut s = c.prepare("SELECT id,kind,name,doc,email,phone,address,notes FROM op_parties ORDER BY name COLLATE NOCASE")?;
-        let r = s.query_map([], |r| Ok(Party { id: r.get(0)?, kind: r.get(1)?, name: r.get(2)?, doc: r.get(3)?, email: r.get(4)?, phone: r.get(5)?, address: r.get(6)?, notes: r.get(7)? }))?;
+        let mut s = c.prepare("SELECT id,kind,name,doc,email,phone,address,notes,client,supplier FROM op_parties ORDER BY name COLLATE NOCASE")?;
+        let r = s.query_map([], |r| {
+            Ok(Party { id: r.get(0)?, kind: r.get(1)?, name: r.get(2)?, doc: r.get(3)?, email: r.get(4)?, phone: r.get(5)?, address: r.get(6)?, notes: r.get(7)?, client: r.get(8)?, supplier: r.get(9)? })
+        })?;
         r.collect()
     })
 }
 
-#[tauri::command]
-pub fn op_party_save(app: AppHandle, party: Party) -> Result<i64, String> {
-    if party.kind != "cliente" && party.kind != "fornecedor" {
-        return Err("Tipo inválido.".into());
+/// Grava o parceiro (Vendas ou Contatos) e leva nome, documento, e-mail e telefone às contas do CRM ligadas (#149).
+pub fn save_party(c: &Connection, party: &Party) -> Result<i64, String> {
+    let (mut cliente, mut fornecedor) = (party.client, party.supplier);
+    if !cliente && !fornecedor {
+        match party.kind.as_str() {
+            "cliente" => cliente = true,
+            "fornecedor" => fornecedor = true,
+            "" | "contato" => {}
+            _ => return Err("Tipo inválido.".into()),
+        }
     }
     let name = clean(&party.name, 120);
     if name.is_empty() {
         return Err("Informe o nome.".into());
     }
     let doc = check_doc(&party.doc)?;
+    crate::parceiros::conferir_doc(c, &doc, (party.id > 0).then_some(party.id))?;
     let (email, phone, address, notes) = (clean(&party.email, 120), clean(&party.phone, 40), clean(&party.address, 300), clean(&party.notes, 2000));
-    with(&app, |c| {
-        if party.id > 0 {
-            c.execute("UPDATE op_parties SET kind=?2,name=?3,doc=?4,email=?5,phone=?6,address=?7,notes=?8 WHERE id=?1", params![party.id, party.kind, name, doc, email, phone, address, notes])?;
-            Ok(party.id)
-        } else {
-            c.execute("INSERT INTO op_parties(kind,name,doc,email,phone,address,notes,ts) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)", params![party.kind, name, doc, email, phone, address, notes, now_secs() as i64])?;
-            Ok(c.last_insert_rowid())
+    let tx = c.unchecked_transaction().map_err(es)?;
+    let id = if party.id > 0 {
+        let n = tx
+            .execute(
+                "UPDATE op_parties SET name=?2,doc=?3,email=?4,phone=?5,address=?6,notes=?7,client=?8,supplier=?9 WHERE id=?1",
+                params![party.id, name, doc, email, phone, address, notes, cliente, fornecedor],
+            )
+            .map_err(es)?;
+        if n != 1 {
+            return Err("Cadastro não encontrado (talvez já tenha sido excluído).".into());
         }
-    })
+        party.id
+    } else {
+        tx.execute(
+            "INSERT INTO op_parties(kind,name,doc,email,phone,address,notes,ts,client,supplier) VALUES('contato',?1,?2,?3,?4,?5,?6,?7,?8,?9)",
+            params![name, doc, email, phone, address, notes, now_secs() as i64, cliente, fornecedor],
+        )
+        .map_err(es)?;
+        tx.last_insert_rowid()
+    };
+    crate::parceiros::marcar(&tx, id, false, false).map_err(es)?; // só acerta o `kind`
+    for conta in crate::parceiros::para_contas(&tx, id)? {
+        crate::hub::resync_parent(&tx, "conta", conta)?;
+    }
+    tx.commit().map_err(es)?;
+    Ok(id)
+}
+
+#[tauri::command]
+pub fn op_party_save(app: AppHandle, party: Party) -> Result<i64, String> {
+    with(&app, |c| Ok(save_party(c, &party)))?
 }
 
 #[tauri::command]
 pub fn op_party_delete(app: AppHandle, id: i64) -> Result<(), String> {
-    with(&app, |c| c.execute("DELETE FROM op_parties WHERE id=?1", [id]).map(|_| ()))
+    with(&app, |c| {
+        Ok(crate::parceiros::pode_excluir(c, id).and_then(|_| c.execute("DELETE FROM op_parties WHERE id=?1", [id]).map(|_| ()).map_err(es)))
+    })?
+}
+
+/// Contatos › Possíveis duplicados: junta `sai` em `fica` (decisão #149).
+#[tauri::command]
+pub fn op_party_merge(app: AppHandle, fica: i64, sai: i64) -> Result<(), String> {
+    with(&app, |c| Ok(crate::parceiros::juntar(c, fica, sai)))?
 }
 
 #[tauri::command]

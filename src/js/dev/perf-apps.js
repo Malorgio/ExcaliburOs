@@ -4,7 +4,7 @@
 import { invoke } from '../api.js';
 import * as wm from '../windows/wm.js';
 
-const APPS = ['notes', 'files', 'agenda', 'fluxo', 'expenses', 'office', 'library', 'mail', 'chat', 'chess', 'elo', 'hub', 'settings', 'apps', 'player'];
+const APPS = ['notes', 'files', 'agenda', 'fluxo', 'expenses', 'office', 'library', 'mail', 'chat', 'chess', 'elo', 'camelot', 'settings', 'apps', 'player'];
 const quadro = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
 const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 

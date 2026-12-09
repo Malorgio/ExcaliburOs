@@ -10,8 +10,8 @@
 .mu-nav-btn { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; border: 0; background: transparent; color: var(--text); font-size: 13px; text-align: left; cursor: pointer; }
 .mu-nav-btn svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
 .mu-nav-btn:hover { background: var(--s2); }
-.mu-nav-btn.on { background: var(--ac); color: var(--ac-ink, #fff); } .mu-nav-btn.on svg { color: inherit; }
-.mu-nav-btn:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+.mu-nav-btn.on { background: var(--ac-fill); color: var(--ac-fill-ink); } .mu-nav-btn.on svg { color: inherit; }
+.mu-nav-btn:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 1px; }
 .mu-page { flex: 1; min-width: 0; overflow: auto; padding: 18px 22px 28px; display: flex; flex-direction: column; gap: 12px; }
 .mu-head { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
 .mu-head h3 { margin: 0; font-size: 17px; } .mu-head .muted { font-size: 12.5px; }
@@ -63,7 +63,7 @@
 .merlim-cat-grade { width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; place-items: center; padding: 18%; gap: 14%;
   border-radius: 10px; border: 1px solid var(--border); background: var(--s1); box-shadow: 0 1px 2px rgba(0, 0, 0, .06); transition: background .12s, box-shadow .12s; }
 .merlim-cat:hover .merlim-cat-grade { background: color-mix(in srgb, var(--s1) 80%, var(--s2)); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
-.merlim-cat:focus-visible { outline: none; } .merlim-cat:focus-visible .merlim-cat-grade { outline: 2px solid var(--accent); outline-offset: 2px; }
+.merlim-cat:focus-visible { outline: none; } .merlim-cat:focus-visible .merlim-cat-grade { outline: 2px solid var(--ac-text); outline-offset: 2px; }
 .merlim-cat-nome { font-size: 13px; text-align: center; }
 /* miniaturas iguais aos ícones da Dock: sem fundo no visual simples, fundo tingido da cor do app no visual em caixas */
 .merlim-mini { width: 100%; max-width: 44px; aspect-ratio: 1; border-radius: 26%; display: flex; align-items: center; justify-content: center;

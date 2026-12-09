@@ -541,7 +541,7 @@ export async function mount(root, ctx) {
         fOn ? el('button', { class: 'fx-tbtn', text: 'Limpar tudo', title: 'Limpar filtros (x)', onclick: clearFilter }) : null,
         el('div', { class: 'fx-avatars' }, ...b.members.slice(0, 5).map((m) => el('span', { class: 'fx-avatar sm', text: initials(m.name), title: m.name }))),
         el('button', { class: 'fx-tbtn', 'data-pop-anchor': '1', onclick: (e) => membersBoardPop(e.currentTarget) }, svg(ICON.user), el('span', { text: 'Membros' })),
-        el('button', { class: 'fx-tbtn', title: 'Enviar o quadro para Morse, Courier, Nova, Notas…', onclick: async () => { const { text } = await boardMarkdown(); share({ from: 'fluxo', title: b.title, text }); } }, svg(ICON.share), el('span', { text: 'Compartilhar' })),
+        el('button', { class: 'fx-tbtn', title: 'Enviar o quadro para Arauto, Courier, Nova, Notas…', onclick: async () => { const { text } = await boardMarkdown(); share({ from: 'fluxo', title: b.title, text }); } }, svg(ICON.share), el('span', { text: 'Compartilhar' })),
         el('button', { class: 'ib fx-menu-btn', 'data-pop-anchor': '1', 'aria-label': 'Menu do quadro (w)', title: 'Menu (w)', onclick: (e) => boardMenu(e.currentTarget) }, svg(ICON.dots))),
       el('div', { class: 'fluxo-board' + (fundo(b.bg).cls.startsWith('fx-c-') ? ' fx-bg ' + fundo(b.bg).cls : fundo(b.bg).url ? ' fx-img' : ''), style: fundo(b.bg).url ? `background-image:url("${fundo(b.bg).url}")` : null },
         ...b.lists.map(listEl),

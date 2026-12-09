@@ -4,7 +4,7 @@
 /* ---------- Ajustes: escolha de papel de parede */
 .wp-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
 .wp-opt { display: flex; flex-direction: column; gap: 6px; padding: 0; background: none; border: 0; color: var(--muted); font-size: 11.5px; text-align: center; cursor: pointer; }
-.wp-thumb { display: block; aspect-ratio: 16 / 10; border-radius: 9px; border: 1px solid var(--border); background: var(--bg) center / cover no-repeat; box-shadow: 0 1px 2px rgba(0,0,0,.12); transition: box-shadow .12s, transform .12s; }
+.wp-thumb { display: block; aspect-ratio: 16 / 10; border-radius: var(--r-md); border: 1px solid var(--bd); background: var(--bg) center / cover no-repeat; transition: box-shadow var(--dur), transform var(--dur); }
 .wp-thumb.t-grid { background: radial-gradient(circle, var(--bd) 1px, transparent 1px) 0 0 / 9px 9px, var(--bg); }
 .wp-thumb.t-plain { background: var(--s2); }
 .wp-thumb.t-same { background: repeating-linear-gradient(135deg, var(--s1) 0 8px, var(--s2) 8px 16px); }
@@ -15,14 +15,19 @@
 .st-hero { display: flex; align-items: center; gap: 16px; }
 .st-notes { white-space: pre-wrap; font: 12px/1.45 ui-monospace, Menlo, monospace; background: var(--s2); padding: 10px; border-radius: 8px; max-height: 220px; overflow: auto; margin: 0; }
 .st-update:empty { display: none; }
+/* "Saiba mais": o detalhe longo fica recolhido (decisão #154) */
+.st-mais summary { width: max-content; cursor: pointer; color: var(--ac-text); font-size: var(--fs-xs); border-radius: var(--r-xs); list-style: none; }
+.st-mais summary::-webkit-details-marker { display: none; }
+.st-mais summary::after { content: " ›"; } .st-mais[open] summary::after { content: " ⌄"; }
+.st-mais summary:hover { text-decoration: underline; } .st-mais summary:focus-visible { outline: 0; box-shadow: var(--ring); }
+.st-mais > .muted { display: block; margin-top: var(--sp-2); }
 
 /* vindo do refinamentos.css (pacote de design dez/2026) */
 /* 6. Ajustes › Sobre — "Nossos compromissos" ------------------------------- */
 .st-pledges { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 10px; }
-.st-pledges li { position: relative; padding-left: 20px; display: grid; gap: 2px; font-size: 12.5px; }
+.st-pledges li { position: relative; padding-left: 20px; display: grid; gap: 2px; font-size: var(--fs-sm); }
 .st-pledges li::before {
-  content: ""; position: absolute; left: 2px; top: 5px; width: 8px; height: 8px; border-radius: 50%;
-  background: color-mix(in srgb, var(--ac) 30%, transparent); box-shadow: inset 0 0 0 1.5px var(--ac);
+  content: ""; position: absolute; left: 4px; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--dim);
 }
 .st-pledges strong { font-weight: 600; color: var(--text); }
 .st-pledges span { color: var(--muted); font-size: 12px; line-height: 1.45; }
@@ -30,6 +35,6 @@
 .acc-avatar { overflow: hidden; }
 .acc-avatar .av-robo, .av-circ .av-robo { width: 100%; height: 100%; display: block; }
 .acc-avatar-b { border: 0; padding: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 17px; }
-.acc-avatar-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.acc-avatar-b:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 2px; }
 .acc-avatar:has(.av-robo) { background: none; }
 /* escolha de avatar: em components.css (o diálogo abre também fora dos Ajustes) */

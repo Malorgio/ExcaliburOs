@@ -1,6 +1,6 @@
 // Funções puras do Operador (testadas com node --test). Proposta e holerite viram Markdown e saem em .docx/PDF
 // pelo mesmo exportador das Notas (export.js → motor do Escritório).
-import { fmtMoney } from '../workspace/controle-core.js';
+import { fmtMoney } from '../../../workspace/controle-core.js';
 
 export const STATUS = { rascunho: 'Rascunho', enviada: 'Enviada', aceita: 'Aceita', recusada: 'Recusada' };
 export const lineTotal = (l) => Math.round(l.qty * l.price);
@@ -13,6 +13,16 @@ export const fmtDoc = (d) => {
   if (s.length === 11) return s.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
   if (s.length === 14) return s.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
   return s;
+};
+
+/** Papéis do parceiro (cadastro único, #149). Sem os campos novos, vale o `kind` antigo. */
+export const papeis = (p) => {
+  const cli = p.client ?? p.kind === 'cliente', forn = p.supplier ?? p.kind === 'fornecedor';
+  return [...(cli ? ['cliente'] : []), ...(forn ? ['fornecedor'] : [])];
+};
+export const rotuloPapeis = (p) => {
+  const r = papeis(p);
+  return r.length === 2 ? 'Cliente e fornecedor' : r[0] === 'cliente' ? 'Cliente' : r[0] === 'fornecedor' ? 'Fornecedor' : 'Contato (CRM)';
 };
 
 /** Proposta comercial em Markdown (cabeçalho da empresa, cliente, itens, total, validade e condições). */

@@ -13,6 +13,7 @@
 
 use crate::bainha::comandos as segredos;
 use crate::db::with;
+use crate::mk_provedor::{self, Mensagem, Provedor};
 use crate::state::{now_secs, AppState};
 use rusqlite::types::Value as SqlValue;
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension};
@@ -48,7 +49,6 @@ CREATE TABLE IF NOT EXISTS mk_unsubs(email TEXT PRIMARY KEY, at INTEGER NOT NULL
 CREATE TABLE IF NOT EXISTS mk_audit(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '');
 ";
 
-const SEGREDO: &str = "marketing.brevo";
 const BREVO: &str = "https://api.brevo.com/v3";
 const LOTE: usize = 4; // envios em paralelo
 const MAX_BLOCOS: usize = 60;
@@ -329,7 +329,7 @@ fn https(url: &str) -> Result<String, String> {
     Ok(u.to_string())
 }
 
-fn mailto_descadastro(r: &Remetente) -> String {
+pub(crate) fn mailto_descadastro(r: &Remetente) -> String {
     format!("mailto:{}?subject=Descadastrar", r.email.trim())
 }
 
@@ -517,6 +517,29 @@ pub struct Tudo {
     pub sender: Remetente,
     pub has_key: Option<bool>,
     pub unsubs: i64,
+    /// Provedor de envio escolhido e os dados não secretos dele (decisão #151).
+    pub provider: AjustesProvedor,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct AjustesProvedor {
+    pub kind: String,
+    #[serde(default)]
+    pub mailgun_domain: String,
+    #[serde(default)]
+    pub mailgun_eu: bool,
+    #[serde(default)]
+    pub ses_region: String,
+}
+
+pub fn ajustes_provedor(c: &Connection) -> AjustesProvedor {
+    let k = ajuste(c, "provider");
+    AjustesProvedor {
+        kind: if mk_provedor::PROVEDORES.contains(&k.as_str()) { k } else { "brevo".into() },
+        mailgun_domain: ajuste(c, "mailgun_domain"),
+        mailgun_eu: ajuste(c, "mailgun_region") == "eu",
+        ses_region: ajuste(c, "ses_region"),
+    }
 }
 
 fn campanha_de(r: &rusqlite::Row) -> rusqlite::Result<Campanha> {
@@ -578,7 +601,7 @@ pub fn tudo(c: &Connection) -> Result<Tudo, String> {
     let mut st = c.prepare(&format!("SELECT {CAMPOS_CAMPANHA} FROM mk_campaigns ORDER BY created DESC")).map_err(es)?;
     let campaigns = st.query_map([], campanha_de).map_err(es)?.collect::<Result<_, _>>().map_err(es)?;
     let unsubs = c.query_row("SELECT COUNT(*) FROM mk_unsubs", [], |r| r.get(0)).map_err(es)?;
-    Ok(Tudo { segments, emails, campaigns, sender: remetente(c), has_key: None, unsubs })
+    Ok(Tudo { segments, emails, campaigns, sender: remetente(c), has_key: None, unsubs, provider: ajustes_provedor(c) })
 }
 
 fn nome_ok(s: &str, o_que: &str) -> Result<String, String> {
@@ -778,14 +801,19 @@ pub fn preparar_vencedor(c: &Connection, id: i64, variante: &str, actor: &str) -
     Ok(n)
 }
 
-// ================================================================ provedor (Brevo)
+// ================================================================ provedor (Brevo aqui; Mailgun e SES em mk_provedor.rs)
 
+/// Raiz do servidor do provedor no autoteste (http://127.0.0.1:porta); None = o servidor real.
 static BASE_TESTE: Mutex<Option<String>> = Mutex::new(None);
 static ENVIANDO: Mutex<Option<HashSet<i64>>> = Mutex::new(None);
 static AGENDADOR: Mutex<bool> = Mutex::new(false);
 
+fn raiz_teste() -> Option<String> {
+    BASE_TESTE.lock().ok().and_then(|g| g.clone())
+}
+
 fn base() -> String {
-    BASE_TESTE.lock().ok().and_then(|g| g.clone()).unwrap_or_else(|| BREVO.to_string())
+    raiz_teste().map(|r| format!("{r}/v3")).unwrap_or_else(|| BREVO.to_string())
 }
 
 fn http(st: &AppState) -> Result<reqwest::Client, String> {
@@ -796,12 +824,39 @@ fn http(st: &AppState) -> Result<reqwest::Client, String> {
     cb.build().map_err(es)
 }
 
-fn chave(app: &AppHandle) -> Result<String, String> {
+/// Provedor escolhido em Ajustes, com a chave do Cofre. Erro com mensagem útil se faltar algo.
+fn provedor(app: &AppHandle) -> Result<Provedor, String> {
+    let a = run(app, |c| Ok(ajustes_provedor(c)))?;
+    let nome = mk_provedor::nome_de(&a.kind);
     let st = app.state::<AppState>();
-    match segredos::segredo(&st, SEGREDO) {
-        Ok(Some(k)) if !k.trim().is_empty() => Ok(k),
-        Ok(_) => Err("Guarde a chave da API do Brevo em Marketing › Ajustes.".into()),
-        Err(_) => Err("Desbloqueie o Cofre para usar a chave do provedor de e-mail.".into()),
+    let k = match segredos::segredo(&st, mk_provedor::segredo_de(&a.kind)) {
+        Ok(Some(k)) if !k.trim().is_empty() => k.trim().to_string(),
+        Ok(_) => return Err(format!("Guarde a chave do {nome} em Marketing › Ajustes.")),
+        Err(_) => return Err("Desbloqueie o Cofre para usar a chave do provedor de e-mail.".into()),
+    };
+    match a.kind.as_str() {
+        "mailgun" => {
+            if !mk_provedor::dominio_ok(&a.mailgun_domain) {
+                return Err("Informe o domínio de envio do Mailgun em Marketing › Ajustes.".into());
+            }
+            Ok(Provedor::Mailgun { key: k, dominio: a.mailgun_domain.trim().to_lowercase(), eu: a.mailgun_eu })
+        }
+        "ses" => {
+            if !mk_provedor::regiao_aws_ok(&a.ses_region) {
+                return Err("Informe a região do Amazon SES em Marketing › Ajustes.".into());
+            }
+            let (id, segredo) = k.split_once(':').ok_or("A chave do Amazon SES guardada no Cofre está incompleta; guarde-a de novo em Marketing › Ajustes.")?;
+            Ok(Provedor::Ses { id: id.to_string(), segredo: segredo.to_string(), regiao: a.ses_region.clone() })
+        }
+        _ => Ok(Provedor::Brevo { key: k }),
+    }
+}
+
+/// Envia um e-mail pelo provedor; devolve o id da mensagem.
+async fn enviar_por(cl: &reqwest::Client, p: &Provedor, m: &Mensagem<'_>) -> Result<String, String> {
+    match p {
+        Provedor::Brevo { key } => enviar_um(cl, key, &corpo_brevo(m.r, m.para, m.nome, m.pronto, m.tags)).await,
+        _ => mk_provedor::enviar(cl, p, raiz_teste().as_deref(), m).await,
     }
 }
 
@@ -880,7 +935,7 @@ pub async fn processar(app: AppHandle, id: i64) -> Result<(), String> {
 }
 
 async fn processar_fila(app: &AppHandle, id: i64) -> Result<(), String> {
-    let key = chave(app)?;
+    let prov = std::sync::Arc::new(provedor(app)?);
     let cl = http(&app.state::<AppState>())?;
     let (x, r, versoes) = run(app, |c| {
         let x = campanha(c, id)?;
@@ -912,9 +967,13 @@ async fn processar_fila(app: &AppHandle, id: i64) -> Result<(), String> {
                 let Some(e) = versoes.get(&var) else { continue };
                 let d = Dados { nome: nome.clone(), empresa, email: para.clone() };
                 let pronto = render(&e.subject, &e.preheader, &e.blocks, &d, &r, false);
-                let corpo = corpo_brevo(&r, &para, &nome, &pronto, &[format!("exc-c{id}"), format!("exc-c{id}-{var}")]);
-                let (cl, key) = (cl.clone(), key.clone());
-                tarefas.spawn(async move { (sid, enviar_um(&cl, &key, &corpo).await) });
+                let tags = [format!("exc-c{id}"), format!("exc-c{id}-{var}")];
+                let (cl, prov, r) = (cl.clone(), prov.clone(), r.clone());
+                tarefas.spawn(async move {
+                    let descadastro = mailto_descadastro(&r);
+                    let m = Mensagem { r: &r, para: &para, nome: &nome, pronto: &pronto, tags: &tags, descadastro: &descadastro };
+                    (sid, enviar_por(&cl, &prov, &m).await)
+                });
             }
             let mut parar: Option<String> = None;
             while let Some(res) = tarefas.join_next().await {
@@ -1018,10 +1077,55 @@ pub fn gravar_eventos(c: &Connection, evs: &[Evento]) -> Result<usize, String> {
 }
 
 async fn buscar_eventos(app: &AppHandle, id: i64) -> Result<usize, String> {
-    let key = chave(app)?;
+    let prov = provedor(app)?;
     let cl = http(&app.state::<AppState>())?;
     let x = run(app, |c| campanha(c, id))?;
     let ini = x.started.ok_or("Esta campanha ainda não foi enviada.")?;
+    let novos = match &prov {
+        Provedor::Brevo { key } => eventos_brevo(app, &cl, key, id, ini).await?,
+        Provedor::Mailgun { key, dominio, eu } => eventos_mailgun(app, &cl, (key.as_str(), dominio.as_str(), *eu), id, ini).await?,
+        Provedor::Ses { .. } => return Err(mk_provedor::SEM_RESULTADOS_SES.into()),
+    };
+    run(app, |c| {
+        c.execute("UPDATE mk_campaigns SET synced=?1 WHERE id=?2", params![now_secs() as i64, id]).map_err(es)?;
+        auditar(c, "voce", "resultados atualizados", &format!("{} — {novos} evento(s) novo(s)", x.name))
+    })?;
+    Ok(novos)
+}
+
+/// Mailgun: `GET /v3/<domínio>/events` pela tag da campanha, seguindo `paging.next` (só no mesmo servidor).
+async fn eventos_mailgun(app: &AppHandle, cl: &reqwest::Client, conta: (&str, &str, bool), id: i64, ini: i64) -> Result<usize, String> {
+    let (key, dominio, eu) = conta;
+    let raiz = raiz_teste().unwrap_or_else(|| mk_provedor::base_mailgun(eu).to_string());
+    let mut url = format!("{raiz}/v3/{dominio}/events");
+    let mut primeira = true;
+    let mut novos = 0;
+    for _ in 0..200 {
+        let mut req = cl.get(&url).basic_auth("api", Some(key));
+        if primeira {
+            req = req.query(&[("tags", format!("exc-c{id}")), ("begin", (ini - 86_400).to_string()), ("ascending", "yes".into()), ("limit", "300".into())]);
+        }
+        let resp = req.send().await.map_err(|_| "Sem conexão com o Mailgun.".to_string())?;
+        let st = resp.status().as_u16();
+        let v: Value = resp.json().await.unwrap_or(Value::Null);
+        if !(200..300).contains(&st) {
+            return Err(mk_provedor::erro_mailgun(st, &v));
+        }
+        let (evs, prox) = mk_provedor::eventos_mailgun(&v, &raiz);
+        novos += run(app, |c| gravar_eventos(c, &evs))?;
+        match prox {
+            Some(u) => {
+                url = u;
+                primeira = false;
+            }
+            None => break,
+        }
+    }
+    Ok(novos)
+}
+
+/// Brevo: `GET /smtp/statistics/events` pela tag da campanha, em páginas.
+async fn eventos_brevo(app: &AppHandle, cl: &reqwest::Client, key: &str, id: i64, ini: i64) -> Result<usize, String> {
     let fmt = |t: i64| chrono::DateTime::from_timestamp(t, 0).map(|d| d.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string()).unwrap_or_default();
     let (de, ate) = (fmt(ini - 86_400), fmt(now_secs() as i64 + 86_400));
     let mut novos = 0;
@@ -1029,7 +1133,7 @@ async fn buscar_eventos(app: &AppHandle, id: i64) -> Result<usize, String> {
     for pagina in 0..200 {
         let resp = cl
             .get(format!("{}/smtp/statistics/events", base()))
-            .header("api-key", &key)
+            .header("api-key", key)
             .header("accept", "application/json")
             .query(&[("tags", format!("exc-c{id}")), ("startDate", de.clone()), ("endDate", ate.clone()), ("limit", limite.to_string()), ("offset", (pagina * limite).to_string()), ("sort", "asc".into())])
             .send()
@@ -1047,10 +1151,6 @@ async fn buscar_eventos(app: &AppHandle, id: i64) -> Result<usize, String> {
             break;
         }
     }
-    run(app, |c| {
-        c.execute("UPDATE mk_campaigns SET synced=?1 WHERE id=?2", params![now_secs() as i64, id]).map_err(es)?;
-        auditar(c, "voce", "resultados atualizados", &format!("{} — {novos} evento(s) novo(s)", x.name))
-    })?;
     Ok(novos)
 }
 
@@ -1081,7 +1181,7 @@ pub fn agendador(app: &AppHandle) {
             .unwrap_or_default();
             for (id, nome) in lista {
                 // a chave vem do Cofre: bloqueado, avisa e tenta de novo no minuto seguinte
-                if let Err(e) = chave(&app) {
+                if let Err(e) = provedor(&app) {
                     use tauri_plugin_notification::NotificationExt;
                     let _ = app.notification().builder().title(format!("Campanha “{nome}” agendada")).body(&e).show();
                     continue;
@@ -1290,7 +1390,7 @@ fn ator(a: &Option<String>) -> &str {
 #[tauri::command]
 pub fn mk_all(app: AppHandle, state: tauri::State<'_, AppState>) -> Result<Tudo, String> {
     let mut t = run(&app, tudo)?;
-    t.has_key = segredos::segredo(&state, SEGREDO).ok().map(|k| k.is_some_and(|k| !k.trim().is_empty()));
+    t.has_key = segredos::segredo(&state, mk_provedor::segredo_de(&t.provider.kind)).ok().map(|k| k.is_some_and(|k| !k.trim().is_empty()));
     Ok(t)
 }
 
@@ -1353,15 +1453,47 @@ pub fn mk_settings_save(app: AppHandle, sender: Remetente) -> Result<(), String>
     })
 }
 
-/// Guarda (ou apaga, com texto vazio) a chave da API no Cofre. Ela nunca volta para a interface.
+/// Escolhe o provedor de envio e guarda os dados não secretos dele (domínio e região).
 #[tauri::command]
-pub fn mk_key_set(app: AppHandle, state: tauri::State<'_, AppState>, key: String) -> Result<(), String> {
-    let k = key.trim();
-    if !k.is_empty() && (k.len() < 20 || k.len() > 200 || k.chars().any(|c| c.is_whitespace() || c.is_control())) {
-        return Err("Isso não parece uma chave de API do Brevo (começa com xkeysib-).".into());
+pub fn mk_provider_save(app: AppHandle, provider: AjustesProvedor) -> Result<(), String> {
+    let kind = provider.kind.trim();
+    if !mk_provedor::PROVEDORES.contains(&kind) {
+        return Err("Provedor desconhecido.".into());
     }
-    segredos::definir_segredo(&state, SEGREDO, k).map_err(|_| "Desbloqueie o Cofre para guardar a chave.".to_string())?;
-    run(&app, |c| auditar(c, "voce", if k.is_empty() { "chave do provedor removida" } else { "chave do provedor guardada no Cofre" }, "Brevo"))
+    let dominio = provider.mailgun_domain.trim().to_lowercase();
+    let regiao = provider.ses_region.trim().to_lowercase();
+    if kind == "mailgun" && !mk_provedor::dominio_ok(&dominio) {
+        return Err("Informe o domínio de envio do Mailgun (por exemplo, mg.suaempresa.com.br).".into());
+    }
+    if kind == "ses" && !mk_provedor::regiao_aws_ok(&regiao) {
+        return Err("Informe a região do Amazon SES (por exemplo, sa-east-1).".into());
+    }
+    run(&app, |c| {
+        let eu = if provider.mailgun_eu { "eu" } else { "us" };
+        for (k, v) in [("provider", kind), ("mailgun_domain", dominio.as_str()), ("mailgun_region", eu), ("ses_region", regiao.as_str())] {
+            c.execute("INSERT INTO mk_settings(key, value) VALUES(?1, ?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value", params![k, v.chars().take(253).collect::<String>()]).map_err(es)?;
+        }
+        auditar(c, "voce", "provedor de envio alterado", mk_provedor::nome_de(kind))
+    })
+}
+
+/// Guarda (ou apaga, com texto vazio) a chave do provedor no Cofre. Ela nunca volta para a interface.
+/// `provider` ausente = o provedor escolhido em Ajustes. SES: "ID_DA_CHAVE:SEGREDO".
+#[tauri::command]
+pub fn mk_key_set(app: AppHandle, state: tauri::State<'_, AppState>, key: String, provider: Option<String>) -> Result<(), String> {
+    let kind = match provider {
+        Some(p) => p,
+        None => run(&app, |c| Ok(ajustes_provedor(c).kind))?,
+    };
+    if !mk_provedor::PROVEDORES.contains(&kind.as_str()) {
+        return Err("Provedor desconhecido.".into());
+    }
+    let k = key.trim();
+    if !k.is_empty() {
+        mk_provedor::validar_chave(&kind, k)?;
+    }
+    segredos::definir_segredo(&state, mk_provedor::segredo_de(&kind), k).map_err(|_| "Desbloqueie o Cofre para guardar a chave.".to_string())?;
+    run(&app, |c| auditar(c, "voce", if k.is_empty() { "chave do provedor removida" } else { "chave do provedor guardada no Cofre" }, mk_provedor::nome_de(&kind)))
 }
 
 #[tauri::command]
@@ -1371,7 +1503,7 @@ pub async fn mk_test_send(app: AppHandle, email: Email, to: String) -> Result<()
         return Err("Informe o e-mail de teste.".into());
     }
     validar(&email.subject, &email.blocks)?;
-    let key = chave(&app)?;
+    let prov = provedor(&app)?;
     let r = run(&app, |c| Ok(remetente(c)))?;
     if r.nome.trim().is_empty() || !email_ok(&r.email) {
         return Err("Preencha o remetente em Marketing › Ajustes.".into());
@@ -1380,13 +1512,14 @@ pub async fn mk_test_send(app: AppHandle, email: Email, to: String) -> Result<()
     let mut p = render(&email.subject, &email.preheader, &email.blocks, &d, &r, false);
     p.assunto = format!("[Teste] {}", p.assunto);
     let cl = http(&app.state::<AppState>())?;
-    enviar_um(&cl, &key, &corpo_brevo(&r, &to, "", &p, &["exc-teste".into()])).await?;
+    let (tags, descadastro) = (["exc-teste".to_string()], mailto_descadastro(&r));
+    enviar_por(&cl, &prov, &Mensagem { r: &r, para: &to, nome: "", pronto: &p, tags: &tags, descadastro: &descadastro }).await?;
     run(&app, |c| auditar(c, "voce", "envio de teste", &format!("{} → {to}", email.name)))
 }
 
 #[tauri::command]
 pub async fn mk_send(app: AppHandle, id: i64) -> Result<usize, String> {
-    chave(&app)?;
+    provedor(&app)?;
     let n = run(&app, |c| preparar(c, id, "voce"))?;
     let a = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -1397,7 +1530,7 @@ pub async fn mk_send(app: AppHandle, id: i64) -> Result<usize, String> {
 
 #[tauri::command]
 pub async fn mk_send_winner(app: AppHandle, id: i64, variant: String) -> Result<usize, String> {
-    chave(&app)?;
+    provedor(&app)?;
     let n = run(&app, |c| preparar_vencedor(c, id, &variant, "voce"))?;
     let a = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -1410,7 +1543,7 @@ pub async fn mk_send_winner(app: AppHandle, id: i64, variant: String) -> Result<
 #[tauri::command]
 pub async fn mk_pause(app: AppHandle, id: i64, resume: bool) -> Result<(), String> {
     if resume {
-        chave(&app)?;
+        provedor(&app)?;
         run(&app, |c| {
             let x = campanha(c, id)?;
             if x.status != "pausada" {
@@ -1589,9 +1722,9 @@ pub fn mk_selftest_provider(app: AppHandle, state: tauri::State<'_, AppState>) -
     use std::io::{BufRead, BufReader, Read, Write};
     let l = std::net::TcpListener::bind("127.0.0.1:0").map_err(es)?;
     let porta = l.local_addr().map_err(es)?.port();
-    *BASE_TESTE.lock().map_err(es)? = Some(format!("http://127.0.0.1:{porta}/v3"));
-    segredos::definir_segredo(&state, SEGREDO, "xkeysib-autoteste-0000000000000000")?;
-    let _ = app;
+    *BASE_TESTE.lock().map_err(es)? = Some(format!("http://127.0.0.1:{porta}"));
+    segredos::definir_segredo(&state, mk_provedor::segredo_de("brevo"), "xkeysib-autoteste-0000000000000000")?;
+    with(&app, |c| c.execute("DELETE FROM mk_settings WHERE key='provider'", []))?;
     std::thread::spawn(move || {
         let mut enviados: Vec<(String, String, String)> = Vec::new(); // (messageId, email, tag)
         for s in l.incoming().flatten() {

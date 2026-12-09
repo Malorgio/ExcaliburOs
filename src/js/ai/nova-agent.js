@@ -90,9 +90,9 @@ export async function runAgent({ history = [], text, model, onStep = () => {}, c
 export const TOOL_LABEL = {
   open_app: 'Abrir app', list_windows: 'Ver janelas', open_url: 'Abrir na Avalon', set_theme: 'Mudar tema', set_wallpaper: 'Papel de parede', lock_screen: 'Bloquear tela',
   list_agenda: 'Consultar Agenda', create_event: 'Criar compromisso', update_event: 'Corrigir compromisso', delete_event: 'Apagar compromisso', list_reminders: 'Ver lembretes', create_reminder: 'Criar lembrete',
-  search_contacts: 'Procurar contato', save_contact: 'Salvar contato', call_contact: 'Ligar', message_contact: 'Mensagem',
+  search_contacts: 'Procurar contato', save_contact: 'Salvar contato', message_contact: 'Mensagem',
   search_notes: 'Buscar notas', read_note: 'Ler nota', create_note: 'Criar nota', edit_note: 'Editar nota',
   search_files: 'Buscar arquivos', read_file: 'Ler arquivo', write_file: 'Gravar arquivo', open_file: 'Abrir arquivo',
   list_boards: 'Ver Fluxo', create_card: 'Criar cartão', move_card: 'Mover cartão',
-  add_transaction: 'Lançar no Controle', finance_summary: 'Resumo financeiro', business_overview: 'Ver Operador',
+  add_transaction: 'Lançar no Controle', finance_summary: 'Resumo financeiro', business_overview: 'Ver a gestão no Camelot',
 };

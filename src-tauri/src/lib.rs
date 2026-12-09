@@ -15,11 +15,15 @@ mod estudio;
 mod conta;
 mod contas;
 mod marketing;
+mod mk_provedor;
 mod rede;
 mod usb;
 mod morse;
 mod teams;
 mod agenda;
+mod arauto;
+mod arauto_eventos;
+mod arauto_rede;
 mod organizer;
 mod mosaico;
 mod cloud;
@@ -30,9 +34,12 @@ mod weather;
 mod sysmenu;
 mod repos;
 mod code;
-mod messengers;
 mod operador;
 mod operador_verbas;
+mod estoque;
+mod faturamento;
+mod parceiros;
+mod pdv;
 mod utils;
 mod files;
 mod foto;
@@ -468,7 +475,28 @@ pub fn run() {
             morse::people_list,
             morse::person_save,
             morse::person_delete,
-            morse::morse_open,
+            arauto::ar_state,
+            arauto::ar_server,
+            arauto::ar_server_create,
+            arauto::ar_server_rename,
+            arauto::ar_server_delete,
+            arauto::ar_channel_create,
+            arauto::ar_channel_update,
+            arauto::ar_dm_open,
+            arauto::ar_messages,
+            arauto::ar_thread,
+            arauto::ar_send,
+            arauto::ar_edit,
+            arauto::ar_delete,
+            arauto::ar_react,
+            arauto::ar_read,
+            arauto::ar_search,
+            arauto_rede::ar_net_start,
+            arauto_rede::ar_net_stop,
+            arauto_rede::ar_net_status,
+            arauto_rede::ar_presence,
+            arauto_rede::ar_invite,
+            arauto_rede::ar_join,
             conta::account_get,
             conta::account_set,
             conta::pin_verify,
@@ -564,12 +592,6 @@ pub fn run() {
             sysmenu::update_check,
             sysmenu::system_power,
             sysmenu::notify_test,
-            messengers::messenger_open,
-            messengers::messenger_set_rect,
-            messengers::messenger_close_all,
-            messengers::messenger_logout,
-            messengers::messenger_state,
-            messengers::messenger_native,
             utils::util_clip_prefs,
             utils::util_clip_set_prefs,
             utils::util_clips,
@@ -646,6 +668,7 @@ pub fn run() {
             marketing::mk_render,
             marketing::mk_settings_save,
             marketing::mk_key_set,
+            marketing::mk_provider_save,
             marketing::mk_test_send,
             marketing::mk_send,
             marketing::mk_send_winner,
@@ -665,6 +688,7 @@ pub fn run() {
             operador::op_parties,
             operador::op_party_save,
             operador::op_party_delete,
+            operador::op_party_merge,
             operador::op_items,
             operador::op_item_save,
             operador::op_item_delete,
@@ -683,6 +707,28 @@ pub fn run() {
             operador::op_payroll,
             operador::op_tables_get,
             operador::op_tables_set,
+            estoque::op_stock,
+            estoque::op_stock_moves,
+            estoque::op_stock_move,
+            estoque::op_stock_min_set,
+            estoque::op_purchases,
+            estoque::op_purchase_save,
+            estoque::op_purchase_receive,
+            estoque::op_purchase_delete,
+            faturamento::op_invoices,
+            faturamento::op_invoice_save,
+            faturamento::op_invoice_from_proposal,
+            faturamento::op_invoice_issue,
+            faturamento::op_invoice_cancel,
+            faturamento::op_invoice_delete,
+            pdv::op_sales,
+            pdv::op_sale_finish,
+            pdv::op_sale_cancel,
+            pdv::op_cash_current,
+            pdv::op_cash_sessions,
+            pdv::op_cash_open,
+            pdv::op_cash_move,
+            pdv::op_cash_close,
             operador_verbas::op_vacation,
             operador_verbas::op_thirteenth,
             operador_verbas::op_termination,

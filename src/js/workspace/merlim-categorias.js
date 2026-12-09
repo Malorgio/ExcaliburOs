@@ -2,7 +2,7 @@
 // tests/js/merlim-categorias.test.mjs. App novo sem categoria cai em "Outros" (nunca some).
 
 export const CATEGORIAS = [
-  { id: 'produtividade', nome: 'Produtividade', apps: ['office', 'notes', 'agenda', 'fluxo', 'editor', 'reader', 'ai', 'ops', 'hub', 'expenses'] },
+  { id: 'produtividade', nome: 'Produtividade', apps: ['office', 'notes', 'agenda', 'fluxo', 'editor', 'reader', 'ai', 'camelot', 'expenses'] },
   { id: 'internet', nome: 'Internet e Comunicação', apps: ['browser', 'mail', 'chat', 'meet', 'elo', 'rede', 'cloud', 'torrents'] },
   { id: 'criatividade', nome: 'Criatividade', apps: ['studio', 'mosaic', 'typeface'] },
   { id: 'entretenimento', nome: 'Entretenimento', apps: ['player', 'library', 'chess'] },

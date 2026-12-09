@@ -37,6 +37,7 @@ pub fn with<T>(app: &AppHandle, f: impl FnOnce(&Connection) -> rusqlite::Result<
         c.execute_batch(crate::morse::SCHEMA).map_err(es)?;
         crate::morse::migrate(&c).map_err(es)?;
         c.execute_batch(crate::teams::SCHEMA).map_err(es)?;
+        c.execute_batch(crate::arauto::SCHEMA).map_err(es)?;
         c.execute_batch(crate::agenda::SCHEMA).map_err(es)?;
         c.execute_batch(crate::organizer::SCHEMA).map_err(es)?;
         c.execute_batch(crate::mosaico::SCHEMA).map_err(es)?;
@@ -44,12 +45,16 @@ pub fn with<T>(app: &AppHandle, f: impl FnOnce(&Connection) -> rusqlite::Result<
         c.execute_batch(crate::downloads::SCHEMA).map_err(es)?;
         c.execute_batch(crate::repos::SCHEMA).map_err(es)?;
         c.execute_batch(crate::operador::SCHEMA).map_err(es)?;
+        c.execute_batch(crate::estoque::SCHEMA).map_err(es)?;
+        c.execute_batch(crate::faturamento::SCHEMA).map_err(es)?;
+        c.execute_batch(crate::pdv::SCHEMA).map_err(es)?;
         c.execute_batch(crate::hub::SCHEMA).map_err(es)?;
         c.execute_batch(crate::taliesin::SCHEMA).map_err(es)?;
         c.execute_batch(crate::taliesin_lib::SCHEMA).map_err(es)?;
         crate::taliesin_lib::migrate(&c).map_err(es)?;
         c.execute_batch(crate::xadrez::SCHEMA).map_err(es)?;
         crate::hub::migrate(&c).map_err(es)?;
+        crate::parceiros::migrate(&c).map_err(es)?;
         c.execute_batch(crate::marketing::SCHEMA).map_err(es)?;
         c.execute_batch(crate::rede::SCHEMA).map_err(es)?;
         c.execute_batch(crate::usb::SCHEMA).map_err(es)?;

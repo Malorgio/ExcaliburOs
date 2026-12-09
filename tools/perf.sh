@@ -6,13 +6,16 @@
 # Uso: tools/perf.sh [--sem-build] [--rodadas N] [--repouso S] [--apps]
 #   --ram: RAM total com 15 apps abertos, minimizados e fechados
 #   --apps: em vez de RAM/CPU, mede a abertura de cada app (frio = primeiro import(); quente = já carregado)
+#   --app CAMINHO/Excalibur.app: mede o app empacotado por tools/empacotar.sh (não compila); a coluna "binário" passa a
+#     ser o tamanho do .app inteiro, com o motor do Escritório
 # Limite: processos do WebKit são atribuídos por "surgiram depois que o app abriu"; feche Safari e outros apps
 # que usam WebKit durante a medição. A janela do Excalibur aparece na tela enquanto mede.
 set -euo pipefail
 cd "$(dirname "$0")/../src-tauri"
-RODADAS=3; REPOUSO=60; BUILD=1; APPS=0; RAM=0
+RODADAS=3; REPOUSO=60; BUILD=1; APPS=0; RAM=0; PACOTE=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --app) PACOTE="$2"; BUILD=0; shift ;;
     --sem-build) BUILD=0 ;;
     --rodadas) RODADAS="$2"; shift ;;
     --repouso) REPOUSO="$2"; shift ;;
@@ -22,7 +25,12 @@ while [ $# -gt 0 ]; do
 done
 [ "$BUILD" = 1 ] && cargo build --release --features custom-protocol >/dev/null 2>&1
 BIN=target/release/excalibur
-[ -x "$BIN" ] || { echo "binário de release não encontrado: rode sem --sem-build"; exit 1; }
+case "$PACOTE" in /*|"") ;; *) PACOTE="$OLDPWD/$PACOTE" ;; esac # relativo a onde o script foi chamado (antes do cd)
+[ -n "$PACOTE" ] && BIN="$PACOTE/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$PACOTE/Contents/Info.plist")"
+[ -x "$BIN" ] || { echo "binário não encontrado: $BIN (rode sem --sem-build, ou confira o caminho de --app)"; exit 1; }
+tamanho_mb() { # do binário, ou do .app inteiro com --app
+  if [ -n "$PACOTE" ]; then du -sm "$PACOTE" | cut -f1; else echo $(($(stat -f %z "$BIN") / 1024 / 1024)); fi
+}
 
 if [ "$APPS" = 1 ]; then
   T=$(mktemp -d /tmp/exc-perf.XXXX); LOG="$T/saida.log"
@@ -84,7 +92,7 @@ for r in $(seq 1 "$RODADAS"); do
   # shellcheck disable=SC2086
   c1=$(segundos $APP $novos)
   cpu=$(awk -v a="$c0" -v b="$c1" -v s="$REPOUSO" 'BEGIN { printf "%.2f", (b - a) / s * 100 }')
-  echo "| $(date +%F) | $(($(stat -f %z "$BIN") / 1024 / 1024)) MB | ${boot:-?} ms | ${ram_app} MB | ${ram_tudo} MB | ${cpu} % |"
+  echo "| $(date +%F) | $(tamanho_mb) MB | ${boot:-?} ms | ${ram_app} MB | ${ram_tudo} MB | ${cpu} % |"
   kill "$APP" 2>/dev/null || true; wait "$APP" 2>/dev/null || true
   rm -rf "$T"
   sleep 3

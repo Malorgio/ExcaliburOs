@@ -66,7 +66,7 @@ export function init({ openSettings, openSearch, lock }) {
     { label: 'Configurações do sistema…', kbd: '⌘,', action: openSettings },
     { label: 'Ajustes da Albion…', action: () => settingsAt('albion') },
     { label: 'Guia do Excalibur', kbd: '⌘?', action: () => wm.open('help') },
-    { label: 'Sobre este Excalibur', action: () => settingsAt('sobre') },
+    { label: 'Sobre este Excalibur', action: () => import('./sobre.js').then((m) => m.abrir()) }, // janela própria, sob demanda (#156)
     { label: 'Atualização de software…', action: () => settingsAt('sobre', true) },
   ];
   // atalhos tratados aqui (o menu nativo já cuida de ⌘T, ⌘W, ⌘L, ⌘K, ⌃⌘↑ e ⌃⌘F, que valem também numa página da Avalon)

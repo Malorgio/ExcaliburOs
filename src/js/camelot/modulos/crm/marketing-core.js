@@ -146,6 +146,33 @@ export function resumoBloco(b) {
 /** Insere `tag` no texto na posição do cursor. */
 export function inserirTag(valor, ini, fim, tag) { return { valor: valor.slice(0, ini) + tag + valor.slice(fim), cursor: ini + tag.length }; }
 
+// ---------------------------------------------------------------- provedores de envio (decisão #151)
+
+/** Provedores de e-mail. `resultados: false` = o provedor não deixa consultar aberturas e cliques (SES só por SNS). */
+export const PROVEDORES = {
+  brevo: { nome: 'Brevo', resultados: true, chave: 'Chave da API do Brevo', ph: 'xkeysib-…',
+    dica: 'Em app.brevo.com › SMTP e API › Chaves de API.', dominio: 'O domínio precisa estar verificado no Brevo (SPF e DKIM), senão os e-mails caem no spam.' },
+  mailgun: { nome: 'Mailgun', resultados: true, chave: 'Chave da API do Mailgun', ph: 'chave privada da API',
+    dica: 'Em app.mailgun.com › API Keys (ou uma chave de envio do domínio, com permissão de ler eventos).', dominio: 'O domínio precisa estar verificado no Mailgun (SPF e DKIM), senão os e-mails caem no spam.' },
+  ses: { nome: 'Amazon SES', resultados: false, chave: 'Chave de acesso da AWS', ph: 'AKIA…:segredo',
+    dica: 'ID da chave de acesso e o segredo, separados por dois-pontos. Use um usuário do IAM só com a permissão ses:SendEmail.',
+    dominio: 'O endereço ou o domínio precisa estar verificado no Amazon SES (com DKIM), e a conta fora do sandbox para enviar a qualquer pessoa.' },
+};
+
+/** Provedor escolhido nos dados do mk_all (sem dado, o Brevo, como antes da #151). */
+export function provedorDe(d) {
+  const kind = PROVEDORES[d?.provider?.kind] ? d.provider.kind : 'brevo';
+  return { kind, ...PROVEDORES[kind] };
+}
+
+/** Confere o formulário do provedor antes de salvar (o Rust confere de novo). Devolve a mensagem do problema ou ''. */
+export function problemaProvedor({ kind, mailgun_domain = '', ses_region = '' } = {}) {
+  if (!PROVEDORES[kind]) return 'Escolha o provedor.';
+  if (kind === 'mailgun' && !/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/i.test(mailgun_domain.trim())) return 'Informe o domínio de envio do Mailgun (por exemplo, mg.suaempresa.com.br).';
+  if (kind === 'ses' && !/^[a-z]{2}(-[a-z]+)+-\d+$/.test(ses_region.trim())) return 'Informe a região do Amazon SES (por exemplo, sa-east-1).';
+  return '';
+}
+
 // ---------------------------------------------------------------- campanhas e números
 
 export const STATUS = {
@@ -204,7 +231,7 @@ export function relatorioHtml(c, st, { segmento = '', emailA = '', emailB = '' }
   ];
   if (st.links?.length) partes.push('<h2>Links mais clicados</h2>', `<table>${linha(['Endereço', 'Pessoas'], true)}${st.links.map(([u, n]) => linha([u, fmtNum(n)])).join('')}</table>`);
   if (st.por_dia?.length) partes.push('<h2>Por dia</h2>', `<table>${linha(['Dia', 'Aberturas', 'Cliques'], true)}${st.por_dia.map(([d, a, k]) => linha([d.split('-').reverse().join('/'), fmtNum(a), fmtNum(k)])).join('')}</table>`);
-  partes.push('<p style="color:#666;font-size:11px">Aberturas dependem de imagens carregadas e podem ser subestimadas; pré-carga do Mail do Apple não conta como abertura. Números do provedor (Brevo) buscados sob pedido.</p>');
+  partes.push('<p style="color:#666;font-size:11px">Aberturas dependem de imagens carregadas e podem ser subestimadas; pré-carga do Mail do Apple não conta como abertura. Números do provedor de e-mail, buscados sob pedido.</p>');
   return partes.join('\n');
 }
 

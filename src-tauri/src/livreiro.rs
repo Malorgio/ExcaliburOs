@@ -222,6 +222,45 @@ pub fn open_epub(bytes: &[u8]) -> Result<Epub, String> {
     Ok(Epub { title, author, cover, chapters })
 }
 
+/// Imagens embutidas no capítulo: até aqui cada uma ia inteira (até 12 MB) como `data:` em base64, e um capítulo de
+/// quadrinho ou livro ilustrado chegava a centenas de MB na interface, o que derrubava o WebView do Excalibur ao abrir o
+/// livro. Agora a imagem pesada é reduzida (lado maior 1600 px, com limite de memória na decodificação) e o capítulo
+/// tem teto total; o que passar do teto fica sem imagem em vez de travar.
+const IMG_LEVE: usize = 400 * 1024;
+const IMG_LADO: u32 = 1600;
+const IMG_ORIGINAL_MAX: usize = 4 * 1024 * 1024;
+const CAPITULO_MAX: usize = 40 * 1024 * 1024;
+
+fn imagem_para_tela(b: Vec<u8>, mime: &'static str) -> Option<(Vec<u8>, &'static str)> {
+    // leve, vetorial ou animada: vai como está
+    if b.len() <= IMG_LEVE || mime == "image/svg+xml" || mime == "image/gif" {
+        return (b.len() <= IMG_ORIGINAL_MAX).then_some((b, mime));
+    }
+    match reduzir(&b) {
+        Some((r, m)) if r.len() < b.len() => Some((r, m)),
+        _ => (b.len() <= IMG_ORIGINAL_MAX).then_some((b, mime)),
+    }
+}
+
+fn reduzir(b: &[u8]) -> Option<(Vec<u8>, &'static str)> {
+    let mut r = image::ImageReader::new(std::io::Cursor::new(b)).with_guessed_format().ok()?;
+    let mut lim = image::Limits::default();
+    lim.max_image_width = Some(16_000);
+    lim.max_image_height = Some(16_000);
+    lim.max_alloc = Some(256 * 1024 * 1024);
+    r.limits(lim);
+    let img = r.decode().ok()?;
+    let img = if img.width() > IMG_LADO || img.height() > IMG_LADO { img.resize(IMG_LADO, IMG_LADO, image::imageops::FilterType::Triangle) } else { img };
+    let mut out = Vec::new();
+    if img.color().has_alpha() {
+        img.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png).ok()?;
+        Some((out, "image/png"))
+    } else {
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 82).encode_image(&img.to_rgb8()).ok()?;
+        Some((out, "image/jpeg"))
+    }
+}
+
 /// Corpo do capítulo pronto para o iframe sem scripts: só o <body>, imagens do livro como data:, sem <script>/<link>/<style>.
 pub fn chapter_html(bytes: &[u8], epub: &Epub, index: usize) -> Result<String, String> {
     let ch = epub.chapters.get(index).ok_or("Capítulo inexistente.")?;
@@ -231,8 +270,10 @@ pub fn chapter_html(bytes: &[u8], epub: &Epub, index: usize) -> Result<String, S
     let lower = html.to_ascii_lowercase();
     let body = match (lower.find("<body"), lower.rfind("</body>")) {
         (Some(s), Some(e)) if e > s => {
+            // `lower` só troca letras ASCII, então os índices valem em `html`; o `>` da abertura pode cair depois do
+            // `</body>` num capítulo malformado — aí fica o capítulo inteiro em vez de um corte impossível (que derrubava o app)
             let open_end = lower[s..].find('>').map(|i| s + i + 1).unwrap_or(s);
-            html[open_end..e].to_string()
+            if open_end <= e { html[open_end..e].to_string() } else { html.clone() }
         }
         _ => html,
     };
@@ -246,6 +287,7 @@ pub fn chapter_html(bytes: &[u8], epub: &Epub, index: usize) -> Result<String, S
     out = on.replace_all(&out, "").into_owned();
     // imagens do próprio livro viram data:; externas somem
     let dir = dir_of(&ch.href);
+    let mut embutido = 0usize; // bytes de imagem já postos neste capítulo
     let src = regex::Regex::new(r#"(?i)\b(src|xlink:href|href)\s*=\s*("([^"]*)"|'([^']*)')"#).map_err(|e| e.to_string())?;
     out = src
         .replace_all(&out, |c: &regex::Captures| {
@@ -263,15 +305,16 @@ pub fn chapter_html(bytes: &[u8], epub: &Epub, index: usize) -> Result<String, S
                 return String::new(); // http(s), file:, javascript:…
             }
             let path = join_zip(&dir, val);
-            match read_entry(&mut z, &path) {
-                Some(b) if b.len() < 12 * 1024 * 1024 => {
-                    let mime = match path.rsplit('.').next().unwrap_or("").to_ascii_lowercase().as_str() {
-                        "png" => "image/png",
-                        "gif" => "image/gif",
-                        "svg" => "image/svg+xml",
-                        "webp" => "image/webp",
-                        _ => "image/jpeg",
-                    };
+            let mime = match path.rsplit('.').next().unwrap_or("").to_ascii_lowercase().as_str() {
+                "png" => "image/png",
+                "gif" => "image/gif",
+                "svg" => "image/svg+xml",
+                "webp" => "image/webp",
+                _ => "image/jpeg",
+            };
+            match read_entry(&mut z, &path).and_then(|b| imagem_para_tela(b, mime)) {
+                Some((b, mime)) if embutido + b.len() <= CAPITULO_MAX => {
+                    embutido += b.len();
                     format!(r#"{attr}="data:{mime};base64,{}""#, base64::engine::general_purpose::STANDARD.encode(b))
                 }
                 _ => String::new(),
@@ -654,6 +697,56 @@ mod tests {
         assert!(h.contains(r#"href="https://exemplo.com" data-ext="1""#));
         assert!(h.contains(r#"href="OEBPS/text/c2.xhtml" data-int="1""#), "{h}");
         assert!(chapter_html(&b, &e, 9).is_err());
+    }
+
+    /// EPUB de um capítulo só, com o HTML dado e uma imagem `img/a.png`.
+    fn epub_minimo(cap: &[u8], png: &[u8]) -> Vec<u8> {
+        let mut buf = std::io::Cursor::new(Vec::new());
+        {
+            let mut z = zip::ZipWriter::new(&mut buf);
+            let o = zip::write::SimpleFileOptions::default();
+            let mut put = |n: &str, d: &[u8]| {
+                z.start_file(n, o).unwrap();
+                z.write_all(d).unwrap();
+            };
+            put("META-INF/container.xml", br#"<container><rootfiles><rootfile full-path="c.opf"/></rootfiles></container>"#);
+            put("c.opf", br#"<package><metadata><title>X</title></metadata><manifest><item id="c" href="c.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c"/></spine></package>"#);
+            put("c.xhtml", cap);
+            put("img/a.png", png);
+            z.finish().unwrap();
+        }
+        buf.into_inner()
+    }
+
+    #[test]
+    fn capitulo_malformado_nao_derruba() {
+        // o primeiro `>` depois de `<body` está depois de `</body>`: antes, o corte html[open_end..e] entrava em pânico
+        let b = epub_minimo(b"<p>a</p><body</body>", b"");
+        let e = open_epub(&b).unwrap();
+        assert!(chapter_html(&b, &e, 0).unwrap().contains("<p>a</p>"));
+    }
+
+    #[test]
+    fn imagem_grande_vai_reduzida() {
+        // 2400x1800 com ruído: o PNG passa de alguns MB e precisa chegar à tela reduzido
+        let mut img = image::RgbImage::new(2400, 1800);
+        for (x, y, p) in img.enumerate_pixels_mut() {
+            *p = image::Rgb([(x * 7 ^ y * 13) as u8, (x * y) as u8, (x + y * 3) as u8]);
+        }
+        let mut png = Vec::new();
+        image::DynamicImage::ImageRgb8(img).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
+        assert!(png.len() > IMG_LEVE);
+        let (r, mime) = imagem_para_tela(png.clone(), "image/png").unwrap();
+        assert!(r.len() < png.len() && mime == "image/jpeg");
+        let d = image::load_from_memory(&r).unwrap();
+        assert_eq!((d.width(), d.height()), (1600, 1200));
+        // o capítulo leva a versão reduzida
+        let b = epub_minimo(br#"<body><img src="img/a.png"/></body>"#, &png);
+        let e = open_epub(&b).unwrap();
+        let h = chapter_html(&b, &e, 0).unwrap();
+        assert!(h.contains("data:image/jpeg;base64,") && !h.contains("data:image/png"), "{}", h.len());
+        // bytes que não são imagem e passam do limite não vão para a tela
+        assert!(imagem_para_tela(vec![0u8; IMG_ORIGINAL_MAX + 1], "image/jpeg").is_none());
     }
 
     #[test]

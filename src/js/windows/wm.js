@@ -129,6 +129,9 @@ async function menuJanela(w, botao) {
 
 // ids antigos: `home` virou parte da Avalon (`browser`)
 const ALIAS = { home: 'browser' };
+// Hub e Operador viraram módulos do Camelot (decisão #144). O id antigo (Nova, Dock salva, links entre apps, autoteste)
+// abre o Camelot no módulo certo e reaproveita a janela do Camelot que já estiver aberta, como faziam os apps de uma janela.
+const VIROU_CAMELOT = new Set(['hub', 'ops']);
 
 /** Estado de erro de um app que não abriu: o que houve em português, tentar de novo e o detalhe técnico recolhido. */
 function erroAoAbrir(titulo, e, tentar) {
@@ -143,6 +146,16 @@ function erroAoAbrir(titulo, e, tentar) {
 
 export function open(appId, opts = {}) {
   appId = ALIAS[appId] || appId;
+  if (VIROU_CAMELOT.has(appId) && APPS.camelot) {
+    opts = { ...opts, payload: { ...(opts.payload || {}), de: appId } };
+    appId = 'camelot';
+    const ex = byApp('camelot').at(-1);
+    if (ex) {
+      restore(ex.id); focus(ex.id);
+      ex.ready?.then(() => { try { ex.mod?.onOpen?.(opts, ex.ctx); } catch { /* app decide */ } });
+      return ex;
+    }
+  }
   if (appId === 'code' && AUSENTES.code && opts.payload?.path) appId = 'editor'; // build leve: o arquivo abre no Editor de Texto
   const app = APPS[appId];
   if (!app) {

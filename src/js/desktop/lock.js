@@ -21,7 +21,7 @@ export const isLocked = () => !!node;
 export const getAccount = () => account;
 /** Contas deste computador (Ajustes › Conta e a tela de bloqueio leem daqui). */
 export const getSessao = () => sessao;
-/** Avisa quando a conta muda (Ajustes, Courier, Morse leem daqui). */
+/** Avisa quando a conta muda (Ajustes, Courier, Arauto leem daqui). */
 export function onAccount(fn) { subs.add(fn); if (account) fn(account); return () => subs.delete(fn); }
 export function setAccount(a) { account = a; subs.forEach((f) => { try { f(a); } catch { /* ignora */ } }); }
 export async function recarregarContas() {
@@ -79,8 +79,9 @@ export function lock() {
     olho.setAttribute('aria-pressed', String(ver)); olho.setAttribute('aria-label', ver ? 'Ocultar senha' : 'Mostrar senha');
     olho.replaceChildren(icon(ver ? 'eyeOff' : 'eye', { size: 16 })); input.focus();
   } }, icon('eye', { size: 16 }));
-  const ir = el('button', { class: 'lk-ir', type: 'button', 'aria-label': 'Entrar', onclick: () => submit() }, icon('chevronRight', { size: 18 }));
-  const campo = el('div', { class: 'lk-campo' }, input, olho, ir);
+  // uma ação principal só (decisão #154): o botão em pílula embaixo do campo, "Desbloquear" ou "Entrar"
+  const ir = el('button', { class: 'lk-ir', type: 'button', onclick: () => submit() });
+  const campo = el('div', { class: 'lk-campo' }, input, olho);
   const caps = el('div', { class: 'lk-caps', 'aria-live': 'polite' });
   const vigiaCaps = (e) => { caps.textContent = e.getModifierState?.('CapsLock') ? 'Caps Lock ativado' : ''; };
   input.addEventListener('keydown', vigiaCaps); input.addEventListener('keyup', vigiaCaps);
@@ -105,10 +106,11 @@ export function lock() {
     }
     input.value = ''; input.type = 'password'; olho.replaceChildren(icon('eye', { size: 16 })); olho.setAttribute('aria-pressed', 'false'); caps.textContent = '';
     const outra = alvo.id !== sessao.ativa, semSenha = alvo.tem_senha === false && !outra;
+    ir.textContent = outra || semSenha ? 'Entrar' : 'Desbloquear';
     centro.replaceChildren(...[avatar(alvo), el('div', { class: 'lk-name', text: alvo.nome || account?.name || 'Excalibur' }),
       outra ? el('div', { class: 'lk-sub', text: 'O Excalibur vai reiniciar nesta conta.' })
-        : el('div', { class: 'lk-dica', text: semSenha ? 'Esta conta não tem senha.' : 'Digite a senha para desbloquear.' }),
-      semSenha ? el('button', { class: 'lk-entrar', type: 'button', text: 'Entrar', onclick: () => submit() }) : campo, caps, msg].filter(Boolean));
+        : el('div', { class: 'lk-dica', text: semSenha ? 'Esta conta não tem senha.' : 'Digite sua senha.' }),
+      semSenha ? null : campo, caps, ir, msg].filter(Boolean));
     node?.querySelector('.lk-card')?.setAttribute('aria-label', `Conta ${alvo.nome || 'principal'}`);
   }
 
@@ -119,7 +121,7 @@ export function lock() {
     busy = true; msg.textContent = ''; ir.disabled = true;
     try {
       const r = await invoke('conta_entrar', { id: alvo.id, senha: input.value });
-      if (!r.ok) { msg.textContent = 'Senha incorreta.'; tremer(); }
+      if (!r.ok) { msg.textContent = 'Senha incorreta. Tente de novo.'; tremer(); }
       else if (r.reiniciar) {
         msg.textContent = `Abrindo a conta ${alvo.nome}…`;
         node.classList.add('saindo');
@@ -166,7 +168,7 @@ export function lock() {
 
   node = el('div', { id: 'lock', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Excalibur bloqueado' },
     el('div', { class: 'lk-layout' },
-      el('div', { class: 'lk-top' }, clock, date, el('div', { class: 'lk-tag', text: 'Excalibur · sessão bloqueada' })),
+      el('div', { class: 'lk-top' }, clock, date),
       el('div', { class: 'lk-card', role: 'group' }, centro)),
     el('div', { class: 'lk-rodape' }, bTeclado, acoes));
   pintarCentro();

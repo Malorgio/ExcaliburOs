@@ -6,7 +6,8 @@ Leia este arquivo inteiro e depois `docs/README.md`. Não comece a codar antes d
 
 ## 1. Fontes de verdade (em ordem de precedência)
 
-1. **`docs/design/Excalibur-OS-Design-System-Unificado.html`** — o mais recente. Define aparência, nomes finais dos apps, comportamento de janelas, Dock, menus, tela de bloqueio, temas. Ele manda sobre qualquer cor/nome/layout dos outros documentos.
+1. **Padrão visual de dez/2026 (`docs/design/AUDITORIA-UI-2026-12.md`, decisões #154, #155 e #157)** — manda em **cores, raios, tipografia, espaçamento e componentes** (superfícies claras, accent verde-azulado `#30BEBF` no claro com tinta escura / `#38B09D` no escuro, só em CTA, indicador ativo, toggle e foco; accent como texto sempre por `--ac-text` e fundo com texto por `--ac-fill`/`--ac-fill-ink` (#158); botões em quadrado arredondado; borda de 1 px no lugar de sombra). Tokens em `src/styles/tokens.css` e `src/styles/refinamentos.css`.
+   **`docs/design/Excalibur-OS-Design-System-Unificado.html`** — continua mandando em nomes finais dos apps, layout, comportamento de janelas, Dock, menus e tela de bloqueio. As cores e raios dele foram substituídos pela linha acima (o arquivo não é editado).
 2. **`docs/specs/prompt-definitivo-excalibur-os.txt`** — requisitos funcionais, segurança, desempenho, etapas.
 3. **`docs/specs/NEW-FEATURES.md`** — Mosaico (inspirações), Fonte (Google Fonts), Repositórios (Git + GitHub), pedidos depois do prompt definitivo.
 4. `docs/specs/SUPERSEDED-*` e `docs/design/SUPERSEDED-*` — **só histórico**. Não implemente a dock lateral nem a paleta `#10b981` por causa deles.
@@ -69,6 +70,7 @@ cargo clippy --features selftest -- -D warnings
 cargo tauri dev        # precisa do tauri-cli v2: cargo install tauri-cli --version "^2"
 cargo tauri build      # release: opt-level z, LTO, strip
 cd ..
+tools/empacotar.sh                   # .app + .dmg com o motor do Escritório, assinado/notarizado se houver credenciais (#142, #143)
 tests/rust/puro.sh                   # núcleo do Cofre só com std (sem crates)
 node --test tests/js/*.test.mjs      # testes de funções JS puras
 node tools/check-invokes.mjs         # invoke() do JS x assinaturas dos comandos Rust

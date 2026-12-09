@@ -15,13 +15,13 @@ body[data-bar="translucent"] .mb-notch { background: var(--dock-bg-tr); backdrop
 .mb-acao { display: grid; place-items: center; width: 24px; height: 22px; padding: 0; border-radius: 6px; color: var(--muted); } .mb-acao:hover, .mb-acao[aria-expanded="true"] { background: var(--s2); color: var(--text); }
 .mb-acao svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .mb-clock { height: 100%; padding: 0 10px; font-variant-numeric: tabular-nums; white-space: pre; } .mb-clock b { font-weight: 700; }
-.mb-sinal { position: relative; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; color: var(--muted); } .mb-sinal > * { grid-area: 1 / 1; } .mb-sinal.tor, .mb-sinal.baixando, .mb-sinal.pronto { color: var(--accent); } .mb-sinal.erro, .mb-sinal.bateria { color: var(--danger); }
+.mb-sinal { position: relative; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; color: var(--muted); } .mb-sinal > * { grid-area: 1 / 1; } .mb-sinal.tor, .mb-sinal.baixando, .mb-sinal.pronto { color: var(--ac-text); } .mb-sinal.erro, .mb-sinal.bateria { color: var(--danger); }
 .mb-sinal svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .mb-sinal .gira { transform-origin: center; animation: mb-gira 1s linear infinite; }
-.mb-sinal.evento { color: var(--text); font-size: 9px; font-weight: 700; font-variant-numeric: tabular-nums; } .mb-sinal.evento svg { width: 21px; height: 21px; stroke-width: 3; transform: rotate(-90deg); } .mb-sinal .anel circle:first-child { opacity: .2; } .mb-sinal .anel .p { color: var(--accent); }
+.mb-sinal.evento { color: var(--text); font-size: 9px; font-weight: 700; font-variant-numeric: tabular-nums; } .mb-sinal.evento svg { width: 21px; height: 21px; stroke-width: 3; transform: rotate(-90deg); } .mb-sinal .anel circle:first-child { opacity: .2; } .mb-sinal .anel .p { color: var(--ac-text); }
 @keyframes mb-gira { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .mb-sinal .gira { animation: none; } }
 .menu { position: fixed; z-index: 100001; min-width: 210px; background: var(--glass); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 8px; padding: 4px; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
-.menu .it { display: flex; justify-content: space-between; gap: 18px; padding: 5px 10px; border-radius: 5px; cursor: default; } .menu .it:hover { background: var(--accent); color: var(--ac-ink); }
-.menu .it.dis { color: var(--muted); pointer-events: none; } .menu .sep { height: 1px; background: var(--border); margin: 4px 6px; } .menu .kbd { color: var(--muted); } .menu .it:hover .kbd { color: var(--ac-ink); }
+.menu .it { display: flex; justify-content: space-between; gap: 18px; padding: 5px 10px; border-radius: 5px; cursor: default; } .menu .it:hover { background: var(--ac-fill); color: var(--ac-fill-ink); }
+.menu .it.dis { color: var(--muted); pointer-events: none; } .menu .sep { height: 1px; background: var(--border); margin: 4px 6px; } .menu .kbd { color: var(--muted); } .menu .it:hover .kbd { color: var(--ac-fill-ink); }
 
 /* busca universal */
 #spot { position: fixed; inset: 0; z-index: 100002; display: none; background: rgba(0,0,0,.45); align-items: flex-start; justify-content: center; padding-top: 14vh; }
@@ -46,8 +46,8 @@ body[data-bar="translucent"] .mb-notch { background: var(--dock-bg-tr); backdrop
 @media (prefers-reduced-motion: reduce) { .toast, .toast.saindo { animation: none; } }
 @media (prefers-reduced-transparency: reduce) { .toast { background: var(--s1); backdrop-filter: none; -webkit-backdrop-filter: none; } }
 .menu .ck { width: 12px; flex: none; margin-right: -10px; } .menu .ck + span { flex: 1; }
-.menu .lb { flex: 1; white-space: nowrap; } .menu .arrow { color: var(--muted); margin-left: -8px; } .menu .it:hover .arrow, .menu .it:focus .arrow { color: var(--ac-ink); }
-.menu .it:focus { outline: none; background: var(--accent); color: var(--ac-ink); } .menu .it:focus .kbd { color: var(--ac-ink); }
+.menu .lb { flex: 1; white-space: nowrap; } .menu .arrow { color: var(--muted); margin-left: -8px; } .menu .it:hover .arrow, .menu .it:focus .arrow { color: var(--ac-fill-ink); }
+.menu .it:focus { outline: none; background: var(--ac-fill); color: var(--ac-fill-ink); } .menu .it:focus .kbd { color: var(--ac-fill-ink); }
 .menu .it.sub-open:not(:focus):not(:hover) { background: var(--accent-soft); }
 
 /* ---------- tela de bloqueio */

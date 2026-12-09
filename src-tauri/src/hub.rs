@@ -481,7 +481,6 @@ const HAS_ACCOUNT: &str = "SELECT 1 FROM hub_accounts WHERE id=?1";
 const HAS_CONTACT: &str = "SELECT 1 FROM hub_contacts WHERE id=?1";
 const HAS_LEAD: &str = "SELECT 1 FROM hub_leads WHERE id=?1";
 const HAS_OPP: &str = "SELECT 1 FROM hub_opps WHERE id=?1";
-const HAS_PARTY: &str = "SELECT 1 FROM op_parties WHERE id=?1";
 const HAS_PROPOSAL: &str = "SELECT 1 FROM op_proposals WHERE id=?1";
 const HAS_EVENT: &str = "SELECT 1 FROM agenda_events WHERE id=?1";
 const HAS_REMINDER: &str = "SELECT 1 FROM agenda_reminders WHERE id=?1";
@@ -518,24 +517,32 @@ pub fn save_account(c: &Connection, a: &Account) -> Result<i64, String> {
     let website = check_website(&a.website)?;
     let (industry, phone, city, notes) = (clean(&a.industry, 80), clean(&a.phone, 40), clean(&a.city, 80), clean(&a.notes, 4000));
     let now = now_secs() as i64;
-    if a.id > 0 {
-        let n = c
+    // cadastro único (#149): nome, documento, e-mail e telefone também vão para o parceiro ligado à conta
+    let tx = c.unchecked_transaction().map_err(es)?;
+    let id = if a.id > 0 {
+        let parte: Option<i64> = tx.query_row("SELECT op_party FROM hub_accounts WHERE id=?1", [a.id], |r| r.get(0)).optional().map_err(es)?.flatten();
+        crate::parceiros::conferir_doc(&tx, &doc, parte)?;
+        let n = tx
             .execute(
                 "UPDATE hub_accounts SET name=?2,kind=?3,industry=?4,doc=?5,email=?6,phone=?7,website=?8,city=?9,notes=?10,updated=?11 WHERE id=?1",
                 params![a.id, name, kind, industry, doc, email, phone, website, city, notes, now],
             )
             .map_err(es)?;
         updated_one(n)?;
-        resync_parent(c, "conta", a.id)?;
-        Ok(a.id)
+        resync_parent(&tx, "conta", a.id)?;
+        a.id
     } else {
-        c.execute(
+        // documento já cadastrado: a conta nova se liga ao parceiro que existe (vincular_conta)
+        tx.execute(
             "INSERT INTO hub_accounts(name,kind,industry,doc,email,phone,website,city,notes,created,updated) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?10)",
             params![name, kind, industry, doc, email, phone, website, city, notes, now],
         )
         .map_err(es)?;
-        Ok(c.last_insert_rowid())
-    }
+        tx.last_insert_rowid()
+    };
+    crate::parceiros::da_conta(&tx, id)?;
+    tx.commit().map_err(es)?;
+    Ok(id)
 }
 
 pub fn save_contact(c: &Connection, x: &Contact) -> Result<i64, String> {
@@ -755,7 +762,9 @@ fn find_or_create_account(c: &Connection, name: &str, now: i64) -> Result<(i64, 
         return Ok((a, false));
     }
     c.execute("INSERT INTO hub_accounts(name,kind,created,updated) VALUES(?1,'prospect',?2,?2)", params![name, now]).map_err(es)?;
-    Ok((c.last_insert_rowid(), true))
+    let id = c.last_insert_rowid();
+    crate::parceiros::vincular_conta(c, id).map_err(es)?; // cadastro único (#149)
+    Ok((id, true))
 }
 
 /// Conversão de lead (como no SuiteCRM): cria o contato, a conta (ou reaproveita a de mesmo nome) e, se pedido,
@@ -923,7 +932,7 @@ pub fn sync_agenda(c: &Connection, id: i64) -> Result<(), String> {
 }
 
 /// Atualiza o texto na Agenda das atividades de um registro (renomeado, convertido…).
-fn resync_parent(c: &Connection, kind: &str, id: i64) -> Result<(), String> {
+pub(crate) fn resync_parent(c: &Connection, kind: &str, id: i64) -> Result<(), String> {
     let ids: Vec<i64> = {
         let mut st = c
             .prepare("SELECT id FROM hub_activities WHERE parent_kind=?1 AND parent_id=?2 AND (agenda_event IS NOT NULL OR agenda_reminder IS NOT NULL)")
@@ -939,23 +948,12 @@ fn resync_parent(c: &Connection, kind: &str, id: i64) -> Result<(), String> {
 
 // ---------------------------------------------------------------- integração com o Operador
 
-/// Garante um cadastro de cliente no Operador para a conta (cria se não houver) e devolve o id.
+/// Parceiro da conta (cadastro único, #149) marcado como cliente: quem recebe proposta é cliente. Devolve o id.
 pub fn ensure_party(c: &Connection, account_id: i64) -> Result<i64, String> {
-    let a = get_account(c, account_id)?;
-    if let Some(p) = a.op_party {
-        if exists(c, HAS_PARTY, p)? {
-            return Ok(p);
-        }
-    }
-    let address = a.city.clone();
-    c.execute(
-        "INSERT INTO op_parties(kind,name,doc,email,phone,address,notes,ts) VALUES('cliente',?1,?2,?3,?4,?5,?6,?7)",
-        params![a.name, a.doc, a.email, a.phone, address, a.notes, now_secs() as i64],
-    )
-    .map_err(es)?;
-    let party = c.last_insert_rowid();
-    c.execute("UPDATE hub_accounts SET op_party=?2 WHERE id=?1", params![account_id, party]).map_err(es)?;
-    Ok(party)
+    get_account(c, account_id)?;
+    let p = crate::parceiros::vincular_conta(c, account_id).map_err(es)?;
+    crate::parceiros::marcar(c, p, true, false).map_err(es)?;
+    Ok(p)
 }
 
 /// Rascunho de proposta no Operador a partir da oportunidade (uma linha com o valor), reaproveitado se já existir.
@@ -1179,6 +1177,7 @@ mod tests {
         c.execute_batch(crate::operador::SCHEMA).unwrap();
         c.execute_batch(crate::agenda::SCHEMA).unwrap();
         c.execute_batch(SCHEMA).unwrap();
+        crate::parceiros::colunas(&c).unwrap();
         c
     }
 

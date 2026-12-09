@@ -49,7 +49,7 @@ export const TOPICOS = [
   {
     id: 'limites', titulo: 'Limites conhecidos', icone: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
     itens: [
-      { t: 'Courier, Morse e Tavola', texto: 'Ainda não foram validados com contas reais de e-mail nem entre dois computadores em redes diferentes.' },
+      { t: 'Courier, Arauto e Tavola', texto: 'Ainda não foram validados com contas reais de e-mail nem entre dois computadores em redes diferentes. O Arauto ainda não convida nem sincroniza pela rede local: por enquanto cada servidor fica só neste computador.' },
       { t: 'Elo', texto: 'O app do celular (Android e iOS) ainda não existe; o pareamento automático ao entrar na rede não foi visto com um celular de verdade.' },
       { t: 'Rede', texto: 'A varredura precisa da permissão de Rede Local do macOS. Só sub-redes até /22; aparelhos com endereço MAC privado podem aparecer como novos.' },
       { t: 'USB', texto: 'Bloquear e somente leitura estão desligados: sem uma extensão de segurança do sistema, nada é bloqueado de verdade. Ainda não testado com um pendrive.' },
@@ -64,7 +64,7 @@ export const DESCRICAO = {
   apps: 'Todos os apps por categoria, e as Utilidades (área de transferência, trechos, monitor, OCR).', browser: 'Navegador com abas, favoritos, downloads, bloqueador e Tor.',
   ai: 'Assistente com modelo local; só usa o contexto que você adiciona.', files: 'Arquivos da pasta pessoal, Dropbox e a Lixeira.',
   notes: 'Notas em Markdown, com pastas, etiquetas e favoritas.', code: 'Editor de código com explorador, busca no projeto, abas e editor dividido.', git: 'Repositórios Git e GitHub.',
-  ops: 'Propostas, cadastros, financeiro e folha de pagamento.', hub: 'Contas, contatos, leads, funil de oportunidades e marketing.', player: 'Músicas e vídeos, com biblioteca e fila.',
+  camelot: 'Gestão da empresa: CRM, vendas, PDV, faturamento, compras, estoque, financeiro, RH e folha, marketing e contatos, com grade de módulos.', player: 'Músicas e vídeos, com biblioteca e fila.',
   library: 'Livros EPUB e PDF, com estante e progresso.', reader: 'Leitor de PDF, imagens e páginas salvas.',
   office: 'Documento, Planilha e Apresentação (.docx, .xlsx, .pptx).', editor: 'Texto simples e código, um arquivo por janela.',
   studio: 'Foto, Vetor e Página.', typeface: 'Fontes do Google Fonts, baixadas uma vez e usadas localmente.', mosaic: 'Coleções de imagens de inspiração.',

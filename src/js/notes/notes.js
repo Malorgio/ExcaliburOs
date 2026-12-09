@@ -33,7 +33,7 @@ export async function mount(root, ctx) {
       const r = e.currentTarget.getBoundingClientRect();
       popMenu(r.left, r.bottom + 2, exportMenuItems(() => ({ md: area.value, title: titleEl.textContent })));
     }),
-    iconBtn('share', 'Enviar para Morse, Courier, Fluxo…', () => {
+    iconBtn('share', 'Enviar para Arauto, Courier, Fluxo…', () => {
       if (!S.current) return toast('Abra uma nota primeiro.', true);
       share({ from: 'notes', title: titleEl.textContent, text: area.value });
     }),

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { proposalTotal, proposalMarkdown, payslipMarkdown, entryState, fmtDoc, monthName, statementMarkdown } from '../../src/js/operador/operador-core.js';
+import { proposalTotal, proposalMarkdown, payslipMarkdown, entryState, fmtDoc, monthName, statementMarkdown } from '../../src/js/camelot/modulos/gestao/operador-core.js';
 
 test('proposta: total e markdown sem injeção de tabela', () => {
   const p = { number: '2026-001', title: 'Site | novo', created: 1_767_225_600, valid_days: 15, discount: 1000, terms: 'Pagamento em 30 dias', notes: '',
