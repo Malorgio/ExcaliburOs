@@ -20,6 +20,12 @@
   /* paleta da cor de destaque (decisão #155), base #38B09D = 500; escuro usa 500; o claro usa #30BEBF (#157) com texto em --ac-text */
   --teal-50: #ECF8F5; --teal-100: #D2EFE9; --teal-200: #A6DFD4; --teal-300: #74CDBC; --teal-400: #4CC2AE;
   --teal-500: #38B09D; --teal-600: #23917F; --teal-700: #167A6A; --teal-800: #136C5E; --teal-900: #0F5E52;
+  /* elevação por camada (#182): menu/popover < aviso < diálogo; véu atrás de diálogo e da busca */
+  --shadow-menu: 0 0 0 .5px rgba(0, 0, 0, .35), 0 10px 28px rgba(0, 0, 0, .42);
+  --shadow-toast: 0 1px 2px rgba(0, 0, 0, .25), 0 10px 28px rgba(0, 0, 0, .36);
+  --shadow-modal: 0 1px 2px rgba(0, 0, 0, .3), 0 24px 56px rgba(0, 0, 0, .5);
+  --scrim: rgba(5, 6, 8, .48); --scrim-leve: rgba(5, 6, 8, .22);
+  --shadow-raise: 0 1px 2px rgba(0, 0, 0, .28), 0 2px 8px rgba(0, 0, 0, .18); /* conteúdo levantado: página, capa, cartão, segmento ativo */
   --menubar-h: 28px; --dock-h: 60px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -42,6 +48,11 @@
   --shadow-panel: 0 1px 2px rgba(17, 24, 39, .04), 0 8px 24px rgba(17, 24, 39, .08);
   --shadow-win: 0 1px 2px rgba(17, 24, 39, .04), 0 6px 20px rgba(17, 24, 39, .06); --shadow-win-f: 0 1px 2px rgba(17, 24, 39, .04), 0 12px 32px rgba(17, 24, 39, .10);
   --dock-bg: rgba(255, 255, 255, .92); --dock-bd: rgba(17, 24, 39, .08); --dock-bg-tr: rgba(250, 250, 251, .72);
+  --shadow-menu: 0 0 0 .5px rgba(17, 24, 39, .05), 0 10px 28px rgba(17, 24, 39, .14);
+  --shadow-toast: 0 1px 2px rgba(17, 24, 39, .05), 0 10px 28px rgba(17, 24, 39, .12);
+  --shadow-modal: 0 1px 2px rgba(17, 24, 39, .06), 0 24px 56px rgba(17, 24, 39, .18);
+  --scrim: rgba(17, 24, 39, .28); --scrim-leve: rgba(17, 24, 39, .10);
+  --shadow-raise: 0 1px 2px rgba(17, 24, 39, .08), 0 2px 8px rgba(17, 24, 39, .06);
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
@@ -59,6 +70,11 @@
     --shadow-panel: 0 1px 2px rgba(17, 24, 39, .04), 0 8px 24px rgba(17, 24, 39, .08);
     --shadow-win: 0 1px 2px rgba(17, 24, 39, .04), 0 6px 20px rgba(17, 24, 39, .06); --shadow-win-f: 0 1px 2px rgba(17, 24, 39, .04), 0 12px 32px rgba(17, 24, 39, .10);
     --dock-bg: rgba(255, 255, 255, .92); --dock-bd: rgba(17, 24, 39, .08); --dock-bg-tr: rgba(250, 250, 251, .72);
+  --shadow-menu: 0 0 0 .5px rgba(17, 24, 39, .05), 0 10px 28px rgba(17, 24, 39, .14);
+  --shadow-toast: 0 1px 2px rgba(17, 24, 39, .05), 0 10px 28px rgba(17, 24, 39, .12);
+  --shadow-modal: 0 1px 2px rgba(17, 24, 39, .06), 0 24px 56px rgba(17, 24, 39, .18);
+  --scrim: rgba(17, 24, 39, .28); --scrim-leve: rgba(17, 24, 39, .10);
+  --shadow-raise: 0 1px 2px rgba(17, 24, 39, .08), 0 2px 8px rgba(17, 24, 39, .06);
     color-scheme: light;
   }
 }

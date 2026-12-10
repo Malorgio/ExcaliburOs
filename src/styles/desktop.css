@@ -19,12 +19,13 @@ body[data-bar="translucent"] .mb-notch { background: var(--dock-bg-tr); backdrop
 .mb-sinal svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .mb-sinal .gira { transform-origin: center; animation: mb-gira 1s linear infinite; }
 .mb-sinal.evento { color: var(--text); font-size: 9px; font-weight: 700; font-variant-numeric: tabular-nums; } .mb-sinal.evento svg { width: 21px; height: 21px; stroke-width: 3; transform: rotate(-90deg); } .mb-sinal .anel circle:first-child { opacity: .2; } .mb-sinal .anel .p { color: var(--ac-text); }
 @keyframes mb-gira { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .mb-sinal .gira { animation: none; } }
-.menu { position: fixed; z-index: 100001; min-width: 210px; background: var(--glass); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 8px; padding: 4px; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
-.menu .it { display: flex; justify-content: space-between; gap: 18px; padding: 5px 10px; border-radius: 5px; cursor: default; } .menu .it:hover { background: var(--ac-fill); color: var(--ac-fill-ink); }
-.menu .it.dis { color: var(--muted); pointer-events: none; } .menu .sep { height: 1px; background: var(--border); margin: 4px 6px; } .menu .kbd { color: var(--muted); } .menu .it:hover .kbd { color: var(--ac-fill-ink); }
+.menu { position: fixed; z-index: 100001; min-width: 210px; background: var(--glass); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 10px; padding: 5px; box-shadow: var(--shadow-menu); transform-origin: top left; animation: menu-in var(--dur) var(--ease-out); } /* #182: raio concêntrico (10 = 5 + 5 do item), sombra do token */
+@keyframes menu-in { from { opacity: 0; transform: scale(.97); } }
+.menu .it { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 28px; padding: 4px 10px; border-radius: 5px; cursor: default; } .menu .it:hover { background: var(--ac-fill); color: var(--ac-fill-ink); }
+.menu .it.dis { color: var(--muted); pointer-events: none; } .menu .sep { height: 1px; background: var(--border); margin: 4px 6px; } .menu .kbd { color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: .02em; } .menu .it:hover .kbd { color: var(--ac-fill-ink); }
 
 /* busca universal */
-#spot { position: fixed; inset: 0; z-index: 100002; display: none; background: rgba(0,0,0,.45); align-items: flex-start; justify-content: center; padding-top: 14vh; }
+#spot { position: fixed; inset: 0; z-index: 100002; display: none; background: var(--scrim-leve); align-items: flex-start; justify-content: center; padding-top: 14vh; }
 #spot.on { display: flex; }
 
 /* notificações discretas */
@@ -32,14 +33,14 @@ body[data-bar="translucent"] .mb-notch { background: var(--dock-bg-tr); backdrop
 /* notificação no estilo do macOS: cartão largo, translúcido (vibrancy), cantos de 16 px, ícone + título + texto */
 .toast { pointer-events: auto; cursor: default; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 14px;
   border-radius: 16px; color: var(--text); background: color-mix(in srgb, var(--s1) 72%, transparent); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
-  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); box-shadow: 0 10px 30px rgba(0, 0, 0, .22), 0 1px 3px rgba(0, 0, 0, .12); animation: tin .28s cubic-bezier(.2, .9, .3, 1.1); }
-.toast.saindo { animation: tout .18s ease-in forwards; }
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); box-shadow: var(--shadow-toast); animation: tin var(--dur-2) var(--ease-out); } /* #182: sem passar do ponto */
+.toast.saindo { animation: tout var(--dur-2) var(--ease-in) forwards; }
 .toast.sem-ic { grid-template-columns: minmax(0, 1fr); }
 .toast-ic { width: 32px; height: 32px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; color: var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); }
 .toast-ic svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .toast-corpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .toast-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .toast-cab strong { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.toast-hora { flex: none; font-size: 11.5px; color: var(--muted); }
+.toast-hora { flex: none; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; color: var(--muted); }
 .toast-msg { font-size: 13px; line-height: 1.35; color: var(--text); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 @keyframes tin { from { opacity: 0; transform: translateX(24px); } }
 @keyframes tout { to { opacity: 0; transform: translateX(24px); } }
@@ -57,3 +58,16 @@ body.locked #windows, body.locked #dock, body.locked #menubar, body.locked #desk
 .win.outra-mesa { display: none !important; }
 /* com uma janela maximizada, a barra dela ocupa a faixa (decisão #117): a faixa deixa o clique passar, menos na notch */
 #menubar.cheia { background: transparent; pointer-events: none; } #menubar.cheia .mb-notch { pointer-events: auto; }
+
+/* Diálogos (#182): véu + alerta no padrão das folhas de alerta — título em negrito, texto de apoio, ações à direita.
+   Usado por confirmBox() e ask() (util.js); os diálogos próprios dos apps (.card.col[role=dialog]) ganham a mesma elevação. */
+.veu { position: fixed; inset: 0; z-index: 100010; display: grid; place-items: center; padding: 24px; background: var(--scrim); animation: veu-in var(--dur-2) var(--ease-out); }
+@keyframes veu-in { from { opacity: 0; } }
+.alerta { width: min(380px, 100%); display: flex; flex-direction: column; gap: 6px; padding: 20px 20px 16px; border-radius: var(--r-lg); background: var(--s1); border: 1px solid var(--bd); box-shadow: var(--shadow-modal); animation: alerta-in var(--dur-2) var(--ease-out); }
+@keyframes alerta-in { from { opacity: 0; transform: scale(.97); } }
+.alerta-titulo { font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--fg); overflow-wrap: anywhere; }
+.alerta-texto { font-size: 13px; line-height: 1.45; color: var(--dim); overflow-wrap: anywhere; }
+.alerta input { width: 100%; margin-top: 8px; }
+.alerta-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; } .alerta-acoes .btn { min-width: 88px; }
+.card.col[role="dialog"], .card.col[role="alertdialog"] { box-shadow: var(--shadow-modal); }
+@media (prefers-reduced-motion: reduce) { .menu, .veu, .alerta { animation: none; } }

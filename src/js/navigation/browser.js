@@ -8,6 +8,7 @@ import { el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
 import { caminho } from '../icons.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from '../desktop/menu.js';
+import { APPS } from '../windows/registry.js';
 
 let inst = null;
 
@@ -28,6 +29,7 @@ export async function mount(root, ctx) {
     aberto: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.6-1.6"/><path d="M12 14v2.5"/>',
     tor: '<path d="M12 3.5l7.5 3v5.5c0 4.7-3.2 7.6-7.5 8.5-4.3-.9-7.5-3.8-7.5-8.5V6.5z"/><path d="M9 12l2 2 4-4.5"/>',
     fechar: caminho('close'),
+    inicio: APPS.browser.icon, // o triângulo da Avalon, o mesmo da Dock
   };
   const svg = (k, cheio = false) => { const n = el('span', { class: 'bw-ic', 'aria-hidden': 'true' }); n.innerHTML = `<svg viewBox="0 0 24 24"${cheio ? ' class="cheio"' : ''}>${IC[k]}</svg>`; return n; };
   const btn = (icone, title, fn, cls = '') => el('button', { class: 'ib ' + cls, title, 'aria-label': title, onclick: fn }, svg(icone));
@@ -43,34 +45,21 @@ export async function mount(root, ctx) {
   // página nativa, que cobriria qualquer coisa desenhada dentro de `content`.
   const permBar = el('div', { class: 'perm-bar', role: 'alert', hidden: true });
 
-  const bNova = btn('nova', 'Nova aba (⌘T)', () => newTab());
-  const linhaAbas = el('div', { class: 'bw-tabs' }, tabsBox, bNova);
-  // três grupos com o mesmo peso visual: navegação | endereço (no centro) | utilidades
+  // Cromo em duas linhas, igual na janela normal e na maximizada (decisão #179; substitui a linha compacta das #117 e #133):
+  //   faixa de abas:  [⌂ Início] [aba] [aba] … [+]
+  //   navegação:      ← → ⟳  ·  [🔒 endereço ☆] no centro exato da janela  ·  ⬇ ⋯
+  // A aba ativa tem a cor da barra de navegação e se encaixa nela; o Início da Avalon é uma aba fixa só com o ícone.
+  const bNova = btn('nova', 'Nova aba (⌘T)', () => newTab(), 'bw-nova');
+  const bInicio = el('button', { class: 'bw-inicio', role: 'tab', title: 'Início da Avalon', 'aria-label': 'Início da Avalon', onclick: () => (S.snap.active ? call('tab_home').catch(() => {}) : null) } /* já no Início: nada a fazer */, svg('inicio'));
+  const linhaAbas = el('div', { class: 'bw-tabs', role: 'toolbar', 'aria-label': 'Abas' }, bInicio, tabsBox, bNova);
   const gNav = el('div', { class: 'bw-grupo' }, bBack, bFwd, bRel), gUtil = el('div', { class: 'bw-grupo' }, bDl, bMore);
-  const linhaTool = el('div', { class: 'bw-tool' }, gNav, form, gUtil);
-  // Maximizada (decisão #117): abas e endereço numa linha só. Decisão #133: o endereço fica sempre à vista
-  // (pedido de Felipe), e as abas dividem o espaço que sobra: ← → ⟳ | endereço ☆ | abas + | ⬇ ⋯
-  const compacta = el('div', { class: 'bw-tool bw-tabs bw-compacta', 'data-cromo': '', role: 'toolbar', 'aria-label': 'Abas e endereço', hidden: true });
-  root.append(el('div', { class: 'bw' }, linhaAbas, linhaTool, compacta, permBar, content));
+  const linhaTool = el('div', { class: 'bw-tool', role: 'toolbar', 'aria-label': 'Navegação' }, gNav, form, gUtil);
+  root.append(el('div', { class: 'bw' }, linhaAbas, linhaTool, permBar, content));
   content.append(idle);
   url.addEventListener('focus', () => url.select());
   url.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); url.blur(); } });
-  url.addEventListener('blur', () => { if (!S.compacta) return; editar(false); renderChrome(); });
-  /** Com a barra compacta: troca a fila de abas pelo campo de endereço (ou volta). */
-  function editar(on) {
-    compacta.classList.toggle('editando', on);
-    if (on) { url.focus(); url.select(); }
-  }
-  function arrumar() {
-    const on = !!ctx.win.maximizada?.();
-    if (on === !!S.compacta) return;
-    S.compacta = on;
-    if (on) compacta.append(gNav, form, tabsBox, bNova, gUtil);
-    else { editar(false); form.append(bStar); linhaAbas.append(tabsBox, bNova); linhaTool.append(gNav, form, gUtil); }
-    compacta.hidden = !on; linhaAbas.hidden = on; linhaTool.hidden = on;
-    renderTabs();
-  }
-  const focarEndereco = () => { if (S.compacta) editar(true); else { url.focus(); url.select(); } };
+  url.addEventListener('blur', () => renderChrome());
+  const focarEndereco = () => { url.focus(); url.select(); };
 
   // ---------- ações
   async function go(input) {
@@ -212,12 +201,14 @@ export async function mount(root, ctx) {
   const marcaAba = (t) => (/^data:image\/png;base64,/.test(t.icon || '') ? el('img', { class: 'fav', src: t.icon, alt: '', draggable: 'false' }) : null);
   function renderTabs() {
     clear(tabsBox);
+    const inicio = !S.snap.active;
+    bInicio.classList.toggle('active', inicio); bInicio.setAttribute('aria-selected', String(inicio));
     for (const t of S.snap.tabs) {
       const ativa = t.id === S.snap.active;
       tabsBox.append(el('div', {
         class: 'tab' + (ativa ? ' active' : '') + (t.hibernated ? ' sleep' : ''), role: 'tab', tabindex: '0', 'aria-selected': String(ativa),
-        title: t.hibernated ? `${t.url} (hibernada: recarrega ao focar)` : ativa && S.compacta ? `${t.url} — clique para editar o endereço (⌘L)` : t.url,
-        onclick: () => (ativa && S.compacta ? editar(true) : call('tab_activate', { id: t.id })),
+        title: t.hibernated ? `${t.url} (hibernada: recarrega ao focar)` : t.url,
+        onclick: () => (ativa ? null : call('tab_activate', { id: t.id })),
         onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); e.currentTarget.click(); } },
         onauxclick: (e) => { if (e.button === 1) call('tab_close', { id: t.id }); },
       }, marcaAba(t), el('span', { class: 't', text: t.title || hostDe(t.url) || 'Nova aba' }), el('span', { class: 'x', role: 'button', 'aria-label': 'Fechar aba', title: 'Fechar aba (⌘W)', onclick: (e) => { e.stopPropagation(); call('tab_close', { id: t.id }); } }, svg('fechar'))));
@@ -299,7 +290,7 @@ export async function mount(root, ctx) {
       invoke('browser_set_rect', { x: x1, y: y1, w: Math.max(0, x2 - x1), h: Math.max(0, y2 - y1), visible: ok }).catch(() => {});
     }, 0);
   }
-  const onGeo = () => { arrumar(); sync(); };
+  const onGeo = () => sync();
   wm.bus.addEventListener('geometry', onGeo);
   wm.bus.addEventListener('change', onGeo);
   const ro = new ResizeObserver(sync); ro.observe(content);
@@ -366,7 +357,6 @@ export async function mount(root, ctx) {
     },
   };
 
-  arrumar();
   apply(await call('tabs_snapshot', { restore: true }));
   handle(ctx.payload);
 }

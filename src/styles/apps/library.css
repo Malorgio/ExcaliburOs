@@ -22,7 +22,7 @@
 .lv-sep { height: 1px; background: var(--border); margin: 8px 6px; }
 .lv-ultimo { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border); text-align: left; color: var(--text); flex: none; }
 .lv-ultimo:hover { background: var(--s2); }
-.lv-ultimo-capa { width: 44px; height: 60px; flex: none; border-radius: 3px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.lv-ultimo-capa { width: 44px; height: 60px; flex: none; border-radius: 3px; overflow: hidden; box-shadow: var(--shadow-raise); }
 .lv-ultimo-capa img { width: 100%; height: 100%; object-fit: cover; display: block; } .lv-ultimo-capa .lv-gen { padding: 4px; } .lv-ultimo-capa .lv-gen strong { font-size: 7px; } .lv-ultimo-capa .lv-gen span { display: none; }
 .lv-ultimo-txt { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
 .lv-ultimo-txt strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lv-ultimo-txt .muted { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -42,7 +42,7 @@
 .lv-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 150px) 48px 130px; align-items: center; gap: 14px; padding: 8px; border-radius: 8px; text-align: left; color: var(--text); }
 .lv-row:hover { background: var(--s2); } .lv-row.missing { opacity: .45; }
 .lv-row + .lv-row { border-top: 1px solid var(--border); }
-.lv-row-capa { width: 36px; height: 54px; border-radius: 2px 4px 4px 2px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.lv-row-capa { width: 36px; height: 54px; border-radius: 2px 4px 4px 2px; overflow: hidden; box-shadow: var(--shadow-raise); }
 .lv-row-capa img { width: 100%; height: 100%; object-fit: cover; display: block; } .lv-row-capa .lv-gen { padding: 3px; } .lv-row-capa .lv-gen strong { font-size: 6px; } .lv-row-capa .lv-gen span { display: none; }
 .lv-row-tit { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
 .lv-row-tit strong, .lv-row-tit .muted, .lv-row-col { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lv-row-tit strong { font-size: 13px; } .lv-row-tit .muted, .lv-row-col, .lv-row-fmt { font-size: 12px; }
@@ -52,7 +52,7 @@
 .lv-chip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); font-size: 12.5px; color: var(--text); } .lv-chip.on { background: var(--text); color: var(--s1); border-color: var(--text); }
 .lv-book { display: flex; flex-direction: column; gap: 6px; text-align: left; background: none; padding: 0; color: var(--text); }
 .lv-book.missing { opacity: .45; }
-.lv-cover { position: relative; aspect-ratio: 2 / 3; border-radius: 4px 8px 8px 4px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,.2), 0 10px 24px rgba(0,0,0,.18); transition: transform .15s; }
+.lv-cover { position: relative; aspect-ratio: 2 / 3; border-radius: 4px 8px 8px 4px; overflow: hidden; box-shadow: var(--shadow-menu); transition: transform .15s; }
 .lv-book:hover .lv-cover { transform: translateY(-3px); } .lv-book:focus-visible { outline: none; } .lv-book:focus-visible .lv-cover { outline: 3px solid var(--ac-text); }
 .lv-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lv-gen { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 14px 12px; box-sizing: border-box; color: #fff;
@@ -75,7 +75,7 @@
 .lv-toc { text-align: left; padding: 7px 8px; border-radius: 6px; font-size: 13px; color: var(--text); } .lv-toc:hover { background: var(--s2); } .lv-toc.on { background: var(--accent-soft); font-weight: 600; }
 .lv-hl { border-left: 4px solid; padding: 6px 8px; border-radius: 4px; background: var(--s2); display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
 .lv-hl-text { text-align: left; font-family: Georgia, serif; color: var(--text); padding: 0; }
-.lv-selbar { position: absolute; z-index: 4; display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 10px; background: #1f2329; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+.lv-selbar { position: absolute; z-index: 4; display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 10px; background: #1f2329; box-shadow: var(--shadow-toast); }
 .lv-selbar[hidden] { display: none; } .lv-selbar .btn { color: #fff; border-color: #444; background: transparent; padding: 3px 8px; font-size: 12px; }
 .lv-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff3; }
 .lv-pdf { flex: 1; width: 100%; border: 0; }

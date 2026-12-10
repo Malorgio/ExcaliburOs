@@ -1,7 +1,7 @@
 // Agenda: calendário (Dia, Semana, Mês) com eventos repetidos e avisos, e lembretes. Tudo local (SQLite; ver
 // src-tauri/src/agenda.rs). Importa/exporta .ics. Os avisos chegam como notificação do sistema mesmo com a Agenda fechada.
 import { invoke, pickFile } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, overlayHooks, encolhivel } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, abrirModal, fecharModal, encolhivel } from '../util.js';
 import { ymd, ymdhm, parse, addDays, startOfDay, sameDay, monthGrid, viewRange, onDay, dayBox, layoutColumns, rangeTitle, timeOf, pad } from './agenda-core.js';
 import { iconBtn } from '../icons.js';
 
@@ -51,7 +51,7 @@ export async function mount(root, ctx) {
     const until = el('input', { type: 'date', value: ev.until || '', 'aria-label': 'Repetir até', title: 'Até (opcional)' });
     const remind = el('select', { 'aria-label': 'Aviso' }, ...REMIND.map(([v, n]) => el('option', { value: String(v), text: n, selected: (ev.remind ?? (ev.id ? -1 : 15)) === v })));
     const notes = el('textarea', { rows: '3', placeholder: 'Observações', 'aria-label': 'Observações' }); notes.value = ev.notes || '';
-    const done = () => { overlay.remove(); overlayHooks.pop(); box.focus(); };
+    const done = () => { fecharModal(overlay); box.focus(); };
     const save = async () => {
       const event = { id: ev.id || 0, title: title.value, all_day: allDay.checked, start: allDay.checked ? sd.value : `${sd.value}T${stt.value || '09:00'}`,
         end: allDay.checked ? ed.value : `${ed.value}T${ett.value || '10:00'}`, location: loc.value, notes: notes.value, color: color.value, remind: Number(remind.value), freq: freq.value, until: freq.value ? until.value : '' };
@@ -72,7 +72,7 @@ export async function mount(root, ctx) {
           ev.id ? el('button', { class: 'btn danger', text: 'Excluir', onclick: del }) : el('span'),
           el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Cancelar', onclick: done }), el('button', { class: 'btn primary', text: 'Salvar', onclick: save })))));
     overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') done(); if (e.key === 'Enter' && (e.metaKey || e.target === title)) save(); });
-    overlayHooks.push(); document.body.append(overlay); title.focus();
+    abrirModal(overlay); title.focus();
   }
 
   // ---------- partes

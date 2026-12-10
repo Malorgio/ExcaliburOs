@@ -145,34 +145,72 @@ export function fmtDate(secs) {
   return secs ? new Date(secs * 1000).toLocaleDateString('pt-BR') : '';
 }
 
+const FOCAVEIS = 'button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+
+/** Abre um véu modal (decisão #182, lote 2): põe na tela, esconde o WebView das abas, prende o Tab dentro do véu,
+ *  guarda o foco anterior (devolvido por fecharModal) e foca o primeiro campo ou o botão primário.
+ *  `aoEsc`: chamado no Esc (só para quem ainda não trata o Esc). `foco`: elemento a focar no lugar do padrão. */
+export function abrirModal(veu, { aoEsc = null, foco = null } = {}) {
+  veu._antes = document.activeElement;
+  veu.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && aoEsc) { e.preventDefault(); e.stopPropagation(); aoEsc(); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...veu.querySelectorAll(FOCAVEIS)].filter((x) => x.offsetParent !== null);
+    if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+  });
+  overlayHooks.push();
+  document.body.append(veu);
+  (foco || veu.querySelector('input:not([type="checkbox"]):not([type="radio"]), select, textarea, .btn.primary, button'))?.focus();
+}
+
+/** Fecha um véu aberto por abrirModal e devolve o foco. Chamar duas vezes não faz nada. */
+export function fecharModal(veu) {
+  if (!veu?.isConnected) return;
+  veu.remove();
+  overlayHooks.pop();
+  const a = veu._antes;
+  if (a?.isConnected) a.focus?.({ preventScroll: true });
+}
+
+/** Véu + alerta (decisão #182): título, texto de apoio opcional, ações à direita; Esc cancela; o foco fica preso no alerta
+ *  e volta para onde estava ao fechar. Estilo em desktop.css (.veu, .alerta). */
+function alerta({ titulo, texto, campo, acoes, foco }) {
+  const id = 'al' + Math.random().toString(36).slice(2, 8);
+  const caixa = el('div', { class: 'alerta', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': id + 't', ...(texto ? { 'aria-describedby': id + 'd' } : {}) },
+    el('div', { class: 'alerta-titulo', id: id + 't', text: titulo }),
+    texto ? el('div', { class: 'alerta-texto', id: id + 'd', text: texto }) : null,
+    campo || null,
+    el('div', { class: 'alerta-acoes' }, ...acoes));
+  const veu = el('div', { class: 'veu' }, caixa);
+  abrirModal(veu, { foco });
+  return { veu, fechar: () => fecharModal(veu) };
+}
+
 /** Diálogo simples de entrada de texto. */
-export function ask(label, { type = 'text', value = '', ok = 'OK' } = {}) {
+export function ask(label, { type = 'text', value = '', ok = 'OK', texto = '' } = {}) {
   return new Promise((resolve) => {
-    const input = el('input', { type, value, style: 'width:100%' });
-    const done = (v) => { overlay.remove(); overlayHooks.pop(); resolve(v); };
-    const overlay = el('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:100010' },
-      el('div', { class: 'card col', style: 'width:360px' },
-        el('div', { text: label }), input,
-        el('div', { class: 'row', style: 'justify-content:flex-end' },
-          el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(null) }),
-          el('button', { class: 'btn primary', text: ok, onclick: () => done(input.value) }))));
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(input.value); if (e.key === 'Escape') done(null); });
-    overlayHooks.push();
-    document.body.append(overlay);
-    input.focus();
+    const input = el('input', { type, value, 'aria-label': label });
+    const done = (v) => { a.fechar(); resolve(v); };
+    const a = alerta({ titulo: label, texto, campo: input, acoes: [
+      el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(null) }),
+      el('button', { class: 'btn primary', text: ok, onclick: () => done(input.value) })] });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); done(input.value); } });
+    a.veu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); done(null); } });
+    input.focus(); input.select();
   });
 }
 
-/** Confirmação para operações destrutivas. */
-export function confirmBox(message, { ok = 'Confirmar', danger = true } = {}) {
+/** Confirmação. Perigosa (padrão): a ação fica em vermelho e o foco começa em Cancelar, para Enter nunca apagar sem querer. */
+export function confirmBox(message, { ok = 'Confirmar', danger = true, texto = '' } = {}) {
   return new Promise((resolve) => {
-    const done = (v) => { overlay.remove(); overlayHooks.pop(); resolve(v); };
-    const overlay = el('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:100010' },
-      el('div', { class: 'card col', style: 'width:380px' }, el('div', { text: message }),
-        el('div', { class: 'row', style: 'justify-content:flex-end' },
-          el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(false) }),
-          el('button', { class: 'btn ' + (danger ? 'danger confirma' : 'primary'), text: ok, onclick: () => done(true) }))));
-    overlayHooks.push();
-    document.body.append(overlay);
+    const done = (v) => { a.fechar(); resolve(v); };
+    const bCancel = el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(false) });
+    const bOk = el('button', { class: 'btn ' + (danger ? 'danger confirma' : 'primary'), text: ok, onclick: () => done(true) });
+    const a = alerta({ titulo: message, texto, acoes: [bCancel, bOk] });
+    a.veu.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); done(false); } });
+    (danger ? bCancel : bOk).focus();
   });
 }

@@ -2,7 +2,7 @@
 // Tudo roda no Mac (utils.rs); nada usa rede sozinho. Ver docs/DECISIONS.md.
 import { invoke, arquivoSrc } from '../api.js';
 import * as wm from '../windows/wm.js';
-import { el, clear, toast, errMsg, confirmBox, fmtBytes, overlayHooks, encolhivel } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, fmtBytes, abrirModal, fecharModal, encolhivel } from '../util.js';
 import { clipPreview, fmtUptime, sumSizes, filterPkgs } from './merlim-utils-core.js';
 
 const T = window.__TAURI__;
@@ -75,14 +75,14 @@ export async function mount(root, ctx) {
       const name = el('input', { value: s.name, 'aria-label': 'Nome', placeholder: 'Ex.: Assinatura do e-mail' });
       const text = el('textarea', { rows: '7', 'aria-label': 'Texto' }); text.value = s.text;
       const ok = await new Promise((resolve) => {
-        const done = (v) => { ov.remove(); overlayHooks.pop(); resolve(v); };
+        const done = (v) => { fecharModal(ov); resolve(v); };
         const ov = el('div', { class: 'share-overlay', onclick: (e) => { if (e.target === ov) done(false); } },
           el('div', { class: 'card col', style: 'width:min(520px, calc(100vw - 32px))', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Trecho' },
             el('h3', { style: 'margin:0', text: s.id ? 'Editar trecho' : 'Novo trecho' }), name, text,
             el('span', { class: 'muted', style: 'font-size:11.5px', text: 'Variáveis: {data} {hora} {data_extenso} {dia_semana} {area} (o que estiver copiado).' }),
             el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(false) }), el('button', { class: 'btn primary', text: 'Salvar', onclick: () => done(true) }))));
         ov.addEventListener('keydown', (e) => { if (e.key === 'Escape') done(false); });
-        overlayHooks.push(); document.body.append(ov); name.focus();
+        abrirModal(ov); name.focus();
       });
       if (!ok) return;
       try { await call('util_snippet_save', { snippet: { id: s.id, name: name.value, text: text.value } }); render(); } catch { /* toast */ }

@@ -1,5 +1,5 @@
 /* busca universal (#spot continua no boot, escondido): carregado sob demanda no primeiro uso (decisão #65); saiu de desktop.css */
-.spot-box { width: min(620px, 92vw); background: var(--glass); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+.spot-box { width: min(620px, 92vw); background: var(--glass); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-modal); }
 .spot-campo { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--border); color: var(--muted); cursor: text; }
 .spot-campo svg { flex: none; }
 .spot-campo input { flex: 1; min-width: 0; padding: 15px 0 !important; font-size: 17px; color: var(--fg); }

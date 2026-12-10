@@ -1672,8 +1672,8 @@ export async function runUi() {
     for (let i = 0; i < 80; i++) { row = (await invoke('torrent_list')).find((r) => r.name === 'autoteste.bin'); if (row?.finished) break; await sleep(250); }
     assert(row?.finished && Math.round(row.progress) === 100, `não chegou a 100%: ${JSON.stringify(row)} · avisos: ${[...document.querySelectorAll('#toasts .toast')].map((t) => t.textContent).join(' | ')}`);
     (await waitFor(() => w.querySelector('button[aria-label="Remover autoteste.bin"]'), 4000, 'botão Remover')).click();
-    (await waitFor(() => byText(document.body, '.btn', 'Remover') && [...document.querySelectorAll('.card .btn')].find((b) => b.textContent === 'Remover'), 3000, 'confirmar remoção')).click();
-    (await waitFor(() => [...document.querySelectorAll('.card .btn')].find((b) => b.textContent === 'Mover para a Lixeira'), 3000, 'confirmar Lixeira')).click();
+    (await waitFor(() => byText(document.body, '.btn', 'Remover') && [...document.querySelectorAll(':is(.card, .alerta) .btn')].find((b) => b.textContent === 'Remover'), 3000, 'confirmar remoção')).click();
+    (await waitFor(() => [...document.querySelectorAll(':is(.card, .alerta) .btn')].find((b) => b.textContent === 'Mover para a Lixeira'), 3000, 'confirmar Lixeira')).click();
     let lixo = [];
     for (let i = 0; i < 30 && !lixo.length; i++) { await sleep(150); lixo = (await invoke('trash_list')).filter((t) => (t.name || t.original || '').includes('autoteste.bin')); }
     assert(lixo.length, 'arquivo não foi para a Lixeira do Excalibur');
@@ -1759,12 +1759,12 @@ export async function runUi() {
     byText(w, '[role="tab"]', 'Campanhas').click();
     (await waitFor(() => [...w.querySelectorAll('.op-tr')].find((r) => r.textContent.includes('Autoteste Natal')), 3000, 'campanha na lista')).click();
     (await waitFor(() => byText(w, '.btn', 'Enviar agora…'), 3000, 'Enviar agora')).click();
-    (await waitFor(() => [...document.querySelectorAll('.card .btn')].find((b) => b.textContent === 'Enviar'), 3000, 'confirmar envio')).click();
+    (await waitFor(() => [...document.querySelectorAll(':is(.card, .alerta) .btn')].find((b) => b.textContent === 'Enviar'), 3000, 'confirmar envio')).click();
     let st;
     for (let i = 0; i < 60; i++) { st = await invoke('mk_stats', { id }); if (st.total.enviados + st.total.erros === 6 && !st.total.fila) break; await sleep(200); }
     assert(st.a.enviados === 3 && st.b.enviados === 3 && !st.total.erros, `teste A/B: ${JSON.stringify(st.total)} a=${st.a.enviados} b=${st.b.enviados}`);
     (await waitFor(() => byText(w, '.btn', 'Enviar B ao restante…'), 5000, 'botão da vencedora')).click();
-    (await waitFor(() => [...document.querySelectorAll('.card .btn')].find((b) => b.textContent === 'Enviar'), 3000, 'confirmar vencedora')).click();
+    (await waitFor(() => [...document.querySelectorAll(':is(.card, .alerta) .btn')].find((b) => b.textContent === 'Enviar'), 3000, 'confirmar vencedora')).click();
     let c;
     for (let i = 0; i < 60; i++) { c = (await invoke('mk_all')).campaigns.find((x) => x.id === id); if (c.status === 'enviada') break; await sleep(200); }
     assert(c.status === 'enviada' && c.winner === 'b', `campanha: ${c.status} ${c.winner} ${c.last_error}`);
@@ -2255,20 +2255,21 @@ export async function runUi() {
     wm.toggleMax(n.id);
     assert(n.el.querySelector('.editor > .ed-bar') && getComputedStyle(n.el.querySelector('.wb-doc')).display === 'none', 'restaurada, a janela volta ao título normal');
     wm.close(n.id, { force: true });
-    // Avalon: abas e endereço numa linha; a aba ativa vira o endereço com ⌘L
+    // Avalon (decisão #179): faixa de abas em cima e navegação embaixo, iguais na janela normal e na maximizada
     const a = await focusApp('Avalon'), w = wm.focusedWin(); await w.ready;
     if (w.state === 'max') wm.toggleMax(w.id);
     const avalonNormal = topoDe(a.querySelector('.bw-content')) - topoDe(a);
     wm.toggleMax(w.id);
     await sleep(50);
-    const comp = a.querySelector('.bw-compacta');
-    assert(comp && !comp.hidden && a.querySelector('.bw-tabs:not(.bw-compacta)').hidden, 'barra compacta da Avalon não apareceu');
-    assert(comp.querySelector('.tabs') && comp.querySelector('.bw-end') && comp.querySelector('[aria-label="Downloads"]') && comp.querySelector('.bw-star'), 'faltou comando na barra compacta');
+    const faixaAbas = a.querySelector('.bw-tabs'), comp = a.querySelector('.bw-tool');
+    assert(faixaAbas?.getClientRects().length && comp?.getClientRects().length && faixaAbas.getBoundingClientRect().bottom <= comp.getBoundingClientRect().top + 1, 'a faixa de abas deveria ficar acima da barra de navegação');
+    assert(faixaAbas.querySelector('.tabs') && faixaAbas.querySelector('.bw-inicio') && comp.querySelector('.bw-end') && comp.querySelector('[aria-label="Downloads"]') && comp.querySelector('.bw-star'), 'faltou comando no cromo da Avalon');
+    { const j = a.getBoundingClientRect(), e = comp.querySelector('.bw-end').getBoundingClientRect(); assert(Math.abs((e.left + e.right) / 2 - (j.left + j.right) / 2) <= 2, 'o endereço deveria ficar no centro da janela'); }
     (await import('../navigation/browser.js')).onOpen({ payload: { focusUrl: true } }); await sleep(120);
     assert(document.activeElement === comp.querySelector('.bw-end input'), '⌘L não foi ao endereço');
     document.activeElement.blur();
-    // decisão #133: o endereço fica sempre à vista, ao lado das abas
-    assert(comp.querySelector('.bw-end').getClientRects().length && comp.querySelector('.tabs').getClientRects().length && comp.querySelector('.bw-end').offsetWidth >= 200, 'endereço e abas deveriam estar à vista juntos');
+    // decisão #133: o endereço fica sempre à vista, junto com as abas
+    assert(comp.querySelector('.bw-end').getClientRects().length && faixaAbas.querySelector('.tabs').getClientRects().length && comp.querySelector('.bw-end').offsetWidth >= 200, 'endereço e abas deveriam estar à vista juntos');
     const avalonMax = topoDe(a.querySelector('.bw-content')) - topoDe(a);
     // modo foco: some a barra e a faixa; a borda de cima traz de volta
     wm.alternarFoco(w.id);
@@ -2281,7 +2282,7 @@ export async function runUi() {
     wm.alternarFoco(w.id);
     assert(!document.body.classList.contains('foco') && w.state === 'max', 'sair do foco deveria manter a janela maximizada');
     wm.toggleMax(w.id);
-    assert(!comp.isConnected || comp.hidden, 'restaurar deveria voltar às duas linhas');
+    assert(comp.getClientRects().length && faixaAbas.getClientRects().length, 'restaurada, a janela mantém as duas linhas');
     // antes do #117 a janela maximizada começava abaixo da faixa com o mesmo cromo da janela normal
     return `cromo acima do conteúdo, maximizada: Notas ${faixa + notasNormal} → ${notasMax} px; Avalon ${faixa + avalonNormal} → ${avalonMax} px; Avalon em foco ${focoTopo} px`;
   });

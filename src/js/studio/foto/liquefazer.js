@@ -8,7 +8,7 @@ const FER = [['empurrar', 'Deformação progressiva (W)', I.dedo, 'w'], ['restau
 /** d: RGBA w×h. Devolve { c, w, h } (campo) ou null. */
 export function liquefazer(host, d, w, h) {
   return new Promise((ok) => {
-    const s = reduzir(d, w, h, 760), W = s.w, H = s.h, k = w / W, src = Uint8ClampedArray.from(s.d), campo = new Float32Array(W * H * 2), gelo = new Float32Array(W * H), cv = el('canvas', { width: W, height: H, style: 'max-width:100%;max-height:62vh;touch-action:none;cursor:none;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px' }), g = cv.getContext('2d');
+    const s = reduzir(d, w, h, 760), W = s.w, H = s.h, k = w / W, src = Uint8ClampedArray.from(s.d), campo = new Float32Array(W * H * 2), gelo = new Float32Array(W * H), cv = el('canvas', { width: W, height: H, style: 'max-width:100%;max-height:62vh;touch-action:none;cursor:none;background:var(--es-xadrez) 0 0/16px 16px' }), g = cv.getContext('2d');
     const op = { fer: 'empurrar', tam: Math.round(Math.max(40, W * 0.18)), pres: 50, dens: 50 }, anel = el('i', { class: 'es-cursor', hidden: true }), pilha = []; let a = null, ult = null, rel = 0, pend = 0;
     const pintar = () => { pend = 0; const o = aplicarCampo(src, W, H, campo.map((v) => v / k), W, H); if (gelo.some((v) => v > 0)) for (let i = 0; i < gelo.length; i++) if (gelo[i]) { o[i * 4] += (230 - o[i * 4]) * gelo[i] * 0.5; o[i * 4 + 1] *= 1 - gelo[i] * 0.4; o[i * 4 + 2] *= 1 - gelo[i] * 0.4; o[i * 4 + 3] = Math.max(o[i * 4 + 3], gelo[i] * 120); } g.putImageData(new ImageData(o, W, H), 0, 0); };
     const pedir = () => { if (!pend) pend = requestAnimationFrame(pintar); };

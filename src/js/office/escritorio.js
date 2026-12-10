@@ -92,8 +92,8 @@ export async function mount(root, ctx) {
     ctx.win.setTitle('');
     clear(box).append(el('div', { class: 'office-home' },
       el('h2', { text: 'Escritório' }),
-      el('p', { class: 'muted', text: 'Tudo fica no seu computador, em formatos que o Word, o Excel e o PowerPoint abrem.' }),
-      // o que precisa do motor aparece mesmo sem ele, desabilitado e com o motivo: sumir sem explicar parecia defeito (decisão #170)
+      // o que precisa do motor aparece mesmo sem ele, desabilitado e com o motivo na etiqueta e na dica: sumir sem explicar parecia
+      // defeito (decisão #170); os dois parágrafos de explicação saíram a pedido de Felipe (#177)
       el('div', { class: 'office-grid' }, ...MODULES.filter((m) => m.ready).map((m) => { const sem = m.motor && !motor; return el('button', {
         class: 'office-tile' + (sem ? ' soon' : ''), disabled: sem,
         'aria-label': sem ? `${m.name}: precisa do motor do Escritório` : m.id === 'pdf' ? 'Abrir um PDF' : `${m.id === 'doc' ? 'Novo' : 'Nova'} ${m.name}`,
@@ -101,7 +101,6 @@ export async function mount(root, ctx) {
         onclick: () => (m.id === 'doc' ? openDoc(null) : m.id === 'sheet' ? openSheet(null) : m.id === 'slides' ? openSlides(null) : m.id === 'pdf' ? openPdf(null) : null),
       }, svg(m.icon), el('strong', { text: m.name }), el('span', { class: 'muted', text: m.desc }),
       el('small', { class: 'tag', text: sem ? 'precisa do motor' : m.ext })); })),
-      motor ? null : el('p', { class: 'muted office-sem-motor', text: 'Sem o motor do Escritório nesta máquina: Documento e Planilha abrem na versão básica, sem a faixa de opções, e a Apresentação fica indisponível. O motor roda no macOS e vem junto no app empacotado.' }),
       el('div', { class: 'row', style: 'gap:8px;margin-top:18px' },
         el('button', { class: 'btn', text: 'Abrir…', onclick: async () => {
           const path = await pickFile([{ name: 'Documentos, planilhas, apresentações e PDFs', extensions: [...(motor ? [...DOC_EXT, ...SLIDE_EXT] : ['docx']), ...SHEET_EXT, 'pdf'] }]).catch(() => null);

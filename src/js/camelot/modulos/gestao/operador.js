@@ -3,7 +3,7 @@
 // Desde a decisão #144 não é mais um app: os módulos Vendas, Financeiro, RH e Configurações do Camelot montam esta
 // tela com só as suas seções.
 import { invoke } from '../../../api.js';
-import { el, clear, toast, errMsg, confirmBox, overlayHooks, encolhivel, usarCss } from '../../../util.js';
+import { el, clear, toast, errMsg, confirmBox, abrirModal, fecharModal, encolhivel, usarCss } from '../../../util.js';
 import { exportMarkdown } from '../../../export.js';
 import { popMenu } from '../../../desktop/menu.js';
 import { parseMoney, fmtMoney, thisMonth, today } from '../../../workspace/controle-core.js';
@@ -48,7 +48,7 @@ export async function editarParceiro(p = { id: 0, kind: 'cliente', client: true,
 export function formDialog(title, fields, { ok = 'Salvar', width = 460, extra = null } = {}) {
   return new Promise((resolve) => {
     const inputs = {};
-    const done = (v) => { overlay.remove(); overlayHooks.pop(); resolve(v); };
+    const done = (v) => { fecharModal(overlay); resolve(v); };
     const body = el('div', { class: 'col', style: 'gap:10px' }, ...fields.map((f) => {
       let i;
       if (f.type === 'select') i = el('select', { 'aria-label': f.label }, ...f.options.map(([v, n]) => el('option', { value: String(v), text: n, selected: String(f.value ?? '') === String(v) })));
@@ -75,8 +75,7 @@ export function formDialog(title, fields, { ok = 'Salvar', width = 460, extra = 
         el('h3', { style: 'margin:0', text: title }), body,
         el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(null) }), el('button', { class: 'btn primary', text: ok, onclick: submit }))));
     overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') done(null); if (e.key === 'Enter' && e.target.tagName === 'INPUT') submit(); });
-    overlayHooks.push();
-    document.body.append(overlay);
+    abrirModal(overlay);
     overlay.querySelector('input, select, textarea')?.focus();
   });
 }
@@ -332,7 +331,7 @@ export async function montar(root, ctx, opcoes = {}) {
   }
   // Férias, 13º e rescisão: calcula no Rust (operador_verbas.rs) e mostra o demonstrativo.
   function showStatement(st, { termination = false } = {}) {
-    const close = () => { overlay.remove(); overlayHooks.pop(); };
+    const close = () => { fecharModal(overlay); };
     const title = `${st.title} — ${st.name}`;
     const row = (l) => el('tr', { class: l.kind }, el('td', { text: l.label }), el('td', { class: 'num', text: l.kind === 'provento' ? money(l.amount) : '' }), el('td', { class: 'num', text: l.kind === 'desconto' ? money(l.amount) : '' }));
     const info = st.lines.filter((l) => l.kind === 'info');
@@ -365,8 +364,7 @@ export async function montar(root, ctx, opcoes = {}) {
           termination ? el('button', { class: 'btn', text: 'Marcar como inativo', onclick: (e) => deactivate(e.currentTarget) }) : null,
           el('button', { class: 'btn primary', text: 'Fechar', onclick: close }))));
     overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-    overlayHooks.push();
-    document.body.append(overlay);
+    abrirModal(overlay);
     overlay.querySelector('.btn.primary').focus();
   }
   const avgField = { key: 'average', label: 'Média mensal de variáveis (R$, opcional)', money: true, hint: 'Horas extras, comissões e adicionais habituais dos últimos meses.' };

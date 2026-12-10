@@ -3,7 +3,7 @@
 // Paleta de Comandos (⇧⌘P), Ir para arquivo (⌘P), barra de status e os menus do VS Code em pt-BR.
 // Disco: code.rs (ler, criar, listar, buscar) + files.rs (salvar atômico, renomear, Lixeira), tudo por files::scoped().
 import { invoke } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, overlayHooks, ask } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, overlayHooks, abrirModal, fecharModal, ask } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import * as wm from '../windows/wm.js';
 import { languageOf, languageName, quickOpen, filterCommands, relPath, validName, groupHits } from './code-core.js';
@@ -62,14 +62,12 @@ const remember = (p) => { try { localStorage.setItem(RECENT, JSON.stringify([p, 
 
 function choice(message, buttons) {
   return new Promise((resolve) => {
-    const done = (v) => { overlay.remove(); overlayHooks.pop(); resolve(v); };
+    const done = (v) => { fecharModal(overlay); resolve(v); };
     const overlay = el('div', { class: 'share-overlay' },
       el('div', { class: 'card col', style: 'width:min(420px, calc(100vw - 32px))', role: 'alertdialog', 'aria-modal': 'true' },
-        el('div', { text: message }),
+        el('div', { class: 'alerta-titulo', text: message }),
         el('div', { class: 'row', style: 'justify-content:flex-end' }, ...buttons.map(([v, label, cls]) => el('button', { class: 'btn ' + (cls || ''), text: label, onclick: () => done(v) })))));
-    overlayHooks.push();
-    document.body.append(overlay);
-    overlay.querySelector('.btn.primary')?.focus();
+    abrirModal(overlay, { aoEsc: buttons.some(([v]) => v === 'cancel') ? () => done('cancel') : null });
   });
 }
 

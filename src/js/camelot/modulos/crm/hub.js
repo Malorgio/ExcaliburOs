@@ -4,7 +4,7 @@
 // Desde a decisão #144 não é mais um app: os módulos CRM e Marketing do Camelot montam esta tela com só as suas seções.
 // Todo texto vindo do banco entra por textContent (el()); nada de HTML guardado.
 import { invoke, pickSave, pickFile } from '../../../api.js';
-import { el, clear, toast, errMsg, confirmBox, overlayHooks, encolhivel, usarCss } from '../../../util.js';
+import { el, clear, toast, errMsg, confirmBox, abrirModal, fecharModal, encolhivel, usarCss } from '../../../util.js';
 import { popMenu } from '../../../desktop/menu.js';
 import { parseMoney, fmtMoney, thisMonth } from '../../../workspace/controle-core.js';
 import {
@@ -33,7 +33,7 @@ const toInput = (cents) => (cents != null ? (cents / 100).toFixed(2).replace('.'
 function formDialog(title, fields, { ok = 'Salvar', width = 480, extra = null } = {}) {
   return new Promise((resolve) => {
     const inputs = {};
-    const done = (v) => { overlay.remove(); overlayHooks.pop(); resolve(v); };
+    const done = (v) => { fecharModal(overlay); resolve(v); };
     const body = el('div', { class: 'col', style: 'gap:10px' }, ...fields.map((f) => {
       let i;
       if (f.type === 'select') i = el('select', { 'aria-label': f.label }, ...f.options.map(([v, n]) => el('option', { value: String(v), text: n, selected: String(f.value ?? '') === String(v) })));
@@ -61,8 +61,7 @@ function formDialog(title, fields, { ok = 'Salvar', width = 480, extra = null } 
         el('h3', { style: 'margin:0', text: title }), body,
         el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(null) }), el('button', { class: 'btn primary', text: ok, onclick: submit }))));
     overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') done(null); if (e.key === 'Enter' && e.target.tagName === 'INPUT') submit(); });
-    overlayHooks.push();
-    document.body.append(overlay);
+    abrirModal(overlay);
     overlay.querySelector('input, select, textarea')?.focus();
   });
 }

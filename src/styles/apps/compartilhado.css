@@ -48,7 +48,12 @@ button.list-item { min-width: 0; max-width: 100%; overflow: hidden; text-overflo
 button.list-item > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list-item.row { flex-wrap: wrap; row-gap: 6px; }
 /* ---------- Enviar para… e exportação */
-.share-overlay { position: fixed; inset: 0; z-index: 100010; display: grid; place-items: center; background: rgba(0,0,0,.45); }
+.share-overlay { position: fixed; inset: 0; z-index: 100010; display: grid; place-items: center; padding: 24px; background: var(--scrim); animation: veu-in var(--dur-2) var(--ease-out); }
+/* diálogos dos apps no mesmo padrão do alerta (#182, lote 2): superfície s1, borda, sombra de diálogo, entrada de 180 ms; título 16/600 */
+.share-overlay > .card.col { border-radius: var(--r-lg); padding: 20px; gap: 12px; background: var(--s1); border: 1px solid var(--bd); box-shadow: var(--shadow-modal); animation: alerta-in var(--dur-2) var(--ease-out); }
+.share-overlay > .card.col > h3:first-child { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); line-height: var(--lh-tight); letter-spacing: var(--tr-tight); }
+.share-overlay > .card.col > .row:last-child { margin-top: 4px; gap: 8px; } .share-overlay > .card.col > .row:last-child > .btn { min-width: 88px; }
+@media (prefers-reduced-motion: reduce) { .share-overlay, .share-overlay > .card.col { animation: none; } }
 .fx-avatar { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #579dff, #9f8fef); flex: none; border: 2px solid var(--s1); }
 .fx-avatar.sm { width: 24px; height: 24px; font-size: 11px; }
 .fx-sub { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 4px; }
@@ -66,7 +71,7 @@ button.list-item > * { overflow: hidden; text-overflow: ellipsis; white-space: n
 .hm-tabs .chip.on { background: var(--ac-fill); border-color: var(--ac-fill); color: var(--ac-fill-ink); }
 .seg-btn { width: 28px; height: 24px; border-radius: 6px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
 .seg-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.seg-btn[aria-pressed="true"] { background: var(--s1); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+.seg-btn[aria-pressed="true"] { background: var(--s1); color: var(--text); box-shadow: var(--shadow-raise); }
 .seg-btn:hover { color: var(--text); } .seg-btn:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 1px; }
 /* Telas em duas colunas (Ajustes, Camelot, Guia, Repositórios; decisão #154): menu lateral fixo com busca, conteúdo em
    seções separadas por divisória fina (sem cartão dentro da janela). Item ativo = fundo --s2 + barra de 3 px no accent. */
