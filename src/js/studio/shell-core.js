@@ -2,14 +2,26 @@
 // Um comando é { run(app, args), on?(app, args), ck?(app, args), rotulo?(app, args), aceita?(args), nota? }.
 // Sem comando = item no lugar certo, desabilitado. `nota` = funciona, mas não cobre tudo do original.
 import { parseKbd, matches } from './commands.js';
+import { foraDoProduto } from './fora.js';
 
 const aceita = (c, args) => !!c && (!c.aceita || !!c.aceita(args));
 
-/** 'feito' | 'parcial' | 'falta' */
+/** 'feito' | 'parcial' | 'falta' | 'fora' (sem comando e sem sentido neste produto: não aparece no menu; decisão #163) */
 export function estadoItem(item, cmds) {
   const c = cmds[item.id];
-  if (!aceita(c, item.args)) return 'falta';
+  if (!aceita(c, item.args)) return foraDoProduto(item) ? 'fora' : 'falta';
   return c.nota ? 'parcial' : 'feito';
+}
+
+/** O menu sem os itens 'fora' (e sem submenus que ficaram vazios). */
+export function semFora(items, cmds) {
+  const out = [];
+  for (const it of items) {
+    if (it === 'sep' || it.dinamico) { out.push(it); continue; }
+    if (it.items) { const sub = semFora(it.items, cmds); if (sub.some((x) => x !== 'sep')) out.push({ ...it, items: sub }); continue; }
+    if (estadoItem(it, cmds) !== 'fora') out.push(it);
+  }
+  return out;
 }
 
 export function podeRodar(item, cmds, app) {
@@ -24,7 +36,7 @@ export const executar = (app, cmds, i) => { app.aoExecutar?.(i.id, i.args); retu
 /** Itens no formato de desktop/menu.js. `dinamicos`: { chave: (app) => [itens] } para o que é montado na hora. */
 export function itensMenu(items, cmds, app, dinamicos = {}) {
   const out = [];
-  for (const it of items) {
+  for (const it of semFora(items, cmds)) {
     if (it === 'sep') { if (out.length && out[out.length - 1] !== 'sep') out.push('sep'); continue; }
     if (it.dinamico) { const k = Object.keys(dinamicos).find((d) => it.dinamico.startsWith(d)); if (k) out.push(...dinamicos[k](app)); continue; }
     if (it.items) { out.push({ label: it.label, items: () => itensMenu(it.items, cmds, app, dinamicos) }); continue; }
@@ -79,9 +91,9 @@ export function ferramentaDaTecla(grupos, letra, atual, visivel = {}, girar = fa
 }
 
 export function contarEstados(menus, cmds) {
-  const n = { feito: 0, parcial: 0, falta: 0 };
+  const n = { feito: 0, parcial: 0, falta: 0, fora: 0 };
   for (const i of achatar(menus)) n[estadoItem(i, cmds)]++;
-  return { ...n, total: n.feito + n.parcial + n.falta };
+  return { ...n, total: n.feito + n.parcial + n.falta }; // total = o que aparece no menu
 }
 
 /** Tira o painel de onde estiver e põe em outro grupo (ou num grupo novo na posição). */

@@ -32,6 +32,15 @@
 .ub-tab td { padding: 6px 8px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
 .ub-tab tr.ub-alerta td:nth-child(3) { color: var(--danger); }
 .ub-aj { max-width: 760px; gap: 10px; }
+/* resumo do Histórico: números em grade, borda fina, sem cor; os de fora da lista em pílulas neutras */
+.ub-resumo { gap: 10px; margin: 10px 0; }
+.ub-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.ub-num { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--s1); }
+.ub-num strong { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ub-num .muted { font-size: 11px; }
+.ub-fora { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ub-rot { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.ub-chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--s1); }
 .ub-dlg { width: min(480px, calc(100vw - 32px)); gap: 10px; }
 .ub-dlg label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
 .ub-campos { display: flex; flex-direction: column; gap: 8px; }

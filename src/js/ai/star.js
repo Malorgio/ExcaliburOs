@@ -25,8 +25,8 @@ export async function mount(root, ctx) {
   if (!document.getElementById('nova-css')) document.head.append(el('link', { id: 'nova-css', rel: 'stylesheet', href: 'styles/nova.css' }));
   const S = { conv: null, msgs: [], context: [], status: null, streaming: false, stream: '', editing: null, raf: 0 };
   const call = (cmd, args) => invoke(cmd, args).catch((e) => { toast(errMsg(e), true); throw e; });
-  // rosto: o grande aparece na conversa vazia; o pequeno fica ao lado da caixa de texto. Os dois reagem juntos.
-  const rosto = juntos(criarRosto({ tamanho: 104 }), criarRosto({ tamanho: 30, classe: 'nr-mini' }));
+  // rosto: só o grande, na conversa vazia. O pequeno na caixa de texto repetia a janela e o próprio rosto (decisão #168).
+  const rosto = juntos(criarRosto({ tamanho: 104 }));
   const ultimoPedido = () => S.msgs.findLast((m) => m.role === 'user')?.content || '';
 
   const list = el('div', { class: 'list' });
@@ -61,7 +61,7 @@ export async function mount(root, ctx) {
   }
   modeBtns.append(el('button', { 'data-m': 'chat', class: 'on', text: 'Conversa', onclick: () => setMode('chat') }), el('button', { 'data-m': 'agent', text: 'Agente', onclick: () => setMode('agent') }));
   const aiIn = el('div', { class: 'ai-in' }, el('div', { class: 'box' }, intentSlot, chips,
-    el('div', { class: 'ai-caixa' }, input, el('div', { class: 'ai-linha' }, rosto.rostos[1].el, ctxBtn, model, el('span', { class: 'grow' }), micBtn, stopBtn, sendBtn)), badge));
+    el('div', { class: 'ai-caixa' }, input, el('div', { class: 'ai-linha' }, ctxBtn, model, el('span', { class: 'grow' }), micBtn, stopBtn, sendBtn)), badge));
 
   // Configurar: tela própria, no lugar da conversa
   const conf = el('div', { class: 'ai-conf', hidden: true });

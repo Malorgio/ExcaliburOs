@@ -1,44 +1,35 @@
-/* Sobre este Excalibur (decisão #156): janela pequena e fixa no espírito do "Sobre este Mac", nos tokens do padrão #154/#155.
-   Carregado por desktop/sobre.js só quando a janela abre. */
+/* Sobre este Excalibur (decisões #156 e #169): janela estreita e vertical, como o "Sobre este Mac" atual, nos tokens do
+   padrão #154/#155. Carregado por desktop/sobre.js só quando a janela abre. */
 .sb {
-  position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 99990;
-  width: min(640px, calc(100vw - 32px));
+  position: fixed; left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 99990;
+  width: 320px; max-width: calc(100vw - 32px);
   background: var(--s1); color: var(--fg);
   border: 1px solid var(--bd); border-radius: var(--r-lg, 16px);
   box-shadow: var(--shadow-win, 0 24px 60px rgba(0, 0, 0, .28));
-  outline: none; overflow: hidden;
+  outline: none; overflow: hidden; text-align: center;
 }
-.sb-topo { position: relative; height: 40px; display: flex; align-items: center; justify-content: center; cursor: default; user-select: none; }
-.sb-titulo { font-size: 12px; font-weight: 500; color: var(--dim); }
+/* faixa do alto: só arrastar e fechar (o fechar fica à direita, como nas janelas do sistema) */
+.sb-topo { position: relative; height: 36px; cursor: default; user-select: none; }
 .sb-fechar {
-  position: absolute; left: 10px; top: 8px; width: 24px; height: 24px; display: grid; place-items: center;
+  position: absolute; right: 8px; top: 8px; width: 24px; height: 24px; display: grid; place-items: center;
   border: 0; border-radius: var(--r-sm, 8px); background: transparent; color: var(--dim); cursor: pointer;
 }
 .sb-fechar svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
 .sb-fechar:hover { background: var(--s2); color: var(--fg); }
 .sb-fechar:focus-visible { outline: none; box-shadow: var(--ring); }
 
-.sb-corpo { display: grid; grid-template-columns: 148px 1fr; gap: 32px; align-items: center; padding: 8px 32px 28px 32px; }
-.sb-icone { width: 148px; height: 148px; display: block; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .22)); }
-.sb-info { min-width: 0; }
-.sb-nome { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 300; letter-spacing: -.01em; }
-.sb-nome strong { font-weight: 600; }
-.sb-versao { margin-top: 2px; font-size: 13px; color: var(--dim); min-height: 18px; }
+.sb-corpo { display: flex; flex-direction: column; align-items: center; padding: 0 24px 20px; }
+.sb-icone { width: 120px; height: 120px; display: block; }
+.sb-nome { margin: 14px 0 0; font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+.sb-versao { margin-top: 2px; font-size: 12px; color: var(--dim); min-height: 16px; }
 
-.sb-ficha { margin: 16px 0 0; display: grid; gap: 5px; font-size: 13px; }
-.sb-ficha > div { display: grid; grid-template-columns: 96px 1fr; gap: 12px; }
+/* ficha em duas colunas que se encontram no meio: rótulo à direita, valor à esquerda */
+.sb-ficha { margin: 18px 0 0; width: 100%; display: grid; gap: 4px; font-size: 12px; line-height: 1.4; }
+.sb-ficha > div { display: grid; grid-template-columns: 2fr 3fr; gap: 10px; }
 .sb-ficha > div[hidden] { display: none; }
-.sb-ficha dt { font-weight: 600; color: var(--fg); }
-.sb-ficha dd { margin: 0; color: var(--dim); overflow-wrap: anywhere; }
+.sb-ficha dt { text-align: right; font-weight: 500; color: var(--fg); }
+.sb-ficha dd { margin: 0; text-align: left; color: var(--dim); overflow-wrap: anywhere; }
 
-.sb-acoes { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px; }
-.sb-acoes .btn { white-space: nowrap; }
+.sb-mais { margin-top: 20px; }
 
-.sb-rodape { margin: 0; padding: 12px 24px 16px; text-align: center; font-size: 11px; color: var(--dim); border-top: 1px solid var(--bd); }
-
-@media (max-width: 520px) {
-  .sb-corpo { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 16px; padding: 8px 24px 24px; }
-  .sb-icone { width: 112px; height: 112px; }
-  .sb-ficha > div { text-align: left; }
-  .sb-acoes { justify-content: center; }
-}
+.sb-rodape { margin: 0; padding: 0 24px 18px; font-size: 11px; line-height: 1.45; color: var(--dim); white-space: pre-line; }

@@ -2,10 +2,10 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 719 itens: 560 feitos, 15 parciais, 144 faltam.
-- Ferramentas: 55 de 61.
+- Menus: 659 itens: 573 feitos, 15 parciais, 71 faltam; 60 fora do produto (não aparecem; decisão #163).
+- Ferramentas: 60 de 60.
 
-✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
+✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
 
 ## Ferramentas
 
@@ -26,7 +26,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Texto de área |  |
 | ✓ | Texto em um caminho |  |
 | ✓ | Texto vertical |  |
-| · | Texto de toque | ⇧T |
+| ✓ | Texto de toque | ⇧T |
 | ✓ | Segmento de linha | \ |
 | ✓ | Arco |  |
 | ✓ | Espiral |  |
@@ -40,7 +40,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Reflexo |  |
 | ✓ | Pincel | B |
 | ✓ | Pincel irregular | ⇧B |
-| · | Moldador | ⇧N |
+| ✓ | Moldador | ⇧N |
 | ✓ | Lápis | N |
 | ✓ | Suavizar |  |
 | ✓ | Borracha de caminho |  |
@@ -56,11 +56,11 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Largura | ⇧W |
 | ✓ | Distorcer | ⇧R |
 | ✓ | Transformação livre | E |
-| · | Distorção de marionete |  |
+| ✓ | Distorção de marionete |  |
 | ✓ | Construtor de formas | ⇧M |
 | ✓ | Balde de pintura ao vivo | K |
-| · | Grade de perspectiva | ⇧P |
-| · | Malha | U |
+| ✓ | Grade de perspectiva | ⇧P |
+| ✓ | Malha | U |
 | ✓ | Gradiente | G |
 | ✓ | Conta-gotas | I |
 | ✓ | Medição |  |
@@ -68,7 +68,6 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Pulverizador de símbolos | ⇧S |
 | ✓ | Gráfico de colunas | J |
 | ✓ | Prancheta | ⇧O |
-| · | Fatia | ⇧K |
 | ✓ | Mão | H |
 | ✓ | Girar visualização | ⇧H |
 | ✓ | Zoom | Z |
@@ -100,10 +99,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Exportar Seleção… |  |  |
 | · | Empacotar… | ⌥⇧⌘P |  |
 | ✓ | Scripts › (lista do documento) | | |
-| · | Scripts › Verificar Script… |  |  |
-| · | Scripts › Outro Script… | ⌘F12 |  |
+| – | Scripts › Verificar Script… |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
+| – | Scripts › Outro Script… | ⌘F12 | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ✓ | Configuração do Documento… | ⌥⌘P |  |
-| · | Modo de Cor do Documento › Cor CMYK |  |  |
+| – | Modo de Cor do Documento › Cor CMYK |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Modo de Cor do Documento › Cor RGB |  |  |
 | ✓ | Informações do Arquivo… | ⌥⇧⌘I |  |
 | ✓ | Imprimir… | ⌘P |  |
@@ -137,22 +136,22 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Editar Cores › Mesclar da Frente para Trás |  |  |
 | ✓ | Editar Cores › Mesclar Horizontalmente |  |  |
 | ✓ | Editar Cores › Mesclar Verticalmente |  |  |
-| · | Editar Cores › Converter para CMYK |  |  |
+| – | Editar Cores › Converter para CMYK |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Editar Cores › Converter para Escala de Cinza |  |  |
 | · | Editar Cores › Converter para Cores Indexadas… |  |  |
 | · | Editar Cores › Converter para RGB |  |  |
 | ✓ | Editar Cores › Inverter Cores |  |  |
-| · | Editar Cores › Sobreimpressão de Preto… |  |  |
+| – | Editar Cores › Sobreimpressão de Preto… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Editar Cores › Saturar… |  |  |
 | · | Editar Original |  |  |
-| · | Predefinições de Achatamento de Transparência… |  |  |
-| · | Predefinições de Impressão… |  |  |
+| – | Predefinições de Achatamento de Transparência… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Predefinições de Impressão… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | · | Predefinições de PDF… |  |  |
 | · | Predefinições de vetorização… |  |  |
 | · | Predefinições de Grade de Perspectiva… |  |  |
-| · | Configurações de Cor… | ⇧⌘K |  |
-| · | Atribuir Perfil… |  |  |
-| · | Atualizar Perfil do Monitor |  |  |
+| – | Configurações de Cor… | ⇧⌘K | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Atribuir Perfil… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Atualizar Perfil do Monitor |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Atalhos de Teclado… | ⌥⇧⌘K |  |
 | ✓ | Preferências… | ⌘K |  |
 
@@ -207,22 +206,22 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Expandir Aparência |  |  |
 | ✓ | Recortar Imagem |  |  |
 | ✓ | Rasterizar… |  |  |
-| · | Criar Malha de Gradiente… |  |  |
+| ✓ | Criar Malha de Gradiente… |  |  |
 | ✓ | Criar Mosaico de Objetos… |  |  |
 | · | Meio-tom Vetorial… |  |  |
 | ✓ | Criar Marcas de Corte |  |  |
-| · | Achatar Transparência… |  |  |
+| – | Achatar Transparência… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Tornar Pixel Perfeito |  |  |
-| · | Fatia › Criar |  |  |
-| · | Fatia › Liberar |  |  |
-| · | Fatia › Criar a partir de Guias |  |  |
-| · | Fatia › Criar a partir da Seleção |  |  |
-| · | Fatia › Duplicar Fatia |  |  |
-| · | Fatia › Combinar Fatias |  |  |
-| · | Fatia › Dividir Fatias… |  |  |
-| · | Fatia › Excluir Tudo |  |  |
-| · | Fatia › Opções de Fatia… |  |  |
-| · | Fatia › Recortar para a Prancheta |  |  |
+| – | Fatia › Criar |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
+| – | Fatia › Liberar |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
+| – | Fatia › Criar a partir de Guias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
+| – | Fatia › Criar a partir da Seleção |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
+| – | Fatia › Duplicar Fatia |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
+| – | Fatia › Combinar Fatias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
+| – | Fatia › Dividir Fatias… |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
+| – | Fatia › Excluir Tudo |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
+| – | Fatia › Opções de Fatia… |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
+| – | Fatia › Recortar para a Prancheta |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
 | ✓ | Caminho › Unir | ⌘J |  |
 | ✓ | Caminho › Média… | ⌥⌘J |  |
 | ✓ | Caminho › Média e união… | ⌥⇧⌘J |  |
@@ -267,8 +266,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Distorção de Envelope › Opções do Envelope… |  |  |
 | ✓ | Distorção de Envelope › Expandir |  |  |
 | · | Distorção de Envelope › Editar Conteúdo |  |  |
-| · | Perspectiva › Anexar ao Plano Ativo |  |  |
-| · | Perspectiva › Liberar com Perspectiva |  |  |
+| ✓ | Perspectiva › Anexar ao Plano Ativo |  |  |
+| ✓ | Perspectiva › Liberar com Perspectiva |  |  |
 | · | Perspectiva › Mover Plano para Corresponder ao Objeto |  |  |
 | · | Perspectiva › Editar Texto |  |  |
 | ◐ | Pintura ao Vivo › Criar | ⌥⌘X | As áreas são calculadas na criação e em “Mesclar”; mover um traçado depois não refaz as áreas. |
@@ -372,8 +371,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Texto Encadeado › Remover Encadeamento |  |  |
 | ✓ | Ajustar Manchete |  |  |
 | ✓ | Localizar Fonte… |  |  |
-| · | Fontes compostas… |  |  |
-| · | Configurações de Kinsoku Shori… |  |  |
+| – | Fontes compostas… |  | Composição de idiomas do Leste Asiático e do Oriente Médio: o produto é em português; volta se houver tradução para esses idiomas. |
+| – | Configurações de Kinsoku Shori… |  | Composição de idiomas do Leste Asiático e do Oriente Médio: o produto é em português; volta se houver tradução para esses idiomas. |
 | ✓ | Alterar Maiúsculas/Minúsculas › MAIÚSCULAS |  |  |
 | ✓ | Alterar Maiúsculas/Minúsculas › minúsculas |  |  |
 | ✓ | Alterar Maiúsculas/Minúsculas › Tipo de Título |  |  |
@@ -383,7 +382,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ◐ | Marcadores e Numeração › Aplicar Numeração |  | Os números viram texto comum. |
 | · | Marcadores e Numeração › Converter em Texto |  |  |
 | ✓ | Criar Contornos | ⇧⌘O |  |
-| · | Redigitar |  |  |
+| – | Redigitar |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | · | Dimensionar Atributos de Texto |  |  |
 | · | Alinhamento de Margem Óptica |  |  |
 | ✓ | Preencher com Texto de Placeholder |  |  |
@@ -427,7 +426,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Objeto › Traços de Pincel |  |  |
 | ✓ | Objeto › Traços de Pincel de Cerdas |  |  |
 | ✓ | Objeto › Máscaras de Recorte |  |  |
-| · | Objeto › Fatias |  |  |
+| – | Objeto › Fatias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
 | ✓ | Objeto › Pontos Soltos |  |  |
 | · | Objeto › Fiapos… |  |  |
 | ✓ | Objeto › Abrir Caminhos |  |  |
@@ -489,7 +488,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Pathfinder › Contorno |  |  |
 | · | Pathfinder › Mistura sólida |  |  |
 | · | Pathfinder › Mistura suave |  |  |
-| · | Pathfinder › Armadilha… |  |  |
+| – | Pathfinder › Armadilha… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Rasterizar… |  |  |
 | ✓ | Estilizar › Cantos Arredondados… |  |  |
 | ✓ | Estilizar › Rabisco… |  |  |
@@ -595,21 +594,21 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | Estado | Item | Atalho | Observação |
 | --- | --- | --- | --- |
 | ✓ | Contorno | ⌘Y |  |
-| · | Visualização de Sobreimpressão | ⌥⇧⌘Y |  |
+| – | Visualização de Sobreimpressão | ⌥⇧⌘Y | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Visualização de Pixels | ⌥⌘Y |  |
 | ✓ | Modo de Aparar |  |  |
 | ◐ | Modo de Apresentação | ⇧F | Dentro da janela do app. |
 | ◐ | Modo de Tela › Modo de Tela Normal |  | Dentro da janela do app. |
 | ◐ | Modo de Tela › Modo Tela Cheia com Barra de Menus |  | Dentro da janela do app. |
 | ◐ | Modo de Tela › Modo Tela Cheia |  | Dentro da janela do app. |
-| · | Configuração de Prova › CMYK de Trabalho |  |  |
+| – | Configuração de Prova › CMYK de Trabalho |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Configuração de Prova › Macintosh RGB Legado (Gama 1.8) |  |  |
 | ✓ | Configuração de Prova › RGB Padrão da Internet (sRGB) |  |  |
 | ✓ | Configuração de Prova › Monitor RGB |  |  |
 | ✓ | Configuração de Prova › Daltonismo – tipo protanopia |  |  |
 | ✓ | Configuração de Prova › Daltonismo – tipo deuteranopia |  |  |
 | ✓ | Configuração de Prova › Daltonismo – tipo tritanopia |  |  |
-| · | Configuração de Prova › Personalizar… |  |  |
+| – | Configuração de Prova › Personalizar… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Configuração de Prova › (lista do documento) | | |
 | ✓ | Provar Cores |  |  |
 | ✓ | Ampliar | ⌘= |  |
@@ -633,13 +632,13 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Redefinir Visualização Girada | ⇧⌘1 |  |
 | ✓ | Ocultar Bordas | ⌘H |  |
 | ✓ | Ocultar Pranchetas | ⇧⌘H |  |
-| · | Mostrar Tesselação de Impressão |  |  |
-| · | Ocultar Fatias |  |  |
-| · | Bloquear Fatias |  |  |
+| – | Mostrar Tesselação de Impressão |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Ocultar Fatias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
+| – | Bloquear Fatias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
 | · | Ocultar Modelo | ⇧⌘W |  |
 | ✓ | Réguas › Mostrar Réguas | ⌘R |  |
 | ✓ | Réguas › Mudar para Réguas Globais | ⌥⌘R |  |
-| · | Réguas › Mostrar Réguas de Vídeo |  |  |
+| – | Réguas › Mostrar Réguas de Vídeo |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
 | ✓ | Ocultar Caixa Delimitadora | ⇧⌘B |  |
 | ✓ | Mostrar Grade de Transparência | ⇧⌘D |  |
 | ✓ | Ocultar Fios de Texto | ⇧⌘Y |  |
@@ -652,19 +651,19 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Guias › Liberar Guias | ⌥⌘5 |  |
 | ✓ | Guias › Limpar Guias |  |  |
 | ✓ | Guias Inteligentes | ⌘U |  |
-| · | Grade de Perspectiva › Mostrar Grade | ⇧⌘I |  |
+| ✓ | Grade de Perspectiva › Mostrar Grade | ⇧⌘I |  |
 | · | Grade de Perspectiva › Mostrar Réguas |  |  |
-| · | Grade de Perspectiva › Ajustar à Grade |  |  |
-| · | Grade de Perspectiva › Bloquear Grade |  |  |
+| ✓ | Grade de Perspectiva › Ajustar à Grade |  |  |
+| ✓ | Grade de Perspectiva › Bloquear Grade |  |  |
 | · | Grade de Perspectiva › Bloquear Ponto de Estação |  |  |
-| · | Grade de Perspectiva › Definir Grade… |  |  |
-| · | Grade de Perspectiva › Perspectiva de Um Ponto › [1P-Normal View] |  |  |
-| · | Grade de Perspectiva › Perspectiva de Um Ponto › [1P-Low View] |  |  |
-| · | Grade de Perspectiva › Perspectiva de Um Ponto › [1P-High View] |  |  |
+| ✓ | Grade de Perspectiva › Definir Grade… |  |  |
+| ✓ | Grade de Perspectiva › Perspectiva de Um Ponto › [1P-Normal View] |  |  |
+| ✓ | Grade de Perspectiva › Perspectiva de Um Ponto › [1P-Low View] |  |  |
+| ✓ | Grade de Perspectiva › Perspectiva de Um Ponto › [1P-High View] |  |  |
 | ✓ | Grade de Perspectiva › Perspectiva de Um Ponto › (lista do documento) | | |
-| · | Grade de Perspectiva › Perspectiva de Dois Pontos › [2P-Normal View] |  |  |
-| · | Grade de Perspectiva › Perspectiva de Dois Pontos › [2P-Low View] |  |  |
-| · | Grade de Perspectiva › Perspectiva de Dois Pontos › [2P-High View] |  |  |
+| ✓ | Grade de Perspectiva › Perspectiva de Dois Pontos › [2P-Normal View] |  |  |
+| ✓ | Grade de Perspectiva › Perspectiva de Dois Pontos › [2P-Low View] |  |  |
+| ✓ | Grade de Perspectiva › Perspectiva de Dois Pontos › [2P-High View] |  |  |
 | ✓ | Grade de Perspectiva › Perspectiva de Dois Pontos › (lista do documento) | | |
 | · | Grade de Perspectiva › Perspectiva de Três Pontos › [3P-Normal View] |  |  |
 | · | Grade de Perspectiva › Perspectiva de Três Pontos › [3P-Low View] |  |  |
@@ -689,21 +688,21 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 
 | Estado | Item | Atalho | Observação |
 | --- | --- | --- | --- |
-| · | Nova Janela |  |  |
-| · | Organizar › Em Cascata |  |  |
-| · | Organizar › Bloco |  |  |
-| · | Organizar › Todos em Bloco na Vertical |  |  |
-| · | Organizar › Todos em Bloco na Horizontal |  |  |
-| · | Organizar › Layout de 2 |  |  |
-| · | Organizar › Layout de 3 |  |  |
-| · | Organizar › Layout de 4 |  |  |
-| · | Organizar › Layout de 6 |  |  |
-| · | Organizar › Flutuar na Janela |  |  |
-| · | Organizar › Flutuar Tudo em Janelas |  |  |
-| · | Organizar › Consolidar Todas as Janelas |  |  |
+| – | Nova Janela |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Em Cascata |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Bloco |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Todos em Bloco na Vertical |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Todos em Bloco na Horizontal |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Layout de 2 |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Layout de 3 |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Layout de 4 |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Layout de 6 |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Flutuar na Janela |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Flutuar Tudo em Janelas |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Consolidar Todas as Janelas |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
 | ✓ | Espaço de Trabalho › Essentials |  |  |
 | ✓ | Espaço de Trabalho › Essentials Classic |  |  |
-| · | Espaço de Trabalho › Automation |  |  |
+| – | Espaço de Trabalho › Automation |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ✓ | Espaço de Trabalho › Layout |  |  |
 | ✓ | Espaço de Trabalho › Pintura |  |  |
 | ✓ | Espaço de Trabalho › Printing and Proofing |  |  |
@@ -716,26 +715,26 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Espaço de Trabalho › Novo Espaço de Trabalho… |  |  |
 | ✓ | Espaço de Trabalho › Gerenciar Espaços de Trabalho… |  |  |
 | ✓ | Controle |  |  |
-| · | Barra de ajuda |  |  |
-| · | Barra de Tarefas Contextual |  |  |
-| · | Barra de Ferramentas da Caneta rápida |  |  |
+| – | Barra de ajuda |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
+| – | Barra de Tarefas Contextual |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
+| – | Barra de Ferramentas da Caneta rápida |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
 | ✓ | Ferramentas |  |  |
-| · | Barras de Ferramentas › Avançado |  |  |
-| · | Barras de Ferramentas › Coluna Dupla |  |  |
-| · | Barras de Ferramentas › Compact Tools |  |  |
+| – | Barras de Ferramentas › Avançado |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
+| – | Barras de Ferramentas › Coluna Dupla |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
+| – | Barras de Ferramentas › Compact Tools |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
 | ✓ | Barras de Ferramentas › (lista do documento) | | |
-| · | Barras de Ferramentas › Nova Barra de Ferramentas… |  |  |
-| · | Barras de Ferramentas › Gerenciar Barras de Ferramentas… |  |  |
+| – | Barras de Ferramentas › Nova Barra de Ferramentas… |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
+| – | Barras de Ferramentas › Gerenciar Barras de Ferramentas… |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
 | · | 3D e Materiais |  |  |
 | ✓ | Ações |  |  |
 | ✓ | Alinhar | ⇧F7 |  |
 | ✓ | Amostras |  |  |
 | ✓ | Aparência | ⇧F6 |  |
-| · | Aprender |  |  |
+| – | Aprender |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ✓ | Atributos | ⌘F11 |  |
-| · | Bibliotecas |  |  |
+| – | Bibliotecas |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ✓ | Camadas | F7 |  |
-| · | Console de scripts |  |  |
+| – | Console de scripts |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ✓ | Cor | F6 |  |
 | ✓ | Estilos Gráficos | ⇧F5 |  |
 | ✓ | Exportação de Ativos |  |  |
@@ -756,7 +755,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Propriedades |  |  |
 | ✓ | Propriedades CSS |  |  |
 | ✓ | Rastreamento de Imagem |  |  |
-| · | Redigitar |  |  |
+| – | Redigitar |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | · | Roda de Cores |  |  |
 | ✓ | Símbolos | ⇧⌘F11 |  |
 | · | Temas de Cores |  |  |
@@ -772,8 +771,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Transparência | ⇧⌘F10 |  |
 | · | Variáveis |  |  |
 | ✓ | Varinha Mágica |  |  |
-| · | Visualização de Separações |  |  |
-| · | Visualização do Achatamento |  |  |
+| – | Visualização de Separações |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Visualização do Achatamento |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Bibliotecas de Amostras › Amostras Padrão |  |  |
 | ✓ | Bibliotecas de Amostras › Web Safe 216 |  |  |
 | ✓ | Bibliotecas de Amostras › Cinzas e Neutros |  |  |

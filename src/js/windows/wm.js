@@ -210,9 +210,63 @@ export function open(appId, opts = {}) {
   // CSS: o compartilhado entre apps (uma vez, no primeiro app aberto) e o do próprio app, antes do mount
   win.ready = Promise.all([app.load(), usarCss('apps/compartilhado'), ...(APP_CSS[appId] || []).map(usarCss)])
     .then(([mod]) => { win.mod = mod; return mod.mount(body, win.ctx); })
+    .then((r) => { ajustarAoConteudo(win); return r; })
     .catch((e) => { body.replaceChildren(erroAoAbrir(app.title, e, () => { close(id, { force: true }).then(() => open(appId, opts)); })); });
   emit('change');
   return win;
+}
+
+/**
+ * Ao abrir, a janela cresce o bastante para o conteúdo não começar cortado nem com rolagem (pedido do Felipe,
+ * decisão #164): mede o quanto cada área rolável ou recortada passa do espaço que tem e soma isso ao tamanho, até o
+ * limite da área livre (acima da Dock), e puxa a janela para dentro dela. Mede logo depois do mount e de novo quando
+ * os dados chegam (o app costuma pintar a lista depois); para assim que a pessoa arrasta, redimensiona ou maximiza.
+ * Lista que não cabe nem na tela toda continua rolando: aí a janela só fica do tamanho da tela.
+ */
+function ajustarAoConteudo(w) {
+  const passo = () => {
+    if (!wins.has(w.id) || w.mexeu || w.state !== 'normal' || w.espaco !== espacoAtual) return;
+    const corpo = w.body.getBoundingClientRect();
+    if (!corpo.width || !corpo.height) return;
+    const a = area(), s = w.el.style, ow = w.el.offsetWidth, oh = w.el.offsetHeight;
+    const maxW = a.width - 20, maxH = a.height - dockReserve - 10;
+    // o maior excesso que ainda cabe crescendo (lista maior que a tela vai rolar de qualquer jeito e não conta)
+    let dx = 0, dy = 0, n = 0;
+    const ver = (x) => {
+      if (++n > 4000) return;
+      const cs = getComputedStyle(x);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'fixed') return;
+      const corta = cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || x === w.body;
+      // fora: texto só para leitor de tela (1 px) e reticências de propósito (nome comprido numa linha)
+      if (corta && x.clientHeight >= 8 && x.clientWidth >= 8) {
+        const y = x.scrollHeight - x.clientHeight, xx = x.scrollWidth - x.clientWidth;
+        if (y > dy && oh + y + 2 <= maxH) dy = y;
+        // textarea, editores de código e grades largas rolam de lado por natureza: só conta o vertical neles
+        if (xx > dx && ow + xx + 2 <= maxW && cs.textOverflow !== 'ellipsis' && !/^(TEXTAREA|PRE|CANVAS)$/.test(x.tagName) && cs.whiteSpace !== 'pre') dx = xx;
+      }
+      for (const k of x.children) ver(k);
+    };
+    ver(w.body);
+    // a última ampliação não diminuiu o que sobrava (área de altura fixa, carrossel): volta ao tamanho de antes e para
+    const u = w.ajuste;
+    if (u && (dy > 2 && dy >= u.dy - 2 && oh > u.h || dx > 2 && dx >= u.dx - 2 && ow > u.w)) {
+      w.mexeu = true;
+      s.width = u.w + 'px'; s.height = u.h + 'px'; s.left = u.l + 'px'; s.top = u.t + 'px';
+      emit('geometry', { id: w.id });
+      return;
+    }
+    if (dx <= 2 && dy <= 2) return;
+    const W = dx > 2 ? Math.ceil(ow + dx + 2) : ow, H = dy > 2 ? Math.ceil(oh + dy + 2) : oh;
+    if (W === ow && H === oh) return;
+    w.ajuste = { dx, dy, w: ow, h: oh, l: w.el.offsetLeft, t: w.el.offsetTop };
+    s.width = W + 'px'; s.height = H + 'px';
+    s.left = Math.max(10, Math.min(w.el.offsetLeft, a.width - W - 10)) + 'px';
+    s.top = Math.max(0, Math.min(w.el.offsetTop, a.height - dockReserve - H)) + 'px';
+    emit('geometry', { id: w.id });
+  };
+  // logo depois do mount, quando os dados costumam ter chegado e quando terminam de chegar (timers curtos, presos à janela)
+  requestAnimationFrame(passo);
+  for (const ms of [350, 1200]) setTimeout(() => requestAnimationFrame(passo), ms);
 }
 
 export function focus(id) {
@@ -371,6 +425,7 @@ function showGhost(z) {
 
 function startDrag(e, w, seguindo = false) {
   if (!seguindo && (e.target.closest(INTERATIVO) || e.button !== 0)) return;
+  w.mexeu = true;
   if (w.state === 'max') return armarSaida(e, w);
   const s = w.el.style;
   // Janela encaixada volta ao tamanho anterior ao ser arrastada, mantendo o ponteiro na mesma proporção da barra.
@@ -438,6 +493,7 @@ export function snap(id, zone) {
 
 function startResize(e, w, d) {
   if (w.state === 'max' || e.button !== 0) return;
+  w.mexeu = true; // o tamanho agora é da pessoa: ajustarAoConteudo não mexe mais
   w.snapPrev = null; // redimensionar à mão desfaz o encaixe
   e.preventDefault();
   const s = w.el.style;

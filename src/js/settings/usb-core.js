@@ -58,12 +58,37 @@ export function csv(linhas) {
 
 const mdCampo = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
+const naoHomologado = (l) => l[2] === 'conectado' && String(l[5]).includes('não homologado');
+
+/** Contagens do período (mesmas do relatório e da Nova). Linhas: [at, ator, tipo, chave, nome, detalhe]. */
+export function resumo(linhas) {
+  const conta = (t) => linhas.filter((l) => l[2] === t).length;
+  return { conexoes: conta('conectado'), naoHomologados: linhas.filter(naoHomologado).length, ejetadosAuto: conta('ejetado automaticamente'),
+    formatacoes: conta('formatado'), apagamentos: conta('apagado'), falhas: linhas.filter((l) => /falha/.test(`${l[2]} ${l[5]}`)).length };
+}
+
+/** Aparelhos fora da lista que apareceram no período, agrupados: [{ chave, nome, vezes, ultima, ejetado }], o mais recente primeiro. */
+export function alertas(linhas) {
+  const m = new Map();
+  for (const l of linhas) {
+    const [at, , tipo, chave, nome] = l;
+    if (!chave || !(naoHomologado(l) || tipo === 'ejetado automaticamente')) continue;
+    const a = m.get(chave) || { chave, nome: nome || '', vezes: 0, ultima: 0, ejetado: false };
+    if (naoHomologado(l)) a.vezes++;
+    if (tipo === 'ejetado automaticamente') a.ejetado = true;
+    if (at > a.ultima) a.ultima = at;
+    if (!a.nome && nome) a.nome = nome;
+    m.set(chave, a);
+  }
+  return [...m.values()].sort((a, b) => b.ultima - a.ultima);
+}
+
 /** Relatório em Markdown (vira PDF pelo exportMarkdown): resumo, homologados e histórico do período. */
 export function relatorio({ linhas, homologados, inventario, titulo = 'Relatório de USB' }) {
-  const conta = (t) => linhas.filter((l) => l[2] === t).length;
+  const r = resumo(linhas);
   const out = [`# ${titulo}`, '', `Gerado em ${new Date().toLocaleString('pt-BR')}.`, '', '## Resumo', '',
-    `- Conexões: ${conta('conectado')}`, `- Não homologados conectados: ${linhas.filter((l) => l[2] === 'conectado' && l[5].includes('não homologado')).length}`,
-    `- Ejetados automaticamente: ${conta('ejetado automaticamente')}`, `- Formatações: ${conta('formatado')}`, `- Apagamentos: ${conta('apagado')}`, ''];
+    `- Conexões: ${r.conexoes}`, `- Não homologados conectados: ${r.naoHomologados}`,
+    `- Ejetados automaticamente: ${r.ejetadosAuto}`, `- Formatações: ${r.formatacoes}`, `- Apagamentos: ${r.apagamentos}`, ''];
   if (inventario) {
     out.push('## Conectado agora', '', '| Aparelho | VID:PID | Série | Homologado |', '|---|---|---|---|',
       ...(inventario.aparelhos.length ? inventario.aparelhos.map((a) => `| ${mdCampo(nomeAparelho(a))} | ${a.vid}:${a.pid} | ${mdCampo(a.serie || '—')} | ${a.homologado ? 'sim' : 'não'} |`) : ['| nenhum | | | |']), '');

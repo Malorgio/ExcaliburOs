@@ -3,6 +3,7 @@
 import * as C from '../caminho.js';
 import { aplicarEfeitos } from './efeitos.js';
 import { viva, visual } from './visual.js';
+import * as MA from './malha.js';
 let N = 1; export const novoId = () => 'o' + (N++).toString(36) + Math.random().toString(36).slice(2, 6);
 export const CORES = ['#4f80ff', '#ff4f4f', '#4fff4f', '#4f4fff', '#ffff4f', '#ff4fff', '#4fffff', '#808080'];
 export const AP = { fill: '#ffffff', stroke: '#000000', sw: 1, cap: 'butt', join: 'miter', mit: 10, dash: [], al: 'c' };
@@ -100,7 +101,7 @@ export function parecido(a, b, v = VARINHA) {
   return (!v.fill[0] || cor(a.fill, b.fill, v.fill[1])) && (!v.stroke[0] || cor(a.stroke, b.stroke, v.stroke[1])) && (!v.sw[0] || Math.abs((a.sw || 0) - (b.sw || 0)) <= v.sw[1]) && (!v.op[0] || Math.abs((a.op ?? 1) - (b.op ?? 1)) * 100 <= v.op[1]) && (!v.modo[0] || (a.modo || 'normal') === (b.modo || 'normal'));
 }
 export function transformar(o, m, escTraco = true) {
-  for (const x of todos([o])) { if (x.rast) x.rast.img.m = C.mult(m, x.rast.img.m); if (x.envO) for (const q of [x.envO.topo, ...x.envO.resto]) transformar(q, m, escTraco); if (x.sim) x.sim = { ...x.sim, m: C.mult(m, x.sim.m) }; if (x.filhos) continue; if (x.q) moverQuadro(x, m, x !== o); if (x.tipo === 'cam') { x.subs = C.transformar(x.subs, m); if (escTraco) x.sw = x.sw * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || x.sw; } else x.m = C.mult(m, x.m); }
+  for (const x of todos([o])) { if (x.rast) x.rast.img.m = C.mult(m, x.rast.img.m); if (x.envO) for (const q of [x.envO.topo, ...x.envO.resto]) transformar(q, m, escTraco); if (x.sim) x.sim = { ...x.sim, m: C.mult(m, x.sim.m) }; if (x.filhos) continue; if (x.q) moverQuadro(x, m, x !== o); if (x.tipo === 'cam') { x.subs = C.transformar(x.subs, m); if (x.malha) x.malha = MA.transformar(x.malha, m); if (escTraco) x.sw = x.sw * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || x.sw; } else x.m = C.mult(m, x.m); }
 }
 /** Degradê em coordenadas do documento (a, b são guardados de 0 a 1 na caixa do objeto). */
 export const tinta = (p, b) => (p && typeof p === 'object' ? { ...p, a: [b.x + p.a[0] * b.w, b.y + p.a[1] * b.h], b: [b.x + p.b[0] * b.w, b.y + p.b[1] * b.h] } : p);
@@ -114,10 +115,46 @@ function traco(g, o) { g.lineWidth = o.sw; g.lineCap = o.cap; g.lineJoin = o.joi
 const imgs = new Map(); export function imagem(src, pronto) { let i = imgs.get(src); if (!i) { i = new Image(); i.src = src; imgs.set(src, i); } if (!i.complete) i.addEventListener('load', pronto, { once: true }); return i; }
 /** Posição de um caractere no caminho, conforme o efeito do texto. */
 export function noCaminho(o, x, y, t) { const c = Math.cos(t), s = Math.sin(t); switch (o.ec) { case 'skew': return [c, s, 0, 1, x, y]; case '3dRibbon': return [1, 0, -s, c, x, y]; case 'stairStep': return [1, 0, 0, 1, x, y]; case 'gravity': { const b = C.limites(o.cam), X = x - b.x - b.w / 2, Y = y - b.y - b.h / 2, L = Math.hypot(X, Y) || 1; return [c, s, -X / L, -Y / L, x, y]; } default: return [c, s, -s, c, x, y]; } }
+/** Texto de toque (#173): o texto tem ajustes por caractere (o.toque = { índice em o.t: { dx, dy, r graus, s escala } }). */
+export const temToque = (o) => o.tipo === 'texto' && !o.cam && !o.vert && o.toque && Object.keys(o.toque).length > 0;
+/**
+ * Cada caractere visível com sua matriz no espaço do texto: [{ c, i, w (largura sem escala), m }]. O caractere é desenhado
+ * em (−w/2, alt) dentro de m; alt = 0,35 × tamanho põe o centro de giro no meio da altura de x.
+ */
+export function glifos(o) {
+  ctx().font = css(o); const out = [], alt = o.tam * 0.35, eh = o.eh / 100, ev = o.ev / 100; let p = 0;
+  for (const l of linhas(o)) {
+    const ini = o.t.indexOf(l.t, p); let i = ini < 0 ? p : ini, x = l.x; p = i + l.t.length;
+    for (const c of l.t) {
+      const wu = ctx().measureText(c).width, w = wu * eh, t = o.toque?.[i] || {}, s = t.s ?? 1, a = ((t.r || 0) * Math.PI) / 180, sx = s * eh, sy = s * ev, cx = x + w / 2 + (t.dx || 0), cy = l.y - o.base - alt * ev + (t.dy || 0);
+      if (c.trim()) out.push({ c, i, w: wu, alt, m: [Math.cos(a) * sx, Math.sin(a) * sx, -Math.sin(a) * sy, Math.cos(a) * sy, cx, cy] });
+      x += w + (o.trk * o.tam) / 1000 + (c === ' ' ? l.just : 0); i += c.length;
+    }
+  }
+  return out;
+}
 function umTexto(g, o) {
   g.font = css(o); g.textBaseline = 'alphabetic'; const pinta = (s, x, y) => { if (o.fill) g.fillText(s, x, y); if (o.stroke) g.strokeText(s, x, y); }; const b = caixaLocal(o); if (o.fill) g.fillStyle = estilo(g, o.fill, b); if (o.stroke) { g.strokeStyle = estilo(g, o.stroke, b); traco(g, o); }
+  if (temToque(o)) { for (const q of glifos(o)) { g.save(); g.transform(...q.m); pinta(q.c, -q.w / 2, q.alt); g.restore(); } return; }
   if (o.cam) { ctx().font = css(o); let d = 0; const P = []; for (const s of o.cam) C.achatar(s).forEach((q, i, l) => { if (i) d += Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]); P.push([q[0], q[1], d]); }); let x = o.al === 'center' ? (d - larg(o, o.t)) / 2 : o.al === 'right' ? d - larg(o, o.t) : 0; for (const c of o.t.replace(/\n/g, ' ')) { const w = larg(o, c), m = x + w / 2, i = P.findIndex((q) => q[2] >= m); if (i > 0) { const a = P[i - 1], q = P[i], k = (m - a[2]) / (q[2] - a[2] || 1); g.save(); g.transform(...noCaminho(o, a[0] + (q[0] - a[0]) * k, a[1] + (q[1] - a[1]) * k, Math.atan2(q[1] - a[1], q[0] - a[0]))); pinta(c, -w / 2, -o.base); g.restore(); } x += w; } return; }
   for (const l of linhas(o)) { g.save(); g.translate(l.x, l.y - o.base); g.scale(o.eh / 100, o.ev / 100); const k = o.eh / 100; if (o.trk || l.just) { let x = 0; for (const c of l.t) { pinta(c, x, 0); x += g.measureText(c).width + (o.trk * o.tam) / 1000 / k + (c === ' ' ? l.just / k : 0); } } else pinta(l.t, 0, 0); if ((o.sub || o.tac) && o.fill) { const e = o.tam * 0.06; if (o.sub) g.fillRect(0, o.tam * 0.1, l.w / k, e); if (o.tac) g.fillRect(0, -o.tam * 0.28, l.w / k, e); } g.restore(); }
+}
+/**
+ * Malha de gradiente (#174): desenhada uma vez num bitmap na escala da tela (pedaços de cor chapada de ~2 px, com traço
+ * da mesma cor para não aparecer emenda) e depois ampliada com suavização. O bitmap fica em cache por malha e escala.
+ */
+const bmpMalha = new WeakMap();
+export function pintarMalha(g, M) {
+  const t = g.getTransform(), z = Math.hypot(t.a, t.b) || 1, X = M.p.flat().map((q) => q.x), Y = M.p.flat().map((q) => q.y), b = { x: Math.min(...X), y: Math.min(...Y) }; b.w = Math.max(...X) - b.x || 1; b.h = Math.max(...Y) - b.y || 1;
+  const e = Math.min(2 ** Math.ceil(Math.log2(z)), 1536 / Math.max(b.w, b.h)); let c = bmpMalha.get(M);
+  if (!c || c.e !== e) {
+    let lado = 0; for (let j = 0; j < M.p.length; j++) for (let i = 0; i < M.p[j].length; i++) { const q = M.p[j][i], r = M.p[j][i + 1], s = M.p[j + 1]?.[i]; if (r) lado = Math.max(lado, Math.hypot(r.x - q.x, r.y - q.y)); if (s) lado = Math.max(lado, Math.hypot(s.x - q.x, s.y - q.y)); }
+    const k = Math.max(4, Math.min(48, Math.ceil((lado * e) / 2))), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(b.w * e)); cv.height = Math.max(1, Math.ceil(b.h * e));
+    const x = cv.getContext('2d'); x.setTransform(e, 0, 0, e, -b.x * e, -b.y * e); x.lineWidth = 1 / e; x.lineJoin = 'round';
+    for (const { q, cor } of MA.pedacos(M, k)) { x.beginPath(); x.moveTo(...q[0]); x.lineTo(...q[1]); x.lineTo(...q[2]); x.lineTo(...q[3]); x.closePath(); x.fillStyle = cor; x.strokeStyle = cor; x.fill(); x.stroke(); }
+    c = { e, cv }; bmpMalha.set(M, c);
+  }
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c.cv, b.x, b.y, b.w, b.h);
 }
 /** op: { vis: retângulo visível, z: escala, contorno: modo contorno, pronto(): pede novo desenho } */
 export function desenhar(g, l, op) {
@@ -131,7 +168,7 @@ export function desenhar(g, l, op) {
     g.save(); if (op.contorno) { g.lineWidth = 1 / op.z; g.strokeStyle = op.contorno; g.fillStyle = op.contorno; if (o.tipo === 'cam') g.stroke(caminho(o.subs)); else { g.transform(...o.m); if (o.tipo === 'texto') umTexto(g, { ...o, fill: op.contorno, stroke: null }); else g.strokeRect(0, 0, o.w, o.h); } g.restore(); continue; }
     g.globalAlpha = o.op; g.globalCompositeOperation = BL[o.modo] || 'source-over'; const so = o.ef?.find((e) => (e.id === 'sombra' || e.id === 'brilho') && e.on !== false); if (so) { const t = g.getTransform(), k = Math.hypot(t.a, t.b); const n = parseInt(so.v.cor.slice(1), 16); g.shadowColor = `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${so.v.op / 100})`; g.shadowBlur = so.v.desf * 2 * k; g.shadowOffsetX = (so.v.x || 0) * k; g.shadowOffsetY = (so.v.y || 0) * k; }
     if (o.tipo === 'img') { g.transform(...o.m); const i = o.bmp || imagem(o.src, op.pronto); if (o.bmp || (i.complete && i.naturalWidth)) g.drawImage(i, 0, 0, o.w, o.h); } else if (o.tipo === 'texto') { g.transform(...o.m); umTexto(g, o); }
-    else { const s = geo(o), p = caminho(s), bb = C.limites(o.subs); if (o.fill) { g.fillStyle = estilo(g, o.fill, bb); g.fill(p, o.regra || 'nonzero'); if (so && o.stroke) g.shadowColor = 'transparent'; }
+    else { const s = geo(o), p = caminho(s), bb = C.limites(o.subs); if (o.malha) { g.save(); g.clip(p, o.regra || 'nonzero'); pintarMalha(g, o.malha); g.restore(); } else if (o.fill) { g.fillStyle = estilo(g, o.fill, bb); g.fill(p, o.regra || 'nonzero'); if (so && o.stroke) g.shadowColor = 'transparent'; }
       if (o.q) op.quadro?.(g, o, p);
       if (o.stroke && o.sw > 0) { traco(g, o); g.strokeStyle = estilo(g, o.stroke, bb); if (o.al === 'c' || !o.al || !o.subs.some((q) => q.f)) g.stroke(p); else { g.lineWidth = o.sw * 2; if (o.al === 'e') { const q = new Path2D(); q.rect(b.x - 1e4, b.y - 1e4, b.w + 2e4, b.h + 2e4); q.addPath(p); g.clip(q, 'evenodd'); } else g.clip(p, o.regra || 'nonzero'); g.stroke(p); } } }
     g.restore();

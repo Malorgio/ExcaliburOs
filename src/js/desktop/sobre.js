@@ -1,5 +1,6 @@
-// Sobre este Excalibur (decisão #156): janela pequena e fixa, no espírito do "Sobre este Mac". Ícone do app à esquerda,
-// nome e versão grandes, ficha do computador com dados medidos (system_about + util_system) e duas ações.
+// Sobre este Excalibur (decisões #156 e #169): janela estreita e vertical, como o "Sobre este Mac" atual. Ícone em cima,
+// nome e versão centrados, ficha do computador com dados medidos (system_about + util_system) em duas colunas alinhadas
+// no meio, uma ação ("Mais informações…") e o rodapé. Atualização de software fica em Ajustes › Sobre.
 // Carregada só quando o menu do sistema pede; o CSS vem junto (sob-demanda/sobre.css). Uma janela por vez.
 import { invoke } from '../api.js';
 import { el, usarCss } from '../util.js';
@@ -21,19 +22,16 @@ export async function abrir() {
   const linha = (k, v) => { if (v) { slot[k].lastChild.textContent = v; slot[k].hidden = false; } };
   const fechar = el('button', { class: 'sb-fechar', type: 'button', 'aria-label': 'Fechar', title: 'Fechar (Esc)', onclick: () => sair() });
   fechar.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>'; // SVG estático
-  const topo = el('div', { class: 'sb-topo' }, fechar, el('span', { class: 'sb-titulo', text: 'Sobre este Excalibur' }));
-  const acao = (t, fn) => el('button', { class: 'btn', type: 'button', text: t, onclick: () => { sair(); fn(); } });
-  const caixa = el('div', { class: 'sb', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'sb-nome', tabindex: '-1' },
+  // faixa do alto só para arrastar e fechar, sem título (o nome já está grande no meio); fechar do lado das janelas do sistema
+  const topo = el('div', { class: 'sb-topo' }, fechar);
+  const caixa = el('div', { class: 'sb', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'sb-nome', 'aria-label': 'Sobre este Excalibur', tabindex: '-1' },
     topo,
     el('div', { class: 'sb-corpo' },
-      el('img', { class: 'sb-icone', src: 'assets/app-icon.svg', alt: '', width: '148', height: '148' }),
-      el('div', { class: 'sb-info' },
-        el('h1', { id: 'sb-nome', class: 'sb-nome' }, el('strong', { text: 'Excalibur' }), ' OS'),
-        versao, ficha,
-        el('div', { class: 'sb-acoes' },
-          acao('Atualização de software…', () => wm.open('settings', { payload: { section: 'sobre', check: true } })),
-          acao('Mais informações…', () => wm.open('settings', { payload: { section: 'sobre' } }))))),
-    el('p', { class: 'sb-rodape', text: 'Gratuito, sem anúncios e sem telemetria. Seus dados ficam neste computador.' }));
+      el('img', { class: 'sb-icone', src: 'assets/excalibur-os.svg', alt: '', width: '120', height: '120' }),
+      el('h1', { id: 'sb-nome', class: 'sb-nome', text: 'Excalibur OS' }),
+      versao, ficha,
+      el('button', { class: 'btn sb-mais', type: 'button', text: 'Mais informações…', onclick: () => { sair(); wm.open('settings', { payload: { section: 'sobre' } }); } })),
+    el('p', { class: 'sb-rodape', text: 'Gratuito, sem anúncios e sem telemetria.\nSeus dados ficam neste computador.' }));
 
   // arrastar pela faixa do alto
   topo.addEventListener('pointerdown', (e) => {

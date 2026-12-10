@@ -5,12 +5,16 @@
 /* ---------- moldura: servidores | canais | conversa | fio */
 .arauto { display: grid; grid-template-columns: 64px 248px minmax(0, 1fr) auto; height: 100%; min-height: 0; }
 @container (max-width: 700px) { .arauto { grid-template-columns: 56px 200px minmax(0, 1fr) auto; } .ar-fio { width: 280px; } }
+/* sem servidor aberto (boas-vindas, Agenda): não há coluna de canais (decisão #167) */
+.arauto.sem-lado { grid-template-columns: 64px minmax(0, 1fr) auto; }
+@container (max-width: 700px) { .arauto.sem-lado { grid-template-columns: 56px minmax(0, 1fr) auto; } }
 
 /* coluna dos servidores (troca com um clique) */
 .ar-rail { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; overflow-y: auto; background: var(--s1); border-right: 1px solid var(--border); }
 .ar-srv { position: relative; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--s2); color: var(--text); flex: none; transition: border-radius .15s; }
 .ar-srv:hover { border-radius: 10px; background: var(--accent-soft); }
-.ar-srv.on { background: var(--ac); color: var(--ac-ink, #fff); }
+.ar-srv.on { background: var(--ac-fill, var(--ac)); color: var(--ac-fill-ink, var(--ac-ink, #fff)); } /* fundo com conteúdo: --ac-fill (decisão #158) */
+.ar-srv.on:hover { background: var(--ac-fill-hover, var(--ac-fill, var(--ac))); }
 .ar-srv.on::before { content: ''; position: absolute; left: -11px; top: 9px; bottom: 9px; width: 4px; border-radius: 0 3px 3px 0; background: var(--text); }
 .ar-srv.mais { font-size: 20px; font-weight: 400; color: var(--muted); background: transparent; border: 1px dashed var(--border); }
 .ar-srv svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }

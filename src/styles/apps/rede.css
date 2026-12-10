@@ -19,6 +19,17 @@
 .rd-busca input[type=search] { flex: 1; min-width: 0; }
 .rd-chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
 .rd-cont { font-size: 11px; }
+/* pontos de atenção (rede-core.anomalias): recolhidos, borda fina; só o "Importante" ganha cor */
+.rd-atencao { border: 1px solid var(--border); border-radius: 12px; background: var(--s1); padding: 8px 10px; }
+.rd-atencao.alta { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
+.rd-atencao summary { cursor: pointer; font-size: 12px; font-weight: 600; }
+.rd-atencao ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rd-at-item { width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 6px; border: 0; border-radius: 8px; background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.rd-at-item:hover { background: var(--s2); }
+.rd-at-nivel { flex: none; font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.rd-at-nivel.alta { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
+.rd-at-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.rd-at-txt .muted { font-size: 11px; }
 .rd-itens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .rd-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 10px; background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
 .rd-item:hover { background: var(--s2); }

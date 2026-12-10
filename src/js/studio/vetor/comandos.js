@@ -6,6 +6,8 @@ import { hex2rgb, rgb2hex, rgb2hsb, hsb2rgb, luma } from '../cor.js';
 import * as C from '../caminho.js';
 import { pathfinder, contornar, deslocar, ilhas } from '../booleana.js';
 import * as D from './doc.js';
+import * as MA from './malha.js';
+import * as PE from './perspectiva.js';
 import { EF, PX, padraoEf } from './efeitos.js';
 import { paraSvg, paraPdf, contornos } from './io.js';
 import { MENUS } from './menus.js';
@@ -239,3 +241,35 @@ export const DINAMICOS = {
   '*(se houver espaços salvos': itensEspacos('vetor'), '*“Saved Selection”': (A) => aba(A, (x) => x.ids).map((x) => ({ label: x.n, action: () => { A.d.sel = x.ids.filter((i) => D.achar(A.d, i)); A.mudouSel(); } })), '*“Saved View”': (A) => aba(A, (x) => x.v).map((x) => ({ label: x.n, action: () => { Object.assign(A.v, x.v); A.palco.pedir(); } })), '*Efeitos Vetoriais': () => [{ label: 'Efeitos vetoriais', disabled: true }], '*Efeitos de Raster': () => [{ label: 'Efeitos de raster', disabled: true }],
 };
 void pickFile;
+
+// ---------- malha de gradiente (#174): a malha cobre a caixa do caminho, recortada por ele; o preenchimento vira a cor inicial
+reg({
+  'object.mesh.create': async (A) => {
+    const l = cams(A).filter((o) => o.subs.some((s) => s.f)); if (!l.length) return A.aviso('Selecione um caminho fechado.');
+    const v = await dialogo(A.host, { titulo: 'Criar malha de gradiente', campos: [{ k: 'rows', tipo: 'num', rotulo: 'Linhas', padrao: 4, min: 1, max: 50 }, { k: 'cols', tipo: 'num', rotulo: 'Colunas', padrao: 4, min: 1, max: 50 }, { k: 'apar', tipo: 'lista', rotulo: 'Aparência', opcoes: [['plana', 'Plana'], ['centro', 'Para o centro'], ['borda', 'Para a borda']], padrao: 'plana' }, { k: 'realce', tipo: 'num', rotulo: 'Realce', padrao: 100, min: 0, max: 100, sufixo: '%' }], valores: {} });
+    if (!v) return; for (const o of l) { let M = MA.criar(C.limites(o.subs), v.rows, v.cols, typeof o.fill === 'string' ? o.fill : '#ffffff'); if (v.apar !== 'plana') M = MA.realce(M, v.apar, v.realce / 100); o.malha = M; } fim(A, 'Criar malha de gradiente');
+  },
+  // ---------- grade de perspectiva (#175)
+  'perspective.attach': { run: (A) => { const G = A.d.persp; let n = 0; for (const o of cams(A)) { const b = C.limites(o.subs), P = b && PE.noPlano(G, G.ativo, b.x + b.w / 2, b.y + b.h / 2); if (!P) continue; const pp = { pl: G.ativo, f: PE.mover(o.subs, -(b.x + b.w / 2), -(b.y + b.h / 2)), dx: P[0], dy: P[1] }, s = PE.colocar(G, pp); if (s) { o.subs = s; o.pp = { ...pp, u: PE.assinatura(s) }; n++; } } if (!n) return A.aviso('O centro dos objetos fica além do horizonte do plano ativo.'); fim(A, 'Anexar ao plano ativo'); }, on: (A) => !!(A.ver.persp && A.d.persp?.ativo) && temC(A) },
+  'perspective.release': { run: (A) => { for (const o of cams(A)) delete o.pp; fim(A, 'Liberar com perspectiva'); }, on: (A) => cams(A).some((o) => o.pp) },
+  'object.mesh.release':{ run: (A) => { for (const o of cams(A)) if (o.malha) { const c = o.malha.p[0][0].c; delete o.malha; o.fill = c; } fim(A, 'Expandir malha em preenchimento'); }, on: (A) => cams(A).some((o) => o.malha) },
+}, temC);
+
+const grade = (A) => { if (!A.d.persp) A.d.persp = PE.padrao(A.d.pr[A.d.pa] || { x: 0, y: 0, w: 612, h: 792 }); return A.d.persp; };
+const mudouGrade = (A, nome) => { A.ver.persp = true; A.perspRefazer?.(); A.mudou(); A.registrar(nome); A.palco.sobrepor(); A.casca.atualizar(); };
+const chave = (k, nome) => ({ run: (A) => { const G = grade(A); G[k] = !G[k]; mudouGrade(A, nome); }, ck: (A) => !!A.d?.persp?.[k] });
+reg({
+  'perspective.grid.show': { run: (A) => { grade(A); A.ver.persp = !A.ver.persp; A.palco.sobrepor(); A.casca.atualizar(); }, rotulo: (A) => (A.ver.persp ? 'Ocultar Grade' : 'Mostrar Grade') },
+  'perspective.grid.snap': chave('enc', 'Ajustar à grade'),
+  'perspective.grid.lock': chave('trava', 'Bloquear grade'),
+  // predefinições: [1P/2P-Normal|Low|High View]; três pontos não existe aqui (o item fica desabilitado)
+  'perspective.grid.preset': {
+    run: (A, a = {}) => { const m = /\[(\d)P-(Normal|Low|High)/.exec(a.name || '') || [], tipo = +(a.kind || m[1] || 2), vista = { Low: 'baixa', High: 'alta' }[m[2]] || 'normal', ativo = A.d.persp?.ativo; A.d.persp = { ...PE.padrao(A.d.pr[A.d.pa] || { x: 0, y: 0, w: 612, h: 792 }, tipo, vista), ativo: ativo === undefined ? 'esq' : ativo }; mudouGrade(A, 'Predefinição de grade'); },
+    on: (A, a = {}) => !!A.d && +(a.kind || /\[(\d)P/.exec(a.name || '')?.[1] || 2) !== 3,
+  },
+  'ui.perspectiveGridDialog': async (A) => {
+    const G = grade(A), v = await dialogo(A.host, { titulo: 'Definir grade de perspectiva', campos: [{ k: 'tipo', tipo: 'lista', rotulo: 'Tipo', opcoes: [['2', 'Dois pontos'], ['1', 'Um ponto']], padrao: String(G.tipo) }, { k: 'n', tipo: 'num', rotulo: 'Células', padrao: G.n, min: 1, max: 100 }, { k: 'k', tipo: 'num', rotulo: 'Tamanho da célula', padrao: +G.k.toFixed(2), min: 1, max: 1000, sufixo: 'pt' }, { k: 'hz', tipo: 'num', rotulo: 'Altura do horizonte', padrao: +((G.o.y - G.hz) / G.k).toFixed(2), min: 0.1, max: 1000, sufixo: 'células' }], valores: {} });
+    if (!v) return; const b = A.d.pr[A.d.pa] || { x: 0, y: 0, w: 612, h: 792 }, N = +v.tipo === G.tipo ? { ...G, o: { ...G.o } } : { ...PE.padrao(b, +v.tipo), ativo: G.ativo, enc: G.enc, trava: G.trava };
+    N.n = v.n; N.k = v.k; N.hz = N.o.y - v.hz * v.k; A.d.persp = N; mudouGrade(A, 'Definir grade');
+  },
+}, (A) => !!A.d);

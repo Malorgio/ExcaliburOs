@@ -972,6 +972,58 @@ export async function runUi() {
     return `${e.slides} slides de volta do .pptx; Novo Slide direto; apresentação avançou e saiu com Esc`;
   });
 
+  await step('Escritório › PDF: info, páginas, anotar, assinar (visual) e juntar, sempre em arquivo novo; tela abre', async () => {
+    // PDF mínimo em texto, com a tabela xref calculada (n páginas A4, cada uma com "Pagina k")
+    const pdfMinimo = (n) => {
+      const objs = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Kids [${Array.from({ length: n }, (_, i) => `${4 + i * 2} 0 R`).join(' ')}] /Count ${n} /MediaBox [0 0 595 842] >>`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+      for (let k = 1; k <= n; k++) {
+        const s = `BT /F1 24 Tf 72 720 Td (Pagina ${k}) Tj ET`;
+        objs.push(`<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + (k - 1) * 2} 0 R >>`, `<< /Length ${s.length} >>\nstream\n${s}\nendstream`);
+      }
+      let out = '%PDF-1.4\n'; const offs = [];
+      objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+      const x = out.length;
+      out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`;
+      return out;
+    };
+    const a = `${home}/pdf-teste-a.pdf`, b = `${home}/pdf-teste-b.pdf`;
+    await invoke('fs_write_text', { path: a, content: pdfMinimo(2) });
+    await invoke('fs_write_text', { path: b, content: pdfMinimo(3) });
+    const info = await invoke('pdf_info', { path: a });
+    assert(info.paginas.length === 2 && Math.round(info.paginas[0].largura) === 595, `info: ${JSON.stringify(info)}`);
+    await rejects(invoke('pdf_paginas', { path: a, saida: a, ordem: [1], giros: [] }), /arquivo novo/);
+    await rejects(invoke('pdf_info', { path: `${home}/../fora.pdf` }));
+    // páginas: inverte e gira a antiga 1
+    const pag = await invoke('pdf_paginas', { path: a, saida: `${home}/pdf-teste-paginas.pdf`, ordem: [2, 1], giros: [{ pagina: 1, graus: 90 }] });
+    const ip = await invoke('pdf_info', { path: pag.path });
+    assert(ip.paginas.map((p) => p.rotacao).join() === '0,90', `giros: ${ip.paginas.map((p) => p.rotacao)}`);
+    // anotações: nota, texto livre e realce na página 1
+    const area = { x: 0.1, y: 0.1, w: 0.4, h: 0.08 };
+    const an = await invoke('pdf_anotar', { path: a, saida: `${home}/pdf-teste-anotado.pdf`, notas: [
+      { pagina: 1, tipo: 'nota', area, texto: 'Revisar ação' }, { pagina: 1, tipo: 'texto', area, texto: 'Aprovado' }, { pagina: 1, tipo: 'realce', area, texto: '' }] });
+    assert((await invoke('pdf_info', { path: an.path })).paginas[0].notas === 3, 'três anotações na página 1');
+    // assinatura: traço num canvas, PNG; vazia é recusada
+    const c = document.createElement('canvas'); c.width = 300; c.height = 100;
+    const g = c.getContext('2d'); g.lineWidth = 3; g.beginPath(); g.moveTo(20, 70); g.bezierCurveTo(80, 10, 140, 90, 280, 30); g.stroke();
+    const ass = await invoke('pdf_assinar', { path: a, saida: `${home}/pdf-teste-assinado.pdf`, pagina: 2, area: { x: 0.6, y: 0.85, w: 0.32, h: 0.09 }, png: c.toDataURL('image/png') });
+    assert(ass.paginas === 2, 'assinado mantém as páginas');
+    const vazio = document.createElement('canvas'); vazio.width = 30; vazio.height = 10;
+    await rejects(invoke('pdf_assinar', { path: a, saida: `${home}/pdf-teste-vazio.pdf`, pagina: 1, area, png: vazio.toDataURL('image/png') }), /vazia/);
+    // juntar
+    const j = await invoke('pdf_juntar', { paths: [a, b], saida: `${home}/pdf-teste-juntos.pdf` });
+    assert(j.paginas === 5, `juntos: ${j.paginas}`);
+    // a tela: o Escritório abre o PDF com as 4 abas e a lista de páginas
+    const wm = await import('../windows/wm.js');
+    wm.open('office', { payload: { path: j.path } });
+    const w = await waitFor(() => { const f = focusedWin(); return f?.querySelectorAll('.pdf-pag').length === 5 && f; }, 6000, 'PDF aberto no Escritório');
+    assert(w.querySelectorAll('.pdf-abas [role="tab"]').length === 4, 'quatro abas');
+    [...w.querySelectorAll('.pdf-abas [role="tab"]')].find((t) => t.textContent === 'Assinar').click();
+    await waitFor(() => /Não é assinatura digital/.test(w.querySelector('.pdf-aviso')?.textContent || ''), 2000, 'aviso de assinatura visual');
+    w.querySelector('.win-ctl .c').click();
+    await waitFor(() => !document.body.contains(w), 3000, 'janela fechada');
+    return '2 páginas lidas; giro e ordem; 3 anotações; assinatura visual na página 2 e vazia recusada; 2 + 3 = 5 páginas juntas; tela com abas';
+  });
+
   await step('Estúdio › Vetor: desenhar, desfazer, Pathfinder, salvar .svg e PDF, reabrir', async () => {
     const w = await focusApp('Estúdio');
     (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova ilustração'), 4000, 'botão Nova ilustração')).click();
@@ -1796,8 +1848,11 @@ export async function runUi() {
     await new Promise((ok) => setTimeout(ok, 1100));
     const b = await invoke('rede_trafego');
     assert(a.iface === e.interface.nome && b.rx >= a.rx && b.ms > a.ms, `contadores da interface: ${JSON.stringify([a, b])}`);
+    // Nova aponta anomalias com a lista real (o roteador conhecido no IP do gateway não pode virar "roteador mudou") e fica no Registro
+    const an = await (await import('../ai/nova-tools.js')).byName.get('rede_anomalias').run({});
+    assert(!/O roteador mudou|responde como o roteador/.test(an.text), `falso alarme do roteador: ${an.text}`);
     [...w.querySelectorAll('.rd-aba')].find((x) => x.textContent === 'Registro').click();
-    await waitFor(() => w.textContent.includes('varredura') && w.textContent.includes('Nova'), 3000, 'registro com a varredura e a Nova');
+    await waitFor(() => w.textContent.includes('varredura') && w.textContent.includes('Nova') && w.textContent.includes('anomalias'), 3000, 'registro com a varredura, a Nova e as anomalias');
     await invoke('rede_configurar', { ativo: false });
     assert((await invoke('rede_lista')).every((d) => !d.online), 'desligar não fechou as sessões');
     return `${r.online} aparelho(s) em ${e.interface.cidr}, roteador ${rot.fabricante || 'sem fabricante conhecido'}; contadores de ${a.iface}`;
@@ -1847,6 +1902,10 @@ export async function runUi() {
       await invoke('usb_homologar', { chave: '0781:5581', nome: 'Pendrive de teste', valor: false });
       const ev = (await invoke('usb_eventos', {})).map((e) => e[2]);
       for (const t of ['formatado', 'apagado', 'ejetado', 'homologado', 'homologação retirada']) assert(ev.includes(t), `histórico sem “${t}”: ${ev.join(', ')}`);
+      // Nova: histórico com o resumo certo, e consultar fica no próprio histórico (decisão #161)
+      const nh = await (await import('../ai/nova-tools.js')).byName.get('usb_historico').run({ periodo: 'dia' });
+      assert(/[1-9]\d* formatações/.test(nh.text) && /[1-9]\d* apagamentos/.test(nh.text), `resumo da Nova: ${nh.text.split('\n')[0]}`);
+      assert((await invoke('usb_eventos', {})).some((e) => e[2] === 'consultou histórico' && e[1] === 'nova'), 'consulta da Nova fora do histórico');
       return `${disco}: exFAT “Fotos” pela janela, apagado com zeros, FAT32 MBR “PEN”, ejetado; disco interno recusado; ${inv.aparelhos.length} aparelho(s) USB reais listados`;
     } finally { await invoke('usb_selftest_imagem', { criar: false }).catch(() => {}); }
   });

@@ -313,6 +313,17 @@ export const TOOLS = [
       return { text: l.slice(0, 60).map((d) => `${nomeDe(d)} — ${d.ip}, MAC ${d.mac}${d.fabricante ? `, ${d.fabricante}` : ''}${d.papel ? ` (${d.papel})` : ''}: ${d.online ? `online, ${duracao(d.hoje)} hoje` : `offline desde ${new Date(d.ultimo * 1000).toLocaleString('pt-BR')}`}`).join('\n')
         + (e.ultima ? `\n(Última varredura: ${new Date(e.ultima * 1000).toLocaleString('pt-BR')}.)` : '') };
     }),
+  tool('rede_anomalias', 'read', 'Aponta o que merece atenção na rede local: IP duplicado, algo se passando pelo roteador, roteador trocado, aparelhos novos não confirmados, muitos novos de uma vez. São palpites a partir da tabela do Mac; apresente como tal, sem acusar.', {}, [],
+    async () => {
+      const e = await invoke('rede_estado');
+      if (!e.ativo) return { text: 'O módulo Rede está desligado. Peça ao usuário para ligá-lo no app Rede.' };
+      const { anomalias } = await import('../navigation/rede-core.js');
+      const l = anomalias(await invoke('rede_lista'), Math.floor(Date.now() / 1000), { gateway: e.interface?.gateway || '' });
+      await invoke('rede_audit_add', { action: 'procurou anomalias', detail: `${l.length} ponto(s) de atenção` }).catch(() => {});
+      if (!l.length) return { text: `Nada fora do comum entre os aparelhos conhecidos.${e.ultima ? ` (Última varredura: ${new Date(e.ultima * 1000).toLocaleString('pt-BR')}.)` : ''}` };
+      const N = { alta: 'Importante', media: 'Atenção', baixa: 'Leve' };
+      return { text: l.map((a) => `[${N[a.nivel]}] ${a.titulo} — ${a.detalhe} (MAC ${a.macs.join(', ')})`).join('\n'), open: () => wm.open('rede') };
+    }),
   tool('rede_apelidar', 'act', 'Dá um apelido a um aparelho da rede (pelo MAC, de rede_dispositivos).', { mac: S('string', 'MAC do aparelho'), apelido: S('string', 'novo apelido (vazio tira)') }, ['mac', 'apelido'],
     async ({ mac, apelido }) => {
       const antes = await invoke('rede_apelidar', { mac, apelido, actor: 'nova' });
@@ -339,6 +350,47 @@ export const TOOLS = [
     async ({ chave, nome, homologar }) => {
       await invoke('usb_homologar', { chave, nome: nome || '', valor: !!homologar, actor: 'nova' });
       return { text: homologar ? 'Homologado.' : 'Retirado dos homologados.', say: `🔌 ${clip(nome || chave, 40)} ${homologar ? 'homologado' : 'fora da lista'}`, undo: () => invoke('usb_homologar', { chave, nome: nome || '', valor: !homologar, actor: 'nova' }), open: () => wm.open('usb') };
+    }),
+  tool('usb_historico', 'read', 'Histórico das portas USB num período: resumo (conexões, não homologados, ejeções automáticas, formatações, apagamentos, falhas), aparelhos fora da lista que apareceram e os eventos mais recentes.', { periodo: S('string', 'dia, semana, mes ou tudo (padrão: semana)') }, [],
+    async ({ periodo }) => {
+      const { inicioPeriodo, resumo, alertas, nomeAparelho } = await import('../settings/usb-core.js');
+      const p = ['dia', 'semana', 'mes', 'tudo'].includes(periodo) ? periodo : 'semana';
+      const l = await invoke('usb_eventos', { desde: inicioPeriodo(p) });
+      await invoke('usb_audit_add', { action: 'consultou histórico', detail: `${p}: ${l.length} evento(s)` }).catch(() => {});
+      if (!l.length) return { text: 'Nada registrado neste período. (A vigilância das portas está ligada? Sem ela, só ficam as ações feitas no app.)' };
+      const r = resumo(l), al = alertas(l), q = (at) => new Date(at * 1000).toLocaleString('pt-BR');
+      return { text: [`Resumo (${p}): ${r.conexoes} conexões, ${r.naoHomologados} de aparelhos não homologados, ${r.ejetadosAuto} ejeções automáticas, ${r.formatacoes} formatações, ${r.apagamentos} apagamentos, ${r.falhas} falhas.`,
+        ...(al.length ? ['Fora da lista:', ...al.slice(0, 15).map((a) => `- ${a.nome || nomeAparelho({ vid: a.chave.split(':')[0], pid: a.chave.split(':')[1] })} [${a.chave}]: ${a.vezes} vez(es), última ${q(a.ultima)}${a.ejetado ? ', ejetado automaticamente' : ''}`)] : []),
+        'Mais recentes:', ...l.slice(0, 25).map(([at, ator, t, k, n, d]) => `- ${q(at)} · ${ator} · ${t} · ${n || k || '—'}${d ? ` · ${d}` : ''}`)].join('\n'), open: () => wm.open('usb') };
+    }),
+  tool('usb_relatorio', 'ask', 'Gera o relatório de USB do período: CSV (o usuário escolhe onde salvar) ou PDF (abre a janela de impressão).', { formato: S('string', 'csv ou pdf'), periodo: S('string', 'dia, semana, mes ou tudo (padrão: semana)') }, ['formato'],
+    async ({ formato, periodo }) => {
+      const { inicioPeriodo, csv, relatorio } = await import('../settings/usb-core.js');
+      const p = ['dia', 'semana', 'mes', 'tudo'].includes(periodo) ? periodo : 'semana';
+      const l = await invoke('usb_eventos', { desde: inicioPeriodo(p) });
+      if (String(formato).toLowerCase() === 'pdf') {
+        const [homologados, inventario] = await Promise.all([invoke('usb_homologados'), invoke('usb_inventario').catch(() => null)]);
+        await (await import('../export.js')).exportMarkdown('pdf', { md: relatorio({ linhas: l, homologados, inventario }), title: 'Relatório de USB' });
+        await invoke('usb_audit_add', { action: 'gerou relatório', detail: `PDF, ${p}, ${l.length} evento(s)` }).catch(() => {});
+        return { text: `Relatório em PDF do período (${p}) aberto para imprimir ou salvar.`, say: '📄 Relatório de USB' };
+      }
+      const { pickSave } = await import('../api.js');
+      let path = await pickSave(`historico-usb-${p}.csv`, [{ name: 'CSV', extensions: ['csv'] }]).catch(() => null);
+      if (!path) return { text: 'O usuário cancelou a escolha do arquivo; nada foi salvo.' };
+      if (!path.toLowerCase().endsWith('.csv')) path += '.csv';
+      await invoke('fs_write_text', { path, content: csv(l) });
+      await invoke('usb_audit_add', { action: 'gerou relatório', detail: `CSV, ${p}, ${l.length} evento(s) → ${path.split(/[\\/]/).pop()}` }).catch(() => {});
+      return { text: `CSV salvo (${l.length} evento(s)).`, say: `💾 ${path.split(/[\\/]/).pop()}` };
+    }),
+  tool('usb_vigilancia', 'ask', 'Liga ou desliga a vigilância das portas USB e a ejeção automática do que não está homologado.', { vigiar: S('boolean', 'vigiar as portas'), ejetar: S('boolean', 'ejetar sozinho o que não estiver homologado (só vale com a vigilância ligada)') }, [],
+    async ({ vigiar, ejetar }) => {
+      const antes = await invoke('usb_estado');
+      const novo = { vigiar: vigiar ?? antes.vigiar, ejetar: ejetar ?? antes.ejetar };
+      if (novo.ejetar && !novo.vigiar) return { text: 'A ejeção automática só funciona com a vigilância ligada. Peça para ligar as duas.' };
+      await invoke('usb_configurar', novo);
+      const t = `vigilância ${novo.vigiar ? 'ligada' : 'desligada'}, ejeção automática ${novo.ejetar ? 'ligada' : 'desligada'}`;
+      await invoke('usb_audit_add', { action: 'mudou a vigilância', detail: t }).catch(() => {});
+      return { text: `Feito: ${t}.`, say: `🔌 ${t}`, undo: () => invoke('usb_configurar', { vigiar: antes.vigiar, ejetar: antes.ejetar }), open: () => wm.open('usb') };
     }),
 ];
 

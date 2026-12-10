@@ -27,11 +27,11 @@ export function b64(u) { let s = ''; for (let i = 0; i < u.length; i += 32768) s
 export const deB64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
 /** Objeto inteligente no recurso próprio: o conteúdo vai como outro .psd dentro deste. */
 function guardaSo(so) { const { doc, fm, pend, rodando, ...r } = so, l = fm?.limites(); void pend; void rodando; return { ...r, psd: b64(gravarPsd(doc)), ...(fm ? { fmB: { f: fm.fundo, ...(l || {}), b: l ? b64(fm.ler(l.x, l.y, l.w, l.h)) : '' } } : {}) }; }
-const CAMPOS = ['txt', 'forma', 'cheia', 'aj', 'est', 'estVis', 'cor', 'fundo', 'aberto', 'maskLig', 'trava', 'caminho', 'visParc', 'elo'];
+const CAMPOS = ['txt', 'forma', 'cheia', 'aj', 'est', 'estVis', 'cor', 'fundo', 'aberto', 'maskLig', 'trava', 'caminho', 'visParc', 'elo', 'quadro'];
 export function gravarPsd(doc) {
   const e = new Esc(); e.s('8BPS'); e.u16(1); e.bytes(new Uint8Array(6)); e.u16(4); e.u32(doc.h); e.u32(doc.w); e.u16(8); e.u16(3); e.u32(0);
   const plano = [], an = (l) => l.forEach((c) => { if (c.filhos) { plano.push({ fim: true, c }); an(c.filhos); } plano.push({ c }); }); an(doc.camadas);
-  const extra = { versao: 1, doc: { guias: doc.guias, caminhos: doc.caminhos, contagem: doc.contagem, notas: doc.notas, estTx: doc.estTx || [], comps: (doc.comps || []).map((c) => ({ ...c, c: c.c.map((x) => ({ ...x, id: plano.findIndex((p) => !p.fim && p.c.id === x.id) })) })) }, camadas: plano.map((p) => (p.fim ? null : { ...Object.fromEntries(CAMPOS.filter((k) => p.c[k] !== undefined && p.c[k] !== null).map((k) => [k, p.c[k]])), ...(p.c.so ? { so: guardaSo(p.c.so) } : {}), ...(p.c.vm ? { vm: { ...p.c.vm, p: undefined } } : {}) })) };
+  const extra = { versao: 1, doc: { guias: doc.guias, caminhos: doc.caminhos, contagem: doc.contagem, notas: doc.notas, estTx: doc.estTx || [], comps: (doc.comps || []).map((c) => ({ ...c, c: c.c.map((x) => ({ ...x, id: plano.findIndex((p) => !p.fim && p.c.id === x.id) })) })) }, camadas: plano.map((p) => (p.fim ? null : { ...Object.fromEntries(CAMPOS.filter((k) => p.c[k] !== undefined && p.c[k] !== null).map((k) => [k, p.c[k]])), ...(p.c.so ? { so: guardaSo(p.c.so) } : {}), ...(p.c.vm ? { vm: { ...p.c.vm, p: undefined } } : {}), ...(p.c.pb ? { pb: { ...p.c.pb, x: p.c.pb.x + p.c.x, y: p.c.pb.y + p.c.y } } : {}) })) }; // prancheta (#176): absoluta, o grupo volta com x = y = 0
   e.bloco(() => {
     const rec = (id, f) => { e.s('8BIM'); e.u16(id); e.u16(0); const p = e.n; e.u32(0); f(); const t = e.n - p - 4; e.b.set([t >>> 24, t >>> 16, t >>> 8, t], p); if (t % 2) e.u8(0); };
     rec(1005, () => { for (let i = 0; i < 2; i++) { e.u16(Math.floor(doc.res)); e.u16(Math.round((doc.res % 1) * 65536)); e.u16(1); e.u16(1); } });

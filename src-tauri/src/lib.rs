@@ -52,6 +52,7 @@ mod meet;
 mod notes;
 mod permissions;
 mod pdf;
+mod pdf_edit;
 mod scripts;
 mod selftest;
 mod semaforo;
@@ -277,6 +278,12 @@ pub fn run() {
             // PDF
             pdf::pdf_prepare,
             pdf::pdf_text,
+            // Escritório › PDF (decisão #171)
+            pdf_edit::pdf_info,
+            pdf_edit::pdf_juntar,
+            pdf_edit::pdf_paginas,
+            pdf_edit::pdf_anotar,
+            pdf_edit::pdf_assinar,
             // cofre
             comandos::bainha_status,
             comandos::bainha_criar,
