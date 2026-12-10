@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { duracao, haQuanto, tipo, nomeDe, taxa, fmtTaxa, filtrar } from '../../src/js/navigation/rede-core.js';
+import { duracao, haQuanto, tipo, nomeDe, taxa, fmtTaxa, filtrar, anomalias } from '../../src/js/navigation/rede-core.js';
 
 test('duração e há quanto tempo', () => {
   assert.equal(duracao(30), 'menos de 1 min');
@@ -41,4 +41,50 @@ test('filtro por texto e só online', () => {
   assert.equal(filtrar(l, { q: '1.9' })[0].mac, 'bb');
   assert.equal(filtrar(l, { online: true }).length, 1);
   assert.equal(filtrar(l).length, 2);
+});
+
+test('anomalias: rede tranquila não acusa nada', () => {
+  const T = 1_000_000;
+  const l = [
+    { mac: 'r', ip: '192.168.1.1', papel: 'roteador', online: true, primeiro: 0, desde: 0 },
+    { mac: 'a', ip: '192.168.1.5', confiavel: true, online: true, primeiro: 0, desde: 0 },
+    { mac: 'b', ip: '192.168.1.9', online: false, primeiro: T - 600 }, // novo, mas offline
+  ];
+  assert.deepEqual(anomalias(l, T, { gateway: '192.168.1.1' }), []);
+  assert.deepEqual(anomalias([], T), []);
+});
+
+test('anomalias: IP duplicado, roteador falso e trocado', () => {
+  const T = 1_000_000;
+  const dup = anomalias([
+    { mac: 'a', ip: '192.168.1.5', confiavel: true, online: true, primeiro: 0 },
+    { mac: 'b', ip: '192.168.1.5', confiavel: true, online: true, primeiro: 0 },
+  ], T);
+  assert.equal(dup.length, 1);
+  assert.equal(dup[0].tipo, 'ip-duplicado');
+  assert.deepEqual(dup[0].macs, ['a', 'b']);
+  const falso = anomalias([
+    { mac: 'r', ip: '192.168.1.1', papel: 'roteador', online: true, primeiro: 0 },
+    { mac: 'x', ip: '192.168.1.1', confiavel: true, online: true, primeiro: 0 },
+  ], T, { gateway: '192.168.1.1' });
+  assert.equal(falso.length, 1, 'não repete como "roteador mudou"');
+  assert.equal(falso[0].tipo, 'roteador-duplicado');
+  const trocado = anomalias([{ mac: 'n', ip: '192.168.1.1', confiavel: true, online: true, primeiro: 0 }], T, { gateway: '192.168.1.1' });
+  assert.equal(trocado[0].tipo, 'roteador-novo');
+});
+
+test('anomalias: novos, muitos novos e desconhecido há muito tempo, do mais grave ao mais leve', () => {
+  const T = 1_000_000;
+  const um = anomalias([
+    { mac: 'n', ip: '10.0.0.7', online: true, primeiro: T - 3 * 3600 },
+    { mac: 'v', ip: '10.0.0.8', online: true, primeiro: T - 5 * 86400, desde: T - 20 * 3600 },
+    { mac: 'c', ip: '10.0.0.9', online: true, primeiro: T - 5 * 86400, desde: T - 20 * 3600, confiavel: true },
+    { mac: 'd', ip: '10.0.0.10', online: true, primeiro: 0 },
+    { mac: 'd2', ip: '10.0.0.10', online: true, primeiro: 0 },
+  ], T);
+  assert.deepEqual(um.map((a) => a.tipo), ['ip-duplicado', 'novo', 'desconhecido-longo']);
+  assert.match(um[1].detalhe, /há 3 h/);
+  const muitos = anomalias(Array.from({ length: 6 }, (_, i) => ({ mac: `m${i}`, ip: `10.0.0.${20 + i}`, online: true, primeiro: T - 60 })), T);
+  assert.deepEqual(muitos.map((a) => a.tipo), ['muitos-novos'], 'um aviso só, não seis');
+  assert.equal(muitos[0].macs.length, 6);
 });

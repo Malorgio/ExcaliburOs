@@ -23,6 +23,7 @@ import { COMANDOS, ATALHOS, DINAMICOS } from './comandos.js';
 import { criarPaineis, LAYOUT } from './paineis.js';
 import { lerPsd, gravarPsd } from './psd.js';
 import { refazer, restaurar, devolver } from './inteligente.js';
+import { desenharPranchetas } from './prancheta.js';
 
 const B = 256, MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp' };
 export const ext = (p) => (/\.([a-z0-9]+)$/i.exec(p || '')?.[1] || '').toLowerCase();
@@ -75,7 +76,7 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
       atualizarComp(p); const d = A.d, m = p.m(), D2 = p.dpr; g.save(); g.setTransform(D2 * m[0], D2 * m[1], D2 * m[2], D2 * m[3], D2 * m[4], D2 * m[5]);
       if (!A.xadrez) { const n = A.pref.xTam, c = tela(n * 2, n * 2), q = c.getContext('2d'); q.fillStyle = A.pref.xA; q.fillRect(0, 0, n * 2, n * 2); q.fillStyle = A.pref.xB; q.fillRect(0, 0, n, n); q.fillRect(n, n, n, n); A.xadrez = g.createPattern(c, 'repeat'); } const xadrez = A.xadrez;
       if (A.ver.padrao) { const v = p.visivel(), x0 = Math.max(-8, Math.floor(v.x / d.w)), x1 = Math.min(8, Math.floor((v.x + v.w) / d.w)), y0 = Math.max(-8, Math.floor(v.y / d.h)), y1 = Math.min(8, Math.floor((v.y + v.h) / d.h)); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x || y) g.drawImage(A.s.comp, x * d.w, y * d.h); }
-      g.beginPath(); g.rect(0, 0, d.w, d.h); g.clip(); xadrez.setTransform(new DOMMatrix([1 / A.v.z, 0, 0, 1 / A.v.z, 0, 0])); g.fillStyle = xadrez; g.fillRect(0, 0, d.w, d.h); g.imageSmoothingEnabled = A.v.z < 1.5; g.imageSmoothingQuality = 'high'; g.drawImage(A.s.comp, 0, 0);
+      g.beginPath(); { const pbs = D.pranchetas(d).filter((c) => c.vis); if (pbs.length) for (const c of pbs) { const b = D.retPb(c); g.rect(b.x, b.y, b.w, b.h); } else g.rect(0, 0, d.w, d.h); } g.clip(); /* pranchetas (#176): cinza entre elas */ xadrez.setTransform(new DOMMatrix([1 / A.v.z, 0, 0, 1 / A.v.z, 0, 0])); g.fillStyle = xadrez; g.fillRect(0, 0, d.w, d.h); g.imageSmoothingEnabled = A.v.z < 1.5; g.imageSmoothingQuality = 'high'; g.drawImage(A.s.comp, 0, 0);
       if (A.rapida) { const R = D.inter({ x: Math.floor(p.visivel().x), y: Math.floor(p.visivel().y), w: Math.ceil(p.visivel().w) + 1, h: Math.ceil(p.visivel().h) + 1 }, { x: 0, y: 0, w: d.w, h: d.h }); if (R) { const k = Math.max(1, Math.ceil(Math.sqrt((R.w * R.h) / 600000))), w = Math.ceil(R.w / k), h = Math.ceil(R.h / k), q = A.rapida.ler(R.x, R.y, w, h, k), o = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < q.length; i++) { o[i * 4] = 255; o[i * 4 + 3] = (255 - q[i]) / 2; } g.drawImage(paraTela(o, w, h), R.x, R.y, w * k, h * k); } }
       if (A.extras && A.ver.pixel && A.v.z >= 8) { const r = p.visivel(); g.beginPath(); for (let x = Math.max(0, Math.floor(r.x)); x < Math.min(d.w, r.x + r.w); x++) { g.moveTo(x, 0); g.lineTo(x, d.h); } for (let y = Math.max(0, Math.floor(r.y)); y < Math.min(d.h, r.y + r.h); y++) { g.moveTo(0, y); g.lineTo(d.w, y); } g.strokeStyle = 'rgba(128,128,128,.35)'; g.lineWidth = 1 / A.v.z; g.stroke(); }
       g.restore();
@@ -84,6 +85,7 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
       const d = A.d, m = p.m(); if (A.extras) {
         if (A.ver.grade) { const S0 = A.pref.gradeSub; g.save(); g.strokeStyle = A.pref.gradeCor; for (const [st, al] of S0 > 1 && (A.pref.gradeEsp / S0) * A.v.z >= 5 ? [[A.pref.gradeEsp / S0, 0.25], [A.pref.gradeEsp, 0.45]] : [[A.pref.gradeEsp, 0.45]]) { if (st * A.v.z < 3) continue; g.globalAlpha = al; g.beginPath(); for (let x = 0; x <= d.w; x += st) { g.moveTo(...p.paraTela(x, 0, m)); g.lineTo(...p.paraTela(x, d.h, m)); } for (let y = 0; y <= d.h; y += st) { g.moveTo(...p.paraTela(0, y, m)); g.lineTo(...p.paraTela(d.w, y, m)); } g.stroke(); } g.restore(); }
         if (A.ver.guias) desenharGuias(g, p, d.guias);
+        desenharPranchetas(g, p, m, d);
         if (A.ver.sel && d.sel && !A.semFormigas) { const k = d.sel.ver; if (A.s.cs !== k) { A.s.cs = k; const q = Math.max(1, Math.ceil(Math.sqrt((d.w * d.h) / 3e6))), l = S.contorno(S.lerSel(d), d.w, d.h, q), P = new Path2D(); for (let i = 0; i < l.length; i += 4) { P.moveTo(l[i], l[i + 1]); P.lineTo(l[i + 2], l[i + 3]); } A.s.cp = P; } const P = new Path2D(); P.addPath(A.s.cp, new DOMMatrix(m)); g.save(); g.lineWidth = 1; g.strokeStyle = '#fff'; g.stroke(P); g.setLineDash([4, 4]); g.lineDashOffset = -traco; g.strokeStyle = '#000'; g.stroke(P); g.restore(); if (!relogio) relogio = setInterval(() => { if (!A.s?.doc.sel || !A.casca.no.isConnected) { clearInterval(relogio); relogio = 0; return; } traco = (traco + 1) % 8; if (A.casca.no.closest('.win.focused') && !document.hidden) p.sobrepor(); }, 110); }
       }
       F.sobrepor(g, p, m);

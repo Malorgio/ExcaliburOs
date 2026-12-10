@@ -3,7 +3,7 @@ import { el, clear, confirmBox } from '../../util.js';
 import { popMenu } from '../../desktop/menu.js';
 import { num, lista, seg, caixa, amostra, btnIcone, dialogo } from '../ui.js';
 import { I } from '../icones.js';
-import { PESOS } from '../foto/ferramentas.js';
+import { PESOS } from '../foto/pesos.js';
 import { criarPaineis as doVetor, refaz, campos, girar, apar } from '../vetor/paineis.js';
 import * as V from '../vetor/doc.js';
 import * as T from './texto.js';

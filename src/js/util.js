@@ -47,11 +47,29 @@ export function encolhivel(lado, app, rotulo = 'a barra lateral', { icones = fal
   try { fechado = localStorage.getItem(k) === '1'; } catch { /* sem armazenamento */ }
   const b = el('button', { type: 'button', class: 'lado-encolher' });
   b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5.5" width="15" height="13" rx="2.5"/><path d="M9.5 5.5v13"/></svg>'; // SVG estático
+  // o botão fica sempre no mesmo ponto da coluna, aberta ou encolhida: 6 px da esquerda e 10 px do alto (decisão #165).
+  // Nas colunas com ícones o CSS já põe isso; nas outras o recuo é do app, então o botão compensa pela margem.
+  const medir = () => {
+    if (fechado || icones || !b.isConnected) return;
+    const L = lado.getBoundingClientRect(), r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+    if (!L.width || !r.width) return; // a coluna ainda não entrou na tela: o observador abaixo chama de novo
+    const ml = (parseFloat(cs.marginLeft) || 0) + (L.left + 6 - r.left), mt = (parseFloat(cs.marginTop) || 0) + (L.top + 10 - r.top);
+    b.style.marginLeft = `${Math.round(Math.max(-24, Math.min(24, ml)))}px`;
+    b.style.marginTop = `${Math.round(Math.max(-24, Math.min(24, mt)))}px`;
+  };
+  const alinhar = () => {
+    b.style.marginLeft = ''; b.style.marginTop = '';
+    if (fechado || icones) return;
+    requestAnimationFrame(() => requestAnimationFrame(medir)); // depois do redesenho do app (aoMudar)
+  };
+  // a coluna costuma nascer fora da tela (o app monta antes de anexar): mede quando ela ganha tamanho
+  if (!icones && typeof ResizeObserver === 'function') new ResizeObserver(() => { if (!b.style.marginLeft) medir(); }).observe(lado);
   const aplica = () => {
     lado.classList.toggle('lado-encolhido', fechado);
     b.setAttribute('aria-expanded', String(!fechado));
     b.setAttribute('aria-label', fechado ? `Mostrar ${rotulo}` : `Encolher ${rotulo}`);
     b.title = fechado ? `Mostrar ${rotulo}` : `Encolher ${rotulo}`;
+    alinhar();
   };
   b.addEventListener('click', () => { fechado = !fechado; try { localStorage.setItem(k, fechado ? '1' : '0'); } catch { /* sem armazenamento */ } aplica(); aoMudar?.(fechado); });
   lado.classList.toggle('lado-icones', icones);
@@ -65,6 +83,9 @@ export function encolhivel(lado, app, rotulo = 'a barra lateral', { icones = fal
       if (nome) { it.title = nome; it.dataset.dicaLado = '1'; }
     });
   }
+  // a coluna pode animar a largura: mede de novo quando a animação termina
+  if (!lado._alinhar) lado.addEventListener('transitionend', (e) => { if (e.target === lado) lado._alinhar?.(); });
+  lado._alinhar = alinhar;
   lado.prepend(b);
   lado.botaoEncolher = b; // quem limpa a coluna ao redesenhar põe o botão de volta: clear(lado).append(lado.botaoEncolher, …)
   aplica();

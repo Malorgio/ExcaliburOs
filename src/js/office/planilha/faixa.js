@@ -1,6 +1,8 @@
 // Faixa de opções da Planilha: guias e grupos na ordem do Excel; cada linha é "comando do motor|rótulo|forma".
 // Formas: g = botão grande · (vazio) = pequeno · m:nome = abre menu · d:nome = abre caixa · s:nome = lista/galeria · t = liga/desliga
 // Comando com "!" ainda não existe no motor: aparece no lugar certo, desabilitado.
+// Fora do produto (decisão #166), por isso não estão aqui: Mapas (serviço de mapas online de outra empresa), Objeto (incorporação
+// OLE, do ecossistema do Office no Windows) e Relações (modelo de dados do Power Pivot, que o motor não tem).
 const G = (nome, linhas, caixa = '') => ({ nome, caixa, itens: linhas.trim().split('\n').map((l) => { const [id, rotulo, forma = ''] = l.trim().split('|'); return { id: id.replace('!', ''), rotulo, forma, falta: id.endsWith('!') }; }) });
 
 export const FAIXA = [
@@ -59,7 +61,6 @@ export const FAIXA = [
       insert.screenshot!|Captura de tela`),
     G('Gráficos', `insert.recommendedCharts|Gráficos Recomendados|g d:graficos
       insert.chart|Gráfico|g m:grafico
-      insert.map!|Mapas
       insert.pivotChart|Gráfico Dinâmico`),
     G('Minigráficos', `insert.sparkline|Minigráfico|g m:mini`),
     G('Filtros', `insert.slicer|Segmentação de Dados|g d:segmentacao
@@ -69,8 +70,7 @@ export const FAIXA = [
     G('Texto', `insert.textBox|Caixa de Texto|g
       pageLayout.headerFooter|Cabeçalho e Rodapé|d:cabecalho
       insert.wordArt|Texto decorativo|m:arte
-      insert.signatureLine!|Linha de Assinatura
-      insert.object!|Objeto`),
+      insert.signatureLine!|Linha de Assinatura`),
     G('Símbolos', `insert.equation|Equação|d:equacao
       insert.symbol|Símbolo|s:simbolo`),
     G('Controles de Célula', `insert.checkbox|Caixa de seleção|g`),
@@ -149,8 +149,7 @@ export const FAIXA = [
       data.flashFill|Preenchimento Relâmpago
       data.removeDuplicates|Remover Duplicadas|d:duplicadas
       data.validation|Validação de Dados|m:validacao
-      data.consolidate|Consolidar|d:consolidar
-      data.relationships!|Relações`),
+      data.consolidate|Consolidar|d:consolidar`),
     G('Previsão', `data.scenarioManager|Teste de Hipóteses|g m:hipoteses
       data.forecastSheet|Planilha de Previsão|g d:previsao`),
     G('Estrutura de Tópicos', `data.group|Agrupar|m:agrupar

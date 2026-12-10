@@ -2,10 +2,10 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 400 itens: 348 feitos, 6 parciais, 46 faltam.
+- Menus: 374 itens: 348 feitos, 6 parciais, 20 faltam; 26 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 32 de 32.
 
-✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
+✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
 
 ## Ferramentas
 
@@ -50,7 +50,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | --- | --- | --- | --- |
 | ✓ | Novo › Documento… | ⌘N |  |
 | · | Novo › Livro… |  |  |
-| · | Novo › Biblioteca… |  |  |
+| – | Novo › Biblioteca… |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ✓ | Abrir… | ⌘O |  |
 | ✓ | Abrir recente › (lista do documento) | | |
 | ✓ | Fechar | ⌘W |  |
@@ -59,10 +59,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Salvar uma cópia… | ⌥⌘S |  |
 | ✓ | Reverter |  |  |
 | ✓ | Inserir… | ⌘D |  |
-| · | Importar XML… |  |  |
+| – | Importar XML… |  | Estrutura XML do fluxo editorial de gráfica, sem uso fora dele. |
 | ✓ | Predefinições de PDF › [Impressão de alta qualidade]… |  |  |
-| · | Predefinições de PDF › [PDF/X-1a:2001]… |  |  |
-| · | Predefinições de PDF › [PDF/X-4:2008]… |  |  |
+| – | Predefinições de PDF › [PDF/X-1a:2001]… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Predefinições de PDF › [PDF/X-4:2008]… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Predefinições de PDF › [Qualidade gráfica]… |  |  |
 | ✓ | Predefinições de PDF › [Menor tamanho de arquivo]… |  |  |
 | · | Predefinições de PDF › Definir… |  |  |
@@ -73,7 +73,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Usuário… |  |  |
 | ✓ | Informações do arquivo… | ⌥⇧⌘I |  |
 | ◐ | Empacotar… | ⌥⇧⌘P | As fontes entram só na lista; os arquivos delas não são copiados. |
-| · | Predefinições de impressão › Definir… |  |  |
+| – | Predefinições de impressão › Definir… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Imprimir… | ⌘P |  |
 | ✓ | Imprimir livreto… |  |  |
 
@@ -104,13 +104,13 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Ortografia › Autocorreção |  |  |
 | ✓ | Ortografia › Dicionário… |  |  |
 | ✓ | Espaço de mesclagem da transparência › RGB do documento |  |  |
-| · | Espaço de mesclagem da transparência › CMYK do documento |  |  |
-| · | Predefinições do nivelador de transparência… |  |  |
-| · | Configurações de cor… |  |  |
-| · | Atribuir perfis… |  |  |
-| · | Converter em perfil… |  |  |
+| – | Espaço de mesclagem da transparência › CMYK do documento |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Predefinições do nivelador de transparência… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Configurações de cor… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Atribuir perfis… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Converter em perfil… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Atalhos de teclado… |  |  |
-| · | Menus… |  |  |
+| – | Menus… |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
 | ✓ | Preferências › Geral… | ⌘K |  |
 | ✓ | Preferências › Interface… |  |  |
 | ✓ | Preferências › Texto… |  |  |
@@ -126,7 +126,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Preferências › Controlar alterações… |  |  |
 | · | Preferências › Exibição do Editor de matérias… |  |  |
 | · | Preferências › Desempenho de exibição… |  |  |
-| · | Preferências › Aparência do preto… |  |  |
+| – | Preferências › Aparência do preto… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Preferências › Manipulação de arquivos… |  |  |
 | · | Preferências › Manipulação da área de transferência… |  |  |
 
@@ -389,11 +389,11 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 
 | Estado | Item | Atalho | Observação |
 | --- | --- | --- | --- |
-| · | Visualizar sobreimpressão | ⌥⇧⌘Y |  |
-| · | Configuração de prova › Personalizar… |  |  |
-| · | Configuração de prova › CMYK do documento |  |  |
-| · | Configuração de prova › CMYK de trabalho |  |  |
-| · | Cores de prova |  |  |
+| – | Visualizar sobreimpressão | ⌥⇧⌘Y | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Configuração de prova › Personalizar… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Configuração de prova › CMYK do documento |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Configuração de prova › CMYK de trabalho |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Cores de prova |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Mais zoom | ⌘= |  |
 | ✓ | Menos zoom | ⌘- |  |
 | ✓ | Ajustar página à janela | ⌘0 |  |
@@ -424,8 +424,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Grades e guias › Grade de linha de base | ⌥⌘' |  |
 | ✓ | Grades e guias › Grade do documento | ⌘' |  |
 | ✓ | Grades e guias › Ajustar à grade do documento | ⇧⌘' |  |
-| · | Estrutura › Mostrar estrutura | ⌥⌘1 |  |
-| · | Estrutura › Quadros marcados |  |  |
+| – | Estrutura › Mostrar estrutura | ⌥⌘1 | Estrutura XML do fluxo editorial de gráfica, sem uso fora dele. |
+| – | Estrutura › Quadros marcados |  | Estrutura XML do fluxo editorial de gráfica, sem uso fora dele. |
 | · | Editor de matérias › Coluna de nome do estilo |  |  |
 | · | Editor de matérias › Régua de profundidade |  |  |
 
@@ -433,11 +433,11 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 
 | Estado | Item | Atalho | Observação |
 | --- | --- | --- | --- |
-| · | Organizar › Cascata |  |  |
-| · | Organizar › Lado a lado |  |  |
-| · | Organizar › Flutuar na janela |  |  |
-| · | Organizar › Consolidar todas as janelas |  |  |
-| · | Organizar › Nova janela |  |  |
+| – | Organizar › Cascata |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Lado a lado |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Flutuar na janela |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Consolidar todas as janelas |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Nova janela |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
 | ✓ | Espaço de trabalho › [Básico] |  |  |
 | ✓ | Espaço de trabalho › [Livro] |  |  |
 | ✓ | Espaço de trabalho › [Impressão e provas] |  |  |
@@ -472,7 +472,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Propriedades |  |  |
 | ✓ | Saída › Atributos |  |  |
 | ✓ | Saída › Comprovação | ⌥⇧⌘F |  |
-| · | Saída › Visualização de separações | ⇧F6 |  |
+| – | Saída › Visualização de separações | ⇧F6 | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Texto e tabelas › Caractere | ⌘T |  |
 | ✓ | Texto e tabelas › Glifos |  |  |
 | ✓ | Texto e tabelas › Índice | ⇧F8 |  |
@@ -483,7 +483,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Texto e tabelas › Texto condicional |  |  |
 | ✓ | Texto em contorno | ⌥⌘W |  |
 | ✓ | Traçado | ⌘F10 |  |
-| · | Utilitários › Scripts | ⌥⌘F11 |  |
+| – | Utilitários › Scripts | ⌥⌘F11 | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ✓ | Vínculos | ⇧⌘D |  |
 | ✓ | (lista do documento) | | |
 

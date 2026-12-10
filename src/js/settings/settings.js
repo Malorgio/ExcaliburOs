@@ -309,7 +309,7 @@ export async function mount(root, ctx) {
         note('Módulos: ' + (a.features.join(', ') || 'básico')))).catch(() => {});
       if (wantCheck) { wantCheck = false; setTimeout(() => checkUpdate(out), 0); }
       return [
-        group(el('div', { class: 'st-hero' }, el('img', { src: 'assets/app-icon.svg', alt: '', width: '72', height: '72' }),
+        group(el('div', { class: 'st-hero' }, el('img', { src: 'assets/excalibur-os.svg', alt: '', width: '72', height: '72' }),
           el('div', { class: 'col', style: 'gap:4px' }, el('strong', { style: 'font-size:18px', text: 'Excalibur OS' }), about))),
         group(el('h3', { text: 'Atualização de software' }),
           note('A verificação só acontece quando você pede: consulta a última versão publicada no GitHub.'),

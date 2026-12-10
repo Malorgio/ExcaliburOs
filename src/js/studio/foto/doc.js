@@ -67,6 +67,15 @@ function aplicarAjuste(dst, c, R, mask) {
   k._f(t); for (let i = 3; i < t.length; i += 4) t[i] = 255;
   misturar(dst, t, c.modo === 'passar' ? 'normal' : c.modo, c.op * c.fill, mask, true, R.w, R.x, R.y);
 }
+/** Prancheta (#176): o conteúdo do grupo fica recortado no retângulo dela, sobre a cor de fundo (se houver). */
+function prancha(buf, c, R) {
+  const b = retPb(c), f = c.pb.fundo ? hex2rgb(c.pb.fundo) : null;
+  for (let j = 0, i = 0; j < R.h; j++) { const Y = R.y + j * R.passo, dy = Y >= b.y && Y < b.y + b.h; for (let k = 0; k < R.w; k++, i += 4) { const X = R.x + k * R.passo; if (!dy || X < b.x || X >= b.x + b.w) { buf[i] = buf[i + 1] = buf[i + 2] = buf[i + 3] = 0; continue; } if (f) { const a = buf[i + 3] / 255; buf[i] = buf[i] * a + f[0] * (1 - a); buf[i + 1] = buf[i + 1] * a + f[1] * (1 - a); buf[i + 2] = buf[i + 2] * a + f[2] * (1 - a); buf[i + 3] = 255; } } }
+}
+/** Retângulo da prancheta no documento (o pb é relativo ao x, y do grupo, que acompanha cortes e deslocamentos). */
+export const retPb = (c) => ({ x: c.pb.x + c.x, y: c.pb.y + c.y, w: c.pb.w, h: c.pb.h });
+/** Pranchetas do documento (grupos de topo com pb). */
+export const pranchetas = (doc) => doc.camadas.filter((c) => c.tipo === 'grupo' && c.pb);
 function comporLista(lista, R, dst, doc, so) {
   for (let i = 0; i < lista.length; i++) {
     const c = lista[i], cortes = []; if (!c.clip || !i) while (lista[i + 1]?.clip) { cortes.push(lista[i + 1]); i++; }
@@ -75,13 +84,13 @@ function comporLista(lista, R, dst, doc, so) {
     if (c.tipo === 'ajuste') { aplicarAjuste(dst, c, R, m); continue; }
     let buf;
     if (c.tipo === 'grupo') {
-      if (c.modo === 'passar' && !cortes.length) {
+      if (c.modo === 'passar' && !cortes.length && !c.pb) {
         if (c.op >= 1 && !m) { comporLista(c.filhos, R, dst, doc, so); continue; }
         const t = dst.slice(); comporLista(c.filhos, R, t, doc, so);
         for (let p = 0, q = 0; p < dst.length; p += 4, q++) { const k = c.op * (m ? m[q] / 255 : 1); if (!k) continue; const a0 = dst[p + 3], a1 = t[p + 3], a = a0 + (a1 - a0) * k; for (let z = 0; z < 3; z++) dst[p + z] = a ? (dst[p + z] * a0 * (1 - k) + t[p + z] * a1 * k) / a : 0; dst[p + 3] = a; }
         continue;
       }
-      buf = new Uint8ClampedArray(dst.length); comporLista(c.filhos, R, buf, doc, so);
+      buf = new Uint8ClampedArray(dst.length); comporLista(c.filhos, R, buf, doc, so); if (c.pb) prancha(buf, c, R);
     } else buf = fonte(c, R, doc);
     for (const k of cortes) { if (!k.vis) continue; const km = mascara(k, R); if (k.tipo === 'ajuste') aplicarAjuste(buf, k, R, km); else { let s; if (k.tipo === 'grupo') { s = new Uint8ClampedArray(dst.length); comporLista(k.filhos, R, s, doc, so); } else s = fonte(k, R, doc); misturar(buf, s, k.modo === 'passar' ? 'normal' : k.modo, k.op * k.fill, km, true, R.w, R.x, R.y); } }
     const ef = c.px && temEstilo(c) ? efeitos(c) : null;
@@ -97,7 +106,7 @@ export const compor = (doc, x = 0, y = 0, w = doc.w, h = doc.h, passo = 1, lista
 export const comporCamada = (doc, c, x = 0, y = 0, w = doc.w, h = doc.h) => comporLista([{ ...c, vis: true, clip: false, modo: c.tipo === 'grupo' && c.modo === 'passar' ? 'passar' : 'normal' }], { x, y, w, h, passo: 1 }, new Uint8ClampedArray(w * h * 4), doc);
 
 /** Retângulo ocupado por uma camada na tela (com efeitos), ou null = documento inteiro. */
-export function caixa(c) { if (c.filhos) { let r = null; for (const f of c.filhos) r = uniao(r, caixa(f)); return r; } const l = c.px?.limites(); return l ? { x: l.x + c.x, y: l.y + c.y, w: l.w, h: l.h } : null; }
+export function caixa(c) { if (c.pb) return retPb(c); if (c.filhos) { let r = null; for (const f of c.filhos) r = uniao(r, caixa(f)); return r; } const l = c.px?.limites(); return l ? { x: l.x + c.x, y: l.y + c.y, w: l.w, h: l.h } : null; }
 export const uniao = (a, b) => (!a ? b : !b ? a : { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.max(a.x + a.w, b.x + b.w) - Math.min(a.x, b.x), h: Math.max(a.y + a.h, b.y + b.h) - Math.min(a.y, b.y) });
 export const inter = (a, b) => { const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), w = Math.min(a.x + a.w, b.x + b.w) - x, h = Math.min(a.y + a.h, b.y + b.h) - y; return w > 0 && h > 0 ? { x, y, w, h } : null; };
 

@@ -4,7 +4,7 @@
 import { invoke, listen } from '../api.js';
 import * as wm from '../windows/wm.js';
 import { el, clear, toast, errMsg, confirmBox, ask, fmtBytes } from '../util.js';
-import { duracao, haQuanto, tipo, nomeDe, taxa, fmtTaxa, filtrar, SEM_API } from './rede-core.js';
+import { duracao, haQuanto, tipo, nomeDe, taxa, fmtTaxa, filtrar, anomalias, SEM_API } from './rede-core.js';
 
 const SV = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const IC = {
@@ -121,6 +121,7 @@ export async function mount(root) {
       el('div', { class: 'rd-busca row' }, busca,
         el('label', { class: 'rd-chk' }, el('input', { type: 'checkbox', checked: S.soOnline, onchange: (ev) => { S.soOnline = ev.target.checked; render(); } }), 'Só online')),
       S.erroVarredura ? el('p', { class: 'rd-aviso', role: 'alert', text: S.erroVarredura }) : '',
+      atencao(),
       el('div', { class: 'muted rd-cont', text: `${on} online de ${S.lista.length} conhecido${S.lista.length === 1 ? '' : 's'}` }),
       lista.length ? el('ul', { class: 'rd-itens', 'aria-label': 'Aparelhos' }, ...lista.map((d) => el('li', {},
         el('button', { class: 'rd-item' + (S.sel === d.mac ? ' on' : ''), 'aria-current': S.sel === d.mac ? 'true' : null, onclick: () => abrir(d.mac) },
@@ -130,6 +131,21 @@ export async function mount(root) {
           d.confiavel || d.papel ? null : el('span', { class: 'rd-novo', text: 'não confirmado' })))))
         : el('div', { class: 'empty', text: S.lista.length ? 'Nenhum aparelho com esse filtro.' : S.varrendo ? 'Procurando aparelhos…' : 'Nenhum aparelho ainda. Clique em “Varrer agora”.' }));
     corpo.append(el('div', { class: 'rd-dois' }, esquerda, detalhe()));
+  }
+
+  /** Pontos de atenção (rede-core.anomalias): recolhidos num resumo; cada um abre o aparelho. */
+  function atencao() {
+    const l = anomalias(S.lista, agora(), { gateway: S.estado?.interface?.gateway || '' });
+    if (!l.length) return '';
+    const N = { alta: 'Importante', media: 'Atenção', baixa: 'Leve' };
+    return el('details', { class: 'rd-atencao' + (l.some((a) => a.nivel === 'alta') ? ' alta' : ''), open: S.atencaoAberta || null,
+      ontoggle: (ev) => { S.atencaoAberta = ev.target.open; } },
+      el('summary', { text: `${l.length} ponto${l.length > 1 ? 's' : ''} de atenção` }),
+      el('ul', {}, ...l.map((a) => el('li', {},
+        el('button', { class: 'rd-at-item', onclick: () => abrir(a.macs[0]), 'aria-label': `${N[a.nivel]}: ${a.titulo}. Abrir o aparelho.` },
+          el('span', { class: 'rd-at-nivel ' + a.nivel, text: N[a.nivel] }),
+          el('span', { class: 'rd-at-txt' }, el('strong', { text: a.titulo }), el('span', { class: 'muted', text: a.detalhe })))))),
+      el('p', { class: 'rd-nota', text: 'Palpites a partir da tabela de vizinhos deste Mac, não uma certeza.' }));
   }
 
   function detalhe() {

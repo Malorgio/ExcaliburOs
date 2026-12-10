@@ -2,17 +2,17 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 678 itens: 505 feitos, 30 parciais, 143 faltam.
-- Ferramentas: 63 de 70.
+- Menus: 608 itens: 511 feitos, 30 parciais, 67 faltam; 70 fora do produto (não aparecem; decisão #163).
+- Ferramentas: 68 de 68.
 
-✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado)
+✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
 
 ## Ferramentas
 
 | Estado | Ferramenta | Tecla |
 | --- | --- | --- |
 | ✓ | Mover | V |
-| · | Prancheta | V |
+| ✓ | Prancheta | V |
 | ✓ | Letreiro retangular | M |
 | ✓ | Letreiro elíptico | M |
 | ✓ | Letreiro de linha única |  |
@@ -25,9 +25,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Varinha mágica | W |
 | ✓ | Corte demarcado | C |
 | ✓ | Corte demarcado em perspectiva | C |
-| · | Fatia | C |
-| · | Seleção de fatia | C |
-| · | Quadro | K |
+| ✓ | Quadro | K |
 | ✓ | Conta-gotas | I |
 | ✓ | Classificador de cores | I |
 | ✓ | Régua | I |
@@ -42,11 +40,11 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Pincel | B |
 | ✓ | Lápis | B |
 | ✓ | Substituição de cor | B |
-| · | Pincel misturador | B |
+| ✓ | Pincel misturador | B |
 | ✓ | Carimbo | S |
 | ✓ | Carimbo de padrão | S |
 | ✓ | Pincel do histórico | Y |
-| · | Pincel do histórico da arte | Y |
+| ✓ | Pincel do histórico da arte | Y |
 | ✓ | Borracha | E |
 | ✓ | Borracha de plano de fundo | E |
 | ✓ | Borracha mágica | E |
@@ -55,7 +53,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Desfoque |  |
 | ✓ | Nitidez |  |
 | ✓ | Borrar |  |
-| · | Pincel de ajuste |  |
+| ✓ | Pincel de ajuste |  |
 | ✓ | Subexposição | O |
 | ✓ | Superexposição | O |
 | ✓ | Esponja | O |
@@ -105,20 +103,20 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Exportar › Exportar como… | ⌥⇧⌘W |  |
 | ✓ | Exportar › Preferências de exportação… |  |  |
 | ◐ | Exportar › Salvar para Web (legado)… | ⌥⇧⌘S | Abre a janela Exportar como; sem comparação lado a lado. |
-| · | Exportar › Pranchetas em arquivos… |  |  |
-| · | Exportar › Pranchetas em PDF… |  |  |
+| ✓ | Exportar › Pranchetas em arquivos… |  |  |
+| ✓ | Exportar › Pranchetas em PDF… |  |  |
 | ✓ | Exportar › Camadas em arquivos… |  |  |
 | ✓ | Exportar › Composições de camadas em arquivos… |  |  |
 | · | Exportar › Tabelas de pesquisa de cores… |  |  |
 | · | Exportar › Conjuntos de dados como arquivos… |  |  |
 | · | Exportar › Demarcadores em arquivo vetorial… |  |  |
-| · | Exportar › Renderizar vídeo… |  |  |
+| – | Exportar › Renderizar vídeo… |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
 | · | Gerar › Recursos de imagem |  |  |
 | ✓ | Inserir incorporado… |  |  |
 | ✓ | Inserir vinculado… |  |  |
 | · | Empacotar… |  |  |
 | ✓ | Automatizar › Lote… |  |  |
-| · | Automatizar › Criar droplet… |  |  |
+| – | Automatizar › Criar droplet… |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ◐ | Automatizar › Cortar e endireitar fotos |  | Separa as fotos e corta cada uma; não gira. |
 | ✓ | Automatizar › Folha de contato II… |  |  |
 | · | Automatizar › Alteração de modo condicional… |  |  |
@@ -130,12 +128,12 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Scripts › Excluir todas as camadas vazias |  |  |
 | ✓ | Scripts › Achatar todos os efeitos de camada |  |  |
 | ✓ | Scripts › Achatar todas as máscaras |  |  |
-| · | Scripts › Gerenciador de eventos de scripts… |  |  |
+| – | Scripts › Gerenciador de eventos de scripts… |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ✓ | Scripts › Carregar arquivos na pilha… |  |  |
 | ✓ | Scripts › Estatísticas… |  |  |
-| · | Scripts › Procurar… |  |  |
+| – | Scripts › Procurar… |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | · | Importar › Conjuntos de dados variáveis… |  |  |
-| · | Importar › Quadros de vídeo em camadas… |  |  |
+| – | Importar › Quadros de vídeo em camadas… |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
 | · | Importar › Anotações… |  |  |
 | ◐ | Informações do arquivo… | ⌥⇧⌘I | Só leitura. |
 | ✓ | Imprimir… | ⌘P |  |
@@ -191,16 +189,16 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Limpar memória › Histórico de desfazer |  |  |
 | ✓ | Limpar memória › Área de transferência |  |  |
 | ✓ | Limpar memória › Históricos |  |  |
-| · | Limpar memória › Cache de vídeo |  |  |
+| – | Limpar memória › Cache de vídeo |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
 | ✓ | Limpar memória › Tudo |  |  |
 | · | Predefinições › Gerenciador de predefinições… |  |  |
-| · | Predefinições › Migrar predefinições |  |  |
-| · | Configurações de cores… | ⇧⌘K |  |
-| · | Atribuir perfil… |  |  |
-| · | Converter em perfil… |  |  |
+| – | Predefinições › Migrar predefinições |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
+| – | Configurações de cores… | ⇧⌘K | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Atribuir perfil… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Converter em perfil… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Atalhos de teclado… | ⌥⇧⌘K |  |
-| · | Menus… | ⌥⇧⌘M |  |
-| · | Barra de ferramentas… |  |  |
+| – | Menus… | ⌥⇧⌘M | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
+| – | Barra de ferramentas… |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
 | ✓ | Preferências › Geral… | ⌘K |  |
 | ✓ | Preferências › Interface… |  |  |
 | ✓ | Preferências › Espaço de trabalho… |  |  |
@@ -209,14 +207,14 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Preferências › Manipulação de arquivos… |  |  |
 | ✓ | Preferências › Exportação… |  |  |
 | ✓ | Preferências › Desempenho… |  |  |
-| · | Preferências › Discos de trabalho… |  |  |
+| – | Preferências › Discos de trabalho… |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
 | ✓ | Preferências › Cursores… |  |  |
 | ✓ | Preferências › Transparência e gama… |  |  |
 | ✓ | Preferências › Unidades e réguas… |  |  |
 | ✓ | Preferências › Guias, grade e fatias… |  |  |
-| · | Preferências › Plug-ins… |  |  |
+| – | Preferências › Plug-ins… |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ✓ | Preferências › Texto… |  |  |
-| · | Preferências › Controles aprimorados… |  |  |
+| – | Preferências › Controles aprimorados… |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
 | · | Preferências › Padrões RAW… |  |  |
 
 ## Imagem
@@ -225,12 +223,12 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | --- | --- | --- | --- |
 | · | Modo › Bitmap |  |  |
 | ◐ | Modo › Tons de cinza |  | Tira a cor de todas as camadas; o documento continua em RGB. |
-| · | Modo › Duotônico |  |  |
+| – | Modo › Duotônico |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | · | Modo › Cores indexadas |  |  |
 | ✓ | Modo › Cor RGB |  |  |
-| · | Modo › Cor CMYK |  |  |
-| · | Modo › Cor Lab |  |  |
-| · | Modo › Multicanal |  |  |
+| – | Modo › Cor CMYK |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Modo › Cor Lab |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Modo › Multicanal |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Modo › 8 bits/canal |  |  |
 | · | Modo › 16 bits/canal |  |  |
 | · | Modo › 32 bits/canal |  |  |
@@ -277,7 +275,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Variáveis › Definir… |  |  |
 | · | Variáveis › Conjuntos de dados… |  |  |
 | · | Aplicar conjunto de dados… |  |  |
-| · | Trapping… |  |  |
+| – | Trapping… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | · | Análise › Definir escala de medida… |  |  |
 | · | Análise › Selecionar pontos de dados › Personalizado… |  |  |
 | · | Análise › Registrar medidas |  |  |
@@ -294,10 +292,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Novo › Plano de fundo a partir da camada |  |  |
 | ✓ | Novo › Grupo… |  |  |
 | ✓ | Novo › Grupo a partir de camadas… |  |  |
-| · | Novo › Prancheta… |  |  |
-| · | Novo › Prancheta a partir de grupo |  |  |
-| · | Novo › Prancheta a partir de camadas… |  |  |
-| · | Novo › Quadro a partir de camadas |  |  |
+| ✓ | Novo › Prancheta… |  |  |
+| ✓ | Novo › Prancheta a partir de grupo |  |  |
+| ✓ | Novo › Prancheta a partir de camadas… |  |  |
+| – | Novo › Quadro a partir de camadas |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
 | ✓ | Novo › Camada via cópia | ⌘J |  |
 | ✓ | Novo › Camada via recorte | ⇧⌘J |  |
 | ✓ | Novo › Nova camada de texto |  |  |
@@ -398,30 +396,30 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Objetos inteligentes › Modo de pilha › Variância |  |  |
 | ✓ | Objetos inteligentes › Modo de pilha › Nenhum |  |  |
 | ✓ | Objetos inteligentes › Rasterizar |  |  |
-| · | Camadas de vídeo › Nova camada de vídeo em branco |  |  |
-| · | Camadas de vídeo › Nova camada de vídeo a partir de arquivo… |  |  |
-| · | Camadas de vídeo › Inserir quadro em branco |  |  |
-| · | Camadas de vídeo › Duplicar quadro |  |  |
-| · | Camadas de vídeo › Excluir quadro |  |  |
-| · | Camadas de vídeo › Substituir filmagem… |  |  |
-| · | Camadas de vídeo › Interpretar filmagem… |  |  |
-| · | Camadas de vídeo › Mostrar vídeo alterado |  |  |
-| · | Camadas de vídeo › Restaurar quadro |  |  |
-| · | Camadas de vídeo › Restaurar todos os quadros |  |  |
-| · | Camadas de vídeo › Recarregar quadro |  |  |
-| · | Camadas de vídeo › Rasterizar |  |  |
+| – | Camadas de vídeo › Nova camada de vídeo em branco |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Camadas de vídeo › Nova camada de vídeo a partir de arquivo… |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Camadas de vídeo › Inserir quadro em branco |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Camadas de vídeo › Duplicar quadro |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Camadas de vídeo › Excluir quadro |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Camadas de vídeo › Substituir filmagem… |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Camadas de vídeo › Interpretar filmagem… |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Camadas de vídeo › Mostrar vídeo alterado |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Camadas de vídeo › Restaurar quadro |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Camadas de vídeo › Restaurar todos os quadros |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Camadas de vídeo › Recarregar quadro |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Camadas de vídeo › Rasterizar |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
 | ✓ | Rasterizar › Texto |  |  |
 | ✓ | Rasterizar › Forma |  |  |
 | ✓ | Rasterizar › Conteúdo do preenchimento |  |  |
 | ✓ | Rasterizar › Máscara vetorial |  |  |
 | ✓ | Rasterizar › Objeto inteligente |  |  |
-| · | Rasterizar › Vídeo |  |  |
+| – | Rasterizar › Vídeo |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
 | ✓ | Rasterizar › Estilo de camada |  |  |
 | ✓ | Rasterizar › Camada |  |  |
 | ✓ | Rasterizar › Todas as camadas |  |  |
 | ✓ | Rasterizar › Rasterizar texto |  |  |
 | ✓ | Rasterizar › Rasterizar forma |  |  |
-| · | Nova fatia baseada em camada |  |  |
+| – | Nova fatia baseada em camada |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
 | ✓ | Agrupar camadas | ⌘G |  |
 | ✓ | Desagrupar camadas | ⇧⌘G |  |
 | ✓ | Ocultar camadas | ⌘, |  |
@@ -529,9 +527,9 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Tamanho da visualização de fontes › Extragrande |  |  |
 | · | Tamanho da visualização de fontes › Enorme |  |  |
 | · | Opções de idioma › Recursos padrão |  |  |
-| · | Opções de idioma › Recursos do Leste Asiático |  |  |
-| · | Opções de idioma › Recursos do Oriente Médio |  |  |
-| · | Opções de idioma › Compositor do Oriente Médio e Sul da Ásia |  |  |
+| – | Opções de idioma › Recursos do Leste Asiático |  | Composição de idiomas do Leste Asiático e do Oriente Médio: o produto é em português; volta se houver tradução para esses idiomas. |
+| – | Opções de idioma › Recursos do Oriente Médio |  | Composição de idiomas do Leste Asiático e do Oriente Médio: o produto é em português; volta se houver tradução para esses idiomas. |
+| – | Opções de idioma › Compositor do Oriente Médio e Sul da Ásia |  | Composição de idiomas do Leste Asiático e do Oriente Médio: o produto é em português; volta se houver tradução para esses idiomas. |
 | ✓ | Atualizar todas as camadas de texto |  |  |
 | · | Substituir todas as fontes ausentes |  |  |
 | · | Resolver fontes ausentes… |  |  |
@@ -651,42 +649,42 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Outros › Deslocamento… |  |  |
 | ✓ | Outros › Cor para alfa… |  |  |
 | ✓ | Plug-ins › (lista do documento) | | |
-| · | Plug-ins › Instalar plug-in… |  |  |
+| – | Plug-ins › Instalar plug-in… |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 
 ## Exibir
 
 | Estado | Item | Atalho | Observação |
 | --- | --- | --- | --- |
-| · | Configuração de prova › Personalizado… |  |  |
-| · | Configuração de prova › CMYK de trabalho |  |  |
-| · | Configuração de prova › Chapa ciano de trabalho |  |  |
-| · | Configuração de prova › Chapa magenta de trabalho |  |  |
-| · | Configuração de prova › Chapa amarela de trabalho |  |  |
-| · | Configuração de prova › Chapa preta de trabalho |  |  |
-| · | Configuração de prova › Chapas CMY de trabalho |  |  |
+| – | Configuração de prova › Personalizado… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Configuração de prova › CMYK de trabalho |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Configuração de prova › Chapa ciano de trabalho |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Configuração de prova › Chapa magenta de trabalho |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Configuração de prova › Chapa amarela de trabalho |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Configuração de prova › Chapa preta de trabalho |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Configuração de prova › Chapas CMY de trabalho |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Configuração de prova › RGB Macintosh legado (Gamma 1.8) |  |  |
-| · | Configuração de prova › RGB padrão da Internet (sRGB) |  |  |
-| · | Configuração de prova › RGB do monitor |  |  |
+| – | Configuração de prova › RGB padrão da Internet (sRGB) |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Configuração de prova › RGB do monitor |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Configuração de prova › Daltonismo - tipo protanopia |  |  |
 | ✓ | Configuração de prova › Daltonismo - tipo deuteranopia |  |  |
 | ✓ | Cores de prova | ⌘Y |  |
-| · | Aviso de gama | ⇧⌘Y |  |
-| · | Proporção de pixels › Proporção de pixels personalizada… |  |  |
-| · | Proporção de pixels › Quadrado |  |  |
-| · | Proporção de pixels › D1/DV NTSC (0.91) |  |  |
-| · | Proporção de pixels › D1/DV PAL (1.09) |  |  |
-| · | Proporção de pixels › D1/DV NTSC widescreen (1.21) |  |  |
-| · | Proporção de pixels › HDV 1080/DVCPRO HD 720 (1.33) |  |  |
-| · | Proporção de pixels › D1/DV PAL widescreen (1.46) |  |  |
-| · | Proporção de pixels › DVCPRO HD 1080/HDV 1080 (1.5) |  |  |
-| · | Proporção de pixels › Anamórfico 2:1 (2) |  |  |
-| · | Correção da proporção de pixels |  |  |
+| – | Aviso de gama | ⇧⌘Y | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
+| – | Proporção de pixels › Proporção de pixels personalizada… |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Proporção de pixels › Quadrado |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Proporção de pixels › D1/DV NTSC (0.91) |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Proporção de pixels › D1/DV PAL (1.09) |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Proporção de pixels › D1/DV NTSC widescreen (1.21) |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Proporção de pixels › HDV 1080/DVCPRO HD 720 (1.33) |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Proporção de pixels › D1/DV PAL widescreen (1.46) |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Proporção de pixels › DVCPRO HD 1080/HDV 1080 (1.5) |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Proporção de pixels › Anamórfico 2:1 (2) |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
+| – | Correção da proporção de pixels |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
 | · | Opções de visualização de 32 bits… |  |  |
 | ✓ | Aumentar zoom | ⌘= |  |
 | ✓ | Diminuir zoom | ⌘- |  |
 | ✓ | Ajustar à tela | ⌘0 |  |
 | ✓ | Ajustar camada(s) à tela |  |  |
-| · | Ajustar prancheta à tela |  |  |
+| ✓ | Ajustar prancheta à tela |  |  |
 | ✓ | 100% | ⌘1 |  |
 | ✓ | 200% |  |  |
 | ✓ | Tamanho de impressão |  |  |
@@ -707,7 +705,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Mostrar › Guias da prancheta |  |  |
 | ✓ | Mostrar › Contagem |  |  |
 | ✓ | Mostrar › Guias inteligentes |  |  |
-| · | Mostrar › Fatias |  |  |
+| – | Mostrar › Fatias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
 | ✓ | Mostrar › Anotações |  |  |
 | ✓ | Mostrar › Grade de pixels |  |  |
 | · | Mostrar › Visualização do pincel |  |  |
@@ -720,7 +718,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Encaixar em › Guias |  |  |
 | ✓ | Encaixar em › Grade |  |  |
 | ✓ | Encaixar em › Camadas |  |  |
-| · | Encaixar em › Fatias |  |  |
+| – | Encaixar em › Fatias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
 | ✓ | Encaixar em › Limites do documento |  |  |
 | ✓ | Encaixar em › Tudo |  |  |
 | · | Guias › Editar guias selecionadas |  |  |
@@ -732,8 +730,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Guias › Nova guia… |  |  |
 | ✓ | Guias › Novo layout de guias… |  |  |
 | ✓ | Guias › Novas guias a partir da forma |  |  |
-| · | Bloquear fatias |  |  |
-| · | Limpar fatias |  |  |
+| – | Bloquear fatias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
+| – | Limpar fatias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
 | ✓ | Visualização de padrão |  |  |
 | · | Visualização de pixel art |  |  |
 
@@ -751,21 +749,21 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Organizar › 4 janelas |  |  |
 | ✓ | Organizar › 6 janelas |  |  |
 | ✓ | Organizar › Consolidar tudo em guias |  |  |
-| · | Organizar › Cascata |  |  |
+| – | Organizar › Cascata |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
 | ✓ | Organizar › Lado a lado |  |  |
-| · | Organizar › Flutuar na janela |  |  |
-| · | Organizar › Flutuar tudo em janelas |  |  |
+| – | Organizar › Flutuar na janela |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
+| – | Organizar › Flutuar tudo em janelas |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
 | ✓ | Organizar › Corresponder zoom |  |  |
 | ✓ | Organizar › Corresponder local |  |  |
 | ✓ | Organizar › Corresponder rotação |  |  |
 | ✓ | Organizar › Corresponder tudo |  |  |
-| · | Organizar › Nova janela |  |  |
+| – | Organizar › Nova janela |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
 | ✓ | Espaço de trabalho › Essenciais |  |  |
 | ✓ | Espaço de trabalho › Fotografia |  |  |
 | ✓ | Espaço de trabalho › Pintura |  |  |
 | ✓ | Espaço de trabalho › Pixel art |  |  |
 | ✓ | Espaço de trabalho › Gráficos e Web |  |  |
-| · | Espaço de trabalho › Movimento |  |  |
+| – | Espaço de trabalho › Movimento |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
 | ✓ | Espaço de trabalho › (lista do documento) | | |
 | ✓ | Espaço de trabalho › Redefinir espaço de trabalho |  |  |
 | ✓ | Espaço de trabalho › Novo espaço de trabalho… |  |  |
@@ -800,11 +798,11 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Formas |  |  |
 | ✓ | Estilos |  |  |
 | ✓ | Amostras | F6 |  |
-| · | Linha do tempo |  |  |
+| – | Linha do tempo |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
 | ✓ | Predefinições de ferramentas |  |  |
 | ✓ | Opções |  |  |
 | ✓ | Ferramentas |  |  |
-| · | Barra de tarefas contextual |  |  |
+| – | Barra de tarefas contextual |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ✓ | (lista do documento) | | |
 
 ## Ajuda

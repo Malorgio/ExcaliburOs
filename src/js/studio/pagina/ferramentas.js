@@ -4,7 +4,7 @@ import { I } from '../icones.js';
 import { num, lista, seg, btnIcone, amostra } from '../ui.js';
 import * as C from '../caminho.js';
 import * as V from '../vetor/doc.js';
-import { PESOS } from '../foto/ferramentas.js';
+import { PESOS } from '../foto/pesos.js';
 import * as T from './texto.js';
 import * as D from './doc.js';
 import { ajustar, addPag } from './comandos.js';

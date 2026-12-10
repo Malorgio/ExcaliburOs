@@ -5,7 +5,7 @@ import { invoke, listen, pickSave } from '../api.js';
 import * as wm from '../windows/wm.js';
 import { el, clear, toast, errMsg, confirmBox, ask, overlayHooks } from '../util.js';
 import { exportMarkdown } from '../export.js';
-import { tamanho, uso, rotuloConfirmacao, rotuloNovo, csv, relatorio, inicioPeriodo, nomeAparelho, TIPOS, DICA_FS } from './usb-core.js';
+import { tamanho, uso, rotuloConfirmacao, rotuloNovo, csv, relatorio, inicioPeriodo, nomeAparelho, resumo, alertas, TIPOS, DICA_FS } from './usb-core.js';
 
 const SV = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const IC = {
@@ -213,10 +213,24 @@ export async function mount(root) {
         try { await invoke('fs_write_text', { path: p, content: csv(S.eventos) }); toast(`Exportado: ${p.split('/').pop()}`, false, { app: 'usb' }); } catch (e) { T(e); }
       } }),
       el('button', { class: 'btn', text: 'Relatório em PDF', onclick: () => exportMarkdown('pdf', { md: relatorio({ linhas: S.eventos, homologados: S.homol, inventario: S.inv }), title: 'Relatório de USB' }) })),
+    resumoHist(),
     S.eventos.length ? el('table', { class: 'ub-tab' }, el('thead', {}, el('tr', {}, ...['Quando', 'Quem', 'Evento', 'Aparelho', 'Detalhe'].map((t) => el('th', { text: t })))),
       el('tbody', {}, ...S.eventos.map(([at, a, t, k, n, d]) => el('tr', { class: /não homologado|falha|automaticamente/.test(t + d) ? 'ub-alerta' : '' },
         el('td', { text: quando(at) }), el('td', { text: ATOR[a] || a }), el('td', { text: t }), el('td', { text: n || k || '—' }), el('td', { text: d })))))
       : el('div', { class: 'empty', text: 'Nada registrado neste período.' }));
+  }
+
+  /** Números do período e aparelhos fora da lista (usb-core.resumo/alertas), acima da tabela. */
+  function resumoHist() {
+    if (!S.eventos.length) return '';
+    const r = resumo(S.eventos), al = alertas(S.eventos);
+    const num = (n, t) => el('div', { class: 'ub-num' }, el('strong', { text: String(n) }), el('span', { class: 'muted', text: t }));
+    return el('div', { class: 'ub-resumo col' },
+      el('div', { class: 'ub-nums', role: 'group', 'aria-label': 'Resumo do período' },
+        num(r.conexoes, 'conexões'), num(r.naoHomologados, 'não homologados'), num(r.ejetadosAuto, 'ejetados sozinhos'),
+        num(r.formatacoes, 'formatações'), num(r.apagamentos, 'apagamentos'), num(r.falhas, 'falhas')),
+      al.length ? el('div', { class: 'ub-fora' }, el('span', { class: 'ub-rot', text: 'Fora da lista' }),
+        ...al.slice(0, 6).map((a) => el('span', { class: 'ub-chip', title: a.chave, text: `${a.nome || a.chave} · ${a.vezes}×${a.ejetado ? ' · ejetado' : ''}` }))) : '');
   }
 
   function ajustes(corpo) {

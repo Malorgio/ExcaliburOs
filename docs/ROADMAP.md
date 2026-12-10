@@ -73,8 +73,8 @@ Visão da rede local e sincronização do celular sem fricção.
       revogação pelos dois lados (lado do computador pronto: "Elo automático" liga o Elo quando o celular pareado aparece;
       falta o app do celular)
 - [ ] Interface de adaptadores para roteadores com API (banda por aparelho, bloqueio, limites), desabilitada sem equipamento compatível
-- [ ] Ferramentas da Nova para consultar aparelhos e apontar anomalias, com auditoria (consultar, apelidar e varrer, com Registro,
-      prontas; apontar anomalias, não)
+- [ ] Ferramentas da Nova para consultar aparelhos e apontar anomalias, com auditoria (consultar, apelidar, varrer e apontar
+      anomalias, com Registro; decisão #160; falta rodar `node --test` e o autoteste com uma rede real)
 
 ## 0.6 · Gestor de USB
 
@@ -87,7 +87,7 @@ Unidades móveis com segurança, no macOS, no Windows e no Linux.
       e do sistema nunca aparecem como formatáveis; confirmação digitando o rótulo (macOS conferido no autoteste com imagem de disco:
       exFAT/GPT pela janela, FAT32/MBR, zeros, ejetar, disco interno recusado; NTFS e ext4 só no Linux/Windows, não testados)
 - [ ] Lista de aparelhos homologados, alerta e ejeção automática do que não está nela; histórico de conexões e de formatações
-- [ ] Relatórios com exportação CSV e PDF; ferramentas da Nova com confirmação e auditoria
+- [ ] Relatórios com exportação CSV e PDF; ferramentas da Nova com confirmação e auditoria (Nova consulta histórico, gera relatório e liga a vigilância, decisão #161; falta o PDF conferido no app e rodar `node --test` e o autoteste)
 - [x] Bloqueio real e modo somente leitura aparecem desabilitados e explicados enquanto exigirem extensão de sistema (USB › Ajustes)
 
 ## 1.0 · Lançamento
@@ -95,10 +95,8 @@ Unidades móveis com segurança, no macOS, no Windows e no Linux.
 - [ ] Acessibilidade revisada app a app (leitor de tela, teclado, foco, contraste)
 - [ ] Listas grandes medidas com cerca de mil itens (Camelot › CRM, Livreiro, Fluxo) e paginadas onde pesar
 - [ ] Meta de RAM documentada e cumprida numa máquina de 4–8 GB
-- [ ] Itens de menu ainda desabilitados no Estúdio e no Escritório reduzidos ao que não faz sentido no produto
-      (andamento em 2026-12-08: Foto 455 → 505 de 678 com Janela › Organizar e Texto › OpenType; clique direito com submenus nos três;
-      o que falta por item em `docs/studio/inventario-{foto,vetor,pagina}.md`, gerado por `node tools/studio-inventario.mjs`)
-- [ ] Escritório › PDF: ler, anotar, juntar e assinar
+- [x] Itens de menu ainda desabilitados no Estúdio e no Escritório reduzidos ao que não faz sentido no produto — Estúdio (decisão #163: 167 itens fora, desabilitados Foto 193 → 112, Vetor 144 → 84, Página 46 → 20) e Escritório (#166: 3 fora, ficam 12 que esperam o motor); `studio-inventario.mjs --conferir` rodado no Mac em 2026-12-09 (Foto 511/608, Vetor 575/659, Página 348/374)
+- [ ] Escritório › PDF: ler, anotar, juntar e assinar — escrito (decisão #171: tela com páginas, anotar, assinatura visual e juntar; comandos em `pdf_edit.rs`), conferido só na prévia com `invoke` simulado. Falta para marcar: compilar, `cargo test` e o passo do autoteste no Mac; depois, posições cientes do /Rotate e escolher o lugar clicando na página
 
 ---
 

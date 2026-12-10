@@ -80,6 +80,45 @@ export function filtrar(lista, { q = '', online = false } = {}) {
     && (!t || [nomeDe(d), d.ip, d.mac, d.fabricante, d.nome].some((v) => sem(v).includes(t))));
 }
 
+const NIVEL = { alta: 0, media: 1, baixa: 2 };
+const desconhecido = (d) => !d.confiavel && !d.papel;
+
+/**
+ * Pontos de atenção na rede, só com o que o Mac já sabe (tabela ARP + histórico). Palpites, nunca acusação:
+ * o texto diz o que foi visto e o que pode ser. `gateway` é o IP do roteador (rede_estado.interface.gateway).
+ * Devolve [{ nivel: 'alta'|'media'|'baixa', tipo, titulo, detalhe, macs }], do mais grave ao mais leve.
+ */
+export function anomalias(lista, agora, { gateway = '' } = {}) {
+  const on = (lista || []).filter((d) => d.online);
+  const out = [];
+  // mesmo IP em dois MACs ao mesmo tempo: conflito de endereço ou alguém respondendo no lugar de outro (ARP spoofing)
+  const porIp = new Map();
+  for (const d of on) if (d.ip) porIp.set(d.ip, [...(porIp.get(d.ip) || []), d]);
+  for (const [ip, ds] of porIp) if (ds.length > 1) {
+    const doRoteador = ip === gateway || ds.some((d) => d.papel === 'roteador');
+    out.push({ nivel: 'alta', tipo: doRoteador ? 'roteador-duplicado' : 'ip-duplicado', macs: ds.map((d) => d.mac),
+      titulo: doRoteador ? 'Mais de um aparelho responde como o roteador' : `Dois aparelhos com o mesmo IP (${ip})`,
+      detalhe: `${ds.map(nomeDe).join(' e ')} usam ${ip}. Pode ser um conflito de endereço ou alguém se passando por ${doRoteador ? 'o roteador para ver o tráfego' : 'outro aparelho'}. Confira se você reconhece os dois.` });
+  }
+  // roteador trocado: um aparelho que não é o roteador conhecido está no IP do gateway
+  if (gateway) for (const d of on) if (d.ip === gateway && d.papel !== 'roteador' && !(porIp.get(gateway)?.length > 1))
+    out.push({ nivel: 'alta', tipo: 'roteador-novo', macs: [d.mac], titulo: 'O roteador mudou',
+      detalhe: `${nomeDe(d)} (MAC ${d.mac}) agora responde no endereço do roteador (${gateway}). É normal se você trocou de roteador; se não, confira.` });
+  // muitos aparelhos novos de uma vez (alguém entrou com a senha do Wi‑Fi? rede de convidados aberta?)
+  const novosHora = (lista || []).filter((d) => desconhecido(d) && agora - d.primeiro < 3600);
+  if (novosHora.length >= 5) out.push({ nivel: 'media', tipo: 'muitos-novos', macs: novosHora.map((d) => d.mac),
+    titulo: `${novosHora.length} aparelhos novos na última hora`,
+    detalhe: 'Mais aparelhos do que o normal entraram de uma vez. Se não foi uma visita, pode valer trocar a senha do Wi‑Fi.' });
+  for (const d of on) {
+    if (!desconhecido(d) || novosHora.length >= 5 && novosHora.includes(d)) continue;
+    if (agora - d.primeiro < 86400) out.push({ nivel: 'media', tipo: 'novo', macs: [d.mac], titulo: `Aparelho novo: ${nomeDe(d)}`,
+      detalhe: `Apareceu ${haQuanto(d.primeiro, agora)} e ainda não foi confirmado. Se for seu, marque “Conheço este aparelho”.` });
+    else if (d.desde && agora - d.desde > 12 * 3600) out.push({ nivel: 'baixa', tipo: 'desconhecido-longo', macs: [d.mac], titulo: `Não confirmado e online há ${duracao(agora - d.desde)}: ${nomeDe(d)}`,
+      detalhe: 'Um aparelho que você ainda não confirmou está ligado há bastante tempo.' });
+  }
+  return out.sort((a, b) => NIVEL[a.nivel] - NIVEL[b.nivel]);
+}
+
 /** Ações que exigem um roteador com API: aparecem, mas desligadas e explicadas. */
 export const SEM_API = [
   ['Banda deste aparelho', 'Quanto cada aparelho usa só o roteador sabe.'],

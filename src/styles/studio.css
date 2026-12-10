@@ -2,7 +2,10 @@
 .win-body > .studio { height: 100%; display: flex; flex-direction: column; min-height: 0; }
 
 /* ---- Casca dos editores (Foto, Vetor e Página) ---- */
-.es { position: absolute; inset: 0; display: flex; flex-direction: column; min-width: 0; font-size: 12px; background: var(--bg); color: var(--text); overflow: hidden; --pal: color-mix(in srgb, var(--text) 10%, var(--bg)); }
+.es { position: absolute; inset: 0; display: flex; flex-direction: column; min-width: 0; font-size: 12px; background: var(--bg); color: var(--text); overflow: hidden; --pal: color-mix(in srgb, var(--text) 10%, var(--bg)); --aba: color-mix(in srgb, var(--text) 10%, var(--bg)); }
+/* área em volta da tela mais escura no tema claro (fixo ou automático): a prancheta branca se destaca */
+:root[data-theme="light"] .es { --pal: color-mix(in srgb, var(--text) 24%, var(--bg)); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]):not([data-theme="light"]) .es { --pal: color-mix(in srgb, var(--text) 24%, var(--bg)); } }
 .es button { font: inherit; color: inherit; }
 .es-ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; display: block; pointer-events: none; }
 .es-ib { border: 0; background: none; border-radius: var(--radius-sm, 6px); padding: 4px; display: inline-flex; align-items: center; justify-content: center; cursor: default; flex: none; }
@@ -26,7 +29,7 @@
 .es-centro { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .es-abas { display: flex; height: 28px; flex: none; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
 .es-aba { display: flex; align-items: center; gap: 4px; padding: 0 4px 0 11px; border-right: 1px solid var(--border); white-space: nowrap; color: var(--muted); }
-.es-aba.on { color: var(--text); background: var(--pal); }
+.es-aba.on { color: var(--text); background: var(--aba); } /* a aba não escurece junto com o palco no tema claro (#176) */
 .es-aba .es-ic { width: 12px; height: 12px; } .es-aba .es-ib { padding: 3px; }
 .es-palco { flex: 1; position: relative; overflow: hidden; background: var(--pal); min-height: 0; touch-action: none; }
 .es-palco canvas { position: absolute; inset: 0; }

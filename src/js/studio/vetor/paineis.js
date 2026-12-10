@@ -12,7 +12,7 @@ import { PAINEIS2 } from './paineis2.js';
 import { PAINEIS3 } from './paineis3.js';
 import { COMANDOS, pf, efeito, trocar } from './comandos.js';
 import { MODOS } from '../foto/mistura.js';
-import { PESOS } from '../foto/ferramentas.js';
+import { PESOS } from '../foto/pesos.js';
 
 const roda = (A, id, a) => { const c = COMANDOS[id]; if (c && (!c.on || c.on(A, a))) c.run(A, a); };
 const nada = (no, t) => no.append(el('p', { class: 'muted es-nota', text: t })), S = (A) => (A.s ? D.selecionados(A.d) : []);

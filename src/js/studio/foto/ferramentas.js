@@ -1,4 +1,6 @@
 // Ferramentas da Foto, na ordem e com as teclas da especificação (foto-spec §3.2). `pronta: false` = ainda não existe.
+import { ferramentaPrancheta } from './prancheta.js';
+import { PESOS } from './pesos.js';
 import { ligarCampo } from '../ortografia.js';
 import { I } from '../icones.js';
 import { num, lista, caixa, seg, amostra, btnIcone } from '../ui.js';
@@ -14,25 +16,39 @@ import * as C from '../caminho.js';
 import { luma, hex2rgb, rgb2hex, cssDegrade } from '../cor.js';
 import { EDICAO, criarTransformar } from './transformar.js';
 import { rasterVm } from './inteligente.js';
+import { AJUSTES, valoresPadrao } from './ajustes.js';
+
+/** Pincel de ajuste (decisão #172): o que ele pinta → [rótulo, ajuste, valores a partir da quantidade de −100 a 100]. */
+export const PIN_AJ = {
+  brilho: ['Brilho', 'brightnessContrast', (k) => ({ brilho: k * 1.5 })],
+  contraste: ['Contraste', 'brightnessContrast', (k) => ({ contraste: k })],
+  exposicao: ['Exposição', 'exposure', (k) => ({ exposicao: k / 25 })],
+  saturacao: ['Saturação', 'hueSaturation', (k) => ({ s: k })],
+  vibracao: ['Vibração', 'vibrance', (k) => ({ vibracao: k })],
+  matiz: ['Matiz', 'hueSaturation', (k) => ({ h: k * 1.8 })],
+  pb: ['Preto e branco', 'blackWhite', () => ({})],
+};
+/** Pincel do histórico da arte: comprimento (× tamanho), espalhamento e curva de cada estilo. */
+export const ESTILOS_ARTE = { curto: ['Apertado curto', 3, 0.6, 0], medio: ['Apertado médio', 6, 0.8, 0], longo: ['Apertado longo', 12, 1, 0], solto: ['Solto médio', 7, 1.6, 0], soltoLongo: ['Solto longo', 14, 1.8, 0], pontilhado: ['Pontilhado', 0, 1.4, 0], enrolado: ['Apertado curto enrolado', 5, 0.7, 1] };
 
 const f = (id, nome, tecla, ic, pronta) => ({ id, nome, tecla, icone: I[ic], ...(pronta === false ? { pronta: false } : {}) });
 export const GRUPOS = [
-  [f('move', 'Mover', 'V', 'mover'), f('artboard', 'Prancheta', 'V', 'prancheta', false)],
+  [f('move', 'Mover', 'V', 'mover'), f('artboard', 'Prancheta', 'V', 'prancheta')],
   [f('rectMarquee', 'Letreiro retangular', 'M', 'marcaRet'), f('ellipseMarquee', 'Letreiro elíptico', 'M', 'marcaElip'), f('singleRowMarquee', 'Letreiro de linha única', '', 'marcaLin'), f('singleColumnMarquee', 'Letreiro de coluna única', '', 'marcaCol')],
   [f('lasso', 'Laço', 'L', 'laco'), f('polygonLasso', 'Laço poligonal', 'L', 'lacoPol'), f('magneticLasso', 'Laço magnético', 'L', 'lacoMag')],
   [f('objectSelection', 'Seleção de objeto', 'W', 'selObj'), f('quickSelection', 'Seleção rápida', 'W', 'selRap'), f('magicWand', 'Varinha mágica', 'W', 'varinha')],
-  [f('crop', 'Corte demarcado', 'C', 'corte'), f('perspectiveCrop', 'Corte demarcado em perspectiva', 'C', 'cortePersp'), f('slice', 'Fatia', 'C', 'fatia', false), f('sliceSelect', 'Seleção de fatia', 'C', 'fatiaSel', false)],
-  [f('frame', 'Quadro', 'K', 'quadro', false)],
+  [f('crop', 'Corte demarcado', 'C', 'corte'), f('perspectiveCrop', 'Corte demarcado em perspectiva', 'C', 'cortePersp')], // Fatia e Seleção de fatia: fora do produto (#163)
+  [f('frame', 'Quadro', 'K', 'quadro')],
   [f('eyedropper', 'Conta-gotas', 'I', 'contaGotas'), f('colorSampler', 'Classificador de cores', 'I', 'amostrador'), f('ruler', 'Régua', 'I', 'regua'), f('note', 'Anotação', 'I', 'nota'), f('count', 'Contagem', 'I', 'contagem')],
   ['sep'],
   [f('spotHealing', 'Pincel de recuperação para manchas', 'J', 'curativo'), f('remove', 'Remover', 'J', 'remover'), f('healing', 'Pincel de recuperação', 'J', 'curar'), f('patch', 'Correção', 'J', 'remendo'), f('contentAwareMove', 'Mover sensível ao conteúdo', 'J', 'moverCont'), f('redEye', 'Olhos vermelhos', 'J', 'olho')],
-  [f('brush', 'Pincel', 'B', 'pincel'), f('pencil', 'Lápis', 'B', 'lapis'), f('colorReplacement', 'Substituição de cor', 'B', 'subCor'), f('mixerBrush', 'Pincel misturador', 'B', 'misturador', false)],
+  [f('brush', 'Pincel', 'B', 'pincel'), f('pencil', 'Lápis', 'B', 'lapis'), f('colorReplacement', 'Substituição de cor', 'B', 'subCor'), f('mixerBrush', 'Pincel misturador', 'B', 'misturador')],
   [f('cloneStamp', 'Carimbo', 'S', 'carimbo'), f('patternStamp', 'Carimbo de padrão', 'S', 'carimboPad')],
-  [f('historyBrush', 'Pincel do histórico', 'Y', 'histPincel'), f('artHistoryBrush', 'Pincel do histórico da arte', 'Y', 'histArte', false)],
+  [f('historyBrush', 'Pincel do histórico', 'Y', 'histPincel'), f('artHistoryBrush', 'Pincel do histórico da arte', 'Y', 'histArte')],
   [f('eraser', 'Borracha', 'E', 'borracha'), f('backgroundEraser', 'Borracha de plano de fundo', 'E', 'borrachaFundo'), f('magicEraser', 'Borracha mágica', 'E', 'borrachaMag')],
   [f('gradient', 'Degradê', 'G', 'degrade'), f('paintBucket', 'Lata de tinta', 'G', 'balde')],
   [f('blur', 'Desfoque', '', 'gota'), f('sharpen', 'Nitidez', '', 'triang'), f('smudge', 'Borrar', '', 'dedo')],
-  [f('adjustmentBrush', 'Pincel de ajuste', '', 'ajustePincel', false)],
+  [f('adjustmentBrush', 'Pincel de ajuste', '', 'ajustePincel')],
   [f('dodge', 'Subexposição', 'O', 'clarear'), f('burn', 'Superexposição', 'O', 'escurecer'), f('sponge', 'Esponja', 'O', 'esponja')],
   ['sep'],
   [f('pen', 'Caneta', 'P', 'caneta'), f('freeformPen', 'Caneta de forma livre', 'P', 'canetaLivre'), f('curvaturePen', 'Caneta de curvatura', 'P', 'canetaCurva'), f('addAnchorPoint', 'Adicionar ponto de ancoragem', '', 'penaMais'), f('deleteAnchorPoint', 'Excluir ponto de ancoragem', '', 'penaMenos'), f('convertPoint', 'Converter ponto', '', 'converter')],
@@ -42,7 +58,7 @@ export const GRUPOS = [
   ['sep'],
   [f('hand', 'Mão', 'H', 'mao'), f('rotateView', 'Girar visualização', 'R', 'girarVista')], [f('zoom', 'Zoom', 'Z', 'zoom')],
 ].map((g) => g);
-const PINTA = new Set(['brush', 'pencil', 'eraser', 'cloneStamp', 'patternStamp', 'historyBrush', 'blur', 'sharpen', 'smudge', 'dodge', 'burn', 'sponge', 'spotHealing', 'remove', 'healing', 'colorReplacement', 'backgroundEraser', 'quickSelection']);
+const PINTA = new Set(['brush', 'pencil', 'eraser', 'cloneStamp', 'patternStamp', 'historyBrush', 'blur', 'sharpen', 'smudge', 'dodge', 'burn', 'sponge', 'spotHealing', 'remove', 'healing', 'colorReplacement', 'backgroundEraser', 'quickSelection', 'mixerBrush', 'artHistoryBrush', 'adjustmentBrush']);
 const SEL = new Set(['rectMarquee', 'ellipseMarquee', 'singleRowMarquee', 'singleColumnMarquee', 'lasso', 'polygonLasso', 'magneticLasso', 'quickSelection', 'magicWand', 'patch', 'contentAwareMove', 'objectSelection']);
 const FORMA = new Set(['rectangle', 'ellipseShape', 'triangle', 'polygon', 'star', 'line', 'customShape']);
 /** Fonte do carimbo com escala, rotação e espelho em volta do ponto de origem (bilinear). */
@@ -57,6 +73,7 @@ export function fonteGirada(le, o) {
 export const opcoesPadrao = () => {
   const b = { r: 15, dur: 1, op: 100, fluxo: 100, modo: 'normal', suav: 10, esp: 25, red: 100, ang: 0, disp: 0, tamRand: 0 }, o = {};
   for (const id of PINTA) o[id] = { ...b }; Object.assign(o.blur, { op: 50 }); Object.assign(o.sharpen, { op: 50 }); Object.assign(o.smudge, { op: 50 }); Object.assign(o.dodge, { op: 50, faixa: 'm', dur: 0 }); Object.assign(o.burn, { op: 50, faixa: 'm', dur: 0 }); Object.assign(o.sponge, { op: 50, satura: false, dur: 0 }); Object.assign(o.colorReplacement, { modo: 'cor', tol: 30 }); Object.assign(o.backgroundEraser, { tol: 50 }); Object.assign(o.cloneStamp, { alin: true, todas: false }); Object.assign(o.healing, { alin: false, todas: false, dur: 0.9 }); o.pencil.r = 0.5; o.brush.dur = 0.5; Object.assign(o.patternStamp, { pad: null }); o.remove.r = 30; o.quickSelection.r = 20;
+  Object.assign(o.mixerBrush, { molhado: 50, carga: 50, mistura: 50, carregar: true, limpar: true }); Object.assign(o.artHistoryBrush, { r: 3, dur: 0.8, estilo: 'curto', area: 50, fid: 0 }); Object.assign(o.adjustmentBrush, { r: 40, dur: 0.3, aj: 'brilho', quant: 50 }); o.frame = { ...o.frame, forma: 'ret' };
   o.sel = { modo: 'novo', dif: 0, aa: true, estilo: 'normal', w: 1, h: 1 }; o.objectSelection = { modo: 'ret', todas: true }; o.magicWand = { tol: 32, cont: true, todas: false }; o.magneticLasso = { larg: 10 }; o.move = { auto: true, alvo: 'camada', ctl: false }; o.crop = { prop: 'livre', excluir: true }; o.eyedropper = { tam: 1, todas: true }; o.magicEraser = { tol: 32, cont: true, op: 100 }; o.paintBucket = { tol: 32, cont: true, op: 100, modo: 'normal', todas: false, org: 'fg' };
   o.gradient = { tipo: 'linear', op: 100, modo: 'normal', inv: false, g: 'fgbg' }; o.type = { ...TXT }; o.forma = { saida: 'forma', fill: '#000000', stroke: null, sw: 1, raio: 0, lados: 5, rec: 50, pers: 'coracao' }; o.pen = { saida: 'caminho' }; o.zoom = { dir: 1 }; o.redEye = { pup: 50, esc: 50 }; o.patch = { modo: 'origem' };
   return o;
@@ -140,32 +157,84 @@ export function criarFerramentas(A) {
   // ---- pintura
   const pincel = (id) => ({
     down(p) {
+      if (id === 'adjustmentBrush' && !A.rapida && !camadaPincelAj(o(id))) { g = null; return; }
       const q = o(id), rap = !!A.rapida, c = rap ? null : A.alvo === 'mask' && A.c?.mask ? A.c : px(); if (!rap && !c) { g = null; return; }
-      if (p.e.altKey && ['brush', 'pencil', 'colorReplacement'].includes(id)) { T.eyedropper.down(p); g = { gotas: true }; return; }
+      if (p.e.altKey && ['brush', 'pencil', 'colorReplacement', 'mixerBrush'].includes(id)) { T.eyedropper.down(p); g = { gotas: true }; return; }
       if ((id === 'cloneStamp' || id === 'healing') && p.e.altKey) { A.org = { esc: 100, rot: 0, esp: false, ...A.org, x: p.x, y: p.y, dx: null }; A.aviso('Origem definida.'); g = null; return; } if ((id === 'cloneStamp' || id === 'healing') && !A.org) { A.aviso('Segure ⌥ e clique para definir a origem.'); g = null; return; }
       const duro = id === 'pencil' || (id === 'eraser' && q.tipo === 'pencil'), t = new Traco({ r: Math.max(0.5, q.r), dur: duro ? 1 : q.dur, fluxo: q.fluxo / 100, esp: q.esp / 100, red: q.red / 100, ang: q.ang, disp: q.disp / 100, tamRand: q.tamRand / 100, duro });
       const msk = rap || (A.alvo === 'mask' && c.mask), alvo = rap ? A.rapida : msk ? c.mask : c.px; g = { t, id, q, c, msk, rap, alvo, base: alvo.clone(), op: q.op / 100, ox: rap ? 0 : msk ? c.mx : c.x, oy: rap ? 0 : msk ? c.my : c.y, sv: null, caixa: null, inv: p.e.code === 'Backquote' };
       if (id === 'cloneStamp' || id === 'healing' || id === 'patternStamp') { if (A.org && (A.org.dx == null || !q.alin)) { A.org.dx = Math.round(A.org.x - p.x); A.org.dy = Math.round(A.org.y - p.y); } if (id !== 'patternStamp') g.fo = q.todas ? (x, y, w, h) => g.im.ler(x + A.org.dx, y + A.org.dy, w, h) : (x, y, w, h) => g.base.ler(x + A.org.dx - c.x, y + A.org.dy - c.y, w, h); if (q.todas) g.im = dePixels(d().w, d().h, D.compor(d())); if (id === 'cloneStamp' && (A.org.esc !== 100 || A.org.rot || A.org.esp)) g.fo = fonteGirada(q.todas ? (x, y, w, h) => g.im.ler(x, y, w, h) : (x, y, w, h) => g.base.ler(x - c.x, y - c.y, w, h), { ...A.org }); }
-      if (id === 'historyBrush') { const h = D.achar(A.s.hist.origem, c.id)?.c || A.s.hist.origem.camadas[0]; g.fo = (x, y, w, h2) => h.px.ler(x - h.x, y - h.y, w, h2); } if (id === 'patternStamp') { const P = D.padrao(q.pad); g.fo = P ? (x, y, w, h) => { const b = new Uint8ClampedArray(w * h * 4); for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i += 4) { const s = ((((y + j) % P.h) + P.h) % P.h * P.w + ((((x + k) % P.w) + P.w) % P.w)) * 4; b[i] = P.d[s]; b[i + 1] = P.d[s + 1]; b[i + 2] = P.d[s + 2]; b[i + 3] = P.d[s + 3]; } return b; } : corFonte(A.fg); }
+      if (id === 'adjustmentBrush') g.apaga = p.e.altKey; if (id === 'mixerBrush') { g.res = q.limpar ? null : A.misRes || null; g.carga = 1; } if (id === 'artHistoryBrush') g.anda = 0;
+      if (id === 'historyBrush' || id === 'artHistoryBrush') { const h = D.achar(A.s.hist.origem, c.id)?.c || A.s.hist.origem.camadas[0]; g.fo = (x, y, w, h2) => h.px.ler(x - h.x, y - h.y, w, h2); } if (id === 'patternStamp') { const P = D.padrao(q.pad); g.fo = P ? (x, y, w, h) => { const b = new Uint8ClampedArray(w * h * 4); for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i += 4) { const s = ((((y + j) % P.h) + P.h) % P.h * P.w + ((((x + k) % P.w) + P.w) % P.w)) * 4; b[i] = P.d[s]; b[i + 1] = P.d[s + 1]; b[i + 2] = P.d[s + 2]; b[i + 3] = P.d[s + 3]; } return b; } : corFonte(A.fg); }
       if (p.e.shiftKey && ultimo && ultimo.id === id) t.u = { ...ultimo.p }; this.move(p);
     },
     move(p) {
       if (!g || g.gotas) { if (g?.gotas) T.eyedropper.move(p); return; } let { x, y } = p; const s = g.q.suav / 100; if (s > 0 && g.sv) { x = g.sv.x + (x - g.sv.x) * (1 - s * 0.85); y = g.sv.y + (y - g.sv.y) * (1 - s * 0.85); } g.sv = { x, y }; const pr = p.e.pointerType === 'pen' && p.e.pressure ? p.e.pressure : 1;
-      if (id === 'smudge') return borrar(x, y); let cada = null;
+      if (id === 'smudge') return borrar(x, y); if (id === 'mixerBrush') return misturador(x, y); if (id === 'artHistoryBrush') return arteHist(x, y); let cada = null;
       if (id === 'backgroundEraser' || id === 'colorReplacement') cada = (a, b) => { const t = ponta(g.t.r, g.t.dur), X = Math.floor(a) - t.R, Y = Math.floor(b) - t.R, im = g.base.ler(X - g.ox, Y - g.oy, t.n, t.n), k = (t.R * t.n + t.R) * 4, cor = g.cor || [im[k], im[k + 1], im[k + 2]], T2 = (g.q.tol / 100) * 200 + 4, m = g.t.cob.ler(X, Y, t.n, t.n); for (let i = 0; i < m.length; i++) { const e = Math.max(Math.abs(im[i * 4] - cor[0]), Math.abs(im[i * 4 + 1] - cor[1]), Math.abs(im[i * 4 + 2] - cor[2])); if (e < T2) m[i] = Math.max(m[i], t.d[i] * Math.min(1, (T2 - e) / (T2 * 0.3))); } g.t.cob.gravar(X, Y, t.n, t.n, m); g.t.sujar(X, Y, t.n, t.n); };
       const r = g.t.ate(x, y, pr, cada); if (r) pintar(r); ultimo = { id, p: { x, y } };
     },
-    up(p) { if (!g || g.gotas) return; if (p && g.sv && g.q.suav) { g.sv = null; this.move(p); } if (id === 'spotHealing' || id === 'remove' || id === 'healing') curarFim(id); A.registrar(GRUPOS.flat().find((t) => t.id === id).nome); },
+    up(p) { if (!g || g.gotas) return; if (p && g.sv && g.q.suav) { g.sv = null; this.move(p); } if (id === 'mixerBrush') A.misRes = g.res; if (id === 'spotHealing' || id === 'remove' || id === 'healing') curarFim(id); A.registrar(GRUPOS.flat().find((t) => t.id === id).nome); },
   });
   function pintar(r) {
     const { id, t, c, q, op, ox, oy } = g, sel = d().sel; g.caixa = D.uniao(g.caixa, r); r = { x: Math.floor(r.x), y: Math.floor(r.y), w: Math.ceil(r.w), h: Math.ceil(r.h) };
-    if (g.msk) { aplicarMascara(g.alvo, g.base, ox, oy, r, t, id === 'eraser' ? luma(...hex2rgb(A.bg)) : luma(...hex2rgb(A.fg)), op, sel); if (g.rap) A.palco.pedir(); else A.mudou(r); return; }
+    if (g.msk) { aplicarMascara(g.alvo, g.base, ox, oy, r, t, id === 'adjustmentBrush' ? (g.apaga ? 0 : 255) : id === 'eraser' ? luma(...hex2rgb(A.bg)) : luma(...hex2rgb(A.fg)), op, sel); if (g.rap) A.palco.pedir(); else A.mudou(r); return; }
     const x = { op, modo: q.modo, sel, travaT: c.trava?.t || c.fundo };
     if (id === 'eraser' || id === 'backgroundEraser') { if (c.fundo || c.trava?.t) x.fonte = corFonte(A.bg); else x.apagar = true; x.modo = 'normal'; } else if (id === 'spotHealing' || id === 'remove') { x.fonte = corFonte('#000000'); x.op = 0.45; x.modo = 'normal'; x.travaT = true; } else if (g.fo) x.fonte = g.fo; else if (['dodge', 'burn', 'sponge', 'blur', 'sharpen'].includes(id)) { const fn = id === 'blur' || id === 'sharpen' ? foco(id, 2) : tons(id, { faixa: q.faixa, exp: 1, satura: q.satura }); x.travaT = true; x.modo = 'normal'; x.fonte = (X, Y, w, h) => { const b = g.base.ler(X - ox - 6, Y - oy - 6, w + 12, h + 12), z = fn(b, w + 12, h + 12), u = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) u.set(z.subarray(((j + 6) * (w + 12) + 6) * 4, ((j + 6) * (w + 12) + 6 + w) * 4), j * w * 4); return u; }; } else x.fonte = corFonte(A.fg);
     if (id === 'colorReplacement') x.travaT = true;
     aplicar(g.alvo, g.base, ox, oy, r, t, x); A.mudou(c.est ? null : r);
   }
   function borrar(x, y) { const q = g.q, t = ponta(Math.max(1, q.r), q.dur), k = q.op / 100, c = g.c, u = g.t.u || { x, y }, n = Math.max(1, Math.ceil(Math.hypot(x - u.x, y - u.y) / Math.max(1, q.r * 0.12))); for (let i = 1; i <= n; i++) { const X = Math.round(u.x + ((x - u.x) * i) / n) - t.R, Y = Math.round(u.y + ((y - u.y) * i) / n) - t.R, b = c.px.ler(X - c.x, Y - c.y, t.n, t.n), s = d().sel?.ler(X, Y, t.n, t.n); if (g.ac) { for (let j = 0; j < t.d.length; j++) { const p = (t.d[j] / 255) * k * (s ? s[j] / 255 : 1); if (p) for (let z = 0; z < 4; z++) b[j * 4 + z] += (g.ac[j * 4 + z] - b[j * 4 + z]) * p; } c.px.gravar(X - c.x, Y - c.y, t.n, t.n, b); } g.ac = b; A.mudou({ x: X, y: Y, w: t.n, h: t.n }); } g.t.u = { x, y }; }
+  // Pincel misturador (#172): a ponta carrega tinta num reservatório. Mistura = quanto da cor da tela entra na pincelada;
+  // Molhado = quanto da tela a ponta recolhe; Carga = quanto dura a tinta antes de acabar. Sem "Carregar", a ponta só
+  // espalha o que recolhe (como um pincel seco); sem "Limpar", a sujeira passa para o traço seguinte.
+  function misturador(x, y) {
+    const q = g.q, t = ponta(Math.max(1, q.r), q.dur), c = g.c, u = g.t.u || { x, y }, k = q.op / 100, wet = q.molhado / 100, mix = q.mistura / 100, gasto = 1 - q.carga / 100, n = Math.max(1, Math.ceil(Math.hypot(x - u.x, y - u.y) / Math.max(1, q.r * 0.15))), fg = [...hex2rgb(A.fg), 255];
+    for (let i = 1; i <= n; i++) {
+      const X = Math.round(u.x + ((x - u.x) * i) / n) - t.R, Y = Math.round(u.y + ((y - u.y) * i) / n) - t.R, b = c.px.ler(X - c.x, Y - c.y, t.n, t.n), s = d().sel?.ler(X, Y, t.n, t.n);
+      if (!g.res || g.res.length !== b.length) { const r0 = new Float32Array(b.length); for (let j = 0; j < r0.length; j += 4) for (let z = 0; z < 4; z++) r0[j + z] = q.carregar ? fg[z] : b[j + z]; if (g.res) for (let j = 0; j < Math.min(r0.length, g.res.length); j++) r0[j] = g.res[j]; g.res = r0; }
+      const R = g.res, tinta = q.carregar ? g.carga : 1;
+      for (let j = 0; j < t.d.length; j++) {
+        const p = (t.d[j] / 255) * k * (s ? s[j] / 255 : 1); if (!p) continue; const o4 = j * 4;
+        for (let z = 0; z < 4; z++) {
+          const tela = b[o4 + z], cor = R[o4 + z] + (tela - R[o4 + z]) * mix; // o que sai da ponta
+          b[o4 + z] = tela + (cor - tela) * p * tinta;
+          R[o4 + z] += (tela - R[o4 + z]) * wet * p * 0.5; // a ponta recolhe a tela
+          if (q.carregar) R[o4 + z] += (fg[z] - R[o4 + z]) * (1 - wet) * 0.02 * tinta; // e volta a puxar a tinta carregada
+        }
+      }
+      if (q.carregar) g.carga = Math.max(0, g.carga * (1 - gasto * 0.04));
+      c.px.gravar(X - c.x, Y - c.y, t.n, t.n, b); A.mudou({ x: X, y: Y, w: t.n, h: t.n });
+    }
+    g.t.u = { x, y };
+  }
+  // Pincel do histórico da arte (#172): solta pinceladas curtas com a cor do estado de origem do histórico, espalhadas
+  // na Área em volta do cursor. Estilo = comprimento, espalhamento e curva; Tolerância de fidelidade = variação da cor.
+  function arteHist(x, y) {
+    const q = g.q, [, comp, esp, curva] = ESTILOS_ARTE[q.estilo] || ESTILOS_ARTE.curto, c = g.c, r = Math.max(0.5, q.r), t = ponta(r, q.dur), u = g.t.u || { x, y };
+    g.anda += Math.hypot(x - u.x, y - u.y) + (g.t.u ? 0 : r * 3); g.t.u = { x, y }; if (g.anda < Math.max(2, r * 1.5)) return; g.anda = 0;
+    const area = Math.max(r, q.area), qtd = Math.min(80, 3 + Math.round(area / 5)), fid = q.fid / 100, op = q.op / 100;
+    for (let m = 0; m < qtd; m++) {
+      const a0 = Math.random() * Math.PI * 2, dist = Math.sqrt(Math.random()) * area * 0.5 * esp, px0 = x + Math.cos(a0) * dist, py0 = y + Math.sin(a0) * dist, amo = g.fo(Math.floor(px0), Math.floor(py0), 1, 1);
+      if (!amo[3]) continue; const cor = [0, 1, 2].map((z) => Math.max(0, Math.min(255, amo[z] + (Math.random() - 0.5) * 120 * fid)));
+      let ang = Math.random() * Math.PI * 2; const L = comp * r * (0.6 + Math.random() * 0.8), passos = Math.max(1, Math.round(L / Math.max(1, r * 0.5))); let cx = px0, cy = py0;
+      for (let s2 = 0; s2 <= passos; s2++) {
+        const X = Math.round(cx) - t.R, Y = Math.round(cy) - t.R, b = c.px.ler(X - c.x, Y - c.y, t.n, t.n), sl = d().sel?.ler(X, Y, t.n, t.n);
+        for (let j = 0; j < t.d.length; j++) { const p = (t.d[j] / 255) * op * (sl ? sl[j] / 255 : 1); if (!p) continue; const o4 = j * 4; for (let z = 0; z < 3; z++) b[o4 + z] += (cor[z] - b[o4 + z]) * p; b[o4 + 3] += (amo[3] - b[o4 + 3]) * p; }
+        c.px.gravar(X - c.x, Y - c.y, t.n, t.n, b); A.mudou({ x: X, y: Y, w: t.n, h: t.n });
+        if (!passos || comp === 0) break; ang += curva ? 0.5 : (Math.random() - 0.5) * 0.3; cx += Math.cos(ang) * (L / passos); cy += Math.sin(ang) * (L / passos);
+      }
+    }
+  }
+  // Pincel de ajuste (#172): pinta um ajuste. Usa a camada de ajuste do pincel que estiver ativa, se for do mesmo tipo;
+  // senão cria uma acima da camada atual, com máscara vazia, e pinta a máscara (⌥ apaga). O ajuste fica editável em Propriedades.
+  function camadaPincelAj(q) {
+    const [rot, aj, fn] = PIN_AJ[q.aj] || PIN_AJ.brilho, c = A.c;
+    if (c && c.tipo === 'ajuste' && c.pinAj === q.aj && c.mask) { A.alvo = 'mask'; return c; }
+    if (!d()) return null;
+    const n = D.camada({ tipo: 'ajuste', nome: `Pincel de ajuste: ${rot}`, pinAj: q.aj, aj: { id: aj, v: { ...valoresPadrao(aj), ...fn(q.quant) } } });
+    n.mask = new Plano(1, 0); D.inserir(d(), n); A.alvo = 'mask'; A.mudou(); A.casca.pintarOpcoes(); return n;
+  }
   function curarFim(id) {
     const c = g.c, b = g.caixa; if (!b) return; const mg = id === 'healing' ? 4 : Math.max(24, Math.round(Math.max(b.w, b.h) * (id === 'remove' ? 1.2 : 0.7))), r = D.inter({ x: Math.floor(b.x) - mg, y: Math.floor(b.y) - mg, w: Math.ceil(b.w) + 2 * mg, h: Math.ceil(b.h) + 2 * mg }, R0()); if (!r) return;
     const de = g.base.ler(r.x - c.x, r.y - c.y, r.w, r.h), m = g.t.cob.ler(r.x, r.y, r.w, r.h), s = d().sel?.ler(r.x, r.y, r.w, r.h); if (s) for (let i = 0; i < m.length; i++) m[i] = (m[i] * s[i]) / 255; let o2;
@@ -188,6 +257,28 @@ export function criarFerramentas(A) {
   const corEm = (p) => { const n = o('eyedropper').tam, r = (n - 1) / 2, b = D.compor(d(), Math.floor(p.x) - r, Math.floor(p.y) - r, n, n), s = [0, 0, 0]; let k = 0; for (let i = 0; i < b.length; i += 4) if (b[i + 3]) { for (let z = 0; z < 3; z++) s[z] += b[i + z]; k++; } return k ? rgb2hex(...s.map((v) => v / k)) : null; };
   A.corEm = corEm; T.eyedropper = { down(p) { const c = corEm(p); if (c) A.cor(p.e.altKey && at === 'eyedropper' ? 'bg' : 'fg', c); }, move(p) { this.down(p); } };
   T.ruler = { down(p) { A.med = { a: [p.x, p.y], b: [p.x, p.y] }; g = {}; }, move(p) { let { x, y } = p; if (p.e.shiftKey) { const [X, Y] = A.med.a, L = Math.hypot(x - X, y - Y), a = Math.round(Math.atan2(y - Y, x - X) / (Math.PI / 4)) * (Math.PI / 4); x = X + Math.cos(a) * L; y = Y + Math.sin(a) * L; } A.med.b = [x, y]; A.palco.sobrepor(); A.casca.pintarOpcoes(); }, sobre(c, p, m) { if (!A.med) return; const a = p.paraTela(...A.med.a, m), b = p.paraTela(...A.med.b, m); c.save(); c.strokeStyle = '#1a85ff'; c.beginPath(); c.moveTo(...a); c.lineTo(...b); for (const q of [a, b]) { c.moveTo(q[0] - 5, q[1]); c.lineTo(q[0] + 5, q[1]); c.moveTo(q[0], q[1] - 5); c.lineTo(q[0], q[1] + 5); } c.stroke(); c.restore(); } };
+  // Quadro (#173): arrastar desenha um quadro retangular ou elíptico = grupo com máscara vetorial. Se a camada ativa tem
+  // pixels sob o quadro, ela vira o conteúdo dele; senão o quadro nasce vazio e o que for colocado ou arrastado para
+  // dentro dele (painel Camadas, Arquivo › Colocar) fica recortado pela forma.
+  ferramentaPrancheta(A, T, { tracejado, rotulo, segurar: () => { g = { prancheta: true }; } }); // #176: segurar() faz o despachante repassar move/up
+  const formaQuadro = (q, el) => (el ? C.elipse(q.x, q.y, q.w, q.h) : C.retangulo(q.x, q.y, q.w, q.h));
+  T.frame = {
+    down(p) { g = { a: [p.x, p.y], q: null }; },
+    move(p) { if (!g) return; let w = p.x - g.a[0], h = p.y - g.a[1]; if (p.e.shiftKey) { const m = Math.max(Math.abs(w), Math.abs(h)); w = m * (Math.sign(w) || 1); h = m * (Math.sign(h) || 1); } g.q = { x: Math.round(Math.min(g.a[0], g.a[0] + w)), y: Math.round(Math.min(g.a[1], g.a[1] + h)), w: Math.round(Math.abs(w)), h: Math.round(Math.abs(h)) }; A.palco.sobrepor(); },
+    up() {
+      const q = g?.q; g = null; A.palco.sobrepor(); if (!q || q.w < 2 || q.h < 2 || !d()) return; const doc = d(), at = A.c, el = o('frame').forma === 'elipse', nomes = new Set([...D.todas(doc.camadas)].map((c) => c.nome)); let n = 1; while (nomes.has(`Quadro ${n}`)) n++;
+      const fr = D.camada({ tipo: 'grupo', nome: `Quadro ${n}`, quadro: el ? 'elipse' : 'ret' }); fr.vm = { subs: formaQuadro(q, el), on: true, lig: true, vazio: 255, x: 0, y: 0 }; rasterVm(fr);
+      const l = at && !at.fundo && at.px && !at.quadro && at.tipo !== 'grupo' && at.tipo !== 'ajuste' ? at.px.limites() : null, toca = l && l.x + at.x < q.x + q.w && l.x + at.x + l.w > q.x && l.y + at.y < q.y + q.h && l.y + at.y + l.h > q.y;
+      if (toca) { const r = D.achar(doc, at.id); r.lista.splice(r.i, 1, fr); fr.filhos.push(at); } else D.inserir(doc, fr);
+      doc.ativas = [fr.id]; A.alvo = 'px'; A.mudou(); A.registrar('Quadro'); A.casca.pintarOpcoes();
+    },
+    sobre(c, p, m) {
+      if (g?.q) { tracejado(c, (k) => C.tracar(k, formaQuadro(g.q, o('frame').forma === 'elipse')), m); rotulo(c, p, `${g.q.w} × ${g.q.h}`); return; }
+      const fr = A.c?.quadro ? A.c : null, b = fr?.vm && C.limites(fr.vm.subs); if (!b) return; // quadro ativo: contorno e, se vazio, o X do Photoshop
+      const P = new Path2D(); C.tracar(P, fr.vm.subs); if (!fr.filhos.length) { P.moveTo(b.x, b.y); P.lineTo(b.x + b.w, b.y + b.h); P.moveTo(b.x + b.w, b.y); P.lineTo(b.x, b.y + b.h); }
+      const Q = new Path2D(); Q.addPath(P, new DOMMatrix(m)); c.save(); c.strokeStyle = '#1a85ff'; c.lineWidth = 1; c.stroke(Q); c.restore();
+    },
+  };
   T.count = { down(p) { const i = d().contagem.findIndex(([x, y]) => Math.hypot(x - p.x, y - p.y) * A.v.z < 9); if (p.e.altKey && i >= 0) d().contagem.splice(i, 1); else d().contagem.push([p.x, p.y]); A.registrar('Contagem'); A.casca.pintarOpcoes(); A.palco.sobrepor(); } };
   T.note = { async down(p) { const i = d().notas.findIndex((n) => Math.hypot(n.x - p.x, n.y - p.y) * A.v.z < 12), n = d().notas[i] || { x: p.x, y: p.y, t: '' }; const { dialogo } = await import('../ui.js'); const v = await dialogo(A.host, { titulo: 'Anotação', campos: [{ k: 't', tipo: 'area', rotulo: 'Texto' }], valores: { t: n.t }, extra: i >= 0 ? [{ rotulo: 'Excluir', run: (a, b, fim) => fim({ t: '' }) }] : [] }); if (!v) return; if (!v.t.trim()) { if (i >= 0) d().notas.splice(i, 1); } else if (i >= 0) d().notas[i].t = v.t; else d().notas.push({ ...n, t: v.t }); A.registrar('Anotação'); A.palco.sobrepor(); } };
 
@@ -301,6 +392,10 @@ export function criarFerramentas(A) {
       if (PINTA.has(id)) { out.push(num({ rotulo: 'Tamanho', valor: q.r * 2, min: 1, max: 5000, sufixo: 'px', larg: 66, on: (v) => { q.r = v / 2; A.cursor(); } })); if (id !== 'pencil') out.push(num({ rotulo: 'Dureza', valor: Math.round(q.dur * 100), min: 0, max: 100, sufixo: '%', larg: 54, on: (v) => { q.dur = v / 100; } }));
         if (['brush', 'pencil', 'cloneStamp', 'patternStamp', 'historyBrush', 'healing'].includes(id)) out.push(L(q, 'modo', 'Modo', modosPint)); if (id === 'colorReplacement') out.push(L(q, 'modo', 'Modo', [['matiz', 'Matiz'], ['saturacao', 'Saturação'], ['cor', 'Cor'], ['luminosidade', 'Luminosidade']])); if (id === 'eraser') out.push(L((q.tipo = q.tipo || 'brush') && q, 'tipo', 'Modo', [['brush', 'Pincel'], ['pencil', 'Lápis']]));
         const nm = ['blur', 'sharpen', 'smudge'].includes(id) ? 'Intensidade' : ['dodge', 'burn'].includes(id) ? 'Exposição' : id === 'sponge' ? 'Fluxo' : 'Opacidade'; if (!['spotHealing', 'remove', 'quickSelection', 'backgroundEraser', 'healing'].includes(id)) out.push(N(q, 'op', nm, 1, 100, { sufixo: '%' })); if (['brush', 'eraser', 'cloneStamp', 'patternStamp', 'historyBrush'].includes(id)) out.push(N(q, 'fluxo', 'Fluxo', 1, 100, { sufixo: '%' })); if (['brush', 'pencil', 'eraser'].includes(id)) out.push(N(q, 'suav', 'Suavização', 0, 100, { sufixo: '%' })); if (['dodge', 'burn'].includes(id)) out.push(L(q, 'faixa', 'Intervalo', [['s', 'Sombras'], ['m', 'Meios-tons'], ['h', 'Realces']])); if (id === 'sponge') out.push(lista({ rotulo: 'Modo', valor: q.satura ? 's' : 'd', opcoes: [['d', 'Dessaturar'], ['s', 'Saturar']], on: (v) => { q.satura = v === 's'; } })); if ('tol' in q) out.push(N(q, 'tol', 'Tolerância', 1, 100, { sufixo: '%' })); if ('alin' in q) out.push(X(q, 'alin', 'Alinhado'), X(q, 'todas', 'Usar amostra de todas as camadas')); }
+      if (id === 'frame') out.push(seg({ rotulo: 'Forma do quadro', valor: q.forma, opcoes: [['ret', I.ret || I.quadro, 'Quadro retangular'], ['elipse', I.elipse || I.quadro, 'Quadro elíptico']], on: (v) => { q.forma = v; } }), el('span', { class: 'muted', text: A.c?.quadro ? 'Arraste camadas para dentro do quadro no painel Camadas.' : 'Arraste para desenhar um quadro.' }));
+      if (id === 'mixerBrush') out.push(X(q, 'carregar', 'Carregar o pincel após cada traçado'), X(q, 'limpar', 'Limpar o pincel após cada traçado'), N(q, 'molhado', 'Molhado', 0, 100, { sufixo: '%' }), N(q, 'carga', 'Carga', 1, 100, { sufixo: '%' }), N(q, 'mistura', 'Mistura', 0, 100, { sufixo: '%' }), el('button', { class: 'btn', text: 'Limpar pincel', onclick: () => { A.misRes = null; } }));
+      if (id === 'artHistoryBrush') out.push(L(q, 'estilo', 'Estilo', Object.entries(ESTILOS_ARTE).map(([k, [n]]) => [k, n])), N(q, 'area', 'Área', 0, 500, { sufixo: 'px' }), N(q, 'fid', 'Tolerância', 0, 100, { sufixo: '%' }));
+      if (id === 'adjustmentBrush') out.push(L(q, 'aj', 'Ajuste', Object.entries(PIN_AJ).map(([k, [n]]) => [k, n])), q.aj === 'pb' ? null : N(q, 'quant', 'Quantidade', -100, 100));
       if (id === 'move') out.push(X(q, 'auto', 'Seleção automática'), q.auto ? L(q, 'alvo', '', [['camada', 'Camada'], ['grupo', 'Grupo']], { dica: 'Alvo da seleção automática' }) : null, X(q, 'ctl', 'Mostrar controles de transformação'), el('span', { class: 'es-seg' }, ...[['leftEdges', I.alE, 'Alinhar bordas à esquerda'], ['horizontalCenters', I.alCH, 'Alinhar centros horizontais'], ['rightEdges', I.alD, 'Alinhar bordas à direita'], ['topEdges', I.alT, 'Alinhar bordas superiores'], ['verticalCenters', I.alCV, 'Alinhar centros verticais'], ['bottomEdges', I.alB, 'Alinhar bordas inferiores']].map(([k, ic, r]) => btnIcone(ic, r, () => EDICAO.alinhar(A, k)))));
       if (id === 'crop') out.push(L(q, 'prop', 'Proporção', [['livre', 'Livre'], ['orig', 'Proporção original'], '1:1', '4:5', '5:7', '2:3', '16:9']), X(q, 'excluir', 'Excluir pixels cortados')); if (id === 'crop' || id === 'perspectiveCrop') out.push(btnIcone(I.cancela, 'Cancelar (Esc)', () => T[id].cancelar()), btnIcone(I.ok, 'Confirmar (Enter)', () => T[id].confirmar()));
       if (id === 'eyedropper') out.push(L(q, 'tam', 'Tamanho da amostra', [[1, 'Ponto'], [3, 'Média 3 × 3'], [5, 'Média 5 × 5'], [11, 'Média 11 × 11'], [31, 'Média 31 × 31']]));
@@ -318,7 +413,7 @@ export function criarFerramentas(A) {
   import('../fontes.js').then((m) => m.familias()).then((l) => { A.fontes = l; A.casca?.atualizar(); }).catch(() => {});
   return F;
 }
-export const PESOS = [['300', 'Leve'], ['400', 'Regular'], ['500', 'Médio'], ['600', 'Seminegrito'], ['700', 'Negrito'], ['800', 'Extranegrito'], ['900', 'Preto']];
+export { PESOS } from './pesos.js';
 /** Degradê arrastado de a até b sobre w×h. */
 export function degradeLivre(w, h, a, b, tipo, paradas, inv) {
   const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, t = pintarDegrade(256, 1, { g: paradas, tipo: 'linear', ang: 0 }), o = new Uint8ClampedArray(w * h * 4), an = Math.atan2(uy, ux);

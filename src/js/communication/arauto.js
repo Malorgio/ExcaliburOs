@@ -232,7 +232,7 @@ export async function mount(root, ctx) {
 
   // ---------- coluna dos canais
   function lado() {
-    if (!S.vs) return el('aside', { class: 'ar-side' });
+    if (!S.vs) return null; // sem servidor aberto não há canais: nada de coluna vazia (decisão #167)
     const { canais, dms, arquivados } = separarCanais(S.vs.channels);
     const item = (c) => {
       const sel = c.id === S.canal && S.vista === 'canal';
@@ -637,7 +637,9 @@ export async function mount(root, ctx) {
     const focoChave = foco && box.contains(foco) && foco.tagName === 'TEXTAREA' ? (foco.closest('.ar-fio') ? 'fio' : 'main') : null;
     const lado0 = box.querySelector('.ar-side');
     const rolagemLado = lado0?.scrollTop || 0;
-    clear(box).append(rail(), lado(), principal());
+    const l = lado();
+    box.classList.toggle('sem-lado', !l);
+    clear(box).append(...[rail(), l, principal()].filter(Boolean));
     const f = painelFio(); if (f) box.append(f);
     const l1 = box.querySelector('.ar-side'); if (l1) l1.scrollTop = rolagemLado;
     if (focoChave) box.querySelector(focoChave === 'fio' ? '.ar-fio textarea' : '.ar-main textarea')?.focus();
