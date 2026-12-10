@@ -652,6 +652,39 @@ export async function runUi() {
     return 'tema claro: Dock e Albion em grafite, janelas claras, destaque #4FC2AE, gravado; tema restaurado';
   });
 
+  await step('Colunas laterais num só padrão (HIG): item escolhido tingido com ícone no destaque, sem barrinha nem preenchimento cheio, títulos iguais — claro e híbrido', async () => {
+    const wm = await import('../windows/wm.js'), saved = await invoke('settings_get'), vistos = [];
+    const aplica = async (t) => { document.dispatchEvent(new CustomEvent('exc-apply', { detail: await invoke('settings_set', { patch: { theme: t } }) })); await sleep(400); };
+    const SEL = '.ac-lugar.on, .lv-nav.on, .st-nav-btn.on, .tl-lado-i.on, .mz-col.on, .fxq-aba.on, .tm-rail-btn.on';
+    try {
+      for (const tema of ['light', 'hybrid']) {
+        await aplica(tema);
+        const amostras = [];
+        for (const id of ['files', 'library', 'settings', 'player', 'mosaic', 'fluxo', 'meet']) {
+          const antes = new Set(document.querySelectorAll('#windows .win'));
+          wm.open(id);
+          const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => !antes.has(x)), 5000, `janela ${id}`);
+          try {
+            const e = await waitFor(() => w.querySelector(SEL), 5000, `item escolhido em ${id}`);
+            const c = getComputedStyle(e), b = getComputedStyle(e, '::before'), ic = e.querySelector('svg');
+            assert(b.content === 'none' || b.content === 'normal', `${id}: barrinha na borda (${b.content})`);
+            assert(c.fontWeight === '600', `${id}: escolhido com peso ${c.fontWeight}`);
+            if (ic) assert(getComputedStyle(ic).color !== c.color, `${id}: ícone do escolhido sem o destaque`);
+            amostras.push([id, c.backgroundColor, c.color]);
+            for (const t of w.querySelectorAll('.ac-titulo, .st-nav-title, .tl-lado-sec, .lv-grupo-cab')) {
+              const tc = getComputedStyle(t);
+              assert(tc.textTransform === 'none' && tc.fontSize === '11px' && tc.fontWeight === '600', `${id}: título "${t.textContent.trim()}" ${tc.fontSize}/${tc.fontWeight}/${tc.textTransform}`);
+            }
+          } finally { w.querySelector('.win-ctl .c')?.click(); await sleep(200); }
+        }
+        const fundos = new Set(amostras.map((a) => a[1])), textos = new Set(amostras.map((a) => a[2]));
+        assert(fundos.size === 1 && textos.size === 1, `${tema}: escolhidos diferentes ${JSON.stringify(amostras)}`);
+        vistos.push(`${tema}: ${amostras.length} apps iguais`);
+      }
+    } finally { await aplica(saved.theme); }
+    return vistos.join('; ');
+  });
+
   await step('Tema Híbrido: Dock, Albion e colunas da esquerda escuras com janelas claras; coluna das Notas encolhe e lembra', async () => {
     const wm = await import('../windows/wm.js');
     const saved = await invoke('settings_get');

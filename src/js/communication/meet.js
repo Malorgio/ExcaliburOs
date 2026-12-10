@@ -5,7 +5,8 @@
 import { invoke, listen } from '../api.js';
 import { TavolaCall } from './tavola-rtc.js';
 import { parseCallUrl, iceServers, fmtDuration } from './tavola-core.js';
-import { el, clear, toast, errMsg, confirmBox, ask, overlayHooks } from '../util.js';
+import { usarCss, el, clear, toast, errMsg, confirmBox, ask, overlayHooks } from '../util.js';
+usarCss('sob-demanda/lateral'); // trilha lateral no padrão comum (decisão #181)
 import { getAccount } from '../desktop/lock.js';
 import * as wm from '../windows/wm.js';
 

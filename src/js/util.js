@@ -42,6 +42,7 @@ export const ladoEncolhido = (app) => { try { return localStorage.getItem(chaveL
 
 export function encolhivel(lado, app, rotulo = 'a barra lateral', { icones = false, aoMudar = null } = {}) {
   usarCss('sob-demanda/encolher');
+  usarCss('sob-demanda/lateral'); // item escolhido e títulos de grupo iguais em todas as colunas (decisão #181)
   const k = chaveLado(app);
   let fechado = false;
   try { fechado = localStorage.getItem(k) === '1'; } catch { /* sem armazenamento */ }

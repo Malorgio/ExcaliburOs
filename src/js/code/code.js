@@ -3,7 +3,8 @@
 // Paleta de Comandos (⇧⌘P), Ir para arquivo (⌘P), barra de status e os menus do VS Code em pt-BR.
 // Disco: code.rs (ler, criar, listar, buscar) + files.rs (salvar atômico, renomear, Lixeira), tudo por files::scoped().
 import { invoke } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, overlayHooks, ask } from '../util.js';
+import { usarCss, el, clear, toast, errMsg, confirmBox, overlayHooks, ask } from '../util.js';
+usarCss('sob-demanda/lateral'); // trilha lateral no padrão comum (decisão #181)
 import { popMenu } from '../desktop/menu.js';
 import * as wm from '../windows/wm.js';
 import { languageOf, languageName, quickOpen, filterCommands, relPath, validName, groupHits } from './code-core.js';
