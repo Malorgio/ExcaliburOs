@@ -26,9 +26,10 @@ for (const [name, t] of Object.entries(themes)) {
 }
 
 // Dock, Albion e colunas da esquerda escuras no tema claro (barras-escuras.css e tema-hibrido.css, decisões #122 e #124):
-// tokens do escuro com o destaque do escuro (#38B09D). O destaque do claro (#30BEBF, tinta escura; texto #177475) não passaria ali, por isso é trocado.
+// grafite suave com destaque próprio (#4FC2AE). O destaque do claro (#30BEBF, tinta escura; texto #177475) não passaria ali, por isso é trocado.
 {
-  const t = themes.escuro, c = Object.fromEntries(Object.entries(t).map(([k, v]) => [k, typeof v === 'string' ? hex(v) : v]));
+  // grafite mais suave que o escuro (2026-12-09) e destaque clareado #4FC2AE, só nessas superfícies
+  const t = { ...themes.escuro, bg: '#2A2E35', s1: '#32363E', s2: '#3C4049', fg: '#EEF0F3', dim: '#B6BCC6', ac: '#4FC2AE', acInk: '#0B0D12', dock: [42, 46, 53] }, c = Object.fromEntries(Object.entries(t).map(([k, v]) => [k, typeof v === 'string' ? hex(v) : v]));
   const soft = mix(c.ac, c.s1, 0.16);
   const rows = [
     ['destaque como texto / coluna (bg)', c.ac, c.bg, 4.5], ['destaque como texto / coluna (s1)', c.ac, c.s1, 4.5], ['destaque como texto / hover (s2)', c.ac, c.s2, 4.5],

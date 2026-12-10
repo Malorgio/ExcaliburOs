@@ -36,7 +36,7 @@ const SECTIONS = [
 // palavras que a busca rápida encontra em cada seção (além do nome), para achar um ajuste sem abrir seção por seção
 const PALAVRAS = {
   geral: 'modo excalibur tela cheia navegador hibernar abas atalho global modo limpo rastreio uso de recursos memória',
-  aparencia: 'tema claro escuro automático híbrido cor de destaque papel de parede cor do fundo tela de bloqueio dock escura albion',
+  aparencia: 'tema claro escuro híbrido cor de destaque papel de parede cor do fundo tela de bloqueio dock escura albion',
   mesa: 'dock posição ocultar automaticamente ícones caixas coloridas contorno barra translúcida sólida tamanho mesa papel de parede',
   albion: 'painel hora data abrir aba hoje controles arquivos copiados calculadora',
   notificacoes: 'notificações avisos teste centro de notificações agenda',

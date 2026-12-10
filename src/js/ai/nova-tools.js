@@ -34,12 +34,12 @@ export const TOOLS = [
     async () => { const f = wm.focusedWin(); return { text: wm.list().map((w) => `${w.titleEl.textContent}${w === f ? ' (em foco)' : ''}${w.state === 'min' ? ' (minimizada)' : ''}`).join('\n') || 'Nenhuma janela aberta.' }; }),
   tool('open_url', 'act', 'Abre um endereço ou faz uma busca na Avalon (navegador).', { url: S('string', 'endereço https ou termos de busca') }, ['url'],
     async ({ url }) => { wm.ctxBase.navigate(url); return { text: 'Aberto na Avalon.', say: `Abri na Avalon: ${clip(url, 60)}` }; }),
-  tool('set_theme', 'act', 'Muda o tema do sistema.', { theme: S('string', 'auto, light ou dark', { enum: ['auto', 'light', 'dark'] }) }, ['theme'],
+  tool('set_theme', 'act', 'Muda o tema do sistema.', { theme: S('string', 'light (claro), hybrid (claro com barras e colunas escuras) ou dark (escuro)', { enum: ['light', 'hybrid', 'dark'] }) }, ['theme'],
     async ({ theme }) => {
       const before = (await invoke('settings_get')).theme;
       const apply = async (t) => { const s = await invoke('settings_set', { patch: { theme: t } }); document.dispatchEvent(new CustomEvent('exc-apply', { detail: s })); };
       await apply(theme);
-      return { text: 'Tema alterado.', say: `Tema: ${{ auto: 'automático', light: 'claro', dark: 'escuro' }[theme]}`, undo: () => apply(before) };
+      return { text: 'Tema alterado.', say: `Tema: ${{ light: 'claro', hybrid: 'híbrido', dark: 'escuro' }[theme]}`, undo: () => apply(before) };
     }),
   tool('set_wallpaper', 'act', 'Muda o papel de parede da mesa.', { wallpaper: S('string', 'grid, plain, ondas, mares, poente, floresta ou brumas') }, ['wallpaper'],
     async ({ wallpaper }) => {

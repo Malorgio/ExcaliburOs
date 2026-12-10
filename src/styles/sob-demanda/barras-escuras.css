@@ -1,15 +1,15 @@
 /* Dock e Albion escuras no tema claro (Ajustes › Aparência, decisão #122): as cores escuras só nessas superfícies.
    Carregado só com a opção ligada (fora do CSS do boot); desligada, os seletores por [data-barras] deixam de valer. */
 :root[data-theme="light"][data-barras="escuras"] :is(#dock, .dk-tip, .mb-notch, #notch) {
-  --bg: #0F1115; --s1: #171A1F; --s2: #22252C;
-  --fg: #F3F4F6; --dim: #9CA3AF; --bd: #2A2E36; --toggle-off: #6B7280;
-  --glass: rgba(23, 26, 31, .94);
-  --ctl: #2F333C; --ctl-f: #3E434D;
+  --bg: #2A2E35; --s1: #32363E; --s2: #3C4049;
+  --fg: #EEF0F3; --dim: #B6BCC6; --bd: #434852; --toggle-off: #7C828D;
+  --glass: rgba(50, 54, 62, .94);
+  --ctl: #454A54; --ctl-f: #535864;
   --danger-bg: #3b1518; --danger-bd: #7f1d1d; --danger-fg: #fca5a5;
   --warn-bg: #2a2110; --warn-bd: #78350f; --warn-fg: #fcd34d;
   --ok-bg: #12261d; --ok-bd: #1f5e43;
   --shadow-panel: 0 1px 2px rgba(0, 0, 0, .2), 0 12px 32px rgba(0, 0, 0, .32);
-  --dock-bg: rgba(15, 17, 21, .9); --dock-bd: rgba(255, 255, 255, .08); --dock-bg-tr: rgba(23, 26, 31, .72);
+  --dock-bg: rgba(42, 46, 53, .9); --dock-bd: rgba(255, 255, 255, .1); --dock-bg-tr: rgba(50, 54, 62, .72);
   --tile-bg-mix: 16%; --tile-bd-mix: 22%; --tile-base: var(--s1);
   /* os apelidos são resolvidos na raiz: refeitos aqui para seguir as cores escuras */
   --panel: var(--bg); --card: var(--s1); --border: var(--bd); --text: var(--fg); --muted: var(--dim);
@@ -18,15 +18,15 @@
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]):not([data-theme="light"])[data-barras="escuras"] :is(#dock, .dk-tip, .mb-notch, #notch) {
-    --bg: #0F1115; --s1: #171A1F; --s2: #22252C;
-    --fg: #F3F4F6; --dim: #9CA3AF; --bd: #2A2E36; --toggle-off: #6B7280;
-    --glass: rgba(23, 26, 31, .94);
-    --ctl: #2F333C; --ctl-f: #3E434D;
+    --bg: #2A2E35; --s1: #32363E; --s2: #3C4049;
+    --fg: #EEF0F3; --dim: #B6BCC6; --bd: #434852; --toggle-off: #7C828D;
+    --glass: rgba(50, 54, 62, .94);
+    --ctl: #454A54; --ctl-f: #535864;
     --danger-bg: #3b1518; --danger-bd: #7f1d1d; --danger-fg: #fca5a5;
     --warn-bg: #2a2110; --warn-bd: #78350f; --warn-fg: #fcd34d;
     --ok-bg: #12261d; --ok-bd: #1f5e43;
     --shadow-panel: 0 1px 2px rgba(0, 0, 0, .2), 0 12px 32px rgba(0, 0, 0, .32);
-    --dock-bg: rgba(15, 17, 21, .9); --dock-bd: rgba(255, 255, 255, .08); --dock-bg-tr: rgba(23, 26, 31, .72);
+    --dock-bg: rgba(42, 46, 53, .9); --dock-bd: rgba(255, 255, 255, .1); --dock-bg-tr: rgba(50, 54, 62, .72);
     --tile-bg-mix: 16%; --tile-bd-mix: 22%; --tile-base: var(--s1);
     /* os apelidos são resolvidos na raiz: refeitos aqui para seguir as cores escuras */
     --panel: var(--bg); --card: var(--s1); --border: var(--bd); --text: var(--fg); --muted: var(--dim);
@@ -35,7 +35,7 @@
   }
 }
 /* com a cor de destaque do tema, essas superfícies usam a do tema escuro (a do claro fica abaixo de 4,5:1 sobre o escuro) */
-:root[data-theme="light"][data-barras="escuras"]:not([data-destaque]) :is(#dock, .dk-tip, .mb-notch, #notch) { --ac: #38B09D; --ac-ink: #0B0D12; --ac-hover: #5CC9B6; --ac-text: #38B09D; --ac-fill: #38B09D; --ac-fill-ink: #0B0D12; --ac-fill-hover: #5CC9B6; --accent: var(--ac); --accent-2: var(--ac); --accent-soft: color-mix(in srgb, var(--ac) 16%, var(--s1)); }
+:root[data-theme="light"][data-barras="escuras"]:not([data-destaque]) :is(#dock, .dk-tip, .mb-notch, #notch) { --ac: #4FC2AE; --ac-ink: #0B0D12; --ac-hover: #6FD2C0; --ac-text: #4FC2AE; --ac-fill: #4FC2AE; --ac-fill-ink: #0B0D12; --ac-fill-hover: #6FD2C0; --accent: var(--ac); --accent-2: var(--ac); --accent-soft: color-mix(in srgb, var(--ac) 16%, var(--s1)); }
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]):not([data-theme="light"])[data-barras="escuras"]:not([data-destaque]) :is(#dock, .dk-tip, .mb-notch, #notch) { --ac: #38B09D; --ac-ink: #0B0D12; --ac-hover: #5CC9B6; --ac-text: #38B09D; --ac-fill: #38B09D; --ac-fill-ink: #0B0D12; --ac-fill-hover: #5CC9B6; --accent: var(--ac); --accent-2: var(--ac); --accent-soft: color-mix(in srgb, var(--ac) 16%, var(--s1)); }
+  :root:not([data-theme="dark"]):not([data-theme="light"])[data-barras="escuras"]:not([data-destaque]) :is(#dock, .dk-tip, .mb-notch, #notch) { --ac: #4FC2AE; --ac-ink: #0B0D12; --ac-hover: #6FD2C0; --ac-text: #4FC2AE; --ac-fill: #4FC2AE; --ac-fill-ink: #0B0D12; --ac-fill-hover: #6FD2C0; --accent: var(--ac); --accent-2: var(--ac); --accent-soft: color-mix(in srgb, var(--ac) 16%, var(--s1)); }
 }

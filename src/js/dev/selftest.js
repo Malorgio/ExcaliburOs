@@ -629,7 +629,7 @@ export async function runUi() {
     const wm = await import('../windows/wm.js');
     const saved = await invoke('settings_get');
     const aplica = (s) => document.dispatchEvent(new CustomEvent('exc-apply', { detail: s }));
-    const escuro = (cor) => { const [r, g, b] = (cor.match(/[\d.]+/g) || []).map(Number); return r + g + b < 120; };
+    const escuro = (cor) => { const [r, g, b] = (cor.match(/[\d.]+/g) || []).map(Number); return r + g + b < 200; }; // grafite suave (#2A2E35 = 141), decisão #180
     const dk = document.getElementById('dock'), notch = document.querySelector('.mb-notch');
     try {
       aplica(await invoke('settings_set', { patch: { theme: 'light', accent: '', bars_dark: false } }));
@@ -643,20 +643,20 @@ export async function runUi() {
       const fundo = getComputedStyle(dk).backgroundColor, texto = getComputedStyle(notch).color, janela = getComputedStyle(document.body).backgroundColor;
       assert(escuro(fundo) && !escuro(texto) && !escuro(janela), `Dock ${fundo}, texto da Albion ${texto}, mesa ${janela}`);
       const ac = getComputedStyle(notch).getPropertyValue('--accent').trim();
-      assert(ac.toUpperCase() === '#38B09D', `destaque do tema claro nas barras escuras: ${ac}`);
+      assert(ac.toUpperCase() === '#4FC2AE', `destaque do tema claro nas barras escuras: ${ac}`);
       assert((await invoke('settings_get')).bars_dark === true, 'não gravou');
       [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Ajustes')?.querySelector('.win-ctl .c')?.click(); // salvar redesenha o painel: o interruptor antigo já saiu da janela
     } finally {
       aplica(await invoke('settings_set', { patch: { theme: saved.theme, accent: saved.accent, bars_dark: saved.bars_dark } }));
     }
-    return 'tema claro: Dock e Albion escuras, janelas claras, destaque #38B09D, gravado; tema restaurado';
+    return 'tema claro: Dock e Albion em grafite, janelas claras, destaque #4FC2AE, gravado; tema restaurado';
   });
 
   await step('Tema Híbrido: Dock, Albion e colunas da esquerda escuras com janelas claras; coluna das Notas encolhe e lembra', async () => {
     const wm = await import('../windows/wm.js');
     const saved = await invoke('settings_get');
     const aplica = (s) => document.dispatchEvent(new CustomEvent('exc-apply', { detail: s }));
-    const escuro = (cor) => { const [r, g, b] = (cor.match(/[\d.]+/g) || []).map(Number); return r + g + b < 120; };
+    const escuro = (cor) => { const [r, g, b] = (cor.match(/[\d.]+/g) || []).map(Number); return r + g + b < 200; }; // grafite suave (#2A2E35 = 141), decisão #180
     const fecha = (nome) => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === nome)?.querySelector('.win-ctl .c')?.click();
     try { localStorage.removeItem('excalibur.lado.notas'); } catch { /* sem armazenamento */ }
     try {
@@ -678,7 +678,7 @@ export async function runUi() {
       assert(escuro(getComputedStyle(lado).backgroundColor) && !escuro(getComputedStyle(lado).color), `coluna das Notas ${getComputedStyle(lado).backgroundColor} / ${getComputedStyle(lado).color}`);
       assert(!escuro(getComputedStyle(editor).backgroundColor) || getComputedStyle(editor).backgroundColor === 'rgba(0, 0, 0, 0)', `editor escureceu: ${getComputedStyle(editor).backgroundColor}`);
       const ac = getComputedStyle(lado).getPropertyValue('--accent').trim();
-      assert(ac.toUpperCase() === '#38B09D', `destaque na coluna escura: ${ac}`);
+      assert(ac.toUpperCase() === '#4FC2AE', `destaque na coluna escura: ${ac}`);
       const b = lado.querySelector(':scope > .lado-encolher');
       assert(b && b.getAttribute('aria-label') === 'Encolher as pastas', `botão de encolher: ${b?.getAttribute('aria-label')}`);
       const w0 = lado.offsetWidth;
@@ -692,7 +692,7 @@ export async function runUi() {
       lado2.querySelector(':scope > .lado-encolher').click();
       await waitFor(() => lado2.offsetWidth === w0, 2000, 'coluna de volta').catch(() => { throw new Error(`não voltou: ${lado2.offsetWidth}px (antes ${w0}px)`); });
       fecha('Notas');
-      return `Híbrido: Dock e colunas escuras, janelas claras, destaque #38B09D; Notas ${w0}→52px, lembrado ao reabrir e de volta`;
+      return `Híbrido: Dock e colunas escuras, janelas claras, grafite suave com destaque #4FC2AE; Notas ${w0}→52px, lembrado ao reabrir e de volta`;
     } finally {
       try { localStorage.removeItem('excalibur.lado.notas'); } catch { /* sem armazenamento */ }
       aplica(await invoke('settings_set', { patch: { theme: saved.theme, accent: saved.accent, bars_dark: saved.bars_dark } }));

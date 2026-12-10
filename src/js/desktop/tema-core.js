@@ -1,15 +1,16 @@
 // Tema (decisões #122 e #124) — regra pura, testada em tests/js/tema-core.test.mjs.
 
-export const TEMAS = [['auto', 'Automático (segue o sistema)'], ['light', 'Claro'], ['hybrid', 'Híbrido (barras e colunas escuras)'], ['dark', 'Escuro']];
+/** Sem "Automático (segue o sistema)" desde 2026-12-09 (decisão #180): ajustes antigos com 'auto' ficam no Claro. */
+export const TEMAS = [['light', 'Claro'], ['hybrid', 'Híbrido (barras e colunas escuras)'], ['dark', 'Escuro']];
 
 /**
  * O que a raiz recebe a partir dos ajustes. O híbrido é o tema claro com a Dock, a Albion e as colunas da esquerda
  * escuras: continua `data-theme="light"`, para todas as regras do tema claro valerem nas janelas.
- * @returns {{ tema: 'light'|'dark'|null, barras: boolean, laterais: boolean }} tema null = automático
+ * @returns {{ tema: 'light'|'dark', barras: boolean, laterais: boolean }}
  */
 export function temaEfetivo(s = {}) {
   const hibrido = s.theme === 'hybrid';
-  const tema = hibrido ? 'light' : s.theme === 'light' || s.theme === 'dark' ? s.theme : null;
+  const tema = s.theme === 'dark' ? 'dark' : 'light'; // 'auto' antigo e valores desconhecidos: Claro
   return { tema, barras: hibrido || !!s.bars_dark, laterais: hibrido };
 }
 

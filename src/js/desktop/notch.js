@@ -284,7 +284,7 @@ const ABAS = {
         acordado ? segurar(bola('cafe', 'Acordado', !acordado.on ? 'desligado' : ate ? 'até ' + ate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'ligado', acordado.on, mexer(() => invoke('util_awake', { minutes: 0, on: !acordado.on })),
           ate ? svg(anel((ate - Date.now()) / 7200000)) : null), opcoes([['30 minutos', 30], ['1 hora', 60], ['2 horas', 120]].map(([label, m]) => ({ label, action: acordar(m) })))) : null,
         segurar(bola('tema', 'Tema', escuro ? 'escuro' : 'claro', escuro, mexer(() => api.aplicar({ theme: escuro ? 'light' : 'dark' }))),
-          opcoes([['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([t, label]) => ({ label, checked: (api.cfg().theme || 'auto') === t, action: () => api.aplicar({ theme: t }) })))),
+          opcoes([['light', 'Claro'], ['hybrid', 'Híbrido'], ['dark', 'Escuro']].map(([t, label]) => ({ label, checked: (['hybrid', 'dark'].includes(api.cfg().theme) ? api.cfg().theme : 'light') === t, action: () => api.aplicar({ theme: t }) })))),
         bola('escudo', 'Escudo', st?.tor ? 'rede Tor' : bloqueados ? `${bloqueados > 999 ? '999+' : bloqueados} bloqueados` : 'ativo', st?.tor, ir(() => wm.open('privacy'))),
         bola('captura', 'Capturar', 'uma área', null, ir(tentar(async () => {
           const p = await invoke('util_screenshot', { mode: 'area' });

@@ -13,7 +13,7 @@ fn es<E: std::fmt::Display>(e: E) -> String {
 pub struct Settings {
     /// Vazio = cor do tema. Caso contrário #RRGGBB.
     pub accent: String,
-    /// "auto" | "light" | "hybrid" (claro com Dock, Albion e colunas da esquerda escuras, decisão #124) | "dark"
+    /// "light" | "hybrid" (claro com Dock, Albion e colunas da esquerda escuras, decisão #124) | "dark"
     pub theme: String,
     /// "grid" (Pontos, padrão) | "plain" (Cor sólida) | imagem de [`IMAGES`]
     pub wallpaper: String,
@@ -55,7 +55,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             accent: String::new(),
-            theme: "auto".into(),
+            theme: "light".into(),
             wallpaper: "grid".into(),
             lock_wallpaper: String::new(),
             desktop_color: String::new(),
@@ -128,8 +128,9 @@ fn dock_look(s: &mut Settings) {
 }
 
 /// Temas aceitos: o Híbrido (decisão #124) é o claro com a Dock, a Albion e as colunas da esquerda escuras.
+/// O "auto" (seguir o sistema) saiu em 2026-12-09 (decisão #180); ajustes antigos com ele viram "light".
 fn tema_valido(t: &str) -> bool {
-    ["auto", "light", "hybrid", "dark"].contains(&t)
+    ["light", "hybrid", "dark"].contains(&t)
 }
 
 fn is_hex(c: &str) -> bool {
@@ -158,6 +159,9 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
     }
     if !s.lock_wallpaper.is_empty() && !valid_wallpaper(&s.lock_wallpaper) {
         s.lock_wallpaper.clear();
+    }
+    if s.theme == "auto" {
+        s.theme = "light".into();
     }
     if !tema_valido(&s.theme) {
         return Err("Tema inválido.".into());
@@ -240,12 +244,13 @@ mod tests {
         let mut v = serde_json::to_value(super::Settings::default()).unwrap();
         v["bars_dark"] = serde_json::Value::Bool(true);
         let s: super::Settings = serde_json::from_value(v).unwrap();
-        assert!(s.bars_dark && s.theme == "auto");
+        assert!(s.bars_dark && s.theme == "light");
     }
 
     #[test]
     fn tema_hibrido() {
-        assert!(super::tema_valido("hybrid") && super::tema_valido("auto") && super::tema_valido("light") && super::tema_valido("dark"));
+        assert!(super::tema_valido("hybrid") && super::tema_valido("light") && super::tema_valido("dark"));
+        assert!(!super::tema_valido("auto"), "o Automático saiu (decisão #180)");
         assert!(!super::tema_valido("Hybrid") && !super::tema_valido("") && !super::tema_valido("sepia"));
         let s: super::Settings = serde_json::from_str(r#"{"theme":"hybrid"}"#).unwrap();
         assert_eq!(s.theme, "hybrid");

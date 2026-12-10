@@ -79,7 +79,7 @@ Object.assign(wm.ctxBase, {
 async function boot() {
   const [ausentes, salvas] = await Promise.allSettled([invoke('apps_ausentes'), invoke('settings_get')]);
   retirar(ausentes.value || []); // antes de a Dock ser desenhada
-  try { if (salvas.reason) throw salvas.reason; applySettings(salvas.value); } catch { applySettings({ accent: '', theme: 'auto', wallpaper: 'grid', dock_order: [], dock_autohide: false }); }
+  try { if (salvas.reason) throw salvas.reason; applySettings(salvas.value); } catch { applySettings({ accent: '', theme: 'light', wallpaper: 'grid', dock_order: [], dock_autohide: false }); }
   dock.init(settings);
   missao.instalar();
   modo.iniciar(settings); // Modo Excalibur ao abrir, se a preferência estiver ligada (decisão #134)
