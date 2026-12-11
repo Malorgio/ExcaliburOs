@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 659 itens: 585 feitos, 15 parciais, 59 faltam; 60 fora do produto (não aparecem; decisão #163).
+- Menus: 659 itens: 594 feitos, 17 parciais, 48 faltam; 60 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 60 de 60.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -208,7 +208,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Rasterizar… |  |  |
 | ✓ | Criar Malha de Gradiente… |  |  |
 | ✓ | Criar Mosaico de Objetos… |  |  |
-| · | Meio-tom Vetorial… |  |  |
+| ✓ | Meio-tom Vetorial… |  |  |
 | ✓ | Criar Marcas de Corte |  |  |
 | – | Achatar Transparência… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Tornar Pixel Perfeito |  |  |
@@ -248,14 +248,14 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Entrelaçar › Criar |  |  |
 | · | Entrelaçar › Editar |  |  |
 | · | Entrelaçar › Liberar |  |  |
-| · | Objetos no Caminho › Anexar |  |  |
-| · | Objetos no Caminho › Expandir |  |  |
+| ◐ | Objetos no Caminho › Anexar |  | A distribuição é feita uma vez; se o caminho mudar depois, anexe de novo. |
+| ✓ | Objetos no Caminho › Expandir |  |  |
 | ✓ | Mesclar › Criar | ⌥⌘B |  |
 | ✓ | Mesclar › Liberar | ⌥⇧⌘B |  |
 | ✓ | Mesclar › Opções de Mesclagem… |  |  |
 | ✓ | Mesclar › Expandir |  |  |
-| · | Mesclar › Substituir Coluna |  |  |
-| · | Mesclar › Inverter Coluna |  |  |
+| ✓ | Mesclar › Substituir Coluna |  |  |
+| ✓ | Mesclar › Inverter Coluna |  |  |
 | ✓ | Mesclar › Inverter da Frente para Trás |  |  |
 | ◐ | Distorção de Envelope › Criar com Distorção… | ⌥⇧⌘W | Cada caminho é distorcido na própria caixa. |
 | ✓ | Distorção de Envelope › Redefinir com Distorção… |  |  |
@@ -413,7 +413,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Igual › Estilo Gráfico |  |  |
 | ✓ | Igual › Forma |  |  |
 | ✓ | Igual › Instância de Símbolo |  |  |
-| · | Igual › Série de Blocos Vinculados |  |  |
+| ✓ | Igual › Série de Blocos Vinculados |  |  |
 | ✓ | Igual › Família de Fonte |  |  |
 | ✓ | Igual › Família e Estilo da Fonte |  |  |
 | ✓ | Igual › Família, Estilo e Tamanho da Fonte |  |  |
@@ -434,7 +434,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Objeto › Todos os Objetos de Texto |  |  |
 | ✓ | Objeto › Objetos de Texto de Ponto |  |  |
 | ✓ | Objeto › Objetos de Texto de Área |  |  |
-| · | Iniciar Edição Global |  |  |
+| ◐ | Iniciar Edição Global |  | Seleciona as cópias com a mesma forma (sem rotação); as mudanças valem para todas enquanto estiverem selecionadas. |
 | ✓ | Salvar Seleção… |  |  |
 | ✓ | Atualizar Seleção |  |  |
 | ✓ | Editar Seleção… |  |  |
@@ -486,8 +486,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Pathfinder › Mesclar |  |  |
 | ✓ | Pathfinder › Recortar |  |  |
 | ✓ | Pathfinder › Contorno |  |  |
-| · | Pathfinder › Mistura sólida |  |  |
-| · | Pathfinder › Mistura suave |  |  |
+| ✓ | Pathfinder › Mistura sólida |  |  |
+| ✓ | Pathfinder › Mistura suave |  |  |
 | – | Pathfinder › Armadilha… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Rasterizar… |  |  |
 | ✓ | Estilizar › Cantos Arredondados… |  |  |
@@ -652,21 +652,21 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Guias › Limpar Guias |  |  |
 | ✓ | Guias Inteligentes | ⌘U |  |
 | ✓ | Grade de Perspectiva › Mostrar Grade | ⇧⌘I |  |
-| · | Grade de Perspectiva › Mostrar Réguas |  |  |
+| ✓ | Grade de Perspectiva › Mostrar Réguas |  |  |
 | ✓ | Grade de Perspectiva › Ajustar à Grade |  |  |
 | ✓ | Grade de Perspectiva › Bloquear Grade |  |  |
 | ✓ | Grade de Perspectiva › Bloquear Ponto de Estação |  |  |
 | ✓ | Grade de Perspectiva › Definir Grade… |  |  |
-| ✓ | Grade de Perspectiva › Perspectiva de Um Ponto › [1P-Normal View] |  |  |
-| ✓ | Grade de Perspectiva › Perspectiva de Um Ponto › [1P-Low View] |  |  |
-| ✓ | Grade de Perspectiva › Perspectiva de Um Ponto › [1P-High View] |  |  |
+| ✓ | Grade de Perspectiva › Perspectiva de Um Ponto › [1P - Vista normal] |  |  |
+| ✓ | Grade de Perspectiva › Perspectiva de Um Ponto › [1P - Vista baixa] |  |  |
+| ✓ | Grade de Perspectiva › Perspectiva de Um Ponto › [1P - Vista alta] |  |  |
 | ✓ | Grade de Perspectiva › Perspectiva de Um Ponto › (lista do documento) | | |
-| ✓ | Grade de Perspectiva › Perspectiva de Dois Pontos › [2P-Normal View] |  |  |
-| ✓ | Grade de Perspectiva › Perspectiva de Dois Pontos › [2P-Low View] |  |  |
-| ✓ | Grade de Perspectiva › Perspectiva de Dois Pontos › [2P-High View] |  |  |
+| ✓ | Grade de Perspectiva › Perspectiva de Dois Pontos › [2P - Vista normal] |  |  |
+| ✓ | Grade de Perspectiva › Perspectiva de Dois Pontos › [2P - Vista baixa] |  |  |
+| ✓ | Grade de Perspectiva › Perspectiva de Dois Pontos › [2P - Vista alta] |  |  |
 | ✓ | Grade de Perspectiva › Perspectiva de Dois Pontos › (lista do documento) | | |
-| ✓ | Grade de Perspectiva › Perspectiva de Três Pontos › [3P-Normal View] |  |  |
-| ✓ | Grade de Perspectiva › Perspectiva de Três Pontos › [3P-Low View] |  |  |
+| ✓ | Grade de Perspectiva › Perspectiva de Três Pontos › [3P - Vista normal] |  |  |
+| ✓ | Grade de Perspectiva › Perspectiva de Três Pontos › [3P - Vista baixa] |  |  |
 | ✓ | Grade de Perspectiva › Perspectiva de Três Pontos › (lista do documento) | | |
 | ✓ | Grade de Perspectiva › Salvar Grade como Predefinição… |  |  |
 | ✓ | Mostrar Grade | ⌘' |  |
@@ -700,16 +700,16 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | – | Organizar › Flutuar na Janela |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
 | – | Organizar › Flutuar Tudo em Janelas |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
 | – | Organizar › Consolidar Todas as Janelas |  | Cada documento é uma aba dentro da janela do app; organizar várias janelas fica com as mesas do Excalibur. |
-| ✓ | Espaço de Trabalho › Essentials |  |  |
-| ✓ | Espaço de Trabalho › Essentials Classic |  |  |
-| – | Espaço de Trabalho › Automation |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
+| ✓ | Espaço de Trabalho › Essenciais |  |  |
+| ✓ | Espaço de Trabalho › Essenciais clássicos |  |  |
+| – | Espaço de Trabalho › Automação |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ✓ | Espaço de Trabalho › Layout |  |  |
 | ✓ | Espaço de Trabalho › Pintura |  |  |
-| ✓ | Espaço de Trabalho › Printing and Proofing |  |  |
-| ✓ | Espaço de Trabalho › Tracing |  |  |
-| ✓ | Espaço de Trabalho › Typography |  |  |
+| ✓ | Espaço de Trabalho › Impressão e prova |  |  |
+| ✓ | Espaço de Trabalho › Vetorização |  |  |
+| ✓ | Espaço de Trabalho › Tipografia |  |  |
 | ✓ | Espaço de Trabalho › Web |  |  |
-| ✓ | Espaço de Trabalho › Touch |  |  |
+| ✓ | Espaço de Trabalho › Toque |  |  |
 | ✓ | Espaço de Trabalho › (lista do documento) | | |
 | ✓ | Espaço de Trabalho › Redefinir Espaço de Trabalho |  |  |
 | ✓ | Espaço de Trabalho › Novo Espaço de Trabalho… |  |  |
@@ -721,7 +721,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Ferramentas |  |  |
 | – | Barras de Ferramentas › Avançado |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
 | – | Barras de Ferramentas › Coluna Dupla |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
-| – | Barras de Ferramentas › Compact Tools |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
+| – | Barras de Ferramentas › Ferramentas compactas |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
 | ✓ | Barras de Ferramentas › (lista do documento) | | |
 | – | Barras de Ferramentas › Nova Barra de Ferramentas… |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
 | – | Barras de Ferramentas › Gerenciar Barras de Ferramentas… |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
@@ -751,7 +751,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Navegador |  |  |
 | · | Opções de Padrão |  |  |
 | ✓ | Pincéis | F5 |  |
-| · | Production Preflight |  |  |
+| ✓ | Comprovação |  |  |
 | ✓ | Propriedades |  |  |
 | ✓ | Propriedades CSS |  |  |
 | ✓ | Rastreamento de Imagem |  |  |
@@ -807,7 +807,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Bibliotecas de Estilos Gráficos › Mesclagens e Transparência |  |  |
 | ✓ | Bibliotecas de Estilos Gráficos › HUD de jogo |  |  |
 | ✓ | Bibliotecas de Estilos Gráficos › Efeitos de status |  |  |
-| ✓ | Bibliotecas de Estilos Gráficos › Neon & Glow |  |  |
+| ✓ | Bibliotecas de Estilos Gráficos › Neon e brilho |  |  |
 | ✓ | Bibliotecas de Estilos Gráficos › Definido pelo Usuário › (lista do documento) | | |
 | ✓ | Bibliotecas de Estilos Gráficos › Outra Biblioteca… |  |  |
 | ✓ | Bibliotecas de Estilos Gráficos › Salvar Biblioteca de Estilos Gráficos… |  |  |

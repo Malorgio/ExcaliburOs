@@ -2,8 +2,8 @@
 //! A interface monta os arquivos (PSD, SVG, PDF, PNG…) e o Rust só valida o caminho e a extensão e grava.
 
 /// Documentos dos editores e o que eles importam e exportam. Nada executável, nada fora da home (ver `files::scoped`).
-const GRAVAR_DOC: &[&str] = &["psd", "png", "jpg", "jpeg", "webp", "svg", "pdf", "pagina", "txt", "cube", "aco", "gif", "bmp"];
-const LER_DOC: &[&str] = &["psd", "png", "jpg", "jpeg", "webp", "gif", "bmp", "svg", "pagina", "txt", "md", "cube", "aco"];
+const GRAVAR_DOC: &[&str] = &["psd", "png", "jpg", "jpeg", "webp", "svg", "pdf", "pagina", "txt", "csv", "tsv", "cube", "aco", "gif", "bmp"];
+const LER_DOC: &[&str] = &["psd", "png", "jpg", "jpeg", "webp", "gif", "bmp", "svg", "pagina", "txt", "csv", "tsv", "md", "cube", "aco"];
 const MAX_BYTES: usize = 500 * 1024 * 1024;
 
 fn ext_of(p: &std::path::Path) -> String {
@@ -194,6 +194,7 @@ mod tests {
         assert_eq!(urldecode("/Users/a/Cart%C3%A3o%20100%25.psd").unwrap(), "/Users/a/Cartão 100%.psd");
         assert!(urldecode("%C3").is_err() && urldecode("%zz").is_err());
         assert!(check_ext(Path::new("/h/a.pagina"), GRAVAR_DOC).is_ok());
+        assert!(check_ext(Path::new("/h/medidas.csv"), GRAVAR_DOC).is_ok() && check_ext(Path::new("/h/dados.tsv"), LER_DOC).is_ok());
         assert!(check_ext(Path::new("/h/a.command"), GRAVAR_DOC).is_err());
         assert!(check_ext(Path::new("/h/semext"), LER_DOC).is_err());
         assert!(check_ext(Path::new("/h/a.pdf"), LER_DOC).is_err());

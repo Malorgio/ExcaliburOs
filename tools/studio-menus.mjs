@@ -14,7 +14,7 @@ const limpo = (s) => s.replace(/\*\*/g, '').replace(/&nbsp;/g, ' ').replace(/[‚Ä
 
 export function rotulo(pt, en, id, app) {
   const base = pt.replace(/ ?\(nome, n√£o traduzido\)/, '');
-  let t = TROCAS[app]?.[id] ?? TROCAS.porArgs[base] ?? base;
+  let t = TROCAS[app]?.[id] ?? TROCAS.porArgs[base || en] ?? base;
   for (const [de, para] of TROCAS.termos) t = t.replaceAll(de, para);
   return t.trim() || en;
 }

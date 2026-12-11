@@ -169,3 +169,11 @@
 .es-lista-predef .es-linha:focus-visible { outline: 2px solid var(--ac-text); outline-offset: -2px; }
 .es-roda { width: 180px; height: 180px; align-self: center; cursor: crosshair; border-radius: 50%; touch-action: none; }
 .es-roda:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 2px; }
+.es-comprova { max-height: 240px; overflow: auto; }
+.es-comprova .es-li { display: block; width: 100%; text-align: left; padding: 4px 6px; border: 0; background: none; color: inherit; border-radius: 4px; cursor: pointer; }
+.es-comprova .es-li:hover { background: var(--accent-soft); }
+.es-comprova strong { white-space: nowrap; }
+.es-teclas-mod { display: flex; flex-wrap: wrap; gap: 6px; }
+.es-tecla-mod[aria-pressed="true"] { background: var(--accent-soft); color: var(--ac-text); border-color: var(--ac-text); }
+.es-conjuntos { display: flex; flex-direction: column; gap: 8px; }
+.es-conjuntos select { min-width: 180px; }

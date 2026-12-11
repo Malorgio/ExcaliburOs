@@ -24,6 +24,7 @@ import { criarPaineis, LAYOUT } from './paineis.js';
 import { lerPsd, gravarPsd } from './psd.js';
 import { refazer, restaurar, devolver } from './inteligente.js';
 import { desenharPranchetas } from './prancheta.js';
+import { instalar5 } from './comandos5.js';
 
 const B = 256, MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp' };
 export const ext = (p) => (/\.([a-z0-9]+)$/i.exec(p || '')?.[1] || '').toLowerCase();
@@ -252,6 +253,7 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
 
   aplicarPrefs(A); A.cor('fg', A.fg); A.cor('bg', A.bg); trocou();
   if (path) A.abrir(path); else A.docs.length || aoVazio?.(A);
+  instalar5(A);
   return { A, isDirty: () => A.docs.some((s) => A.sujo(s)), destruir: () => A.casca.destruir(), fecharAba: () => (A.s ? (A.fechar(), true) : false) };
 }
 export { D, S, Plano, dialogo };

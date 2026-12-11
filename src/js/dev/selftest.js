@@ -1386,7 +1386,7 @@ export async function runUi() {
       KV['perspective.grid.lockStation'].run(V); assert(KV['perspective.grid.lockStation'].ck(V) && V.d.persp.est, 'ponto de estação bloqueado');
       localStorage.removeItem('studio-vetor-grades'); r = KV['ui.savePerspectivePreset'].run(V); await ok(V); await r; assert(predefsGrade().length === 1 && predefsGrade()[0].G.est, 'grade salva');
       V.d.persp = null; KV['ui.perspectivePresetsDialog'].run(V); (await waitFor(() => V.host.querySelector('.es-lista-predef [role="option"]'), 2000, 'grade na lista')).click(); await ok(V); assert(V.d.persp?.est, 'grade aplicada');
-      KV['window.panel'].run(V, { panel: 'colorWheel' }); assert(await waitFor(() => V.host.querySelector('canvas.es-roda'), 3000, 'Roda de cores'), 'painel');
+      V.casca.mostrarPainel('colorWheel', false); assert(await waitFor(() => V.host.querySelector('canvas.es-roda'), 3000, 'Roda de cores'), 'painel');
       // Página
       const PC = await import('../studio/pagina/comandos.js'); PC.gravarPredefsPdf([{ nome: 'Gráfica do autoteste', ppi: '150', sang: true, marcas: true, esp: false }]);
       wm.open('studio'); const w3 = await waitFor(() => !antesDela.has(focusedWin()) && ![w, w2].includes(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Página"]') && focusedWin(), 6000, 'janela da Página');
@@ -1394,6 +1394,83 @@ export async function runUi() {
       PC.COMANDOS['file.export'].run(B); const sp = await waitFor(() => B.host.querySelector('.es-dlg select[aria-label="Predefinição de PDF"]'), 3000, 'campo Predefinição de PDF'); sp.value = '0'; sp.dispatchEvent(new Event('change'));
       assert(B.host.querySelector('.es-dlg select[aria-label="Imagens: reduzir para"]').value === '150', 'a predefinição preencheu os campos'); [...B.host.querySelectorAll('.es-dlg button')].find((x) => x.textContent === 'Cancelar').click();
       return 'guias movidas e limpas, fonte trocada, marcador de 4 cm, halo vermelho, modo e anotação no .psd; 3 cores → 2, fiapo, modelo, grade salva e aplicada, Roda de cores; PDF a 150 ppi pela predefinição';
+    } finally {
+      KS.forEach((k, i) => (guardado[i] == null ? localStorage.removeItem(k) : localStorage.setItem(k, guardado[i])));
+      for (const x of [...document.querySelectorAll('#windows .win')].filter((x) => !antesDela.has(x))) {
+        x.querySelector('.win-ctl .c')?.click();
+        for (let k = 0; k < 20 && document.body.contains(x); k++) { const b = [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === 'Fechar sem salvar'); if (b) b.click(); await sleep(100); }
+      }
+    }
+  });
+
+  await step('Estúdio › terceira leva: variáveis e conjuntos de dados, alinhar e mesclar, panorama, HDR, árvore, recursos, registro e teclas presas (Foto); mistura sólida, objetos no caminho, coluna, meio-tom, edição global e comprovação (Vetor); espaçador e preferências (Página)', async () => {
+    const antesDela = new Set(document.querySelectorAll('#windows .win')), KS = ['studio-foto-registro', 'studio-pagina-exibicao', 'studio-pagina-composicao'], guardado = KS.map((k) => localStorage.getItem(k));
+    try {
+      const wm = await import('../windows/wm.js'); wm.open('studio');
+      const w = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Foto"]') && focusedWin(), 6000, 'janela nova do Estúdio');
+      w.querySelector('[aria-label="Novo Foto"]').click();
+      const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor da Foto');
+      const D = await import('../studio/foto/doc.js'), { COMANDOS: K } = await import('../studio/foto/comandos.js'), { dePixels, Plano } = await import('../studio/foto/plano.js'), { redesenhar } = await import('../studio/foto/texto.js'), F = await import('../studio/foto/foto.js');
+      const ok = async (B = A) => (await waitFor(() => B.host.querySelector('.es-dlg .btn.primary'), 3000, 'diálogo')).click();
+      const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, '')), docs = `${home}/Documents`;
+      // cena com detalhe em várias escalas
+      const cena = F.tela(320, 200), cg = cena.getContext('2d'); let sd = 9; const rn = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+      const gr = cg.createLinearGradient(0, 0, 320, 200); gr.addColorStop(0, '#2a5d8f'); gr.addColorStop(1, '#e8c07a'); cg.fillStyle = gr; cg.fillRect(0, 0, 320, 200);
+      for (let i = 0; i < 90; i++) { cg.fillStyle = `hsl(${Math.floor(rn() * 360)},60%,${30 + Math.floor(rn() * 40)}%)`; cg.beginPath(); cg.arc(rn() * 320, rn() * 200, 3 + rn() * 18, 0, 7); cg.fill(); }
+      const corte = (x, w0, k = 1, soma = 0) => { const c = F.tela(w0, 200), g = c.getContext('2d'); g.drawImage(cena, -x, 0); if (k !== 1 || soma) { const d = g.getImageData(0, 0, w0, 200); for (let i = 0; i < d.data.length; i += 4) for (let z = 0; z < 3; z++) d.data[i + z] = d.data[i + z] * k + soma; g.putImageData(d, 0, 0); } return c; };
+      const grava = async (nome, c) => { const p = `${docs}/${nome}`; await F.gravarBytes(p, await F.bytesDe(c, 'image/png')); return p; };
+      const pa = await grava('pano-1.png', corte(0, 200)), pb = await grava('pano-2.png', corte(120, 200));
+      await K['file.automate.photomerge'].run(A, { paths: [pb, pa] }); assert(A.d.w >= 318 && A.d.w <= 322 && A.d.h === 200 && A.d.camadas.length === 2 && A.d.camadas.every((c) => c.mask), `panorama ${A.d.w}×${A.d.h}`);
+      const hx = [await grava('hdr-escura.png', corte(0, 320, 0.45)), await grava('hdr-clara.png', corte(0, 320, 1.2, 90))]; await K['file.automate.mergeToHdrPro'].run(A, { paths: hx }); assert(A.d.w === 320 && A.d.nome.includes('HDR'), 'HDR');
+      // alinhar e empilhar
+      A.abrirDoc(D.novoDoc({ w: 320, h: 200 })); await waitFor(() => A.s.vista.pronta, 4000, 'imagem na tela'); const base = cg.getImageData(0, 0, 320, 200).data;
+      const c1 = D.camada({ nome: 'Ref', px: dePixels(320, 200, base) }), c2 = D.camada({ nome: 'Deslocada', px: new Plano(4) }); c2.px.gravar(7, 4, 320, 200, base); A.d.camadas = [c1, c2]; A.d.ativas = [c1.id, c2.id]; A.mudou();
+      let r = K['edit.autoAlignLayers'].run(A); await ok(); await r; assert(c2.x === -7 && c2.y === -4, `alinhou ${c2.x},${c2.y}`);
+      r = K['edit.autoBlendLayers'].run(A); const sm = await waitFor(() => A.host.querySelector('.es-dlg select[aria-label="Método de mesclagem"]'), 2000, 'método'); sm.value = 'pilha'; sm.dispatchEvent(new Event('change')); await ok(); await r; assert(c1.mask && c2.mask, 'máscaras de foco');
+      // árvore, malha, idioma
+      await K['filter.render.tree'].run(A, { v: { tipo: 'folhosa', alt: 80, x: 50, ramos: 5, folhas: 60, folha: '#3f7d2c', tronco: '#5a3d26', semente: 2 } }); assert(A.c.nome === 'Árvore' && A.c.px.limites()?.h > 100, 'árvore');
+      K['view.show.mesh'].run(A); assert(!K['view.show.mesh'].ck(A), 'malha oculta'); K['view.show.mesh'].run(A); K['view.show.editPins'].run(A); K['view.show.editPins'].run(A); assert(K['type.languageOptions.defaultFeatures'].ck(A), 'recursos padrão');
+      // teclas modificadoras presas: um botão de teste dentro do palco recebe o Shift
+      A.casca.mostrarPainel('modifierKeys', false); const tq = await waitFor(() => [...A.host.querySelectorAll('.es-tecla-mod')].find((b) => b.textContent.includes('Shift')), 3000, 'botão Shift'); tq.click(); assert(A.modsFixos.shift, 'Shift preso');
+      const bt = document.createElement('button'); A.casca.palco.append(bt); const vis = []; bt.addEventListener('pointerdown', (e) => vis.push(e.shiftKey)); bt.addEventListener('pointermove', (e) => vis.push(e.shiftKey)); bt.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); bt.dispatchEvent(new PointerEvent('pointermove', { bubbles: true })); bt.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); bt.remove(); tq.click();
+      assert(vis.length === 2 && vis.every(Boolean) && !A.modsFixos.shift, `teclas presas: ${vis}`);
+      // registro do histórico nos metadados
+      localStorage.setItem('studio-foto-registro', JSON.stringify({ on: true, onde: 'meta', nivel: 'detalhado', arq: '' })); A.registrar('Passo do autoteste'); assert(A.d.registroHist?.some((l) => l.includes('Passo do autoteste')), 'registro do histórico');
+      // variáveis, .csv, conjuntos e exportação
+      const t = D.camada({ tipo: 'texto', nome: 'Nome', px: new Plano(4), txt: { ...A.op.type, t: 'Fulano', tam: 30, cor: '#000000', x: 10, y: 60 } }); redesenhar(t); D.inserir(A.d, t); A.d.ativas = [t.id]; A.mudou();
+      r = K['image.variables.define'].run(A); const cx = await waitFor(() => A.host.querySelectorAll('.es-dlg input[type=checkbox]').length >= 2 && [...A.host.querySelectorAll('.es-dlg input[type=checkbox]')], 2000, 'caixas'); cx[0].click(); cx[1].click(); await ok(); await r; assert(t.vars?.txt === 'Nome' && t.vars?.vis, 'variáveis');
+      const csv = `${docs}/dados.csv`; await F.gravarBytes(csv, new TextEncoder().encode(`Nome;${t.vars.vis}\nAna;sim\n"Beto; o segundo";não\n`)); await K['file.import.variableDataSets'].run(A, { path: csv }); assert(A.d.conjuntos?.length === 2, 'conjuntos importados');
+      r = K['image.applyDataSet'].run(A); const sc = await waitFor(() => A.host.querySelector('.es-dlg select[aria-label="Conjunto"]'), 2000, 'conjunto'); sc.value = '1'; sc.dispatchEvent(new Event('change')); await ok(); await r; assert(t.txt.t === 'Beto; o segundo' && !t.vis, `aplicado: ${t.txt.t}/${t.vis}`);
+      await invoke('fs_mkdir', { parent: docs, name: 'conjuntos' }).catch(() => {}); await K['file.export.dataSetsAsFiles'].run(A, { pasta: `${docs}/conjuntos`, f: 'png' }); const ex = await F.lerBytes(`${docs}/conjuntos/${A.d.nome.replace(/\.\w+$/, '')}_Conjunto de dados 2.png`).catch(() => null); assert(ex?.length > 100 && t.txt.t === 'Beto; o segundo', 'conjunto exportado e estado de volta');
+      // recursos de imagem ao salvar
+      const lg = D.camada({ nome: '50% logo.png', px: D.cheio(320, 200, '#cc3300') }); D.inserir(A.d, lg); A.mudou(); const psd = `${docs}/recursos.psd`; A.s.path = psd; assert(await A.salvar(), 'salvar'); await K['file.generate.imageAssets'].run(A);
+      const lb = await F.lerBytes(`${docs}/recursos-recursos/logo.png`), li = await F.imagemDe(lb, 'image/png'); assert(li.width === 160 && li.height === 100, `recurso ${li.width}×${li.height}`);
+      assert(K['layer.smartObjects.revealInFinder'].on(A) === false, 'Mostrar no Finder só para vinculados');
+      // Vetor
+      wm.open('studio'); const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin() !== w && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
+      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      const V = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => V.s?.vista.pronta, 4000, 'prancheta');
+      const VD = await import('../studio/vetor/doc.js'), C = await import('../studio/caminho.js'), { COMANDOS: KV } = await import('../studio/vetor/comandos.js'), { EF } = await import('../studio/vetor/efeitos.js'), { comprovar } = await import('../studio/vetor/paineis2.js'), PE = await import('../studio/vetor/perspectiva.js');
+      const ob = (s, fill, st) => VD.obj({ ...VD.AP, tipo: 'cam', fill, stroke: st || null, sw: 1, subs: s }), cen = (o) => { const b = VD.caixa(o); return [b.x + b.w / 2, b.y + b.h / 2]; }, perto = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.6;
+      const mix = VD.obj({ tipo: 'grupo', filhos: [ob(C.retangulo(0, 0, 60, 60), '#00ffff'), ob(C.retangulo(30, 0, 60, 60), '#ff00ff')] }); assert(EF['pf:HardMix'].vis(mix, {}).some((o) => o.fill === '#0000ff'), 'mistura sólida: ciano + magenta = azul');
+      const cam = ob([{ f: false, p: [C.pt(100, 300), C.pt(400, 300)] }], null, '#888'), os = [0, 1, 2].map((i) => ob(C.retangulo(10 + i * 30, 500, 20, 20), '#e0007a')); V.d.camadas[0].filhos.push(cam, ...os); V.d.sel = [cam.id, ...os.map((o) => o.id)]; V.mudouSel();
+      r = KV['object.objectsOnPath.attach'].run(V); await ok(V); await r; const oc = V.d.camadas[0].filhos.find((o) => o.oc); assert(oc && perto(cen(oc.filhos[1]), [100, 300]) && perto(cen(oc.filhos[3]), [400, 300]) && perto(cen(oc.filhos[2]), [250, 300]), 'objetos no caminho');
+      KV['object.objectsOnPath.expand'].run(V); assert(!oc.oc, 'expandido');
+      const a = ob(C.elipse(50, 600, 20, 20), '#00a0e0'), b = ob(C.elipse(150, 600, 20, 20), '#f0e000'), esp = ob([{ f: false, p: [C.pt(60, 700), C.pt(260, 760)] }], null, '#999'); V.d.camadas[0].filhos.push(a, b); V.d.sel = [a.id, b.id]; V.mudouSel(); KV['object.blend.make'].run(V);
+      const ms = V.d.camadas[0].filhos.find((o) => o.mist != null); V.d.camadas[0].filhos.push(esp); V.d.sel = [ms.id, esp.id]; V.mudouSel(); KV['object.blend.replaceSpine'].run(V); assert(perto(cen(ms.filhos[0]), [60, 700]) && perto(cen(ms.filhos.at(-1)), [260, 760]), 'coluna substituída');
+      KV['object.blend.reverseSpine'].run(V); assert(perto(cen(ms.filhos[0]), [260, 760]), 'coluna invertida');
+      const pr = ob(C.retangulo(300, 500, 80, 80), '#000000'); V.d.camadas[0].filhos.push(pr); V.d.sel = [pr.id]; V.mudouSel(); r = KV['object.vectorHalftone'].run(V); await ok(V); await r; const mt = V.d.camadas[0].filhos.find((o) => o.nome === 'Meio-tom'); assert(mt?.subs.length > 20, `meio-tom ${mt?.subs.length}`);
+      const iguais = [0, 1, 2].map((i) => ob(C.retangulo(500 + i * 10, 100 + i * 40, 30, 20), '#123456')), dif = ob(C.retangulo(500, 300, 31, 20), '#123456'); V.d.camadas[0].filhos.push(...iguais, dif); V.d.sel = [iguais[1].id]; V.mudouSel(); KV['select.globalEdit'].run(V); assert(V.d.sel.length === 3 && !V.d.sel.includes(dif.id), `edição global ${V.d.sel.length}`);
+      const t1 = VD.obj({ ...VD.TXT, tipo: 'texto', t: 'um', m: [1, 0, 0, 1, 20, 20], larg: 80, alt: 30 }), t2 = VD.obj({ ...VD.TXT, tipo: 'texto', t: '', m: [1, 0, 0, 1, 20, 80], larg: 80, alt: 30 }); t1.prox = t2.id; t2.ant = t1.id; V.d.camadas[0].filhos.push(t1, t2); V.d.sel = [t2.id]; V.mudouSel(); KV['select.same.linkBlockSeries'].run(V); assert(V.d.sel.length === 2, 'série de blocos');
+      const fino = ob(C.retangulo(10, 10, 40, 40), null, '#000'); fino.sw = 0.1; V.d.camadas[0].filhos.push(fino); V.mudou(); assert(comprovar(V).some(([o, k]) => o === fino && k === 'Traçado fino'), 'comprovação');
+      V.d.persp = PE.padrao(V.d.pr[0]); KV['perspective.grid.rulers'].run(V); assert(V.d.persp.reg && PE.reguas(V.d.persp).length > 20, 'réguas da perspectiva');
+      // Página
+      wm.open('studio'); const w3 = await waitFor(() => !antesDela.has(focusedWin()) && ![w, w2].includes(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Página"]') && focusedWin(), 6000, 'janela da Página');
+      w3.querySelector('[aria-label="Novo Página"]').click(); const B = (await waitFor(() => w3.querySelector('.studio').excEditor, 6000, 'editor da Página')).A; await waitFor(() => B.s?.vista.pronta, 4000, 'página');
+      const PC = await import('../studio/pagina/comandos.js'); PC.COMANDOS['view.screenMode'].run(B, { m: 'espacador' }); assert(B.ver.modo === 'espacador' && PC.COMANDOS['view.screenMode'].ck(B, { m: 'espacador' }), 'modo espaçador');
+      r = PC.COMANDOS['edit.preferences'].run(B, { page: 'exibicao' }); const de = await waitFor(() => B.host.querySelector('.es-dlg select[aria-label="Visualização padrão"]'), 2000, 'visualização padrão'); de.value = 'rapida'; de.dispatchEvent(new Event('change')); await ok(B); await r; assert(PC.dispPadrao() === 'rapida' && B.ver.disp === 'rapida', 'desempenho de exibição');
+      r = PC.COMANDOS['edit.preferences'].run(B, { page: 'composicao' }); await ok(B); await r; assert(PC.composicao().fontesSub, 'composição');
+      return 'panorama 320×200 com costura, HDR, alinhou (−7, −4), foco, árvore, Shift preso, registro, 2 conjuntos do .csv e exportação, recurso 50%; mistura sólida, objetos no caminho, coluna, meio-tom, edição global, blocos, comprovação, réguas; espaçador e preferências';
     } finally {
       KS.forEach((k, i) => (guardado[i] == null ? localStorage.removeItem(k) : localStorage.setItem(k, guardado[i])));
       for (const x of [...document.querySelectorAll('#windows .win')].filter((x) => !antesDela.has(x))) {

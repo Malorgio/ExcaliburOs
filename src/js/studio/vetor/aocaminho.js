@@ -1,0 +1,47 @@
+// Funções puras do Vetor para distribuir ao longo de um caminho (Objetos no caminho, coluna da mistura),
+// meio-tom vetorial e comparação de formas (Iniciar edição global). Sem DOM.
+import * as C from '../caminho.js';
+
+/** Polilinha do subcaminho com as distâncias acumuladas. */
+export function trilho(s) {
+  const P = C.achatar(s, 0.1).map((q) => [q[0], q[1]]); if (s.f && P.length > 1) P.push(P[0]); const d = [0];
+  for (let i = 1; i < P.length; i++) d.push(d[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  return { P, d, L: d[d.length - 1] || 0, f: !!s.f };
+}
+/** Ponto e ângulo (graus) a uma distância do início. */
+export function naDistancia(T, s) {
+  const { P, d, L } = T; if (P.length < 2) return P.length ? { x: P[0][0], y: P[0][1], ang: 0 } : null; s = T.f ? ((s % L) + L) % L : Math.max(0, Math.min(L, s));
+  let a = 0, b = d.length - 1; while (b - a > 1) { const m = (a + b) >> 1; d[m] <= s ? (a = m) : (b = m); }
+  const k = (s - d[a]) / (d[b] - d[a] || 1), p = P[a], q = P[b]; return { x: p[0] + (q[0] - p[0]) * k, y: p[1] + (q[1] - p[1]) * k, ang: (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180) / Math.PI };
+}
+/** n posições em distâncias iguais: caminho aberto vai de ponta a ponta; fechado dá a volta. */
+export function distribuir(s, n) {
+  const T = trilho(s); if (!T.L || n < 1) return []; if (n === 1) return [naDistancia(T, T.f ? 0 : T.L / 2)];
+  const passo = T.f ? T.L / n : T.L / (n - 1); return Array.from({ length: n }, (_, i) => naDistancia(T, i * passo));
+}
+
+/** Meio-tom: círculos [cx, cy, r] (em pixels) numa grade girada; o raio cresce com o escuro da célula. */
+export function meioTom(rgba, w, h, cel, ang = 45, k = 1) {
+  const o = [], a = (ang * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a), cx = w / 2, cy = h / 2, R = Math.hypot(w, h) / 2 + cel, m = Math.max(1, Math.round(cel / 2));
+  for (let v = -R; v <= R; v += cel) for (let u = -R; u <= R; u += cel) {
+    const x = cx + u * ca - v * sa, y = cy + u * sa + v * ca; if (x < 0 || y < 0 || x >= w || y >= h) continue;
+    let s = 0, n = 0; const x0 = Math.max(0, Math.floor(x - m)), x1 = Math.min(w - 1, Math.ceil(x + m)), y0 = Math.max(0, Math.floor(y - m)), y1 = Math.min(h - 1, Math.ceil(y + m)), st = Math.max(1, Math.floor(m / 3));
+    for (let yy = y0; yy <= y1; yy += st) for (let xx = x0; xx <= x1; xx += st) { const i = (yy * w + xx) * 4, al = rgba[i + 3] / 255; s += (1 - (rgba[i] * 0.299 + rgba[i + 1] * 0.587 + rgba[i + 2] * 0.114) / 255) * al; n++; }
+    const r = cel * 0.7071 * Math.sqrt(n ? s / n : 0) * k; if (r >= cel * 0.04) o.push([x, y, r]);
+  }
+  return o;
+}
+
+/** Mesma forma, a menos de posição: mesmos subcaminhos e pontos, com tolerância relativa ao tamanho. */
+export function mesmaForma(a, b, tol = 0.005) {
+  if (!a || !b || a.length !== b.length) return false; const la = C.limites(a), lb = C.limites(b); if (!la || !lb) return false;
+  const e = Math.max(la.w, la.h, 1) * tol; if (Math.abs(la.w - lb.w) > e || Math.abs(la.h - lb.h) > e) return false;
+  for (let i = 0; i < a.length; i++) { const p = a[i].p, q = b[i].p; if (p.length !== q.length || !!a[i].f !== !!b[i].f) return false; for (let j = 0; j < p.length; j++) for (const k of ['x', 'ix', 'ox']) if (Math.abs(p[j][k] - la.x - (q[j][k] - lb.x)) > e) return false; else { const y = k.replace('x', 'y'); if (Math.abs(p[j][y] - la.y - (q[j][y] - lb.y)) > e) return false; } }
+  return true;
+}
+
+/** Mistura sólida/suave do Pathfinder em CMYK: sólida fica com o maior valor de cada tinta; suave vai da cor de cima até a sólida pela taxa k (0–1). Cores [r,g,b] de baixo para cima. */
+export function misturarTintas(cores, modo = 'solida', k = 1, rgb2cmyk, cmyk2rgb) {
+  let c = rgb2cmyk(...cores[0]); for (const x of cores.slice(1)) { const t = rgb2cmyk(...x), h = t.map((v, i) => Math.max(v, c[i])); c = modo === 'solida' ? h : t.map((v, i) => v + (h[i] - v) * k); }
+  return cmyk2rgb(...c).map((v) => Math.round(v));
+}

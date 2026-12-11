@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 374 itens: 350 feitos, 6 parciais, 18 faltam; 26 fora do produto (não aparecem; decisão #163).
+- Menus: 374 itens: 353 feitos, 6 parciais, 15 faltam; 26 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 32 de 32.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -115,7 +115,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Preferências › Interface… |  |  |
 | ✓ | Preferências › Texto… |  |  |
 | ✓ | Preferências › Texto avançado… |  |  |
-| · | Preferências › Composição… |  |  |
+| ✓ | Preferências › Composição… |  |  |
 | ✓ | Preferências › Unidades e incrementos… |  |  |
 | ✓ | Preferências › Grades… |  |  |
 | ✓ | Preferências › Guias e área de trabalho… |  |  |
@@ -125,7 +125,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Preferências › Notas… |  |  |
 | ✓ | Preferências › Controlar alterações… |  |  |
 | · | Preferências › Exibição do Editor de matérias… |  |  |
-| · | Preferências › Desempenho de exibição… |  |  |
+| ✓ | Preferências › Desempenho de exibição… |  |  |
 | – | Preferências › Aparência do preto… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Preferências › Manipulação de arquivos… |  |  |
 | · | Preferências › Manipulação da área de transferência… |  |  |
@@ -403,7 +403,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Modo de tela › Normal |  |  |
 | ✓ | Modo de tela › Visualização |  |  |
 | ✓ | Modo de tela › Sangria |  |  |
-| · | Modo de tela › Espaçador |  |  |
+| ✓ | Modo de tela › Espaçador |  |  |
 | ◐ | Modo de tela › Apresentação | ⇧W | Dentro da janela do app. |
 | ✓ | Desempenho de exibição › Exibição rápida |  |  |
 | ✓ | Desempenho de exibição › Exibição típica |  |  |

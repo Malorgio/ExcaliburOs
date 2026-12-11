@@ -9,7 +9,7 @@ import { gravarBytes, tela, bytesDe, ext } from '../foto/foto.js';
 import * as T from './texto.js';
 import * as D from './doc.js';
 import { criarEdicao } from './edicao.js';
-import { COMANDOS, ATALHOS, DINAMICOS, FAIXA, ajustar } from './comandos.js';
+import { COMANDOS, ATALHOS, DINAMICOS, FAIXA, ajustar, dispPadrao } from './comandos.js';
 import { MENUS } from './menus.js';
 import { GRUPOS, ligarFerramentas, opcoes } from './ferramentas.js';
 import { sobreTexto } from './comandos2.js';
@@ -52,12 +52,12 @@ function preparar(A, palcoCfg, { ler, url64, status, titulo }) {
   };
 
   // ---------- desenho
-  const op = (g, x, ger, pag, z, pronto) => ({ z, pronto, pag, versao: (o) => o.im || D.compor(x, o.mt, ger, pag), quadro: (c, o, p) => D.pintarQuadro(c, x, o, p, { ger, pag, pronto, disp: typeof ger === 'symbol' ? 'alta' : A.ver.disp }) });
+  const op = (g, x, ger, pag, z, pronto) => ({ z, pronto, pag, versao: (o) => o.im || D.compor(x, o.mt, ger, pag), quadro: (c, o, p) => D.pintarQuadro(c, x, o, p, { ger, pag, pronto, disp: typeof ger === 'symbol' ? 'alta' : A.ver.disp || dispPadrao() }) });
   function mestre(g, x, i, z, vis, ger, pronto) { const p = x.pr[i], m = D.daMestre(x, p, i); if (!m) return; g.save(); g.translate(m.dx, m.dy); V.desenhar(g, m.camadas, { ...op(g, x, ger, i, z, pronto), vis: vis && { ...vis, x: vis.x - m.dx, y: vis.y - m.dy } }); g.restore(); }
   function pintarPagina(g, x, i, k, { vis, pronto } = {}, ger = A.ger) { const p = x.pr[i]; g.save(); g.scale(k, k); g.translate(-p.x, -p.y); g.beginPath(); g.rect(p.x, p.y, p.w, p.h); g.clip(); g.fillStyle = '#fff'; g.fillRect(p.x, p.y, p.w, p.h); mestre(g, x, i, k, null, ger, pronto); V.desenhar(g, x.camadas, { ...op(g, x, ger, null, k, pronto), saida: true, vis: vis || { x: p.x, y: p.y, w: p.w, h: p.h } }); g.restore(); } A.pintarPagina = pintarPagina;
   const rs = (m, p, r) => [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]].map((q) => p.paraTela(...q, m)), trac = (g, q) => { g.beginPath(); q.forEach((z, i) => (i ? g.lineTo(...z) : g.moveTo(...z))); g.closePath(); g.stroke(); };
   palcoCfg.pintar = (g, p) => {
-    const x = d(), z = A.v.z, M = A.ver.modo || 'normal'; if (!A.v.pronta) p.ajustar(x.esp && x.pr[x.pa + 1] && x.pa % 2 ? V.uniao({ ...x.pr[x.pa] }, { ...x.pr[x.pa + 1] }) : x.pr[x.pa], 40, 4); const m = p.m(), k = p.dpr, vis = p.visivel(), pronto = () => p.pedir(), s = M === 'sangria' ? x.sang : 0, perto = (q) => q.x < vis.x + vis.w && q.x + q.w > vis.x && q.y < vis.y + vis.h && q.y + q.h > vis.y;
+    const x = d(), z = A.v.z, M = A.ver.modo || 'normal'; if (!A.v.pronta) p.ajustar(x.esp && x.pr[x.pa + 1] && x.pa % 2 ? V.uniao({ ...x.pr[x.pa] }, { ...x.pr[x.pa + 1] }) : x.pr[x.pa], 40, 4); const m = p.m(), k = p.dpr, vis = p.visivel(), pronto = () => p.pedir(), s = M === 'sangria' ? x.sang : M === 'espacador' ? (x.sang || 0) + (x.slug || 0) : 0, perto = (q) => q.x < vis.x + vis.w && q.x + q.w > vis.x && q.y < vis.y + vis.h && q.y + q.h > vis.y;
     g.save(); g.setTransform(k * m[0], k * m[1], k * m[2], k * m[3], k * m[4], k * m[5]); for (const q of x.pr) if (perto(q)) { g.fillStyle = '#fff'; g.fillRect(q.x - s, q.y - s, q.w + 2 * s, q.h + 2 * s); }
     if (M !== 'normal') { g.beginPath(); for (const q of x.pr) g.rect(q.x - s, q.y - s, q.w + 2 * s, q.h + 2 * s); g.clip(); }
     x.pr.forEach((q, i) => { if (!perto(q) || !q.mestre) return; g.save(); g.beginPath(); const b = x.sang || 0, e = x.esp && x.pr.some((o) => o !== q && o.y === q.y), l = e && q.x >= 0 ? 0 : b, r = e && q.x < 0 ? 0 : b; g.rect(q.x - l, q.y - b, q.w + l + r, q.h + 2 * b); g.clip(); mestre(g, x, i, z, vis, A.ger, pronto); g.restore(); });
@@ -69,7 +69,7 @@ function preparar(A, palcoCfg, { ler, url64, status, titulo }) {
     const x = d(), m = p.m(), z = A.v.z, vis = p.visivel(), normal = (A.ver.modo || 'normal') === 'normal', perto = (q) => q.x < vis.x + vis.w && q.x + q.w > vis.x && q.y < vis.y + vis.h && q.y + q.h > vis.y; g.lineWidth = 1; const lin = (a, b) => { g.moveTo(...p.paraTela(...a, m)); g.lineTo(...p.paraTela(...b, m)); };
     if (normal) {
       x.pr.forEach((q, i) => {
-        if (!perto(q)) return; const a = D.area(x, q, i), K = q.cols || x.cols; if (x.sang) { g.strokeStyle = 'rgba(225,60,60,.8)'; trac(g, rs(m, p, { x: q.x - x.sang, y: q.y - x.sang, w: q.w + 2 * x.sang, h: q.h + 2 * x.sang })); } if (!A.ver.guias) return;
+        if (!perto(q)) return; const a = D.area(x, q, i), K = q.cols || x.cols; if (x.sang) { g.strokeStyle = 'rgba(225,60,60,.8)'; trac(g, rs(m, p, { x: q.x - x.sang, y: q.y - x.sang, w: q.w + 2 * x.sang, h: q.h + 2 * x.sang })); } if (x.slug) { const e = (x.sang || 0) + x.slug; g.strokeStyle = 'rgba(40,110,220,.8)'; trac(g, rs(m, p, { x: q.x - e, y: q.y - e, w: q.w + 2 * e, h: q.h + 2 * e })); } if (!A.ver.guias) return;
         if (A.ver.linhaBase && x.grade.inc * z > 5) { g.strokeStyle = 'rgba(80,150,220,.4)'; g.beginPath(); for (let y = x.grade.ini; y < q.h; y += x.grade.inc) lin([q.x, q.y + y], [q.x + q.w, q.y + y]); g.stroke(); }
         g.strokeStyle = 'rgba(200,70,200,.75)'; trac(g, rs(m, p, a)); if (K.n > 1) { const w = (a.w - (K.n - 1) * K.g) / K.n; g.strokeStyle = 'rgba(130,90,230,.6)'; g.beginPath(); for (let c = 1; c < K.n; c++) for (const X of [a.x + c * w + (c - 1) * K.g, a.x + c * (w + K.g)]) lin([X, a.y], [X, a.y + a.h]); g.stroke(); }
       });

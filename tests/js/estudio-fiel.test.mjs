@@ -83,3 +83,53 @@ test('grade de perspectiva: com o ponto de estação bloqueado, os dois pontos d
   const solto = PE.arrastar(G, 'vl', G.vl + 50, G.hz); assert.equal(solto.vr, G.vr);
   const preso = PE.arrastar({ ...G, est: true }, 'vl', G.vl + 50, G.hz); assert.equal(preso.vr, G.vr + 50); assert.equal(preso.vl, G.vl + 50);
 });
+
+test('conjuntos de dados: CSV com aspas e ponto e vírgula vira conjuntos pelas variáveis definidas', () => {
+  const l = M.lerCsv('nome;Visível;foto\n"Ana; a ""chefe""";sim;/tmp/a.png\r\nBeto;não;\n');
+  assert.deepEqual(l, [['nome', 'Visível', 'foto'], ['Ana; a "chefe"', 'sim', '/tmp/a.png'], ['Beto', 'não', '']]);
+  const c = M.conjuntosDe(l, ['nome', 'visivel', 'foto']); assert.deepEqual(c[0].v, { nome: 'Ana; a "chefe"', foto: '/tmp/a.png' });
+  assert.equal(M.visivelDe('não'), false); assert.equal(M.visivelDe('true'), true); assert.equal(M.visivelDe('0'), false);
+});
+
+test('recursos de imagem: nomes de camada com escala, formato e qualidade', () => {
+  assert.deepEqual(M.recursosDe('50% logo.png, icone.jpg8, sem extensão, ../x.png'), [{ arq: 'logo.png', escala: 0.5, ext: 'png', qual: 0.9 }, { arq: 'icone.jpg', escala: 1, ext: 'jpg', qual: 0.8 }]);
+});
+
+const suave = (w, h, s = 7) => { let r = s; const rn = () => ((r = (r * 1103515245 + 12345) >>> 0) >>> 24); const gw = Math.ceil(w / 12) + 2, gh = Math.ceil(h / 12) + 2, G = Array.from({ length: gw * gh }, rn), d = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = x / 12, v = y / 12, i0 = Math.floor(u), j0 = Math.floor(v), fu = u - i0, fv = v - j0, g = (i, j) => G[j * gw + i], b = g(i0, j0) * (1 - fu) * (1 - fv) + g(i0 + 1, j0) * fu * (1 - fv) + g(i0, j0 + 1) * (1 - fu) * fv + g(i0 + 1, j0 + 1) * fu * fv, q = b * 0.8 + (rn() % 50); d.set([q, 255 - q, (q * 2) & 255, 255], (y * w + x) * 4); } return d; };
+const ruido = (w, h, s = 7) => { const d = new Uint8ClampedArray(w * h * 4); let r = s; for (let i = 0; i < w * h; i++) { r = (r * 1103515245 + 12345) >>> 0; const v = r >>> 24; d.set([v, (v * 3) & 255, 255 - v, 255], i * 4); } return d; };
+const recorte = (d, W, x, y, w, h) => { const o = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) o.set(d.subarray(((y + j) * W + x) * 4, ((y + j) * W + x + w) * 4), j * w * 4); return o; };
+
+test('alinhamento: acha a translação entre dois recortes da mesma imagem (pequena e de panorama)', () => {
+  const W = 300, H = 200;
+  const src = suave(W, H), A = M.cinza(recorte(src, W, 20, 30, 200, 120), 200, 120), B = M.cinza(recorte(src, W, 27, 25, 200, 120), 200, 120);
+  const r = M.deslocamento(A, B); assert.deepEqual([r.dx, r.dy], [7, -5]);
+  const P = M.cinza(recorte(src, W, 0, 10, 160, 150), 160, 150), Q = M.cinza(recorte(src, W, 110, 12, 160, 150), 160, 150);
+  const s = M.deslocamento(P, Q); assert.deepEqual([s.dx, s.dy], [110, 2]);
+});
+
+test('HDR: a fusão fica com o detalhe da exposição boa em cada região', () => {
+  const w = 40, h = 20, esc = new Uint8ClampedArray(w * h * 4), cla = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, t = (x + y) % 2 ? 30 : 0; if (x < 20) { esc.set([128 + t, 120 + t, 110 + t, 255], i); cla.set([255, 255, 255, 255], i); } else { esc.set([0, 0, 0, 255], i); cla.set([140 + t, 130 + t, 120 + t, 255], i); } }
+  const o = M.fundirExposicoes([esc, cla], w, h, 2), px = (x, y) => [...o.slice((y * w + x) * 4, (y * w + x) * 4 + 3)];
+  assert.ok(px(5, 10)[0] < 200 && px(5, 10)[0] > 100, `esquerda ${px(5, 10)}`); assert.ok(px(35, 10)[0] > 100, `direita ${px(35, 10)}`);
+});
+
+test('máscaras de costura e de foco', () => {
+  const M2 = M.mascarasCostura([{ x: 0, y: 0, w: 60, h: 20 }, { x: 40, y: 0, w: 60, h: 20 }], 100, 20, null, 4);
+  assert.equal(M2[0][10 * 100 + 10], 255); assert.equal(M2[1][10 * 100 + 10], 0); assert.equal(M2[1][10 * 100 + 90], 255); assert.ok(Math.abs(M2[0][10 * 100 + 50] - 127) < 40);
+  const w = 30, h = 10, nit = ruido(w, h), liso = new Uint8ClampedArray(w * h * 4).fill(128), a = nit.slice(), b = liso.slice(); for (let y = 0; y < h; y++) for (let x = 15; x < 30; x++) { const i = (y * w + x) * 4; a.set(liso.subarray(i, i + 4), i); b.set(nit.subarray(i, i + 4), i); }
+  const F = M.mascarasFoco([a, b], w, h, 1); assert.ok(F[0][5 * w + 3] > 200 && F[1][5 * w + 26] > 200, 'cada metade vem da camada nítida');
+});
+
+test('Vetor: distribuir ao longo do caminho, meio-tom, mesma forma, mistura de tintas e réguas da perspectiva', async () => {
+  const AC = await import('../../src/js/studio/vetor/aocaminho.js'), C = await import('../../src/js/studio/caminho.js'), cor = await import('../../src/js/studio/cor.js'), PE = await import('../../src/js/studio/vetor/perspectiva.js');
+  const d = AC.distribuir({ f: false, p: [C.pt(0, 0), C.pt(100, 0)] }, 3).map((p) => [Math.round(p.x), Math.round(p.y)]); assert.deepEqual(d, [[0, 0], [50, 0], [100, 0]]);
+  const q = AC.distribuir(C.retangulo(0, 0, 10, 10)[0], 4); assert.equal(q.length, 4);
+  const w = 40, h = 20, px = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px.set(x < 20 ? [0, 0, 0, 255] : [255, 255, 255, 255], (y * w + x) * 4);
+  const mt = AC.meioTom(px, w, h, 4, 0); assert.ok(mt.length > 10 && mt.every(([x]) => x < 22), 'pontos só na metade escura');
+  const r1 = C.retangulo(0, 0, 30, 20), r2 = C.retangulo(50, 70, 30, 20), r3 = C.retangulo(0, 0, 31, 20); assert.ok(AC.mesmaForma(r1, r2)); assert.ok(!AC.mesmaForma(r1, r3));
+  assert.deepEqual(AC.misturarTintas([[0, 255, 255], [255, 0, 255]], 'solida', 1, cor.rgb2cmyk, cor.cmyk2rgb), [0, 0, 255]);
+  const s = AC.misturarTintas([[0, 255, 255], [255, 0, 255]], 'suave', 0, cor.rgb2cmyk, cor.cmyk2rgb); assert.deepEqual(s, [255, 0, 255]);
+  assert.equal(PE.reguas(PE.padrao({ x: 0, y: 0, w: 600, h: 400 })).length, 33);
+});

@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 608 itens: 529 feitos, 35 parciais, 44 faltam; 70 fora do produto (não aparecem; decisão #163).
+- Menus: 608 itens: 543 feitos, 38 parciais, 27 faltam; 70 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 68 de 68.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -108,10 +108,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Exportar › Camadas em arquivos… |  |  |
 | ✓ | Exportar › Composições de camadas em arquivos… |  |  |
 | ◐ | Exportar › Tabelas de pesquisa de cores… |  | Formato .cube; as máscaras das camadas de ajuste não entram. |
-| · | Exportar › Conjuntos de dados como arquivos… |  |  |
+| ✓ | Exportar › Conjuntos de dados como arquivos… |  |  |
 | ✓ | Exportar › Demarcadores em arquivo vetorial… |  |  |
 | – | Exportar › Renderizar vídeo… |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
-| · | Gerar › Recursos de imagem |  |  |
+| ✓ | Gerar › Recursos de imagem |  |  |
 | ✓ | Inserir incorporado… |  |  |
 | ✓ | Inserir vinculado… |  |  |
 | · | Empacotar… |  |  |
@@ -122,8 +122,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Automatizar › Alteração de modo condicional… |  |  |
 | ✓ | Automatizar › Ajustar imagem… |  |  |
 | ◐ | Automatizar › Correção de lente… |  | Só correção manual, sem perfis de lente. |
-| · | Automatizar › Mesclar para HDR Pro… |  |  |
-| · | Automatizar › Panorama… |  |  |
+| ◐ | Automatizar › Mesclar para HDR Pro… |  | Fusão de exposições em 8 bits por canal; não gera imagem de 32 bits. |
+| ◐ | Automatizar › Panorama… |  | Por translação: não corrige perspectiva, rotação nem distorção da lente. |
 | ✓ | Scripts › Processador de imagens… |  |  |
 | ✓ | Scripts › Excluir todas as camadas vazias |  |  |
 | ✓ | Scripts › Achatar todos os efeitos de camada |  |  |
@@ -132,7 +132,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Scripts › Carregar arquivos na pilha… |  |  |
 | ✓ | Scripts › Estatísticas… |  |  |
 | – | Scripts › Procurar… |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
-| · | Importar › Conjuntos de dados variáveis… |  |  |
+| ✓ | Importar › Conjuntos de dados variáveis… |  |  |
 | – | Importar › Quadros de vídeo em camadas… |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
 | ◐ | Importar › Anotações… |  | Lê as anotações de arquivos .psd salvos pelo Estúdio. |
 | ◐ | Informações do arquivo… | ⌥⇧⌘I | Só leitura. |
@@ -181,8 +181,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Transformar › Girar 90° no sentido anti-horário |  |  |
 | ✓ | Transformar › Espelhar horizontalmente |  |  |
 | ✓ | Transformar › Espelhar verticalmente |  |  |
-| · | Alinhar camadas automaticamente… |  |  |
-| · | Mesclar camadas automaticamente… |  |  |
+| ◐ | Alinhar camadas automaticamente… |  | Por translação: não corrige perspectiva, rotação nem distorção da lente. |
+| ✓ | Mesclar camadas automaticamente… |  |  |
 | · | Definir predefinição de pincel… |  |  |
 | ◐ | Definir padrão… |  | O padrão vale até fechar o app. |
 | ✓ | Definir forma personalizada… |  |  |
@@ -203,7 +203,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Preferências › Interface… |  |  |
 | ✓ | Preferências › Espaço de trabalho… |  |  |
 | ✓ | Preferências › Ferramentas… |  |  |
-| · | Preferências › Registro do histórico… |  |  |
+| ✓ | Preferências › Registro do histórico… |  |  |
 | ✓ | Preferências › Manipulação de arquivos… |  |  |
 | ✓ | Preferências › Exportação… |  |  |
 | ✓ | Preferências › Desempenho… |  |  |
@@ -272,9 +272,9 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Duplicar… |  |  |
 | ◐ | Aplicar imagem… |  | Só o canal composto RGB. |
 | ✓ | Cálculos… |  |  |
-| · | Variáveis › Definir… |  |  |
-| · | Variáveis › Conjuntos de dados… |  |  |
-| · | Aplicar conjunto de dados… |  |  |
+| ✓ | Variáveis › Definir… |  |  |
+| ✓ | Variáveis › Conjuntos de dados… |  |  |
+| ✓ | Aplicar conjunto de dados… |  |  |
 | – | Trapping… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Análise › Definir escala de medida… |  |  |
 | ✓ | Análise › Selecionar pontos de dados › Personalizado… |  |  |
@@ -371,7 +371,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Criar máscara de corte | ⌥⌘G |  |
 | ✓ | Objetos inteligentes › Converter em objeto inteligente |  |  |
 | ✓ | Objetos inteligentes › Novo objeto inteligente via cópia |  |  |
-| · | Objetos inteligentes › Mostrar no Finder |  |  |
+| ✓ | Objetos inteligentes › Mostrar no Finder |  |  |
 | ✓ | Objetos inteligentes › Atualizar conteúdo modificado |  |  |
 | ✓ | Objetos inteligentes › Atualizar todo o conteúdo modificado |  |  |
 | ✓ | Objetos inteligentes › Editar conteúdo |  |  |
@@ -526,7 +526,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Tamanho da visualização de fontes › Grande |  |  |
 | · | Tamanho da visualização de fontes › Extragrande |  |  |
 | · | Tamanho da visualização de fontes › Enorme |  |  |
-| · | Opções de idioma › Recursos padrão |  |  |
+| ✓ | Opções de idioma › Recursos padrão |  |  |
 | – | Opções de idioma › Recursos do Leste Asiático |  | Composição de idiomas do Leste Asiático e do Oriente Médio: o produto é em português; volta se houver tradução para esses idiomas. |
 | – | Opções de idioma › Recursos do Oriente Médio |  | Composição de idiomas do Leste Asiático e do Oriente Médio: o produto é em português; volta se houver tradução para esses idiomas. |
 | – | Opções de idioma › Compositor do Oriente Médio e Sul da Ásia |  | Composição de idiomas do Leste Asiático e do Oriente Médio: o produto é em português; volta se houver tradução para esses idiomas. |
@@ -618,7 +618,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Pixelização › Pontilhar… |  |  |
 | · | Renderizar › Chama… |  |  |
 | ◐ | Renderizar › Moldura… |  | Três molduras. |
-| · | Renderizar › Árvore… |  |  |
+| ✓ | Renderizar › Árvore… |  |  |
 | ✓ | Renderizar › Nuvens |  |  |
 | ✓ | Renderizar › Nuvens por diferença |  |  |
 | ✓ | Renderizar › Fibras… |  |  |
@@ -709,8 +709,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Mostrar › Anotações |  |  |
 | ✓ | Mostrar › Grade de pixels |  |  |
 | · | Mostrar › Visualização do pincel |  |  |
-| · | Mostrar › Malha |  |  |
-| · | Mostrar › Editar alfinetes |  |  |
+| ✓ | Mostrar › Malha |  |  |
+| ✓ | Mostrar › Editar alfinetes |  |  |
 | ✓ | Mostrar › Tudo |  |  |
 | ✓ | Mostrar › Opções de exibição de extras… |  |  |
 | ✓ | Réguas | ⌘R |  |
@@ -787,7 +787,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Composições de camadas |  |  |
 | ✓ | Camadas | F7 |  |
 | ✓ | Registro de medidas |  |  |
-| · | Teclas modificadoras |  |  |
+| ✓ | Teclas modificadoras |  |  |
 | ✓ | Navegador | F8 |  |
 | ✓ | Anotações |  |  |
 | ✓ | Parágrafo |  |  |

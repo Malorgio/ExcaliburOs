@@ -51,4 +51,24 @@ function roda(no, A) {
   no.append(cv, br, harm, am);
   return { atualizar() { const c = A.s && A.aparencia()[A.foco], h = typeof c === 'string' ? c : c?.ps?.[0]?.c; if (h && h !== ult && /^#[0-9a-f]{6}$/i.test(h)) { const n = rgb2hsb(...hex2rgb(h)); hsb = n[1] ? n : [hsb[0], n[1], n[2]]; ult = h; } pinta(); } };
 }
-export const PAINEIS2 = { brushes: ['Pincéis', I.pincel, pinceis], symbols: ['Símbolos', I.simbolo, simbolos], graphicStyles: ['Estilos gráficos', I.aparen, estilos], charStyles: ['Estilos de caractere', I.texto, estTexto('car', CAR)], paraStyles: ['Estilos de parágrafo', I.txE, estTexto('par', PAR)], docInfo: ['Informações do documento', I.info || I.propr, docInfo], cssProperties: ['Propriedades CSS', I.propr, cssP], colorGuide: ['Guia de cores', I.cor, guia], colorWheel: ['Roda de cores', I.cor, roda] };
+/** Comprovação: o que costuma dar problema na gráfica ou na exportação. Clicar num item seleciona o objeto. */
+export function comprovar(A) {
+  const d = A.d, o = [], pr = d.pr || [], f = A.fontes?.length ? new Set(A.fontes) : null, dentro = (b) => !pr.length || pr.some((p) => b.x < p.x + p.w && b.x + b.w > p.x && b.y < p.y + p.h && b.y + b.h > p.y);
+  for (const c of d.camadas) for (const x of D.todos(c.filhos)) {
+    if (x.filhos) continue; const b = D.caixa(x, true), nm = x.nome || { cam: 'Caminho', texto: 'Texto', img: 'Imagem' }[x.tipo] || 'Objeto';
+    if (x.tipo === 'img') { const i = D.imagem?.(x.src), s = Math.hypot(x.m?.[0] ?? 1, x.m?.[1] ?? 0); if (i?.naturalWidth && x.w) { const ppp = i.naturalWidth / ((x.w * s) / 72); if (ppp < 150) o.push([x, 'Resolução baixa', `${nm}: ${Math.round(ppp)} ppp efetivos (pede 150 ou mais)`]); } }
+    if (x.tipo === 'cam') { const n = (x.subs || []).reduce((t, q) => t + q.p.length, 0); if (n <= 1) o.push([x, 'Caminho vazio', `${nm}: ${n ? 'ponto isolado' : 'sem pontos'}`]); if (x.stroke && x.sw > 0 && x.sw < 0.25) o.push([x, 'Traçado fino', `${nm}: ${String(+x.sw.toFixed(3)).replace('.', ',')} pt (pode sumir na impressão)`]); }
+    if (x.tipo === 'texto') { if (!String(x.t || '').trim()) o.push([x, 'Texto vazio', nm]); if (x._resto && String(x._resto).trim() && !x.prox) o.push([x, 'Texto excedente', `${nm}: o texto não cabe no quadro`]); if (f && x.fonte && !f.has(x.fonte)) o.push([x, 'Fonte ausente', `${nm}: “${x.fonte}” não está no computador`]); }
+    if (b && !dentro(b)) o.push([x, 'Fora das pranchetas', nm]);
+    if (o.length >= 500) return o;
+  }
+  return o;
+}
+function comprova(no, A) {
+  let t = 0; const cab = el('p', { class: 'muted es-nota', role: 'status' }), lst = el('div', { class: 'es-lista es-comprova' });
+  const pinta = () => { if (!A.s) { cab.textContent = 'Nenhum documento aberto.'; lst.replaceChildren(); return; } const l = comprovar(A); cab.textContent = l.length ? `${l.length >= 500 ? '500+' : l.length} ${l.length === 1 ? 'problema' : 'problemas'}` : 'Nenhum problema encontrado.';
+    lst.replaceChildren(...l.map(([x, tipo, txt]) => el('button', { type: 'button', class: 'es-li es-link', title: 'Selecionar', onclick: () => { A.d.sel = [x.id]; A.mudouSel(); } }, el('strong', { text: tipo }), el('span', { text: ' — ' + txt })))); };
+  no.append(el('div', { class: 'row', style: 'gap:6px;align-items:center' }, cab, el('span', { class: 'grow' }), btnIcone(I.girar, 'Verificar de novo', pinta)), lst); pinta();
+  return { atualizar() { const k = A.s?.hist?.i ?? 0; if (k === t || no.contains(document.activeElement)) return; t = k; pinta(); } };
+}
+export const PAINEIS2 = { brushes: ['Pincéis', I.pincel, pinceis], symbols: ['Símbolos', I.simbolo, simbolos], graphicStyles: ['Estilos gráficos', I.aparen, estilos], charStyles: ['Estilos de caractere', I.texto, estTexto('car', CAR)], paraStyles: ['Estilos de parágrafo', I.txE, estTexto('par', PAR)], docInfo: ['Informações do documento', I.info || I.propr, docInfo], cssProperties: ['Propriedades CSS', I.propr, cssP], colorGuide: ['Guia de cores', I.cor, guia], colorWheel: ['Roda de cores', I.cor, roda], preflight: ['Comprovação', I.ok, comprova] };

@@ -90,3 +90,10 @@ export function arrastar(G, id, x, y) {
   }
   return N;
 }
+
+/** Réguas da grade: marcas a cada célula na vertical do ponto de origem e na base dos planos esquerdo e direito; [x1, y1, x2, y2, rótulo]. */
+export function reguas(G) {
+  const o = [], t = G.k * 0.25;
+  for (const nome of ['esq', 'dir']) { const H = plano(G, nome); if (!H) continue; const sx = Math.sign(cantos(G)[nome].de[1][0]); for (let i = 0; i <= G.n; i++) { const a = sx * i * G.k; o.push([...aplicar(H, a, 0), ...aplicar(H, a, t * (i % 5 ? 1 : 2)), i % 5 ? '' : String(Math.round(i * G.k))]); if (nome === 'esq') o.push([...aplicar(H, 0, -i * G.k), ...aplicar(H, -t * (i % 5 ? 1 : 2), -i * G.k), i % 5 ? '' : String(Math.round(i * G.k))]); } }
+  return o;
+}

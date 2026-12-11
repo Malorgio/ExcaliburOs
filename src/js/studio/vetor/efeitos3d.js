@@ -3,11 +3,21 @@ import * as C from '../caminho.js';
 import * as D from './doc.js';
 import { EF } from './efeitos.js';
 import { forma, grupo, simples } from './visual.js';
-import { pathfinder } from '../booleana.js';
+import { pathfinder, arranjo, ilhas } from '../booleana.js';
+import { hex2rgb, rgb2hex, rgb2cmyk, cmyk2rgb } from '../cor.js';
+import { misturarTintas } from './aocaminho.js';
 const F = (k, rotulo, min, max, padrao, x = {}) => ({ k, tipo: 'faixa', rotulo, min, max, padrao, ...x }), G = { sufixo: '°' }, id1 = (s) => s;
 const PF = { Add: ['unite', 'Adicionar'], Intersect: ['intersect', 'Intersecção'], Exclude: ['exclude', 'Excluir'], Subtract: ['minusFront', 'Subtrair'], 'Minus Back': ['minusBack', 'Menos verso'], Divide: ['divide', 'Dividir'], Trim: ['trim', 'Aparar'], Merge: ['merge', 'Mesclar'], Crop: ['crop', 'Cortar'], Outline: ['divide', 'Contorno'] };
 for (const [en, [op, nome]] of Object.entries(PF)) EF['pf:' + en.replace(/\W/g, '')] = { nome, en, campos: [], fn: id1, alvo: 'grupo', vis(o) {
   if (!o.filhos) return null; const l = [...D.todos([o])].filter((x) => x.tipo === 'cam' && x.vis); if (l.length < 2) return null; const r = pathfinder(op, l.map((x) => ({ subs: D.geo(x), regra: x.regra }))); return r.map((x) => { const a = { ...l[x.de], subs: x.subs, regra: 'nonzero', ef: [], op: 1, modo: 'normal' }; return en === 'Outline' ? { ...a, stroke: simples(a.fill) || a.stroke, fill: null, sw: 1 } : ['Trim', 'Merge', 'Crop'].includes(en) ? { ...a, stroke: null } : a; });
+} };
+// Mistura sólida e suave: divide as sobreposições e pinta cada pedaço com a mistura das tintas que o cobrem.
+const MIX = { HardMix: ['solida', 'Mistura sólida', 'Hard Mix', []], SoftMix: ['suave', 'Mistura suave', 'Soft Mix', [F('k', 'Taxa de mistura', 1, 100, 50, { sufixo: '%' })]] };
+for (const [id, [modo, nome, en, campos]] of Object.entries(MIX)) EF['pf:' + id] = { nome, en, campos, fn: id1, alvo: 'grupo', vis(o, v) {
+  if (!o.filhos) return null; const l = [...D.todos([o])].filter((x) => x.tipo === 'cam' && x.vis); if (l.length < 2) return null; const cor = l.map((x) => { const c = simples(x.fill); return typeof c === 'string' && /^#/.test(c) ? hex2rgb(c) : null; }), A = arranjo(l.map((x) => ({ subs: D.geo(x), regra: x.regra }))), out = [];
+  for (const r of A.regioes()) { const cs = r.map((d, i) => (d && cor[i] ? cor[i] : null)).filter(Boolean); const topo = r.lastIndexOf(true); if (topo < 0) continue; const fill = cs.length ? rgb2hex(...misturarTintas(cs, modo, (v?.k ?? 50) / 100, rgb2cmyk, cmyk2rgb)) : null;
+    for (const subs of ilhas(A.extrair((d) => d.every((x, i) => !!x === r[i])))) out.push({ ...l[topo], subs, fill, stroke: null, regra: 'nonzero', ef: [], op: 1, modo: 'normal' }); }
+  return out;
 } };
 const geo = (o) => (o.tipo === 'cam' ? D.geo(o) : null);
 EF.rabisco = { nome: 'Rabisco', en: 'Scribble', campos: [F('a', 'Ângulo', -180, 180, 30, G), F('sw', 'Largura do traçado', 0.1, 50, 3, { sufixo: 'pt', passo: 0.1 }), F('e', 'Espaçamento', 0.5, 100, 5, { sufixo: 'pt', passo: 0.1 }), F('v', 'Variação', 0, 50, 1, { sufixo: 'pt' }), F('c', 'Curvatura', 0, 100, 5, { sufixo: '%' })], fn: id1, vis(o, v) {

@@ -108,3 +108,73 @@ export function descontaminar(rgba, w, h, k = 1, raio = 8) {
   for (let i = 0; i < n; i++) { const a = rgba[i * 4 + 3]; if (!a || a === 255 || !sabe[i]) continue; for (let z = 0; z < 3; z++) o[i * 4 + z] = rgba[i * 4 + z] + (cor[i * 3 + z] - rgba[i * 4 + z]) * k; }
   return o;
 }
+
+// ---------- conjuntos de dados (Imagem › Variáveis)
+/** CSV ou texto separado por tabulação/ponto e vírgula, com aspas; devolve linhas de células. */
+export function lerCsv(t) {
+  t = String(t).replace(/^﻿/, ''); const l1 = t.split(/\r?\n/, 1)[0], sep = ['\t', ';', ','].map((s) => [s, l1.split(s).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const out = []; let lin = [], cel = '', q = false;
+  for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === '"') { if (t[i + 1] === '"') { cel += '"'; i++; } else q = false; } else cel += c; } else if (c === '"' && !cel) q = true; else if (c === sep) { lin.push(cel); cel = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; lin.push(cel); cel = ''; if (lin.some((x) => x !== '')) out.push(lin); lin = []; } else cel += c; }
+  lin.push(cel); if (lin.some((x) => x !== '')) out.push(lin); return out;
+}
+/** Linhas do CSV → conjuntos { nome, v: { variável: valor } }; a 1ª linha dá os nomes das variáveis. */
+export function conjuntosDe(linhas, nomesVars) {
+  const [cab, ...resto] = linhas, idx = cab.map((c) => nomesVars.find((n) => n.toLowerCase() === c.trim().toLowerCase()) || null);
+  return resto.map((r, i) => ({ nome: `Conjunto de dados ${i + 1}`, v: Object.fromEntries(idx.map((n, k) => [n, r[k] ?? '']).filter(([n]) => n)) }));
+}
+/** Valor de variável de visibilidade: verdadeiro/falso, sim/não, 1/0. */
+export const visivelDe = (v) => !/^(false|falso|não|nao|no|0|oculto|)$/i.test(String(v).trim());
+
+// ---------- Gerar › Recursos de imagem: "50% logo.png, icone.jpg8"
+export function recursosDe(nome) {
+  const o = []; for (const p of String(nome).split(',')) { const m = /^\s*(?:(\d{1,4})%\s+)?(.+?)\.(png|jpe?g|webp)(\d{1,3})?\s*$/i.exec(p); if (!m || /[/\\:]/.test(m[2])) continue; const e = m[3].toLowerCase().replace('jpeg', 'jpg'), q = m[4] ? +m[4] : null;
+    o.push({ arq: `${m[2].trim()}.${e}`, escala: m[1] ? Math.min(1000, Math.max(1, +m[1])) / 100 : 1, ext: e, qual: e === 'jpg' && q ? (q <= 10 ? q / 10 : Math.min(100, q) / 100) : 0.9 }); }
+  return o;
+}
+
+// ---------- alinhamento por translação (Alinhar camadas, Panorama, HDR)
+export function cinza(rgba, w, h) { const g = new Float32Array(w * h), a = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) { g[i] = rgba[i * 4] * 0.299 + rgba[i * 4 + 1] * 0.587 + rgba[i * 4 + 2] * 0.114; a[i] = rgba[i * 4 + 3] > 127 ? 1 : 0; } return { g, a, w, h }; }
+function metade(I) { const w = Math.max(1, I.w >> 1), h = Math.max(1, I.h >> 1), g = new Float32Array(w * h), a = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = Math.min(I.w - 1, x * 2 + dx), Y = Math.min(I.h - 1, y * 2 + dy), j = Y * I.w + X; if (I.a[j]) { s += I.g[j]; n++; } } g[y * w + x] = n ? s / n : 0; a[y * w + x] = n >= 2 ? 1 : 0; } return { g, a, w, h }; }
+/** Correlação normalizada de B posto em (dx,dy) sobre A; null se a sobreposição é pequena. */
+function ncc(A, B, dx, dy, minN) {
+  const x0 = Math.max(0, dx), y0 = Math.max(0, dy), x1 = Math.min(A.w, B.w + dx), y1 = Math.min(A.h, B.h + dy); if (x1 - x0 < 2 || y1 - y0 < 2) return null;
+  let n = 0, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
+  for (let y = y0; y < y1; y++) { const ia = y * A.w, ib = (y - dy) * B.w - dx; for (let x = x0; x < x1; x++) { if (!A.a[ia + x] || !B.a[ib + x]) continue; const p = A.g[ia + x], q = B.g[ib + x]; n++; sa += p; sb += q; saa += p * p; sbb += q * q; sab += p * q; } }
+  if (n < minN) return null; const va = saa - (sa * sa) / n, vb = sbb - (sb * sb) / n; if (va < 1e-6 || vb < 1e-6) return null; return (sab - (sa * sb) / n) / Math.sqrt(va * vb);
+}
+/** Deslocamento (dx,dy) que põe B sobre A: A(x,y) ≈ B(x−dx, y−dy). `alcance` é a fração do tamanho procurada no nível mais grosso. */
+export function deslocamento(A, B, alcance = 0.9, minSobre = 0.15) {
+  const pA = [A], pB = [B]; while (Math.max(pA[pA.length - 1].w, pA[pA.length - 1].h) > 48) { pA.push(metade(pA[pA.length - 1])); pB.push(metade(pB[pB.length - 1])); }
+  const T = pA.length - 1, a = pA[T], b = pB[T], minN = minSobre * Math.min(a.w * a.h, b.w * b.h), rx = Math.ceil(Math.max(a.w, b.w) * alcance), ry = Math.ceil(Math.max(a.h, b.h) * alcance);
+  let best = [0, 0], bv = -Infinity; for (let dy = -ry; dy <= ry; dy++) for (let dx = -rx; dx <= rx; dx++) { const v = ncc(a, b, dx, dy, minN); if (v != null && v > bv + 1e-9) { bv = v; best = [dx, dy]; } }
+  for (let k = T - 1; k >= 0; k--) { const a2 = pA[k], b2 = pB[k], m = minSobre * 0.5 * Math.min(a2.w * a2.h, b2.w * b2.h), c = [best[0] * 2, best[1] * 2]; bv = -Infinity; best = c; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const v = ncc(a2, b2, c[0] + dx, c[1] + dy, m); if (v != null && v > bv + 1e-9) { bv = v; best = [c[0] + dx, c[1] + dy]; } } }
+  return { dx: best[0], dy: best[1], ncc: bv };
+}
+
+function caixaBorrar(f, w, h, r) { if (r < 1) return f; const t = new Float32Array(f.length), o = new Float32Array(f.length); for (let y = 0; y < h; y++) { let s = 0; const L = y * w; for (let x = -r; x <= r; x++) s += f[L + Math.min(w - 1, Math.max(0, x))]; for (let x = 0; x < w; x++) { t[L + x] = s / (2 * r + 1); s += f[L + Math.min(w - 1, x + r + 1)] - f[L + Math.max(0, x - r)]; } } for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y <= r; y++) s += t[Math.min(h - 1, Math.max(0, y)) * w + x]; for (let y = 0; y < h; y++) { o[y * w + x] = s / (2 * r + 1); s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } } return o; }
+const lap = (g, w, h, x, y) => { const i = y * w + x, c = g[i]; return Math.abs(4 * c - g[i - (x > 0 ? 1 : 0)] - g[i + (x < w - 1 ? 1 : 0)] - g[i - (y > 0 ? w : 0)] - g[i + (y < h - 1 ? w : 0)]); };
+
+/** Mesclar para HDR: fusão de exposições (contraste × saturação × boa exposição), pesos suavizados. Imagens do mesmo tamanho. */
+export function fundirExposicoes(lista, w, h, raio = Math.max(2, Math.round(Math.min(w, h) / 40))) {
+  const n = w * h, P = lista.map((d) => { const g = new Float32Array(n); for (let i = 0; i < n; i++) g[i] = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) / 255; const W = new Float32Array(n);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, r = d[i * 4] / 255, gg = d[i * 4 + 1] / 255, b = d[i * 4 + 2] / 255, m = (r + gg + b) / 3, s = Math.sqrt(((r - m) ** 2 + (gg - m) ** 2 + (b - m) ** 2) / 3), e = Math.exp(-((r - 0.5) ** 2 + (gg - 0.5) ** 2 + (b - 0.5) ** 2) / (2 * 0.04)); W[i] = (lap(g, w, h, x, y) + 0.02) * (s + 0.05) * e + 1e-6; }
+    return caixaBorrar(caixaBorrar(W, w, h, raio), w, h, raio); });
+  const o = new Uint8ClampedArray(n * 4); for (let i = 0; i < n; i++) { let s = 0, r = 0, g = 0, b = 0; for (let k = 0; k < lista.length; k++) { const p = P[k][i], d = lista[k]; s += p; r += p * d[i * 4]; g += p * d[i * 4 + 1]; b += p * d[i * 4 + 2]; } o[i * 4] = r / s; o[i * 4 + 1] = g / s; o[i * 4 + 2] = b / s; o[i * 4 + 3] = 255; }
+  return o;
+}
+
+/** Mesclar camadas › Panorama: cada pixel fica com a imagem de cujo centro ele está mais perto (distância à borda), com transição de `suave` px. */
+export function mascarasCostura(caixas, W, H, alfas, suave = 24) {
+  const n = caixas.length, M = caixas.map(() => new Uint8ClampedArray(W * H)), d = new Float32Array(n);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; let m1 = -Infinity, m2 = -Infinity, k1 = -1;
+    for (let k = 0; k < n; k++) { const c = caixas[k], lx = x - c.x, ly = y - c.y; d[k] = lx < 0 || ly < 0 || lx >= c.w || ly >= c.h || (alfas?.[k] && !alfas[k][ly * c.w + lx]) ? -Infinity : Math.min(lx, ly, c.w - 1 - lx, c.h - 1 - ly); if (d[k] > m1) { m2 = m1; m1 = d[k]; k1 = k; } else if (d[k] > m2) m2 = d[k]; }
+    if (k1 < 0) continue; for (let k = 0; k < n; k++) { if (d[k] === -Infinity) continue; const v = k === k1 ? 0.5 + (m1 - m2) / suave : 0.5 - (m1 - d[k]) / suave; M[k][i] = Math.max(0, Math.min(1, v)) * 255; } }
+  return M;
+}
+
+/** Mesclar camadas › Empilhar imagens: cada pixel vem da camada mais nítida (laplaciano suavizado). */
+export function mascarasFoco(lista, w, h, raio = 4) {
+  const n = w * h, N = lista.map((d) => { const g = new Float32Array(n); for (let i = 0; i < n; i++) g[i] = d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114; const s = new Float32Array(n); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) s[y * w + x] = d[(y * w + x) * 4 + 3] ? lap(g, w, h, x, y) : -1; return caixaBorrar(s, w, h, raio); });
+  const B = lista.map(() => new Float32Array(n)); for (let i = 0; i < n; i++) { let k1 = 0; for (let k = 1; k < lista.length; k++) if (N[k][i] > N[k1][i]) k1 = k; B[k1][i] = 1; }
+  const S = B.map((b) => caixaBorrar(b, w, h, 1)); return S.map((s) => { const m = new Uint8ClampedArray(n); for (let i = 0; i < n; i++) { let t = 0; for (const q of S) t += q[i]; m[i] = t ? (s[i] / t) * 255 : 0; } return m; });
+}

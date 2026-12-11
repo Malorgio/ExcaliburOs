@@ -15,6 +15,7 @@ export function desenharGrade(c, p, m, G, vis) {
     c.strokeStyle = COR[pl]; c.globalAlpha = G.ativo === pl ? 0.75 : 0.35; c.beginPath();
     for (const [a, b, x, y] of PE.linhas(G, pl)) { c.moveTo(...T(a, b)); c.lineTo(...T(x, y)); } c.stroke();
   }
+  if (G.reg) { c.globalAlpha = 0.9; c.strokeStyle = '#555'; c.fillStyle = '#333'; c.font = '10px system-ui, sans-serif'; c.beginPath(); for (const [a, b, x, y, t] of PE.reguas(G)) { const p1 = T(a, b), p2 = T(x, y); c.moveTo(...p1); c.lineTo(...p2); if (t) c.fillText(t, p2[0] + 3, p2[1] + 3); } c.stroke(); }
   c.globalAlpha = 0.6; c.strokeStyle = '#888'; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(...T(vis.x - vis.w, G.hz)); c.lineTo(...T(vis.x + vis.w * 2, G.hz)); c.stroke(); c.setLineDash([]); // horizonte
   c.restore();
 }
