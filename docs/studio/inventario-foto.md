@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 608 itens: 511 feitos, 30 parciais, 67 faltam; 70 fora do produto (não aparecem; decisão #163).
+- Menus: 608 itens: 519 feitos, 33 parciais, 56 faltam; 70 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 68 de 68.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -107,9 +107,9 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Exportar › Pranchetas em PDF… |  |  |
 | ✓ | Exportar › Camadas em arquivos… |  |  |
 | ✓ | Exportar › Composições de camadas em arquivos… |  |  |
-| · | Exportar › Tabelas de pesquisa de cores… |  |  |
+| ◐ | Exportar › Tabelas de pesquisa de cores… |  | Formato .cube; as máscaras das camadas de ajuste não entram. |
 | · | Exportar › Conjuntos de dados como arquivos… |  |  |
-| · | Exportar › Demarcadores em arquivo vetorial… |  |  |
+| ✓ | Exportar › Demarcadores em arquivo vetorial… |  |  |
 | – | Exportar › Renderizar vídeo… |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
 | · | Gerar › Recursos de imagem |  |  |
 | ✓ | Inserir incorporado… |  |  |
@@ -221,10 +221,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 
 | Estado | Item | Atalho | Observação |
 | --- | --- | --- | --- |
-| · | Modo › Bitmap |  |  |
+| ◐ | Modo › Bitmap |  | Fica em preto e branco; a pintura depois da conversão não fica presa às duas cores. |
 | ◐ | Modo › Tons de cinza |  | Tira a cor de todas as camadas; o documento continua em RGB. |
 | – | Modo › Duotônico |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
-| · | Modo › Cores indexadas |  |  |
+| ◐ | Modo › Cores indexadas |  | A pintura depois da conversão não fica presa à paleta; o modo volta a RGB ao reabrir o .psd. |
 | ✓ | Modo › Cor RGB |  |  |
 | – | Modo › Cor CMYK |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | – | Modo › Cor Lab |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
@@ -232,7 +232,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Modo › 8 bits/canal |  |  |
 | · | Modo › 16 bits/canal |  |  |
 | · | Modo › 32 bits/canal |  |  |
-| · | Modo › Tabela de cores… |  |  |
+| ✓ | Modo › Tabela de cores… |  |  |
 | ✓ | Ajustes › Brilho/contraste… |  |  |
 | ✓ | Ajustes › Níveis… | ⌘L |  |
 | ✓ | Ajustes › Curvas… | ⌘M |  |
@@ -276,9 +276,9 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Variáveis › Conjuntos de dados… |  |  |
 | · | Aplicar conjunto de dados… |  |  |
 | – | Trapping… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
-| · | Análise › Definir escala de medida… |  |  |
+| ✓ | Análise › Definir escala de medida… |  |  |
 | · | Análise › Selecionar pontos de dados › Personalizado… |  |  |
-| · | Análise › Registrar medidas |  |  |
+| ✓ | Análise › Registrar medidas |  |  |
 | ✓ | Análise › Ferramenta Régua |  |  |
 | ✓ | Análise › Ferramenta Contagem |  |  |
 | · | Análise › Inserir marcador de escala… |  |  |
@@ -466,9 +466,9 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | --- | --- | --- | --- |
 | ✓ | Painéis › Painel Caractere |  |  |
 | ✓ | Painéis › Painel Parágrafo |  |  |
-| · | Painéis › Painel Glifos |  |  |
-| · | Painéis › Painel Estilos de caractere |  |  |
-| · | Painéis › Painel Estilos de parágrafo |  |  |
+| ✓ | Painéis › Painel Glifos |  |  |
+| ✓ | Painéis › Painel Estilos de caractere |  |  |
+| ✓ | Painéis › Painel Estilos de parágrafo |  |  |
 | ✓ | Suavização de serrilhado › Nenhum |  |  |
 | ✓ | Suavização de serrilhado › Nítido |  |  |
 | ✓ | Suavização de serrilhado › Definido |  |  |
@@ -786,7 +786,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Informações | F8 |  |
 | ✓ | Composições de camadas |  |  |
 | ✓ | Camadas | F7 |  |
-| · | Registro de medidas |  |  |
+| ✓ | Registro de medidas |  |  |
 | · | Teclas modificadoras |  |  |
 | ✓ | Navegador | F8 |  |
 | ✓ | Anotações |  |  |

@@ -153,3 +153,13 @@
 .es-mini-b canvas { border-radius: 3px; }
 .es-mini-b.on, .es-mini-b:focus-visible { outline: 2px solid var(--ac-text); }
 .es-css { margin: 0; font: 11px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; user-select: text; }
+/* Foto: Tabela de cores e Registro de medidas */
+.es-tabela-cores { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; max-height: 260px; overflow: auto; }
+.es-tabela-cores input[type='color'] { width: 100%; height: 18px; min-width: 0; padding: 0; border: 1px solid var(--border); border-radius: 3px; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.es-tabela-cores input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
+.es-tabela-cores input[type='color']::-webkit-color-swatch { border: 0; border-radius: 2px; }
+.es-tabela-cores input[type='color']:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 1px; }
+.es-medidas { overflow: auto; }
+.es-tab-medidas { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); }
+.es-tab-medidas th, .es-tab-medidas td { padding: 2px 4px; white-space: nowrap; text-align: right; border-bottom: 1px solid var(--border); }
+.es-tab-medidas th[scope='row'], .es-tab-medidas thead th:first-child { text-align: left; font-weight: 500; }

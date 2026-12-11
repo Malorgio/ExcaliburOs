@@ -1258,6 +1258,84 @@ export async function runUi() {
     return `3 páginas, 2 quadros encadeados; PDF de ${Math.round(pdf.length / 1024)} KB com texto`;
   });
 
+  await step('Estúdio › Foto: Cores indexadas, Tabela de cores e Bitmap; .cube das camadas de ajuste; demarcadores abertos no Vetor; registro de medidas', async () => {
+    const antesDela = new Set(document.querySelectorAll('#windows .win'));
+    try {
+      (await import('../windows/wm.js')).open('studio');
+      const w = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Foto"]') && focusedWin(), 6000, 'janela nova do Estúdio');
+      w.querySelector('[aria-label="Novo Foto"]').click();
+      const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor da Foto');
+      const D = await import('../studio/foto/doc.js'), { COMANDOS, novoAjuste } = await import('../studio/foto/comandos.js'), M = await import('../studio/foto/modos.js'), S = await import('../studio/foto/selecao.js'), { dePixels } = await import('../studio/foto/plano.js'), { lerBytes } = await import('../studio/foto/foto.js'), C = await import('../studio/caminho.js'), VD = await import('../studio/vetor/doc.js'), { deSvg } = await import('../studio/vetor/io.js');
+      const ok = async () => (await waitFor(() => A.host.querySelector('.es-dlg .btn.primary'), 3000, 'diálogo')).click();
+      const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+      const cores = () => { const c = D.compor(A.d), s = new Set(); for (let i = 0; i < c.length; i += 4) s.add(`${c[i]},${c[i + 1]},${c[i + 2]}`); return s; };
+      A.abrirDoc(D.novoDoc({ w: 120, h: 60 })); await waitFor(() => A.s.vista.pronta, 4000, 'imagem na tela');
+      const g = new Uint8ClampedArray(120 * 60 * 4); for (let y = 0; y < 60; y++) for (let x = 0; x < 120; x++) g.set([x * 2, y * 4, 255 - x * 2, 255], (y * 120 + x) * 4); A.d.camadas[0].px = dePixels(120, 60, g); A.mudou();
+      assert(COMANDOS['image.mode.rgb'].ck(A) && !COMANDOS['image.mode.colorTable'].on(A) && cores().size > 1000, 'começa em RGB, com milhares de cores');
+      let r = COMANDOS['image.mode.indexedColor'].run(A); await ok(); await r;
+      assert(A.d.pal?.length === 256 && cores().size <= 256 && COMANDOS['image.mode.indexedColor'].ck(A) && !COMANDOS['image.mode.rgb'].ck(A), `indexada: ${cores().size} cores`);
+      COMANDOS['image.mode.colorTable'].run(A); const inp = await waitFor(() => A.host.querySelector('.es-tabela-cores input'), 2000, 'tabela de cores'), velha = A.d.pal[0].join();
+      inp.value = '#ff00ff'; inp.dispatchEvent(new Event('input')); await ok(); assert(A.d.pal[0].join() === '255,0,255' && cores().has('255,0,255') && !cores().has(velha), 'a cor trocada na tabela mudou na imagem');
+      r = COMANDOS['image.mode.bitmap'].run(A); await ok(); await r; assert([...cores()].every((c) => c === '0,0,0' || c === '255,255,255') && COMANDOS['image.mode.bitmap'].ck(A), 'bitmap só em preto e branco');
+      COMANDOS['image.mode.rgb'].run(A); assert(COMANDOS['image.mode.rgb'].ck(A) && !A.d.pal, 'de volta a RGB');
+      assert(!COMANDOS['file.export.colorLookupTables'].on(A), 'sem camada de ajuste, sem tabela'); novoAjuste(A, 'invert');
+      const cube = `${home}/Documents/inverter.cube`; await COMANDOS['file.export.colorLookupTables'].run(A, { path: cube }); const L = M.lerCube(new TextDecoder().decode(await lerBytes(cube)));
+      assert(L.n === 33 && L.dados[0] === 1 && L.dados[1] === 1 && L.dados[L.dados.length - 1] === 0, `.cube do Inverter: ${L.dados.slice(0, 3)}`);
+      A.d.caminhos.push({ id: 'k-auto', nome: 'Contorno <1>', subs: C.retangulo(10, 12, 50, 30) }); const svg = `${home}/Documents/demarcadores.svg`; await COMANDOS['file.export.pathsToVector'].run(A, { path: svg });
+      const v = deSvg(new TextDecoder().decode(await lerBytes(svg))), cams = [...VD.todos(v.camadas)].filter((o) => o.tipo === 'cam'), b = cams[0] && VD.caixa(cams[0]);
+      assert(cams.length === 1 && Math.round(b.x) === 10 && Math.round(b.y) === 12 && Math.round(b.w) === 50 && Math.round(b.h) === 30, `no Vetor: ${cams.length} caminho(s), ${JSON.stringify(b)}`);
+      r = COMANDOS['image.analysis.setMeasurementScale'].run(A); await ok(); await r; assert(!A.d.escala, 'escala padrão: pixels');
+      A.d.escala = { px: 10, log: 1, unid: 'cm' }; S.gravarSel(A.d, S.retangulo(A.d, 10, 10, 20, 10)); COMANDOS['image.analysis.recordMeasurements'].run(A);
+      const m = A.medidas.at(-1); const perto = (a, b) => Math.abs(a - b) < 1e-9; assert(perto(m.area, 2) && perto(m.largura, 2) && perto(m.altura, 1) && perto(m.perimetro, 6) && m.unid === 'cm', `medida: ${JSON.stringify(m)}`);
+      await waitFor(() => A.host.querySelector('.es-tab-medidas tbody tr'), 3000, 'linha no painel Registro de medidas');
+      return 'gradiente → 256 cores, tabela trocou magenta na imagem, bitmap P&B; .cube 33³ do Inverter; demarcador aberto no Vetor; 2 cm² medidos';
+    } finally {
+      for (const x of [...document.querySelectorAll('#windows .win')].filter((x) => !antesDela.has(x))) {
+        x.querySelector('.win-ctl .c')?.click();
+        for (let k = 0; k < 20 && document.body.contains(x); k++) { const b = [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === 'Fechar sem salvar'); if (b) b.click(); await sleep(100); }
+      }
+    }
+  });
+
+  await step('Estúdio › Vetor e Página: Novo a partir de modelo, Ajustar ao ponto arrastando e Predefinições de documento no Novo documento', async () => {
+    const antesDela = new Set(document.querySelectorAll('#windows .win')), K = 'studio-pagina-predef-doc', guardado = localStorage.getItem(K);
+    try {
+      const wm = await import('../windows/wm.js'); wm.open('studio');
+      let w = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela nova do Estúdio');
+      (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova ilustração'), 6000, 'botão Nova ilustração')).click();
+      const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor do Vetor'); await waitFor(() => A.s?.vista.pronta, 4000, 'prancheta na tela');
+      const VD = await import('../studio/vetor/doc.js'), C = await import('../studio/caminho.js'), { COMANDOS } = await import('../studio/vetor/comandos.js'), { paraSvg } = await import('../studio/vetor/io.js');
+      const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, '')), modelo = `${home}/Documents/cartaz (modelo).svg`;
+      const d0 = VD.novoDoc(); d0.camadas[0].filhos.push(VD.obj({ ...VD.AP, tipo: 'cam', subs: C.retangulo(40, 40, 100, 60) })); await A.gravar(modelo, paraSvg(d0));
+      const n = A.docs.length; await COMANDOS['file.newFromTemplate'].run(A, { path: modelo }); await waitFor(() => A.s?.vista.pronta, 4000, 'modelo na tela');
+      assert(A.docs.length === n + 1 && !A.s.path && /^Sem título/.test(A.d.nome) && [...VD.todos(A.d.camadas)].filter((o) => o.tipo === 'cam').length === 1, `modelo: ${A.d.nome}, caminho ${A.s.path}`);
+      assert(COMANDOS['view.snapToPoint'].ck(A), 'Ajustar ao ponto começa ligado');
+      const q = VD.obj({ ...VD.AP, tipo: 'cam', subs: C.retangulo(200, 200, 30, 30) }); A.d.camadas[0].filhos.push(q); A.d.sel = [q.id]; A.mudou(); A.mudouSel(); A.casca.usar('selection');
+      const P = A.casca.palco, rc = P.getBoundingClientRect(); P.setPointerCapture = () => {};
+      const arrasta = (x0, y0, x1, y1) => [['pointerdown', x0, y0], ['pointermove', (x0 + x1) / 2, (y0 + y1) / 2], ['pointermove', x1, y1], ['pointerup', x1, y1]].forEach(([t, x, y]) => { const [a, b] = A.palco.paraTela(x, y); P.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: rc.left + a, clientY: rc.top + b, button: 0, pointerId: 1 })); });
+      const tol = 3 / A.v.z, px1 = 0.9 / A.v.z; arrasta(215, 215, 140 + tol, 100); let bq = VD.caixa(VD.achar(A.d, q.id).o);
+      assert(Math.abs(bq.x - 125) < px1 && Math.abs(bq.y - 85) < px1, `o ponto arrastado encostou na âncora (140, 100): ${bq.x}, ${bq.y}`);
+      COMANDOS['view.snapToPoint'].run(A); assert(!COMANDOS['view.snapToPoint'].ck(A), 'desligado'); A.ver.smart = false;
+      arrasta(140, 100, 140 + tol, 40); bq = VD.caixa(VD.achar(A.d, q.id).o); assert(Math.abs(bq.x - (125 + tol)) < px1 && Math.abs(bq.y - 25) < px1, `desligado não encaixa na âncora (140, 40): ${bq.x}, ${bq.y}`); A.ver.smart = true; COMANDOS['view.snapToPoint'].run(A);
+      // Página: a predefinição definida aparece e preenche o Novo documento
+      const PC = await import('../studio/pagina/comandos.js'); PC.gravarPredefsDoc([{ nome: 'Revista do autoteste', w: 205, h: 275, n: 4, esp: true, principal: false, c: 3, g: 4, t: 10, b: 10, i: 12, e: 8, s: 3 }]);
+      wm.open('studio'); const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin() !== w && focusedWin()?.querySelector('[aria-label="Novo Página"]') && focusedWin(), 6000, 'outra janela do Estúdio');
+      w2.querySelector('[aria-label="Novo Página"]').click(); const B = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor da Página')).A;
+      PC.COMANDOS['file.documentPresets.define'].run(B); const op = await waitFor(() => B.host.querySelector('.es-lista-predef [role="option"]'), 2000, 'lista de predefinições'); assert(/Revista do autoteste/.test(op.textContent), op.textContent);
+      [...B.host.querySelectorAll('.es-dlg button')].find((x) => x.textContent === 'Concluído').click();
+      const r = PC.COMANDOS['file.new.document'].run(B), sel = await waitFor(() => B.host.querySelector('.es-dlg select[aria-label="Predefinição de documento"]'), 3000, 'campo Predefinição de documento');
+      sel.value = '0'; sel.dispatchEvent(new Event('change')); B.host.querySelector('.es-dlg .btn.primary').click(); await r; await waitFor(() => B.s?.vista.pronta, 4000, 'documento novo na tela');
+      assert(B.d.pr.length === 4 && B.d.cols.n === 3 && Math.round(B.d.w / (72 / 25.4)) === 205, `pela predefinição: ${B.d.pr.length} páginas, ${B.d.cols.n} colunas, ${B.d.w} pt`);
+      return 'modelo abriu sem caminho; arrasto encostou na âncora e, desligado, não; predefinição deu 4 páginas de 205 mm em 3 colunas';
+    } finally {
+      if (guardado == null) localStorage.removeItem(K); else localStorage.setItem(K, guardado);
+      for (const x of [...document.querySelectorAll('#windows .win')].filter((x) => !antesDela.has(x))) {
+        x.querySelector('.win-ctl .c')?.click();
+        for (let k = 0; k < 20 && document.body.contains(x); k++) { const b = [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === 'Fechar sem salvar'); if (b) b.click(); await sleep(100); }
+      }
+    }
+  });
+
   await step('Estúdio › comum: corretor do macOS, ação gravada e repetida, texto encadeado salvo e reaberto', async () => {
     const r = await invoke('studio_ortografia', { texto: 'Uma frase com erroo de digitaçao.', idioma: 'pt_BR' }), erradas = r.erros.map(([a, b]) => 'Uma frase com erroo de digitaçao.'.slice(a, a + b));
     assert(erradas.includes('erroo') && !erradas.includes('frase'), `corretor: ${JSON.stringify(erradas)}`); const sug = await invoke('studio_sugestoes', { palavra: 'erroo', idioma: 'pt_BR' }); assert(sug.includes('erro'), `sugestões: ${sug.slice(0, 5)}`);

@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 659 itens: 575 feitos, 15 parciais, 69 faltam; 60 fora do produto (não aparecem; decisão #163).
+- Menus: 659 itens: 578 feitos, 15 parciais, 66 faltam; 60 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 60 de 60.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -77,7 +77,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | Estado | Item | Atalho | Observação |
 | --- | --- | --- | --- |
 | ✓ | Novo… | ⌘N |  |
-| · | Novo a partir de Modelo… | ⇧⌘N |  |
+| ✓ | Novo a partir de Modelo… | ⇧⌘N |  |
 | ✓ | Abrir… | ⌘O |  |
 | ✓ | Abrir Arquivos Recentes › (lista do documento) | | |
 | ✓ | Abrir Arquivos Recentes › Limpar Arquivos Recentes |  |  |
@@ -672,10 +672,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Mostrar Grade | ⌘' |  |
 | ✓ | Ajustar à Grade | ⇧⌘' |  |
 | ✓ | Ajustar ao Pixel |  |  |
-| · | Ajustar ao Ponto | ⌥⌘' |  |
+| ✓ | Ajustar ao Ponto | ⌥⌘' |  |
 | · | Ajustar ao Glifo |  |  |
 | ✓ | Ajuste › Guias Inteligentes | ⌘U |  |
-| · | Ajuste › Ajustar ao Ponto | ⌥⌘' |  |
+| ✓ | Ajuste › Ajustar ao Ponto | ⌥⌘' |  |
 | ✓ | Ajuste › Ajustar à Grade | ⇧⌘' |  |
 | ✓ | Ajuste › Ajustar ao Pixel |  |  |
 | · | Ajuste › Ajustar ao Glifo |  |  |

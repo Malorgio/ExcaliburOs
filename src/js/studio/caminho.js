@@ -100,3 +100,5 @@ export function deD(d) {
   }
   return subs.filter((q) => q.p.length);
 }
+/** O ponto de `P` ([[x, y], …]) mais perto de (x, y), se estiver a menos de `tol`; senão null. */
+export function pontoPerto(P, x, y, tol) { let m = null, md = tol * tol; for (const q of P) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d <= md) { md = d; m = q; } } return m && [m[0], m[1]]; }

@@ -19,6 +19,7 @@ import { editorNiveis, editorCurvas } from './editores.js';
 import { instalarComum, itensEspacos } from '../comum.js';
 import { verificar } from '../ortografia.js';
 import { COMANDOS3 } from './comandos3.js';
+import { COMANDOS4 } from './comandos4.js';
 import { COMANDOS_PB } from './prancheta.js';
 import { COMANDOS2 } from './comandos2.js';
 import { COMANDOS_JANELA } from './janela.js';
@@ -250,7 +251,7 @@ Object.assign(C0, {
 });
 const nav = (A, s) => { const l = [...D.todas(A.d.camadas)], i = l.indexOf(A.c), n = l[i + s]; if (n) { A.d.ativas = [n.id]; A.alvo = 'px'; A.casca.atualizar(); A.casca.pintarOpcoes(); A.palco.sobrepor(); } };
 Object.assign(C0, COMANDOS_SO, COMANDOS_JANELA, COMANDOS_OT); C0['file.openAsSmartObject'] = { run: async (A) => { const n = A.docs.length; await A.abrir(); if (A.docs.length > n) converter(A); } };
-Object.assign(C0, COMANDOS2, COMANDOS3, COMANDOS_PB); delete C0._cmds; COMANDOS3._cmds = () => C0;
+Object.assign(C0, COMANDOS2, COMANDOS3, COMANDOS_PB, COMANDOS4); delete C0._cmds; COMANDOS3._cmds = () => C0;
 C0['window.panel.actions'] = { ...C0['window.panel.actions'], nota: 'grava comandos de menu e atalhos, com as respostas dos diálogos; gestos de ferramenta no documento não são gravados' };
 // ---------- atalhos, espaços de trabalho, preferências e ortografia (comuns aos três editores)
 const { prefs } = instalarComum(C0, { id: 'foto', ids: { atalhos: 'edit.keyboardShortcuts', novo: 'workspace.new', excluir: 'workspace.delete' }, secoes: ['geral', 'interface', 'espaco', 'ferramentas', 'arquivos', 'exportacao', 'desempenho', 'cursores', 'transparencia', 'unidades', 'guias', 'texto', 'dicionario', 'autocorrecao', 'ortografia'] });

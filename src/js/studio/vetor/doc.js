@@ -184,3 +184,5 @@ export function acertar(d, x, y, tol, fundo = false, l = d.camadas, contorno = f
     const [a, b] = C.aplicar(C.inversa(o.m), x, y), q = caixaLocal(o); if (a >= q.x - tol && a <= q.x + q.w + tol && b >= q.y - tol && b <= q.y + q.h + tol) return o;
   } return null;
 }
+/** Pontos de ancoragem dos caminhos visíveis (para “Ajustar ao ponto”), sem os de `fora` e seus filhos. Até 20 mil. */
+export function ancoras(camadas, fora = []) { const sai = new Set([...todos(fora)].map((o) => o.id)), P = []; for (const c of camadas) if (c.vis) for (const o of todos(c.filhos)) { if (!o.vis || o.tipo !== 'cam' || sai.has(o.id)) continue; for (const s of o.subs) for (const q of s.p) { P.push([q.x, q.y]); if (P.length >= 20000) return P; } } return P; }
