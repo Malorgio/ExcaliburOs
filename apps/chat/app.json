@@ -1,0 +1,13 @@
+{
+  "id": "chat",
+  "nome": "Arauto",
+  "icone": "chat",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/communication/arauto.js",
+  "arquivos": [
+    "js/communication/arauto-core.js",
+    "js/communication/arauto.js",
+    "styles/apps/chat.css"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "torrents",
+  "nome": "Torrents",
+  "icone": "torrents",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/files/torrents.js",
+  "arquivos": [
+    "js/files/torrents.js"
+  ]
+}

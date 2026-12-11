@@ -1,0 +1,13 @@
+{
+  "id": "agenda",
+  "nome": "Agenda",
+  "icone": "agenda",
+  "versao": "0.1.0",
+  "starter": true,
+  "modulo": "js/workspace/agenda.js",
+  "arquivos": [
+    "js/workspace/agenda-core.js",
+    "js/workspace/agenda.js",
+    "styles/apps/agenda.css"
+  ]
+}

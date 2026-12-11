@@ -8,6 +8,7 @@ Excalibur OS é um **Ecossistema de Trabalho Leve**: uma área de trabalho compl
 | [ROADMAP](ROADMAP.md) | Próximas entregas, a partir do estado atual |
 | [APP-CATALOG](APP-CATALOG.md) | Registro canônico dos apps (id, nome, estado, o que falta) |
 | [ARCHITECTURE](ARCHITECTURE.md) | Camadas, segurança e como adicionar um app |
+| [ATUALIZACOES-POR-APP](ATUALIZACOES-POR-APP.md) | Versão, notas e catálogo de cada app, separados do shell (#202) |
 | [DESIGN-SYSTEM](DESIGN-SYSTEM.md) | Tokens, temas e componentes da interface |
 | [ECOSSISTEMA](ECOSSISTEMA.md) | Como os apps conversam entre si |
 | [DECISIONS](DECISIONS.md) | Decisões de projeto numeradas |

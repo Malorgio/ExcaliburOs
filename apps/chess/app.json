@@ -1,0 +1,13 @@
+{
+  "id": "chess",
+  "nome": "Gambito",
+  "icone": "chess",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/games/gambito.js",
+  "arquivos": [
+    "js/games/gambito-core.js",
+    "js/games/gambito-pecas.js",
+    "js/games/gambito.js"
+  ]
+}

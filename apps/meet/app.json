@@ -1,0 +1,14 @@
+{
+  "id": "meet",
+  "nome": "Tavola",
+  "icone": "meet",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/communication/meet.js",
+  "arquivos": [
+    "js/communication/meet.js",
+    "js/communication/tavola-core.js",
+    "js/communication/tavola-rtc.js",
+    "styles/apps/meet.css"
+  ]
+}

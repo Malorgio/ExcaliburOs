@@ -1,0 +1,11 @@
+{
+  "id": "trash",
+  "nome": "Lixeira",
+  "icone": "trash",
+  "versao": "0.1.0",
+  "starter": true,
+  "modulo": "js/files/trash.js",
+  "arquivos": [
+    "js/files/trash.js"
+  ]
+}

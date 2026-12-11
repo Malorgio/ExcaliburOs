@@ -1,0 +1,13 @@
+{
+  "id": "vault",
+  "nome": "Cofre",
+  "icone": "vault",
+  "versao": "0.1.0",
+  "starter": true,
+  "modulo": "js/workspace/bainha/bainha.js",
+  "arquivos": [
+    "js/workspace/bainha/bainha-core.js",
+    "js/workspace/bainha/bainha.js",
+    "styles/bainha.css"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "reader",
+  "nome": "Leitor",
+  "icone": "reader",
+  "versao": "0.1.0",
+  "starter": true,
+  "modulo": "js/documents/reader.js",
+  "arquivos": [
+    "js/documents/reader.js",
+    "styles/apps/reader.css"
+  ]
+}

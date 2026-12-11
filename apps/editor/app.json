@@ -1,0 +1,11 @@
+{
+  "id": "editor",
+  "nome": "Editor de Texto",
+  "icone": "editor",
+  "versao": "0.1.0",
+  "starter": true,
+  "modulo": "js/documents/editor.js",
+  "arquivos": [
+    "js/documents/editor.js"
+  ]
+}

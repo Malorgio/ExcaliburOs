@@ -1,0 +1,14 @@
+{
+  "id": "files",
+  "nome": "Acervo",
+  "icone": "files",
+  "versao": "0.1.0",
+  "starter": true,
+  "modulo": "js/files/explorer.js",
+  "arquivos": [
+    "js/files/explorer.js",
+    "js/files/icons.js",
+    "styles/apps/files.css",
+    "styles/sob-demanda/icones-grandes.css"
+  ]
+}

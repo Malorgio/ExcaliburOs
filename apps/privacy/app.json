@@ -1,0 +1,11 @@
+{
+  "id": "privacy",
+  "nome": "Segurança",
+  "icone": "privacy",
+  "versao": "0.1.0",
+  "starter": true,
+  "modulo": "js/settings/privacy.js",
+  "arquivos": [
+    "js/settings/privacy.js"
+  ]
+}

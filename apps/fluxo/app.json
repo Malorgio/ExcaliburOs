@@ -1,0 +1,14 @@
+{
+  "id": "fluxo",
+  "nome": "Fluxo",
+  "icone": "fluxo",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/workspace/fluxo.js",
+  "arquivos": [
+    "js/workspace/fluxo-core.js",
+    "js/workspace/fluxo-quadros.js",
+    "js/workspace/fluxo.js",
+    "styles/apps/fluxo.css"
+  ]
+}

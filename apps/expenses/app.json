@@ -1,0 +1,12 @@
+{
+  "id": "expenses",
+  "nome": "Controle",
+  "icone": "expenses",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/workspace/controle.js",
+  "arquivos": [
+    "js/workspace/controle.js",
+    "styles/apps/expenses.css"
+  ]
+}

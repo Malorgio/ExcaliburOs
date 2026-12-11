@@ -1,0 +1,13 @@
+{
+  "id": "settings",
+  "nome": "Ajustes",
+  "icone": "settings",
+  "versao": "0.1.0",
+  "starter": true,
+  "modulo": "js/settings/settings.js",
+  "arquivos": [
+    "js/settings/settings-core.js",
+    "js/settings/settings.js",
+    "styles/apps/settings.css"
+  ]
+}

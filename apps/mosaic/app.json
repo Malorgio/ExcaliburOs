@@ -1,0 +1,12 @@
+{
+  "id": "mosaic",
+  "nome": "Mosaico",
+  "icone": "mosaic",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/workspace/mosaico.js",
+  "arquivos": [
+    "js/workspace/mosaico.js",
+    "styles/apps/mosaic.css"
+  ]
+}

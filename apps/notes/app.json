@@ -1,0 +1,12 @@
+{
+  "id": "notes",
+  "nome": "Notas",
+  "icone": "notes",
+  "versao": "0.1.0",
+  "starter": true,
+  "modulo": "js/notes/notes.js",
+  "arquivos": [
+    "js/notes/notes.js",
+    "styles/apps/notes.css"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "browser",
+  "nome": "Avalon",
+  "icone": "browser",
+  "versao": "0.1.0",
+  "starter": true,
+  "modulo": "js/navigation/browser.js",
+  "arquivos": [
+    "js/navigation/browser.js",
+    "js/workspace/home-core.js",
+    "js/workspace/home.js",
+    "js/workspace/sites.js",
+    "styles/apps/browser.css"
+  ]
+}

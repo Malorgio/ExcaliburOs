@@ -1,0 +1,15 @@
+{
+  "id": "apps",
+  "nome": "Merlim",
+  "icone": "apps",
+  "versao": "0.1.0",
+  "starter": true,
+  "modulo": "js/workspace/merlim.js",
+  "arquivos": [
+    "js/workspace/merlim-categorias.js",
+    "js/workspace/merlim-utils-core.js",
+    "js/workspace/merlim-utils.js",
+    "js/workspace/merlim.js",
+    "styles/apps/apps.css"
+  ]
+}
