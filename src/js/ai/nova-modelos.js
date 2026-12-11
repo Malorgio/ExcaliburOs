@@ -58,6 +58,14 @@ const ASSUNTOS = [
   [/\b(abr(a|e|ir)|janel\w*|site|pesquis\w*|busc\w*|naveg\w*|tema|escur\w*|clar(o|a)|papel de parede|fundo|bloque\w*|internet)\b|https?:/, ['open_app', 'list_windows', 'open_url', 'set_theme', 'set_wallpaper', 'lock_screen']],
 ];
 
+// núcleo (decisão #197): visão de conjunto, conflitos, planejamento e automação
+ASSUNTOS.push(
+  [/\b(projet\w*|andamento|tudo sobre|resum\w*|panorama|visao geral|o que (tenho|ha|tem)|cliente\w*|quem (esta|participa))\b/, ['contexto_unificado']],
+  [/\b(conflit\w*|choque\w*|sobrepos\w*|bat(e|em|endo)|livre\w*|vago\w*|disponiv\w*|encaix\w*)\b/, ['agenda_conflitos', 'horarios_livres', 'update_event']],
+  [/\b(planej\w*|organiz\w*|semana que vem|proxima semana|rotina|padr(ao|oes)|habito\w*)\b/, ['planejar_semana', 'criar_varios', 'agenda_conflitos', 'horarios_livres']],
+  [/\b(script\w*|automati\w*|rod(a|e|ar)|execut\w*|comando\w*|terminal|python|shell|renome\w* (os|todos|em massa)|em lote)\b/, ['executar_script', 'search_files']],
+);
+
 // procurar, abrir e anotar servem a quase todo pedido; é também o que vai quando nenhum assunto aparece
 const SEMPRE = ['open_app', 'open_url', 'search_notes', 'search_contacts', 'search_files', 'list_agenda', 'create_note', 'create_reminder'];
 

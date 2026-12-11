@@ -94,5 +94,6 @@ export const TOOL_LABEL = {
   search_notes: 'Buscar notas', read_note: 'Ler nota', create_note: 'Criar nota', edit_note: 'Editar nota',
   search_files: 'Buscar arquivos', read_file: 'Ler arquivo', write_file: 'Gravar arquivo', open_file: 'Abrir arquivo',
   list_boards: 'Ver Fluxo', create_card: 'Criar cartão', move_card: 'Mover cartão',
+  contexto_unificado: 'Busca em tudo', agenda_conflitos: 'Conflitos da Agenda', horarios_livres: 'Horários livres', planejar_semana: 'Planejar a semana', criar_varios: 'Criar compromissos', executar_script: 'Rodar script',
   add_transaction: 'Lançar no Controle', finance_summary: 'Resumo financeiro', business_overview: 'Ver a gestão no Camelot',
 };

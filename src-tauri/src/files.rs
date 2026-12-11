@@ -24,7 +24,7 @@ fn trash_dir() -> PathBuf {
 }
 
 /// Pastas fora do alcance do Acervo: dados do Cofre e do Excalibur, chaves e chaveiros do sistema.
-fn denied() -> Vec<PathBuf> {
+pub(crate) fn denied() -> Vec<PathBuf> {
     let casa = dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"));
     let mut v = vec![casa.join(".ssh"), casa.join(".gnupg"), casa.join("Library").join("Keychains")];
     v.extend(crate::contas::negadas()); // pastas das outras contas e dados do app

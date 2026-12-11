@@ -70,6 +70,7 @@ mod bainha;
 mod xadrez;
 mod elo;
 mod elo_android;
+mod nova_script;
 mod atalho;
 
 use bainha::comandos;
@@ -394,6 +395,7 @@ pub fn run() {
             elo_android::elo_android_abrir,
             elo_android::elo_android_fluido,
             elo_android::elo_iphone_espelho,
+            nova_script::nova_script,
             // Gambito (xadrez)
             xadrez::xz_estado,
             xadrez::xz_pgn_gerar,

@@ -11,10 +11,14 @@ import * as wm from '../windows/wm.js';
 import { APPS } from '../windows/registry.js';
 import { checkDateTime, matchPeople, clip } from './nova-core.js';
 import { itemFila, fmtTempo, fmtLonga } from '../media/taliesin-core.js';
+import { cruzar, textoCruzado, conflitos, sugerir, livres, padroes, proximaSegunda, planejarSemana } from './nova-nucleo.js';
 
 const S = (type, description, extra = {}) => ({ type, description, ...extra });
 const tool = (name, level, description, properties, required, run, extra = {}) => ({ name, level, description, properties, required, run, ...extra });
 const home = async () => (await invoke('fs_places'))[0]?.path || '';
+const dataLocal = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const somaDias = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const periodo = (de, ate) => invoke('agenda_range', { from: de + 'T00:00', to: ate + 'T00:00' });
 const occ = (o) => `${o.all_day ? o.occ_start.slice(0, 10) + ' (dia todo)' : o.occ_start.replace('T', ' ')} — ${o.title}${o.location ? ' @ ' + o.location : ''} [id ${o.id}]`;
 
 async function findPerson(who) {
@@ -50,6 +54,69 @@ export const TOOLS = [
     }),
   tool('lock_screen', 'ask', 'Bloqueia a tela do Excalibur (precisa de senha definida).', {}, [],
     async () => { const { lock } = await import('../desktop/lock.js'); if (!lock()) throw new Error('Defina uma senha em Ajustes › Conta primeiro.'); return { text: 'Tela bloqueada.' }; }),
+
+  // ---------------------------------------------------------------- Núcleo (decisão #197): cruzar e planejar direto nos dados
+  tool('contexto_unificado', 'read', 'Busca de uma vez na Agenda (90 dias para trás e 180 para frente), lembretes, Notas, contatos e arquivos, e diz quais pessoas aparecem em cada item. Use para perguntas amplas ("projetos em andamento", "tudo sobre o cliente X").', { query: S('string', 'assunto, nome ou termos') }, ['query'],
+    async ({ query }) => {
+      const hoje = new Date();
+      const [eventos, lembretes, notas, pessoas, arquivos] = await Promise.all([
+        periodo(dataLocal(somaDias(hoje, -90)), dataLocal(somaDias(hoje, 180))).catch(() => []),
+        invoke('reminders_list').catch(() => []),
+        invoke('notes_search', { query }).catch(() => []),
+        invoke('people_list').catch(() => []),
+        home().then((root) => invoke('fs_search', { root, query, limit: 20 })).catch(() => []),
+      ]);
+      const r = cruzar(query, { eventos, lembretes: lembretes.filter((x) => !x.done), notas, pessoas, arquivos });
+      return { text: textoCruzado(r), say: `🔎 ${r.itens.length} item(ns) em Agenda, Notas, contatos e arquivos` };
+    }),
+  tool('agenda_conflitos', 'read', 'Acha compromissos que se sobrepõem num período e sugere o próximo horário livre para cada um (não muda nada: para corrigir, mostre a proposta e, com o "sim", use update_event).', { from: S('string', 'início AAAA-MM-DD'), to: S('string', 'fim AAAA-MM-DD (exclusivo)') }, ['from', 'to'],
+    async ({ from, to }) => {
+      const l = await periodo(from.slice(0, 10), to.slice(0, 10));
+      const c = conflitos(l);
+      if (!c.length) return { text: 'Nenhum conflito no período.', say: '📅 Sem conflitos' };
+      return { text: c.map((x) => { const s = sugerir(l, x); return `- ${x.dia}: “${x.a.title}” (${x.a.occ_start.slice(11)}–${x.a.occ_end.slice(11)}) bate com “${x.b.title}” (${x.b.occ_start.slice(11)}–${x.b.occ_end.slice(11)}) [id ${x.b.id}]${s ? ` → sugestão: mover para ${s.novoInicio.replace('T', ' ')}–${s.novoFim.slice(11)}` : ' → sem horário livre no dia'}`; }).join('\n'), say: `📅 ${c.length} conflito(s) na agenda` };
+    }),
+  tool('horarios_livres', 'read', 'Horários livres de um dia (expediente 9h–18h, blocos de 30 min ou mais).', { day: S('string', 'dia AAAA-MM-DD') }, ['day'],
+    async ({ day }) => {
+      const d = day.slice(0, 10), l = livres(await periodo(d, dataLocal(somaDias(new Date(d + 'T12:00'), 1))), d);
+      return { text: l.length ? l.map((x) => `${x.inicio}–${x.fim}`).join(', ') : 'Dia cheio no expediente.' };
+    }),
+  tool('planejar_semana', 'read', 'Olha as últimas 8 semanas da Agenda, acha o que se repete (mesmo compromisso, mesmo dia e hora em 3 semanas ou mais) e monta a proposta da próxima semana sem criar nada. Depois mostre a proposta e, com o "sim", crie tudo com criar_varios.', {}, [],
+    async () => {
+      const hoje = new Date(), seg = proximaSegunda(hoje);
+      const hist = await periodo(dataLocal(somaDias(hoje, -56)), dataLocal(hoje));
+      const pads = padroes(hist);
+      if (!pads.length) return { text: 'Nas últimas 8 semanas nada se repetiu no mesmo dia e hora 3 vezes ou mais: não há padrão para propor.' };
+      const ocup = await periodo(dataLocal(seg), dataLocal(somaDias(seg, 7)));
+      const p = planejarSemana(pads, ocup, seg);
+      const linhas = p.propostas.map((x) => `- ${x.titulo}: ${x.inicio.replace('T', ' ')}–${x.fim.slice(11)}${x.local ? ' @ ' + x.local : ''} (${x.motivo})`);
+      if (p.ignorados.length) linhas.push('Fora da proposta: ' + p.ignorados.map((x) => `${x.titulo} (${x.motivo})`).join('; '));
+      linhas.push('JSON para criar_varios: ' + JSON.stringify(p.propostas.map((x) => ({ title: x.titulo, start: x.inicio, end: x.fim, location: x.local }))));
+      return { text: linhas.join('\n'), say: `🗓 Semana de ${dataLocal(seg).slice(8)}/${dataLocal(seg).slice(5, 7)}: ${p.propostas.length} proposta(s)` };
+    }),
+  tool('criar_varios', 'ask', 'Cria vários compromissos de uma vez (por exemplo, o plano de planejar_semana) com uma confirmação só; Desfazer apaga todos.', {
+    events: S('array', 'lista de compromissos', { items: { type: 'object', properties: { title: S('string', 'título'), start: S('string', 'AAAA-MM-DDTHH:MM'), end: S('string', 'AAAA-MM-DDTHH:MM'), location: S('string', 'local') }, required: ['title', 'start'] } }),
+  }, ['events'],
+    async ({ events }) => {
+      const lista = (Array.isArray(events) ? events : []).slice(0, 40);
+      if (!lista.length) throw new Error('Nenhum compromisso na lista.');
+      const ids = [];
+      try {
+        for (const e of lista) {
+          const start = checkDateTime(e.start), end = e.end ? checkDateTime(e.end) : start;
+          ids.push(await invoke('agenda_event_save', { event: { id: 0, title: String(e.title).slice(0, 200), start, end, all_day: start.length === 10, location: e.location || '', notes: 'Criado pela Nova (plano da semana)', color: '', remind: 15, freq: '', until: '' } }));
+        }
+      } catch (er) { await Promise.all(ids.map((id) => invoke('agenda_event_delete', { id }).catch(() => {}))); throw er; } // tudo ou nada
+      return { text: `${ids.length} compromisso(s) criado(s) (ids ${ids.join(', ')}).`, say: `📅 ${ids.length} compromisso(s) na Agenda`, undo: () => Promise.all(ids.map((id) => invoke('agenda_event_delete', { id }))), open: () => wm.open('agenda') };
+    }),
+  tool('executar_script', 'ask', 'Roda um script (shell ou python) para automatizar uma tarefa, sem abrir o app Código, numa caixa de areia: sem internet, só grava na pasta da execução (Documentos › Nova › Scripts), não lê chaves nem dados do Excalibur e do Cofre, 60 s no máximo. Mostre o objetivo em uma frase.', {
+    language: S('string', 'linguagem', { enum: ['shell', 'python'] }), code: S('string', 'o script completo'), goal: S('string', 'o que ele faz, em uma frase'),
+  }, ['language', 'code', 'goal'],
+    async ({ language, code }) => {
+      const r = await invoke('nova_script', { linguagem: language, codigo: code });
+      const ok = r.codigo === 0;
+      return { text: `${ok ? 'Terminou bem' : r.estourou ? 'Parado por tempo' : `Terminou com erro (código ${r.codigo})`} em ${r.segundos.toFixed(1)} s. Pasta: ${r.pasta}\nSaída:\n${clip(r.saida, 8000) || '(vazia)'}${r.erros ? `\nErros:\n${clip(r.erros, 4000)}` : ''}`, say: `⚙️ Script ${ok ? 'rodou' : 'falhou'} (${r.segundos.toFixed(1)} s)`, open: () => wm.ctxBase.openFile?.(r.pasta) };
+    }),
 
   // ---------------------------------------------------------------- Agenda
   tool('list_agenda', 'read', 'Compromissos da Agenda num período (datas AAAA-MM-DD).', { from: S('string', 'início AAAA-MM-DD'), to: S('string', 'fim AAAA-MM-DD (exclusivo)') }, ['from', 'to'],

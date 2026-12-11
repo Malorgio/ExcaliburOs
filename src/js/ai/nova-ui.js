@@ -10,6 +10,8 @@ function describe(name, a) {
     case 'write_file': return `Gravar ${String(a.path).split('/').pop()}? ${a.summary || ''}`;
     case 'lock_screen': return 'Bloquear a tela agora?';
     case 'message_contact': return `Enviar pela Távola para ${a.who}?`;
+    case 'criar_varios': return `Criar ${Array.isArray(a.events) ? a.events.length : 0} compromisso(s) na Agenda?`;
+    case 'executar_script': return `Rodar este script (${a.language === 'python' ? 'Python' : 'shell'}, sem internet, numa caixa de areia)? ${a.goal || ''}`;
     default: return `${TOOL_LABEL[name] || name}?`;
   }
 }
@@ -33,7 +35,9 @@ export function stepEl(step) {
 export function askConfirm(host, call) {
   return new Promise((resolve) => {
     const done = (v) => { card.remove(); resolve(v); };
-    const preview = call.name === 'write_file' || call.name === 'message_contact' ? el('pre', { class: 'nv-preview', text: String(call.args.content ?? call.args.text ?? '').slice(0, 3000) }) : null;
+    const lista = call.name === 'criar_varios' && Array.isArray(call.args.events) ? call.args.events.map((e) => `${String(e.start || '').replace('T', ' ')}  ${e.title || ''}${e.location ? ' @ ' + e.location : ''}`).join('\n') : null;
+    const texto = lista ?? (['write_file', 'message_contact', 'executar_script'].includes(call.name) ? String(call.args.content ?? call.args.text ?? call.args.code ?? '') : null);
+    const preview = texto != null ? el('pre', { class: 'nv-preview', text: texto.slice(0, 3000) }) : null;
     const card = el('div', { class: 'nv-confirm', role: 'alertdialog', 'aria-label': 'Confirmar ação da Nova' },
       el('strong', { text: describe(call.name, call.args) }), preview,
       el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Não', onclick: () => done(false) }), el('button', { class: 'btn primary', text: 'Sim, pode fazer', onclick: () => done(true) })));

@@ -3316,6 +3316,62 @@ export async function runLeakScenarios() {
     await waitFor(() => !document.querySelector('.nq'), 2000, 'fechar Nova rápida');
     return '4 rodadas: busca, compromisso, nota, exclusão negada; Desfazer ok; erros devolvidos ao modelo; modo total com todas as ferramentas; Távola pede o sim; ⌥Espaço ok';
   });
+
+  await step('Nova núcleo: semana planejada pelos padrões sem ninguém no meio (uma confirmação para criar tudo), busca unificada, conflito e script na caixa de areia', async () => {
+    // decisão #197; o modelo é simulado (sequência fixa de chamadas), as ferramentas e os dados são os reais
+    const home = (await invoke('vault_path')).replace(/\/Documents\/ExcaliburVault$/, '');
+    const { runAgent } = await import('../ai/nova-agent.js');
+    const { proximaSegunda } = await import('../ai/nova-nucleo.js');
+    const ymd = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    const hoje = new Date(), seg = proximaSegunda(hoje), criados = [];
+    const salvar = async (title, start, end) => criados.push(await invoke('agenda_event_save', { event: { id: 0, title, start, end, all_day: false, location: '', notes: '', color: '', remind: -1, freq: '', until: '' } }));
+    for (let k = 1; k <= 4; k++) { // 4 segundas e 3 quartas para trás: "Planejamento núcleo" e "1:1 com Bruna Núcleo"
+      const s2 = new Date(seg); s2.setDate(s2.getDate() - 7 * k);
+      await salvar('Planejamento núcleo', ymd(s2) + 'T09:00', ymd(s2) + 'T10:00');
+      if (k <= 3) { const q4 = new Date(s2); q4.setDate(q4.getDate() + 2); await salvar('1:1 com Bruna Núcleo', ymd(q4) + 'T15:00', ymd(q4) + 'T15:30'); }
+    }
+    const qua = new Date(seg); qua.setDate(qua.getDate() + 2);
+    await salvar('Cliente núcleo', ymd(qua) + 'T15:00', ymd(qua) + 'T16:00'); // ocupa o horário de costume do 1:1
+    await salvar('Revisão núcleo', ymd(qua) + 'T15:30', ymd(qua) + 'T16:30'); // e bate com o Cliente
+    const pessoa = await invoke('person_save', { person: { id: 0, name: 'Bruna Núcleo', phone: '', email: 'bruna.nucleo@exemplo.com', npub: '', notes: '' } });
+    const roteiro = [
+      () => [{ id: 'p1', name: 'planejar_semana', arguments: '{}' }],
+      (ult) => { const j = /JSON para criar_varios: (.*)$/m.exec(ult)?.[1]; assert(j, 'planejar_semana não devolveu o plano: ' + ult); return [{ id: 'p2', name: 'criar_varios', arguments: JSON.stringify({ events: JSON.parse(j) }) }]; },
+      () => [{ id: 'p3', name: 'agenda_conflitos', arguments: JSON.stringify({ from: ymd(seg), to: ymd(new Date(seg.getTime() + 7 * 864e5)) }) }],
+      () => [{ id: 'p4', name: 'contexto_unificado', arguments: '{"query":"núcleo"}' }],
+      () => [{ id: 'p5', name: 'executar_script', arguments: JSON.stringify({ language: 'shell', goal: 'contar e testar a caixa de areia', code: 'echo feito > resultado.txt; cat resultado.txt; (curl -sm3 https://example.com >/dev/null && echo REDE-ABERTA) || echo sem-rede; (echo x > "$HOME/fora-da-caixa.txt" && echo ESCREVEU-FORA) 2>/dev/null || echo escrita-bloqueada' }) }],
+    ];
+    let passo = 0;
+    const pedidos = [];
+    const { reply, steps } = await runAgent({ text: 'Planeje minha próxima semana pelos meus padrões e me diga o que está em andamento no núcleo.', confirm: async (c) => { pedidos.push(c.name); return true; },
+      complete: async (msgs) => {
+        const ult = [...msgs].reverse().find((m) => m.role === 'tool')?.content || '';
+        if (passo < roteiro.length) return { content: '', tool_calls: roteiro[passo++](ult) };
+        return { content: 'Missão executada.', tool_calls: [] };
+      } });
+    const st = Object.fromEntries(steps.map((x) => [x.name, x]));
+    assert(steps.every((x) => x.status === 'done'), JSON.stringify(steps.map((x) => [x.name, x.status, x.error])));
+    assert(pedidos.join() === 'criar_varios,executar_script', `confirmações: ${pedidos}`);
+    const semana = await invoke('agenda_range', { from: ymd(seg) + 'T00:00', to: ymd(new Date(seg.getTime() + 7 * 864e5)) + 'T00:00' });
+    const plan = semana.find((o) => o.title === 'Planejamento núcleo'), um = semana.find((o) => o.title === '1:1 com Bruna Núcleo');
+    assert(plan?.occ_start.endsWith('T09:00'), 'Planejamento não caiu na segunda às 9h');
+    assert(um && !um.occ_start.endsWith('T15:00'), `1:1 deveria sair das 15h ocupadas: ${um?.occ_start}`);
+    const confl = steps.find((x) => x.name === 'agenda_conflitos');
+    assert(/conflito/.test(confl.say), 'conflito Cliente × Revisão não apareceu: ' + confl.say);
+    const ctx = st.contexto_unificado;
+    assert(/[1-9]\d* item/.test(ctx.say), ctx.say);
+    const exec = st.executar_script;
+    assert(/rodou/.test(exec.say), exec.say);
+    const pastas = await invoke('fs_search', { root: home + '/Documents/Nova/Scripts', query: 'resultado', limit: 5 });
+    assert(pastas.length, 'o script não gravou na pasta da execução');
+    const saida = await invoke('fs_read_text', { path: pastas[0].path.replace(/resultado\.txt$/, 'saida.txt') });
+    assert(/feito/.test(saida) && /sem-rede/.test(saida) && /escrita-bloqueada/.test(saida) && !/REDE-ABERTA|ESCREVEU-FORA/.test(saida), 'caixa de areia: ' + saida);
+    await st.criar_varios.undo();
+    assert(!(await invoke('agenda_range', { from: ymd(seg) + 'T00:00', to: ymd(new Date(seg.getTime() + 7 * 864e5)) + 'T00:00' })).some((o) => o.title === 'Planejamento núcleo'), 'Desfazer não apagou o plano');
+    for (const id of criados) await invoke('agenda_event_delete', { id });
+    await invoke('person_delete', { id: pessoa });
+    return `${steps.length} ferramentas em cadeia, 2 confirmações (criar o plano, rodar o script); plano: Planejamento seg 9h, 1:1 movido para ${um.occ_start.slice(11)}; conflito apontado; script sem rede e sem escrever fora; "${reply}"`;
+  });
   await step('Merlim › Utilidades: área de transferência (sem senhas), trechos, endereço limpo, monitor, estante, acordado, desinstalador e caches', async () => {
     const home = (await invoke('fs_places'))[0].path;
     assert(/\/(tmp|var\/folders|private)/.test(home), `HOME parece real: ${home}`);
