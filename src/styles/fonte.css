@@ -110,4 +110,4 @@
 .gf-cmp { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; min-width: 0; }
 
 @media (prefers-reduced-motion: reduce) { .gf-prev { transition: none; } .icb.spin .ic { animation: none; } }
-@media (max-width: 860px) { .gf-drawer { position: absolute; z-index: 5; height: calc(100% - 52px); box-shadow: 0 8px 24px rgba(0,0,0,.2); } .gf-bag { width: 220px; } }
+@media (max-width: 860px) { .gf-drawer { position: absolute; z-index: 5; height: calc(100% - 52px); box-shadow: var(--shadow-menu); } .gf-bag { width: 220px; } }

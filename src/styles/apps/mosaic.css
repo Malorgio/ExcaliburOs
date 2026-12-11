@@ -19,7 +19,7 @@
 .mz-cap small { color: var(--muted); font-size: 11px; }
 .mz-noimg { height: 160px; border-radius: 16px; background: var(--s2); display: grid; place-items: center; color: var(--muted); }
 .mz-empty { column-span: all; max-width: 460px; margin: 40px auto; text-align: center; }
-.mz-detail { width: min(960px, calc(100vw - 32px)); max-height: calc(100vh - 80px); display: grid; grid-template-columns: 1.3fr 1fr; background: var(--s1); border-radius: 24px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+.mz-detail { width: min(960px, calc(100vw - 32px)); max-height: calc(100vh - 80px); display: grid; grid-template-columns: 1.3fr 1fr; background: var(--s1); border-radius: 24px; overflow: hidden; box-shadow: var(--shadow-modal); }
 @media (max-width: 720px) { .mz-detail { grid-template-columns: 1fr; overflow: auto; } }
 .mz-dimg { background: #000; display: grid; place-items: center; min-height: 300px; } .mz-dimg img { max-width: 100%; max-height: calc(100vh - 80px); object-fit: contain; }
 .mz-dside { padding: 20px; display: flex; flex-direction: column; gap: 10px; position: relative; overflow: auto; }

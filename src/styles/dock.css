@@ -11,7 +11,7 @@
 .dk.run .dot { display: block; } .dk.active .dot { background: var(--accent); } .dk.mini .dot { background: transparent; border: 1px solid var(--muted); }
 .dk .badge { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .dk-tip { position: fixed; z-index: 100000; pointer-events: none; padding: 5px 13px; border-radius: 999px; font-size: 13px; font-weight: 500; letter-spacing: .01em; white-space: nowrap;
-  color: #fff; background: rgba(60, 64, 72, .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 4px 14px rgba(0,0,0,.25); opacity: 0; transition: opacity .12s; }
+  color: #fff; background: rgba(60, 64, 72, .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow-menu); opacity: 0; transition: opacity .12s; }
 .dk-tip.on { opacity: 1; }
 .dk-tip::after { content: ""; position: absolute; width: 10px; height: 10px; background: inherit; border-radius: 2px; transform: rotate(45deg); }
 .dk-tip[data-side="top"] { transform: translate(-50%, -100%); } .dk-tip[data-side="top"]::after { left: calc(50% - 5px); bottom: -4px; clip-path: polygon(100% 0, 100% 100%, 0 100%); }

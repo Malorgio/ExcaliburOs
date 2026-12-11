@@ -34,7 +34,7 @@
 .sh-sel { position: absolute; background: rgba(83,111,150,.12); outline: 1px solid #536f96; pointer-events: none; }
 .sh-cur { position: absolute; box-shadow: inset 0 0 0 2px #536f96; pointer-events: none; }
 .sh-edit.idle { opacity: 0; pointer-events: none; box-shadow: none; caret-color: transparent; }
-.sh-edit { position: absolute; z-index: 3; padding: 0 3px; border: 2px solid #536f96; border-radius: 0; background: #fff; color: #111; font: 13px Calibri, Carlito, "Helvetica Neue", Arial, sans-serif; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+.sh-edit { position: absolute; z-index: 3; padding: 0 3px; border: 2px solid #536f96; border-radius: 0; background: #fff; color: #111; font: 13px Calibri, Carlito, "Helvetica Neue", Arial, sans-serif; outline: none; box-shadow: var(--shadow-raise); }
 .sh-foot { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--border); padding: 0 8px; min-height: 30px; }
 .sh-tabs { display: flex; gap: 2px; overflow-x: auto; flex: 1; }
 .sh-tab { padding: 4px 12px; border-radius: 0 0 7px 7px; color: var(--muted); font-size: 12px; white-space: nowrap; }

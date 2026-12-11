@@ -4,7 +4,7 @@
 //   login/JWT, MongoDB e convites por e-mail não existem aqui: o Fluxo é local (SQLite, fluxo.rs).
 // DOM só por el(); fundo por classe ou imagem da lista fechada (fundo() em fluxo-core.js; o Rust valida de novo).
 import { usarCss, el, clear } from '../util.js';
-usarCss('sob-demanda/lateral'); // trilha lateral no padrão comum (decisão #181)
+usarCss('sob-demanda/lateral'); // trilha lateral no padrão comum (decisão #192)
 import { fundo } from './fluxo-core.js';
 
 const COR = { verde: 'Verde', amarelo: 'Amarelo', laranja: 'Laranja', vermelho: 'Vermelho', roxo: 'Roxo', azul: 'Azul', celeste: 'Celeste', lima: 'Lima', rosa: 'Rosa', preto: 'Cinza' };

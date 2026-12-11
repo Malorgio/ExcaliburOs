@@ -5,8 +5,8 @@
 import { invoke, listen } from '../api.js';
 import { TavolaCall } from './tavola-rtc.js';
 import { parseCallUrl, iceServers, fmtDuration } from './tavola-core.js';
-import { usarCss, el, clear, toast, errMsg, confirmBox, ask, overlayHooks } from '../util.js';
-usarCss('sob-demanda/lateral'); // trilha lateral no padrão comum (decisão #181)
+import { usarCss, el, clear, toast, errMsg, confirmBox, ask, abrirModal, fecharModal } from '../util.js';
+usarCss('sob-demanda/lateral'); // trilha lateral no padrão comum (decisão #192)
 import { getAccount } from '../desktop/lock.js';
 import * as wm from '../windows/wm.js';
 
@@ -218,7 +218,7 @@ export async function mount(root, ctx) {
     return new Promise((resolve) => {
       const chosen = new Set();
       const name = el('input', { placeholder: 'Nome (opcional)', 'aria-label': 'Nome' });
-      const done = (v) => { overlay.remove(); overlayHooks.pop(); resolve(v); };
+      const done = (v) => { fecharModal(overlay); resolve(v); };
       const overlay = el('div', { class: 'share-overlay', onclick: (e) => { if (e.target === overlay) done(null); } },
         el('div', { class: 'card col', style: 'width:min(420px, calc(100vw - 32px));max-height:80vh', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
           el('h3', { text: title }),
@@ -230,7 +230,7 @@ export async function mount(root, ctx) {
           el('div', { class: 'row', style: 'justify-content:flex-end' },
             el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(null) }),
             el('button', { class: 'btn primary', text: okLabel, onclick: () => { if (!chosen.size) return toast('Escolha ao menos uma pessoa.', true); done({ npubs: [...chosen], name: name.value.trim() }); } }))));
-      overlayHooks.push(); document.body.append(overlay);
+      abrirModal(overlay, { aoEsc: () => done(null) });
     });
   }
   async function newChat() {

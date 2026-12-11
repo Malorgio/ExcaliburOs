@@ -6,7 +6,7 @@
 // Backend: src-tauri/src/fonte.rs (Google Fonts, biblioteca, coleções) e fonte_local.rs (índice, glifos, ativar).
 import { invoke } from '../api.js';
 import { usarCss, el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
-usarCss('sob-demanda/lateral'); // trilha lateral no padrão comum (decisão #181)
+usarCss('sob-demanda/lateral'); // trilha lateral no padrão comum (decisão #192)
 import { popMenu } from '../desktop/menu.js';
 import { icon, iconBtn } from '../icons.js';
 import { CATEGORIES, SAMPLES, licenseName, styleLabel, SOURCES, buildFamilies, filterFamilies, sortFamilies, regularFace, BLOCKS, hexCode, featureCss, variationCss, FEATURE_NAMES } from './fonte-core.js';

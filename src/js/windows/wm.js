@@ -13,7 +13,7 @@ export const ctxBase = {};
 
 const layer = document.getElementById('windows');
 const wins = new Map();
-let seq = 1, zTop = 10, focusedId = null, cascade = 0, overlays = 0, dockReserve = 84;
+let seq = 1, zTop = 10, focusedId = null, cascade = 0, overlays = 0, dockReserve = 76; // igual a dockLook().reserve (dock-core.js)
 
 export const list = () => [...wins.values()];
 export const byApp = (appId) => list().filter((w) => w.appId === appId);

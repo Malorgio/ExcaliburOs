@@ -1,6 +1,6 @@
 // Tema (decisões #122 e #124) — regra pura, testada em tests/js/tema-core.test.mjs.
 
-/** Sem "Automático (segue o sistema)" desde 2026-12-09 (decisão #180): ajustes antigos com 'auto' ficam no Claro. */
+/** Sem "Automático (segue o sistema)" desde 2026-12-09 (decisão #191): ajustes antigos com 'auto' ficam no Claro. */
 export const TEMAS = [['light', 'Claro'], ['hybrid', 'Híbrido (barras e colunas escuras)'], ['dark', 'Escuro']];
 
 /**

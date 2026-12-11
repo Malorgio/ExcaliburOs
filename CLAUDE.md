@@ -75,6 +75,7 @@ tests/rust/puro.sh                   # núcleo do Cofre só com std (sem crates)
 node --test tests/js/*.test.mjs      # testes de funções JS puras
 node tools/check-invokes.mjs         # invoke() do JS x assinaturas dos comandos Rust
 node tools/contrast.mjs              # contraste AA dos tokens de tema
+node tools/check-tokens.mjs          # trava de tokens: nenhum CSS piora em cor/sombra/fonte/tempo fora da escala (#186; sem node: tools/check-tokens.ps1)
 node tools/check-append-null.mjs     # nenhum append nativo recebendo null (escreveria "null" na tela)
 tools/selftest.sh                    # autoteste no app real, HOME temporário (Ollama para os passos da Nova)
 EXC_SELFTEST_SO="OpenType" tools/selftest.sh  # só as etapas cujo nome contém o trecho (iterar rápido; a rodada completa é a que vale)

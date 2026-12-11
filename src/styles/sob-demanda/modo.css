@@ -1,7 +1,7 @@
 /* Modo Excalibur e alternador de janelas (decisões #134 e #135): carregado sob demanda no primeiro uso (decisão #65).
    Vidro do design system (--glass, --border), cantos grandes, foco e seleção com a cor de destaque. */
 .modo-card { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 100004; width: min(440px, calc(100vw - 32px)); padding: 22px 22px 18px;
-  border-radius: 18px; background: var(--glass); border: 1px solid var(--border); color: var(--text); box-shadow: 0 24px 70px rgba(0,0,0,.35);
+  border-radius: 18px; background: var(--glass); border: 1px solid var(--border); color: var(--text); box-shadow: var(--shadow-modal);
   backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); animation: modo-in .2s ease-out; }
 .modo-card h2 { margin: 0 0 10px; font-size: 17px; font-weight: 600; }
 .modo-card p { margin: 0 0 8px; font-size: 13px; line-height: 1.45; }
@@ -12,7 +12,7 @@
 
 /* segurar Esc: pílula no alto com o anel enchendo em 2 s */
 .modo-anel { position: fixed; left: 50%; transform: translateX(-50%); z-index: 100006; top: calc(var(--menubar-h, 32px) + 14px); display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px;
-  border-radius: 999px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-size: 13px; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,.3);
+  border-radius: 999px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-size: 13px; font-weight: 500; box-shadow: var(--shadow-toast);
   backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); pointer-events: none; }
 .modo-anel svg { transform: rotate(-90deg); flex: none; }
 .modo-anel circle { fill: none; stroke-width: 3.5; }
@@ -22,7 +22,7 @@
 /* alternador de janelas (⌘Tab / Alt+Tab) */
 .alt-raiz { position: fixed; inset: 0; z-index: 100005; display: grid; place-items: center; }
 .alt-painel { max-width: min(92vw, 1100px); padding: 18px 18px 12px; border-radius: 26px; background: var(--glass); border: 1px solid var(--border);
-  box-shadow: 0 30px 90px rgba(0,0,0,.4); backdrop-filter: blur(30px) saturate(1.2); -webkit-backdrop-filter: blur(30px) saturate(1.2); animation: alt-in .12s ease-out; }
+  box-shadow: var(--shadow-modal); backdrop-filter: blur(30px) saturate(1.2); -webkit-backdrop-filter: blur(30px) saturate(1.2); animation: alt-in .12s ease-out; }
 .alt-faixa { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-height: 60vh; overflow: auto; outline: none; }
 .alt-item { width: 104px; padding: 14px 6px 10px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--text); cursor: pointer; border: 2px solid transparent; }
 .alt-item.sel { background: color-mix(in srgb, var(--accent) 22%, transparent); border-color: var(--accent); }

@@ -1,4 +1,4 @@
-/* Coluna lateral: um só padrão de item e de título de grupo em todos os apps (decisão #181), no modelo das barras
+/* Coluna lateral: um só padrão de item e de título de grupo em todos os apps (decisão #192), no modelo das barras
    laterais do macOS (Apple HIG › Sidebars), dentro do padrão visual de dez/2026 (#154, #158).
    Carregado com a primeira coluna (encolhivel() em util.js) e pelos apps de trilha (Fluxo, Typo, Tavola, Código).
    A geometria (40 px, raio 10, ícone de 20, recuo de 6) é a do encolher.css (#165); aqui ficam os estados.
@@ -6,7 +6,7 @@
    - item: texto na cor principal, ícone na secundária; hover com o fundo --s2;
    - escolhido: fundo tingido de leve (--accent-soft), texto na cor principal em 600 e ícone no destaque (--ac-text);
      sem preenchimento cheio de destaque e sem barrinha na borda (o macOS não usa nenhum dos dois na barra lateral);
-   - título de grupo: 11 px, 600, cor secundária, sem caixa alta nem espaçamento de letras;
+   - título de grupo: 12 px (o menor da escala, #186), 600, cor secundária, sem caixa alta nem espaçamento de letras;
    - trilhas de ícone sobre rótulo (Tavola, Código, Typo): o mesmo escolhido; o rótulo fica na cor principal (no destaque,
      sobre o tingido do Híbrido, daria 4,16:1, abaixo do AA para 11 px).
    Especificidade: :root na frente para passar as regras de cada app (todas de dois ou três classes). */
@@ -41,9 +41,9 @@
 
 /* títulos de grupo */
 :root :is(.ac-titulo, .st-nav-title, .tl-lado-sec, .bn-label) {
-  font-size: 11px; font-weight: 600; color: var(--dim); text-transform: none; letter-spacing: normal;
+  font-size: 12px; font-weight: 600; color: var(--dim); text-transform: none; letter-spacing: normal;
 }
-:root .lv-grupo-cab { font-size: 11px; font-weight: 600; color: var(--dim); min-height: 28px; }
+:root .lv-grupo-cab { font-size: 12px; font-weight: 600; color: var(--dim); min-height: 28px; }
 :root .lv-grupo-cab:hover { color: var(--fg); }
 :root .lv-grupo-cab svg { color: inherit; }
 

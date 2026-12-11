@@ -2,13 +2,13 @@
 .merlim-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px 8px; }
 .merlim-head h2 { margin: 0; font-size: 17px; flex: 1; } .merlim-head input { width: 240px; }
 .merlim-grid { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding: 8px 20px 16px; align-content: start; }
-.merlim-app { display: grid; grid-template-rows: 1fr auto auto; justify-items: stretch; gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); }
-.merlim-open { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px; border-radius: var(--radius-sm); color: var(--text); }
+.merlim-app { display: grid; grid-template-rows: 1fr auto auto; justify-items: stretch; gap: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); }
+.merlim-open { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 2px 4px; border-radius: var(--radius-sm); color: var(--text); }
 .merlim-open:hover { background: var(--s2); }
 .merlim-ico svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.merlim-name { font-weight: 600; text-align: center; line-height: 1.25; min-height: 2.5em; display: flex; align-items: center; }
-.merlim-run { font-size: 11px; color: var(--ac-text); text-align: center; min-height: 14px; }
-.merlim-pin { font-size: 11px; padding: 4px 8px; width: 100%; background: transparent; border-color: var(--border); color: var(--muted); } .merlim-pin:hover { border-color: var(--border); color: var(--text); }
+.merlim-name { font-weight: 600; text-align: center; line-height: 1.25; }
+.merlim-run { font-size: 11px; line-height: 14px; color: var(--ac-text); text-align: center; min-height: 14px; margin: 2px 0 12px; } /* #178: status colado ao nome, folga igual antes do botão */
+.merlim-pin { font-size: 11px; padding: 6px 8px; width: 100%; background: transparent; border-color: var(--border); color: var(--muted); } .merlim-pin:hover { border-color: var(--border); color: var(--text); }
 .merlim-pin[aria-pressed="false"] { color: var(--ac-text); }
 .merlim-foot { padding: 10px 20px; border-top: 1px solid var(--border); font-size: 11px; }
 

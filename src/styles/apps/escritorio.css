@@ -72,7 +72,7 @@
 .pl-seg { display: flex; flex-direction: column; height: 100%; background: #fff; border: 1px solid #d5d9df; border-radius: 8px; font-size: 12px; overflow: hidden; } .pl-seg header { display: flex; justify-content: space-between; padding: 6px 8px; font-weight: 600; } .pl-seg header button { color: #5f6773; } .pl-seg > div { display: grid; gap: 3px; padding: 0 6px 6px; overflow: auto; align-content: start; } .pl-seg > div button { padding: 4px 8px; border-radius: 5px; background: #eef0f3; color: #7b8391; text-align: left; } .pl-seg > div button.on { background: #536f96; color: #fff; }
 .pl-ctl { width: 100%; height: 100%; } button.pl-ctl, .pl-gira button { border: 1px solid #c3c9d2; border-radius: 6px; background: #f3f4f6; color: #1b1e23; } .pl-gira { display: grid; height: 100%; } .pl-gira button { font-size: 8px; }
 .pl-grade.lapis .pl-vista, .lapis .pl-vista { cursor: crosshair; }
-.pl-campo { position: absolute; z-index: 5; box-sizing: border-box; margin: 0; padding: 0 2px !important; border: 2px solid #536f96 !important; border-radius: 0 !important; background: #fff !important; color: #1b1e23 !important; font: 11pt/1.22 Calibri, Carlito, sans-serif; resize: none; overflow: hidden; outline: none; white-space: pre; box-shadow: 0 2px 10px rgba(0, 0, 0, .14) !important; min-height: 0; -webkit-user-select: text; user-select: text; }
+.pl-campo { position: absolute; z-index: 5; box-sizing: border-box; margin: 0; padding: 0 2px !important; border: 2px solid #536f96 !important; border-radius: 0 !important; background: #fff !important; color: #1b1e23 !important; font: 11pt/1.22 Calibri, Carlito, sans-serif; resize: none; overflow: hidden; outline: none; white-space: pre; box-shadow: var(--shadow-raise) !important; min-height: 0; -webkit-user-select: text; user-select: text; }
 .pl-campo:not(.on) { opacity: 0; pointer-events: none; caret-color: transparent; }
 .pl-sug { position: absolute; z-index: 8; min-width: 280px; max-width: 420px; padding: 5px; border-radius: 10px; background: var(--s1); color: var(--fg); border: 1px solid var(--line-strong); box-shadow: var(--shadow-panel); } .pl-sug button { display: block; width: 100%; text-align: left; padding: 5px 8px; border-radius: 6px; } .pl-sug button.on, .pl-sug button:hover { background: var(--accent-soft); } .pl-sug small { display: block; color: var(--dim); } .pl-sug p { margin: 4px 6px; } .pl-sug .on { font-weight: 700; }
 .pl-bolha { position: absolute; z-index: 4; max-width: 240px; padding: 8px 10px; border-radius: 10px; background: var(--s1); color: var(--fg); border: 1px solid var(--line-strong); box-shadow: var(--shadow-panel); pointer-events: none; } .pl-bolha p { margin: 3px 0 0; white-space: pre-wrap; }
@@ -94,7 +94,7 @@
 .dc-rolagem { flex: 1; min-width: 0; overflow: auto; background: color-mix(in srgb, var(--s1) 70%, var(--line)); outline: none; }
 .dc-folhas { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 22px 24px 40px; width: max-content; min-width: 100%; box-sizing: border-box; }
 .dc-folhas.varias { flex-direction: row; flex-wrap: wrap; justify-content: center; width: auto; }
-.dc-pg { position: relative; flex: none; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.06); cursor: text; touch-action: none; }
+.dc-pg { position: relative; flex: none; background: #fff; box-shadow: var(--shadow-raise), 0 0 0 1px rgba(0,0,0,.06); cursor: text; touch-action: none; }
 .dc-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .dc-sel { position: absolute; inset: 0; pointer-events: none; }
 .dc-faixa { position: absolute; background: color-mix(in srgb, var(--accent) 32%, transparent); mix-blend-mode: multiply; }
@@ -150,7 +150,7 @@
 .ap-secao { margin: 4px 0 -4px 8px; color: var(--dim); font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ap-centro { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ap-palco { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 20px 24px; background: color-mix(in srgb, var(--s1) 70%, var(--line)); outline: none; }
-.ap-folha { position: relative; flex: none; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.06); touch-action: none; cursor: default; }
+.ap-folha { position: relative; flex: none; background: #fff; box-shadow: var(--shadow-raise), 0 0 0 1px rgba(0,0,0,.06); touch-action: none; cursor: default; }
 .ap-folha.desenhando { cursor: crosshair; } .ap-folha.pincel { cursor: copy; }
 .ap-folha.grade { background-image: linear-gradient(rgba(0,0,0,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,.07) 1px, transparent 1px); background-size: 8.33% 14.8%; }
 .ap-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

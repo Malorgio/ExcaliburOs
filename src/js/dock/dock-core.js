@@ -45,7 +45,8 @@ export function dockLook(s = {}) {
   const size = DOCK_SIZES[s.dock_size] ? s.dock_size : 'medium';
   const px = DOCK_SIZES[size];
   const h = px + 16; // 6px de respiro em cima e embaixo + borda
-  return { icons, bar, size, px, h, reserve: h + 24, reserveAuto: 16 };
+  // reserva = barra + 10 px da margem de baixo + 6 px de vão até a janela maximizada (#181: eram 14 px, longe demais)
+  return { icons, bar, size, px, h, reserve: h + 16, reserveAuto: 16 };
 }
 
 /** Luminância relativa (WCAG) de #RRGGBB. */

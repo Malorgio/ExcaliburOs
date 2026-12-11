@@ -1,6 +1,8 @@
 param([string]$Root)
 $s = Get-ChildItem (Join-Path $Root 'src\styles') -Recurse -Filter *.css
 $t = ($s | ForEach-Object { Get-Content $_.FullName -Raw -Encoding UTF8 }) -join "`n"
+# sem comentários: "#182" num comentário não é cor (decisão #186)
+$t = [regex]::Replace($t, '/\*[\s\S]*?\*/', '')
 $semi = [char]59; $brace = [char]125
 $val = "([^$semi$brace]+)"
 "arquivos css: " + $s.Count

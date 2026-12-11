@@ -76,7 +76,7 @@
 .ar-reacao b { font-size: 11.5px; font-weight: 600; }
 .ar-fio-link { margin-top: 4px; display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ac); background: transparent; padding: 2px 6px; margin-left: -6px; border-radius: 6px; }
 .ar-fio-link:hover { background: var(--s2); }
-.ar-acoes { position: absolute; right: 14px; top: -14px; display: none; gap: 2px; padding: 2px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-sm, 0 2px 6px rgba(0,0,0,.12)); z-index: 2; }
+.ar-acoes { position: absolute; right: 14px; top: -14px; display: none; gap: 2px; padding: 2px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-menu); z-index: 2; }
 .ar-msg:hover .ar-acoes, .ar-msg:focus-within .ar-acoes { display: flex; }
 .ar-acoes button { width: 28px; height: 26px; padding: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 14px; }
 .ar-acoes button:hover { background: var(--s2); color: var(--text); }
@@ -88,7 +88,7 @@
 .ar-compor textarea { display: block; width: 100%; box-sizing: border-box; border: 0; background: transparent; resize: none; padding: 10px 12px 4px; min-height: 42px; max-height: 200px; font: inherit; font-size: 14px; color: var(--text); outline: none; }
 .ar-compor-pe { display: flex; align-items: center; gap: 6px; padding: 4px 8px 6px; }
 .ar-compor-pe .muted { font-size: 11px; flex: 1; }
-.ar-sugest { position: absolute; left: 8px; bottom: calc(100% + 4px); min-width: 220px; max-width: 320px; padding: 4px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow, 0 6px 20px rgba(0,0,0,.18)); z-index: 5; }
+.ar-sugest { position: absolute; left: 8px; bottom: calc(100% + 4px); min-width: 220px; max-width: 320px; padding: 4px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-menu); z-index: 5; }
 .ar-sugest button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border-radius: 6px; background: transparent; text-align: left; color: var(--text); }
 .ar-sugest button.on, .ar-sugest button:hover { background: var(--accent-soft); }
 .ar-sugest .fx-avatar { width: 22px; height: 22px; font-size: 10px; }
@@ -101,7 +101,7 @@
 .ar-fio .ar-compor-pe .muted { visibility: hidden; } /* a dica não cabe na coluna estreita; está no campo principal */
 
 /* seletor de emoji, buscas e vazio */
-.ar-emojis { position: fixed; display: grid; grid-template-columns: repeat(6, 32px); gap: 2px; padding: 6px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow, 0 6px 20px rgba(0,0,0,.18)); z-index: 100005; }
+.ar-emojis { position: fixed; display: grid; grid-template-columns: repeat(6, 32px); gap: 2px; padding: 6px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-menu); z-index: 100005; }
 .ar-emojis button { width: 32px; height: 32px; padding: 0; font-size: 18px; border-radius: 6px; background: transparent; }
 .ar-emojis button:hover, .ar-emojis button:focus-visible { background: var(--s2); }
 .ar-achado { cursor: pointer; border-bottom: 1px solid var(--border); }

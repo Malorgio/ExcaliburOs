@@ -56,8 +56,8 @@ export async function mount(root, ctx) {
     encolhivel(el('div', { class: 'side' },
       el('button', { class: 'btn primary nt-nova', 'aria-label': 'Nova nota', onclick: newNote }, icoLado('nova'), el('span', { class: 'lado-texto', 'aria-hidden': 'true', text: 'Nova nota' })),
       itemLado('fav', 'Favoritas', false, () => { S.fav = !S.fav; S.folder = null; S.tag = null; paintList(); }),
-      el('div', { class: 'muted lado-some', style: 'margin-top:8px', text: 'PASTAS' }), folders,
-      el('div', { class: 'muted lado-some', style: 'margin-top:12px', text: 'TAGS' }), tags), 'notas', 'as pastas', { icones: true }),
+      el('div', { class: 'meta lado-some notas-secao', text: 'Pastas' }), folders,
+      el('div', { class: 'meta lado-some notas-secao', text: 'Tags' }), tags), 'notas', 'as pastas', { icones: true }),
     el('div', {}, search, list),
     el('div', { class: 'editor' }, bar, el('div', { class: 'ed-main' }, area, preview, graphBox, ac), back)));
 

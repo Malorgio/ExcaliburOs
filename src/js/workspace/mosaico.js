@@ -1,7 +1,7 @@
 // Mosaico: referências visuais (estilo Pinterest). Coleções, pins em alvenaria, busca, notas e tags.
 // As miniaturas são locais; abrir a imagem original carrega do site (e o app avisa). Ver src-tauri/src/mosaico.rs.
 import { invoke, pickFile, listen } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, ask, overlayHooks, encolhivel } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, ask, abrirModal, fecharModal, encolhivel } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 
 let inst = null;
@@ -41,7 +41,7 @@ export async function mount(root, ctx) {
     const col = el('select', { 'aria-label': 'Coleção' }, ...S.cols.map((c) => el('option', { value: String(c.id), text: c.name, selected: c.id === p.collection })));
     const tags = el('input', { value: p.tags, placeholder: 'tags separadas por vírgula', 'aria-label': 'Tags' });
     const note = el('textarea', { rows: '4', placeholder: 'Por que esta referência?', 'aria-label': 'Nota' }); note.value = p.note;
-    const done = () => { overlay.remove(); overlayHooks.pop(); };
+    const done = () => { fecharModal(overlay); };
     const save = async () => { await call('mosaic_pin_update', { id: p.id, patch: { title: title.value, note: note.value, tags: tags.value, collection: Number(col.value) } }); done(); load(); };
     const remote = p.src && /^https?:/.test(p.src);
     const overlay = el('div', { class: 'share-overlay', onclick: (e) => { if (e.target === overlay) done(); } },
@@ -61,7 +61,7 @@ export async function mount(root, ctx) {
             el('button', { class: 'btn danger', text: 'Excluir', onclick: async () => { if (await confirmBox('Excluir este pin? A imagem original não é afetada.', { ok: 'Excluir' })) { await call('mosaic_pin_delete', { id: p.id }); done(); load(); } } }),
             el('button', { class: 'btn primary', text: 'Salvar', onclick: save })))));
     overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') done(); });
-    overlayHooks.push(); document.body.append(overlay); title.focus();
+    abrirModal(overlay); title.focus();
   }
 
   function colMenu(e, c) {

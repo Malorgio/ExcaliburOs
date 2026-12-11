@@ -20,12 +20,12 @@ test('dockLook: padrão é o visual atual e valores estranhos voltam ao padrão'
   const d = dockLook({});
   assert.equal(d.icons, 'plain'); assert.equal(d.bar, 'solid'); assert.equal(d.size, 'medium');
   assert.equal(d.h, 60, 'altura da barra igual à de antes (--dock-h: 60px)');
-  assert.equal(d.reserve, 84, 'faixa reservada igual à de antes');
+  assert.equal(d.reserve, 76, 'barra 60 + margem de baixo 10 + vão de 6 px até a janela maximizada (#181)');
   const x = dockLook({ dock_icons: 'globo', dock_bar: 'vidro', dock_size: 'xxl' });
   assert.deepEqual([x.icons, x.bar, x.size], ['plain', 'solid', 'medium']);
   const t = dockLook({ dock_icons: 'tiles', dock_bar: 'translucent', dock_size: 'large' });
   assert.deepEqual([t.icons, t.bar, t.px], ['tiles', 'translucent', 52]);
-  assert.ok(dockLook({ dock_size: 'small' }).reserve < 84 && t.reserve > 84);
+  assert.ok(dockLook({ dock_size: 'small' }).reserve < 76 && t.reserve > 76);
 });
 
 test('caixas coloridas por categoria: todo app tem categoria e o glifo tem contraste ≥ 3:1 nos dois temas (WCAG 1.4.11)', () => {

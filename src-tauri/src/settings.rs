@@ -128,7 +128,7 @@ fn dock_look(s: &mut Settings) {
 }
 
 /// Temas aceitos: o Híbrido (decisão #124) é o claro com a Dock, a Albion e as colunas da esquerda escuras.
-/// O "auto" (seguir o sistema) saiu em 2026-12-09 (decisão #180); ajustes antigos com ele viram "light".
+/// O "auto" (seguir o sistema) saiu em 2026-12-09 (decisão #191); ajustes antigos com ele viram "light".
 fn tema_valido(t: &str) -> bool {
     ["light", "hybrid", "dark"].contains(&t)
 }
@@ -250,7 +250,7 @@ mod tests {
     #[test]
     fn tema_hibrido() {
         assert!(super::tema_valido("hybrid") && super::tema_valido("light") && super::tema_valido("dark"));
-        assert!(!super::tema_valido("auto"), "o Automático saiu (decisão #180)");
+        assert!(!super::tema_valido("auto"), "o Automático saiu (decisão #191)");
         assert!(!super::tema_valido("Hybrid") && !super::tema_valido("") && !super::tema_valido("sepia"));
         let s: super::Settings = serde_json::from_str(r#"{"theme":"hybrid"}"#).unwrap();
         assert_eq!(s.theme, "hybrid");

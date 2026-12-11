@@ -3,7 +3,7 @@
 // você digite o nome da unidade. Sem extensão de segurança do sistema, bloquear e "somente leitura" ficam desligados.
 import { invoke, listen, pickSave } from '../api.js';
 import * as wm from '../windows/wm.js';
-import { el, clear, toast, errMsg, confirmBox, ask, overlayHooks } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, ask, overlayHooks, abrirModal, fecharModal } from '../util.js';
 import { exportMarkdown } from '../export.js';
 import { tamanho, uso, rotuloConfirmacao, rotuloNovo, csv, relatorio, inicioPeriodo, nomeAparelho, resumo, alertas, TIPOS, DICA_FS } from './usb-core.js';
 
@@ -151,7 +151,7 @@ export async function mount(root) {
       };
       [fs, nome, conf].forEach((n) => n.addEventListener('input', conferir));
       fs.addEventListener('change', conferir);
-      const done = (v) => { overlay.remove(); overlayHooks.pop(); document.removeEventListener('keydown', esc, true); resolve(v); };
+      const done = (v) => { fecharModal(overlay); document.removeEventListener('keydown', esc, true); resolve(v); };
       const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
       ok.addEventListener('click', () => done(modo === 'formatar' ? { fs: fs.value, esquema: esq.value, rotulo: rotuloNovo(fs.value, nome.value).rotulo, confirmacao: conf.value } : { aleatorio: modoApagar.value === 'aleatorio', confirmacao: conf.value }));
       const titulo = modo === 'formatar' ? `Formatar ${d.nome || d.id}` : `Apagar ${d.nome || d.id} com sobrescrita`;
@@ -165,9 +165,8 @@ export async function mount(root) {
               el('p', { class: 'muted ub-dica', text: 'Uma passada pela unidade inteira. Em pendrives e SSDs, o controlador pode guardar cópias que nenhuma sobrescrita alcança; para dados muito sensíveis, destrua a unidade. Depois, formate para usar de novo.' })),
           el('label', {}, el('span', {}, 'Para confirmar, digite ', el('strong', { class: 'ub-mono', text: alvo })), conf),
           el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(null) }), ok)));
-      overlayHooks.push();
       document.addEventListener('keydown', esc, true);
-      document.body.append(overlay);
+      abrirModal(overlay);
       conferir();
       (modo === 'formatar' ? fs : modoApagar).focus();
     });
@@ -251,13 +250,12 @@ export async function mount(root) {
 
   function escolher(titulo, opcoes) {
     return new Promise((resolve) => {
-      const done = (v) => { overlay.remove(); overlayHooks.pop(); resolve(v); };
+      const done = (v) => { fecharModal(overlay); resolve(v); };
       const overlay = el('div', { class: 'share-overlay', onclick: (e) => { if (e.target === overlay) done(null); } },
         el('div', { class: 'card col', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo, style: 'width:min(420px, calc(100vw - 32px))' },
           el('h3', { text: titulo }), ...opcoes.map(([v, t]) => el('button', { class: 'btn', text: t, onclick: () => done(v) })),
           el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(null) })));
-      overlayHooks.push();
-      document.body.append(overlay);
+      abrirModal(overlay);
       overlay.querySelector('.btn')?.focus();
     });
   }

@@ -4,7 +4,7 @@
 // servidor externo, SDK ou mensageiro de terceiros. Etapa 3 (decisão #153): convites por código/QR e sincronização com a
 // equipe na mesma rede local (src-tauri/src/arauto_rede.rs), ligada só enquanto esta janela está aberta.
 import { invoke, listen } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, ask, overlayHooks, encolhivel } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, ask, abrirModal, fecharModal, encolhivel } from '../util.js';
 import { renderMarkdown } from '../md.js';
 import * as wm from '../windows/wm.js';
 import {
@@ -21,9 +21,9 @@ const gravarUltimo = (o) => { try { localStorage.setItem(ULTIMO, JSON.stringify(
 
 /** Caixa de diálogo do Arauto (mesmo visual do confirmBox). `corpo` são nós; `ok()` devolve true para fechar. */
 function dialogo(titulo, corpo, { ok = 'Salvar', aoOk, extra = null } = {}) {
-  const fechar = () => { overlay.remove(); overlayHooks.pop(); };
+  const fechar = () => { fecharModal(overlay); };
   const confirmar = async () => { if (await aoOk()) fechar(); };
-  const overlay = el('div', { style: 'position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:100010', onclick: (e) => { if (e.target === overlay) fechar(); } },
+  const overlay = el('div', { class: 'share-overlay', onclick: (e) => { if (e.target === overlay) fechar(); } },
     el('div', { class: 'card col ar-dialogo', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo },
       el('h3', { style: 'margin:0', text: titulo }), ...corpo,
       el('div', { class: 'row', style: 'justify-content:flex-end' }, extra, el('div', { class: 'grow' }),
@@ -32,8 +32,7 @@ function dialogo(titulo, corpo, { ok = 'Salvar', aoOk, extra = null } = {}) {
     if (e.key === 'Escape') fechar();
     if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && aoOk) confirmar();
   });
-  overlayHooks.push();
-  document.body.append(overlay);
+  abrirModal(overlay);
   overlay.querySelector('input, textarea, button')?.focus();
   return fechar;
 }

@@ -5,8 +5,7 @@
 .home-foot { margin-top: auto; padding: 14px; text-align: center; color: var(--muted); font-size: 11px; }
 
 /* navegador */
-.bw { display: flex; flex-direction: column; height: 100%; } .bw-tabs { display: flex; align-items: center; gap: 4px; padding: 5px 8px 0; background: var(--panel); }
-.bw-tabs .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; } .bw-tabs .tabs::-webkit-scrollbar { display: none; }
+.bw { display: flex; flex-direction: column; height: 100%; --bw-faixa: color-mix(in srgb, var(--fg) 5%, var(--bg)); --bw-barra: var(--s1); } /* #179: faixa recuada, barra e aba ativa na superfície */
 .bw-content { flex: 1; min-height: 0; position: relative; overflow: auto; } .bw-idle { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 20px; }
 .dl-badge { position: absolute; top: -3px; right: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--ac-fill); color: var(--ac-fill-ink); font-size: 9px; line-height: 14px; text-align: center; }
 .perm-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--warn-bg); border-bottom: 1px solid var(--warn-bd); color: var(--text); font-size: 12px; } .perm-bar[hidden] { display: none; }
@@ -52,61 +51,83 @@ body[data-icons="tiles"] .hm-badge { color: var(--tile); background: color-mix(i
 .hm-bar { height: 4px; border-radius: 2px; background: var(--s2); margin-top: 5px; overflow: hidden; } .hm-bar i { display: block; height: 100%; background: var(--ac); border-radius: 2px; }
 .hm-dl-act { display: flex; gap: 2px; opacity: .75; } .hm-dl-row:hover .hm-dl-act { opacity: 1; }
 
-.bw-tabs .tab .x { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 4px; color: var(--muted); font-size: 0; }
-.bw-tabs .tab .x:hover { background: var(--s2); color: var(--text); } .bw-tabs .tab .x .bw-ic svg { width: 12px; height: 12px; stroke-width: 2; }
-
-/* Avalon maximizada (decisão #117): abas e endereço numa linha só */
-.bw-tabs[hidden], .bw-tool[hidden] { display: none; }
-.bw .bw-compacta { gap: 8px; padding: 6px 10px; }
-.bw-compacta .tabs { flex: 1 1 45%; min-width: 120px; margin: 0; }
-.bw-compacta .tab { height: 32px; border-radius: 8px; }
-.bw-compacta .tab.active { background: var(--s2); color: var(--text); }
-.bw-compacta .tab:focus-visible { outline: 2px solid var(--ac-text); outline-offset: -2px; }
-.bw-compacta .bw-end { flex: 1 1 55%; min-width: 200px; max-width: 760px; margin: 0; } /* endereço sempre à vista (decisão #133) */
-body.foco:not(.foco-ver) .win.foco .bw-compacta { display: none; }
-
-/* Abas (revisão #138): marca do site, título, fechar à vista na ativa; hibernada só mais apagada (sem itálico). */
-.bw-tabs .tab { gap: 7px; cursor: default; }
-.bw-tabs .tab.sleep { font-style: normal; opacity: 1; } .bw-tabs .tab.sleep .t { color: var(--muted); } .bw-tabs .tab.sleep .fav { filter: saturate(.35); opacity: .7; }
-.bw-tabs .fav { flex: none; width: 16px; height: 16px; border-radius: 3px; object-fit: contain; }
-.bw-tabs .tab .t { flex: 1; min-width: 0; font-size: 12.5px; }
-.bw-compacta .tabs { gap: 4px; align-items: center; }
-.bw-compacta .tab { min-width: 96px; max-width: 200px; padding: 0 4px 0 9px; color: var(--muted); border: 1px solid transparent; }
-.bw-compacta .tab:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); color: var(--text); }
-.bw-compacta .tab.active { background: var(--s2); border-color: var(--border); color: var(--text); font-weight: 500; }
-.bw-compacta .tab .x { opacity: 0; } .bw-compacta .tab:hover .x, .bw-compacta .tab.active .x, .bw-compacta .tab:focus-within .x { opacity: 1; }
-
-/* Avalon — sistema de desenho da barra (decisão #140). Uma régua só: botões de ícone 32 px (ícone 18 px, traço
-   do sistema, cinza que escurece no hover), endereço 34 px com raio 10, grupos navegação | endereço | utilidades
-   com 10 px entre si. Normal, o endereço fica no centro (como no Safari), com largura máxima. */
+/* Avalon — cromo em duas linhas (decisão #179), igual na janela normal e na maximizada. Substitui a linha compacta
+   (#117, #133) e a régua da #140. Régua: faixa de abas de 42 px com abas de 34 px; barra de navegação de 50 px com
+   botões de 32 px e endereço de 36 px no centro exato da janela (colunas laterais iguais). Ícones de traço 18 px. */
 .bw-ic { display: inline-flex; } .bw-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.bw-tool { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-bottom: 1px solid var(--border); background: var(--bg); }
-.bw-grupo { display: flex; align-items: center; gap: 2px; flex: none; }
+
+/* faixa de abas: a aba ativa tem a cor da barra de baixo e se encaixa nela, com as curvas de saída nos dois pés */
+.bw-tabs { flex: none; display: flex; align-items: flex-end; height: 42px; padding: 0 12px 0 10px; background: var(--bw-faixa); box-shadow: inset 0 -1px 0 var(--border); }
+.bw-tabs .tabs { display: flex; align-items: flex-end; min-width: 0; height: 100%; padding: 8px 10px 0; overflow-x: auto; /* os 10 px dos lados guardam os pés curvos da aba ativa */ overflow-y: hidden; scrollbar-width: none; }
+.bw-tabs .tabs::-webkit-scrollbar { display: none; }
+.bw-tabs .tab, .bw-inicio { position: relative; isolation: isolate; flex: none; display: flex; align-items: center; height: 34px; border: 0; border-radius: 10px 10px 0 0; background: transparent; color: var(--muted); cursor: default; transition: color .12s; }
+.bw-tabs .tab { flex: 0 1 auto; width: 224px; min-width: 76px; max-width: 224px; gap: 8px; padding: 0 6px 0 12px; font-size: 12.5px; }
+.bw-inicio { width: 36px; justify-content: center; padding: 0; margin-bottom: 0; }
+.bw-inicio .bw-ic svg { width: 16px; height: 16px; }
+/* realce do hover: uma pílula por dentro da aba, sem encostar nas vizinhas */
+.bw-tabs .tab:not(.active)::before, .bw-inicio:not(.active)::before { content: ''; position: absolute; inset: 3px 3px 4px; z-index: -1; border-radius: 8px; background: transparent; transition: background .12s; }
+.bw-tabs .tab:not(.active):hover::before, .bw-inicio:not(.active):hover::before { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.bw-tabs .tab:not(.active):hover, .bw-inicio:not(.active):hover { color: var(--text); }
+/* separador fino entre duas abas de fundo; some perto da ativa e do hover */
+.bw-tabs .tab:not(.active):not(:first-child)::after { content: ''; position: absolute; left: 0; top: 10px; bottom: 11px; width: 1px; background: var(--border); transition: opacity .12s; }
+.bw-tabs .tab.active + .tab::after, .bw-tabs .tab:hover::after, .bw-tabs .tab:hover + .tab::after { opacity: 0; }
+/* aba ativa: corpo na cor da barra, borda nos três lados e os "pés" curvos que a ligam à linha de baixo */
+.bw-tabs .tab.active, .bw-inicio.active { z-index: 2; background: var(--bw-barra); color: var(--text); box-shadow: inset 1px 0 0 var(--border), inset -1px 0 0 var(--border), inset 0 1px 0 var(--border); }
+.bw-tabs .tab.active { font-weight: 500; }
+.bw-tabs .tab.active::before, .bw-tabs .tab.active::after, .bw-inicio.active::before, .bw-inicio.active::after { content: ''; position: absolute; bottom: 0; width: 10px; height: 10px; pointer-events: none; }
+.bw-tabs .tab.active::before, .bw-inicio.active::before { left: -10px; background: radial-gradient(circle at 0 0, transparent 9.25px, var(--border) 9.5px, var(--border) 10.25px, var(--bw-barra) 10.5px); }
+.bw-tabs .tab.active::after, .bw-inicio.active::after { right: -10px; background: radial-gradient(circle at 100% 0, transparent 9.25px, var(--border) 9.5px, var(--border) 10.25px, var(--bw-barra) 10.5px); }
+.bw-tabs .tab:focus-visible, .bw-inicio:focus-visible { outline: 2px solid var(--ac-text); outline-offset: -3px; }
+/* conteúdo da aba: marca do site, título que esmaece no fim, fechar à vista na ativa e no hover */
+.bw-tabs .fav { flex: none; width: 16px; height: 16px; border-radius: 4px; object-fit: contain; }
+.bw-tabs .tab .t { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent); }
+.bw-tabs .tab .x { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: var(--muted); font-size: 0; opacity: 0; transition: opacity .12s, background .12s; }
+.bw-tabs .tab:hover .x, .bw-tabs .tab.active .x, .bw-tabs .tab:focus-within .x { opacity: 1; }
+.bw-tabs .tab .x:hover { background: color-mix(in srgb, var(--fg) 9%, transparent); color: var(--text); }
+.bw-tabs .tab .x .bw-ic svg { width: 12px; height: 12px; stroke-width: 2; }
+.bw-tabs .tab.sleep { font-style: normal; opacity: 1; } .bw-tabs .tab.sleep .t { color: var(--muted); } .bw-tabs .tab.sleep .fav { filter: saturate(.35); opacity: .7; }
+/* nova aba: logo depois da última aba, centrada na altura dela */
+.bw-tabs .bw-nova { flex: none; width: 28px; height: 28px; margin: 0 0 3px 6px; }
+/* grade (#180): sem abas abertas, o Início fica na coluna do ← e o + na do → (centros a 28 e 62 px da borda) */
+.bw-tabs .tabs:empty { padding: 0; } .bw-tabs .tabs:empty + .bw-nova { margin-left: 2px; } /* 10 px de margem guardam o pé curvo da aba ativa dentro da janela */
+
+/* barra de navegação: navegação | endereço no centro exato | utilidades */
+.bw-tool { flex: none; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 720px) minmax(max-content, 1fr); align-items: center; gap: 12px; height: 50px; padding: 0 12px; background: var(--bw-barra); border-bottom: 1px solid var(--border); }
+.bw-grupo { display: flex; align-items: center; gap: 2px; } .bw-tool > .bw-grupo:first-child { justify-self: start; } .bw-tool > .bw-grupo:last-child { justify-self: end; }
 .bw-tool .ib, .bw-tabs .ib { position: relative; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; display: inline-grid; place-items: center; font-size: 0; color: var(--muted); background: transparent; transition: background .12s, color .12s; }
-.bw-tool .ib:hover, .bw-tabs .ib:hover { background: var(--s2); color: var(--text); }
+.bw-tabs .ib.bw-nova { width: 28px; height: 28px; }
+.bw-tool .ib:hover, .bw-tabs .ib:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); color: var(--text); }
 .bw-tool .ib:focus-visible, .bw-tabs .ib:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 1px; }
 .bw-tool .ib.on { color: var(--ac-text); }
-.bw-tool:not(.bw-compacta) > .bw-end { flex: 1 1 auto; max-width: 880px; margin: 0 auto; }
-.bw-end { min-width: 0; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 3px 0 12px; border-radius: 10px; background: var(--s2); border: 1px solid transparent; transition: background .12s, border-color .12s; }
+.dl-badge { top: 2px; right: 1px; }
+/* endereço: cadeado e estrela com a mesma largura nos dois lados; o texto fica no centro enquanto não é editado */
+.bw-end { min-width: 0; display: flex; align-items: center; gap: 4px; height: 36px; margin: 0; padding: 0 4px; border-radius: 10px; background: var(--s2); border: 1px solid transparent; transition: background .12s, border-color .12s, box-shadow .12s; }
 .bw-end:hover { border-color: var(--border); }
 .bw-end:focus-within { background: var(--s1); border-color: var(--accent); box-shadow: var(--ring); }
-.bw-end input { flex: 1; min-width: 0; height: 100% !important; padding: 0 !important; border: 0 !important; background: transparent !important; border-radius: 0 !important; box-shadow: none !important; outline: none; color: var(--text); font-size: 13.5px; }
-.bw-seguro { display: inline-flex; flex: none; color: var(--muted); } .bw-seguro:empty { display: none; }
+.bw-end input { flex: 1; min-width: 0; height: 100% !important; padding: 0 4px !important; border: 0 !important; background: transparent !important; border-radius: 0 !important; box-shadow: none !important; outline: none; color: var(--text); font-size: 13.5px; text-align: left; }
+.bw-end:not(:focus-within) input { text-align: center; text-overflow: ellipsis; }
+.bw-seguro { flex: none; width: 28px; height: 28px; display: inline-grid; place-items: center; color: var(--muted); }
 .bw-seguro .bw-ic svg { width: 15px; height: 15px; } .bw-seguro.aberto { color: var(--warn-fg, #b45309); } .bw-seguro.tor { color: var(--ac-text); }
 .bw-star { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; display: inline-grid; place-items: center; color: var(--muted); background: transparent; }
 .bw-star:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); color: var(--text); } .bw-star .bw-ic svg { width: 16px; height: 16px; }
 .bw-star.on { color: var(--ac-text); } .bw-star.on svg { fill: currentColor; }
-.bw-tabs:not(.bw-compacta) { gap: 6px; padding: 7px 10px 0; } .bw-tabs:not(.bw-compacta) .tab { height: 32px; border-radius: 8px 8px 0 0; padding: 0 6px 0 10px; }
-.bw-tabs:not(.bw-compacta) > .ib { width: 28px; height: 28px; margin-bottom: 2px; }
-.dl-badge { top: 2px; right: 1px; }
 
+/* maximizada (#180): a faixa do alto fica só com a notch e os controles. O nome/menu da janela e o título da página
+   saem: a página já está na aba, e os comandos do menu estão no ⋯ da barra e nos botões –/▢/× */
+.win.max[data-app="browser"] .wb-menu, .win.max[data-app="browser"] .wb-doc { display: none !important; }
+
+/* grade da direita (#180): × na coluna do ⋯ e ▢ na do ⬇ (centros a 29 e 63 px da borda, passo de 34 px como ← → à esquerda) */
+.win[data-app="browser"] .win-bar { padding-right: 14px; } .win[data-app="browser"] .win-ctl { gap: 6px; } .win.max[data-app="browser"] .win-ctl { gap: 4px; } /* maximizada os botões têm 30 px */
+
+/* modo foco: o cromo some junto com a faixa e volta pela borda de cima */
+body.foco:not(.foco-ver) .win.foco .bw-tabs, body.foco:not(.foco-ver) .win.foco .bw-tool { display: none; }
 /* Início da Avalon (decisão #140): a busca é o centro da página — mais abaixo do topo (centrada no espaço
    acima dos cartões), campo de 50 px com lupa e o destino da pesquisa à direita, sombra leve e anel no foco. */
 .home-hero { padding: clamp(48px, 15vh, 150px) 20px clamp(32px, 6vh, 56px); gap: 6px; text-align: center; }
 .home-hero h1 { font-size: 28px; letter-spacing: -.015em; }
 .home-hero .sub { font-size: 13.5px; margin: 0 0 18px; }
 .hm-busca { width: min(640px, 100%); }
-.hm-busca-campo { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 18px; border-radius: 25px; background: var(--s1); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 20px rgba(0,0,0,.06); color: var(--muted); cursor: text; transition: border-color .12s, box-shadow .12s; }
+.hm-busca-campo { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 18px; border-radius: 25px; background: var(--s1); border: 1px solid var(--border); box-shadow: var(--shadow-raise); color: var(--muted); cursor: text; transition: border-color .12s, box-shadow .12s; }
 .hm-busca-campo:hover { border-color: color-mix(in srgb, var(--fg) 22%, var(--border)); }
 .hm-busca-campo:focus-within { border-color: var(--accent); box-shadow: var(--ring), 0 6px 20px rgba(0,0,0,.08); }
 .hm-busca-campo svg { flex: none; }

@@ -629,7 +629,7 @@ export async function runUi() {
     const wm = await import('../windows/wm.js');
     const saved = await invoke('settings_get');
     const aplica = (s) => document.dispatchEvent(new CustomEvent('exc-apply', { detail: s }));
-    const escuro = (cor) => { const [r, g, b] = (cor.match(/[\d.]+/g) || []).map(Number); return r + g + b < 200; }; // grafite suave (#2A2E35 = 141), decisão #180
+    const escuro = (cor) => { const [r, g, b] = (cor.match(/[\d.]+/g) || []).map(Number); return r + g + b < 200; }; // grafite suave (#2A2E35 = 141), decisão #191
     const dk = document.getElementById('dock'), notch = document.querySelector('.mb-notch');
     try {
       aplica(await invoke('settings_set', { patch: { theme: 'light', accent: '', bars_dark: false } }));
@@ -662,8 +662,9 @@ export async function runUi() {
         const amostras = [];
         for (const id of ['files', 'library', 'settings', 'player', 'mosaic', 'fluxo', 'meet']) {
           const antes = new Set(document.querySelectorAll('#windows .win'));
-          wm.open(id);
-          const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => !antes.has(x)), 5000, `janela ${id}`);
+          wm.open(id); // apps de janela única já abertos por um passo anterior só ganham o foco
+          const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => !antes.has(x)) || (focusedWin()?.querySelector(SEL) && focusedWin()), 5000, `janela ${id}`);
+          const nova = !antes.has(w);
           try {
             const e = await waitFor(() => w.querySelector(SEL), 5000, `item escolhido em ${id}`);
             const c = getComputedStyle(e), b = getComputedStyle(e, '::before'), ic = e.querySelector('svg');
@@ -673,9 +674,9 @@ export async function runUi() {
             amostras.push([id, c.backgroundColor, c.color]);
             for (const t of w.querySelectorAll('.ac-titulo, .st-nav-title, .tl-lado-sec, .lv-grupo-cab')) {
               const tc = getComputedStyle(t);
-              assert(tc.textTransform === 'none' && tc.fontSize === '11px' && tc.fontWeight === '600', `${id}: título "${t.textContent.trim()}" ${tc.fontSize}/${tc.fontWeight}/${tc.textTransform}`);
+              assert(tc.textTransform === 'none' && tc.fontSize === '12px' && tc.fontWeight === '600', `${id}: título "${t.textContent.trim()}" ${tc.fontSize}/${tc.fontWeight}/${tc.textTransform}`);
             }
-          } finally { w.querySelector('.win-ctl .c')?.click(); await sleep(200); }
+          } finally { if (nova) { w.querySelector('.win-ctl .c')?.click(); await sleep(200); } }
         }
         const fundos = new Set(amostras.map((a) => a[1])), textos = new Set(amostras.map((a) => a[2]));
         assert(fundos.size === 1 && textos.size === 1, `${tema}: escolhidos diferentes ${JSON.stringify(amostras)}`);
@@ -689,7 +690,7 @@ export async function runUi() {
     const wm = await import('../windows/wm.js');
     const saved = await invoke('settings_get');
     const aplica = (s) => document.dispatchEvent(new CustomEvent('exc-apply', { detail: s }));
-    const escuro = (cor) => { const [r, g, b] = (cor.match(/[\d.]+/g) || []).map(Number); return r + g + b < 200; }; // grafite suave (#2A2E35 = 141), decisão #180
+    const escuro = (cor) => { const [r, g, b] = (cor.match(/[\d.]+/g) || []).map(Number); return r + g + b < 200; }; // grafite suave (#2A2E35 = 141), decisão #191
     const fecha = (nome) => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === nome)?.querySelector('.win-ctl .c')?.click();
     try { localStorage.removeItem('excalibur.lado.notas'); } catch { /* sem armazenamento */ }
     try {
@@ -1379,7 +1380,7 @@ export async function runUi() {
     const w = await focusApp('Arauto');
     (await waitFor(() => w.querySelector('.ar-srv.mais'), 4000, 'botão +')).click();
     (await waitFor(() => [...document.querySelectorAll('.ar-dialogo button')].find((x) => x.textContent === 'Criar servidor'), 2000, 'escolha Criar servidor')).click();
-    const campo = await waitFor(() => [...document.querySelectorAll('.card input')].find((i) => i.parentElement.textContent.includes('Nome do novo servidor')), 2000, 'pergunta do nome');
+    const campo = await waitFor(() => [...document.querySelectorAll(':is(.card, .alerta) input')].find((i) => i.closest(':is(.card, .alerta)').textContent.includes('Nome do novo servidor')), 2000, 'pergunta do nome');
     campo.value = 'Equipe Teste';
     campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await waitFor(() => w.querySelector('.ar-side h2')?.textContent === 'Equipe Teste' && /geral/.test(w.querySelector('.ar-main .ar-cab h3')?.textContent || ''), 4000, 'servidor aberto em #geral');
@@ -1902,8 +1903,8 @@ export async function runUi() {
     for (let i = 0; i < 80; i++) { row = (await invoke('torrent_list')).find((r) => r.name === 'autoteste.bin'); if (row?.finished) break; await sleep(250); }
     assert(row?.finished && Math.round(row.progress) === 100, `não chegou a 100%: ${JSON.stringify(row)} · avisos: ${[...document.querySelectorAll('#toasts .toast')].map((t) => t.textContent).join(' | ')}`);
     (await waitFor(() => w.querySelector('button[aria-label="Remover autoteste.bin"]'), 4000, 'botão Remover')).click();
-    (await waitFor(() => byText(document.body, '.btn', 'Remover') && [...document.querySelectorAll('.card .btn')].find((b) => b.textContent === 'Remover'), 3000, 'confirmar remoção')).click();
-    (await waitFor(() => [...document.querySelectorAll('.card .btn')].find((b) => b.textContent === 'Mover para a Lixeira'), 3000, 'confirmar Lixeira')).click();
+    (await waitFor(() => byText(document.body, '.btn', 'Remover') && [...document.querySelectorAll(':is(.card, .alerta) .btn')].find((b) => b.textContent === 'Remover'), 3000, 'confirmar remoção')).click();
+    (await waitFor(() => [...document.querySelectorAll(':is(.card, .alerta) .btn')].find((b) => b.textContent === 'Mover para a Lixeira'), 3000, 'confirmar Lixeira')).click();
     let lixo = [];
     for (let i = 0; i < 30 && !lixo.length; i++) { await sleep(150); lixo = (await invoke('trash_list')).filter((t) => (t.name || t.original || '').includes('autoteste.bin')); }
     assert(lixo.length, 'arquivo não foi para a Lixeira do Excalibur');
@@ -1989,12 +1990,12 @@ export async function runUi() {
     byText(w, '[role="tab"]', 'Campanhas').click();
     (await waitFor(() => [...w.querySelectorAll('.op-tr')].find((r) => r.textContent.includes('Autoteste Natal')), 3000, 'campanha na lista')).click();
     (await waitFor(() => byText(w, '.btn', 'Enviar agora…'), 3000, 'Enviar agora')).click();
-    (await waitFor(() => [...document.querySelectorAll('.card .btn')].find((b) => b.textContent === 'Enviar'), 3000, 'confirmar envio')).click();
+    (await waitFor(() => [...document.querySelectorAll(':is(.card, .alerta) .btn')].find((b) => b.textContent === 'Enviar'), 3000, 'confirmar envio')).click();
     let st;
     for (let i = 0; i < 60; i++) { st = await invoke('mk_stats', { id }); if (st.total.enviados + st.total.erros === 6 && !st.total.fila) break; await sleep(200); }
     assert(st.a.enviados === 3 && st.b.enviados === 3 && !st.total.erros, `teste A/B: ${JSON.stringify(st.total)} a=${st.a.enviados} b=${st.b.enviados}`);
     (await waitFor(() => byText(w, '.btn', 'Enviar B ao restante…'), 5000, 'botão da vencedora')).click();
-    (await waitFor(() => [...document.querySelectorAll('.card .btn')].find((b) => b.textContent === 'Enviar'), 3000, 'confirmar vencedora')).click();
+    (await waitFor(() => [...document.querySelectorAll(':is(.card, .alerta) .btn')].find((b) => b.textContent === 'Enviar'), 3000, 'confirmar vencedora')).click();
     let c;
     for (let i = 0; i < 60; i++) { c = (await invoke('mk_all')).campaigns.find((x) => x.id === id); if (c.status === 'enviada') break; await sleep(200); }
     assert(c.status === 'enviada' && c.winner === 'b', `campanha: ${c.status} ${c.winner} ${c.last_error}`);
@@ -2432,7 +2433,7 @@ export async function runUi() {
     const novo = await waitFor(() => byText(w, 'button', 'Nova nota'), 4000, `botão "Nova nota" (botões: ${[...w.querySelectorAll('button')].map((b) => b.textContent.trim()).join(', ')})`);
     novo.click();
     // o app pergunta o nome num diálogo (util.ask)
-    const overlay = await waitFor(() => [...document.body.children].reverse().find((d) => d.style.zIndex === '100010'), 3000, `diálogo de nome (últimos filhos do body: ${[...document.body.children].slice(-3).map((d) => d.id || d.getAttribute('style')?.slice(0, 60)).join(' / ')})`);
+    const overlay = await waitFor(() => [...document.body.children].reverse().find((d) => d.classList.contains('veu') || d.style.zIndex === '100010'), 3000, `diálogo de nome (últimos filhos do body: ${[...document.body.children].slice(-3).map((d) => d.id || d.getAttribute('style')?.slice(0, 60)).join(' / ')})`);
     setInput(overlay.querySelector('input'), 'Nota pela UI');
     const ok = [...overlay.querySelectorAll('button')].pop();
     ok.click();
@@ -2485,20 +2486,21 @@ export async function runUi() {
     wm.toggleMax(n.id);
     assert(n.el.querySelector('.editor > .ed-bar') && getComputedStyle(n.el.querySelector('.wb-doc')).display === 'none', 'restaurada, a janela volta ao título normal');
     wm.close(n.id, { force: true });
-    // Avalon: abas e endereço numa linha; a aba ativa vira o endereço com ⌘L
+    // Avalon (decisão #179): faixa de abas em cima e navegação embaixo, iguais na janela normal e na maximizada
     const a = await focusApp('Avalon'), w = wm.focusedWin(); await w.ready;
     if (w.state === 'max') wm.toggleMax(w.id);
     const avalonNormal = topoDe(a.querySelector('.bw-content')) - topoDe(a);
     wm.toggleMax(w.id);
     await sleep(50);
-    const comp = a.querySelector('.bw-compacta');
-    assert(comp && !comp.hidden && a.querySelector('.bw-tabs:not(.bw-compacta)').hidden, 'barra compacta da Avalon não apareceu');
-    assert(comp.querySelector('.tabs') && comp.querySelector('.bw-end') && comp.querySelector('[aria-label="Downloads"]') && comp.querySelector('.bw-star'), 'faltou comando na barra compacta');
+    const faixaAbas = a.querySelector('.bw-tabs'), comp = a.querySelector('.bw-tool');
+    assert(faixaAbas?.getClientRects().length && comp?.getClientRects().length && faixaAbas.getBoundingClientRect().bottom <= comp.getBoundingClientRect().top + 1, 'a faixa de abas deveria ficar acima da barra de navegação');
+    assert(faixaAbas.querySelector('.tabs') && faixaAbas.querySelector('.bw-inicio') && comp.querySelector('.bw-end') && comp.querySelector('[aria-label="Downloads"]') && comp.querySelector('.bw-star'), 'faltou comando no cromo da Avalon');
+    { const j = a.getBoundingClientRect(), e = comp.querySelector('.bw-end').getBoundingClientRect(); assert(Math.abs((e.left + e.right) / 2 - (j.left + j.right) / 2) <= 2, 'o endereço deveria ficar no centro da janela'); }
     (await import('../navigation/browser.js')).onOpen({ payload: { focusUrl: true } }); await sleep(120);
     assert(document.activeElement === comp.querySelector('.bw-end input'), '⌘L não foi ao endereço');
     document.activeElement.blur();
-    // decisão #133: o endereço fica sempre à vista, ao lado das abas
-    assert(comp.querySelector('.bw-end').getClientRects().length && comp.querySelector('.tabs').getClientRects().length && comp.querySelector('.bw-end').offsetWidth >= 200, 'endereço e abas deveriam estar à vista juntos');
+    // decisão #133: o endereço fica sempre à vista, junto com as abas
+    assert(comp.querySelector('.bw-end').getClientRects().length && faixaAbas.querySelector('.tabs').getClientRects().length && comp.querySelector('.bw-end').offsetWidth >= 200, 'endereço e abas deveriam estar à vista juntos');
     const avalonMax = topoDe(a.querySelector('.bw-content')) - topoDe(a);
     // modo foco: some a barra e a faixa; a borda de cima traz de volta
     wm.alternarFoco(w.id);
@@ -2511,7 +2513,7 @@ export async function runUi() {
     wm.alternarFoco(w.id);
     assert(!document.body.classList.contains('foco') && w.state === 'max', 'sair do foco deveria manter a janela maximizada');
     wm.toggleMax(w.id);
-    assert(!comp.isConnected || comp.hidden, 'restaurar deveria voltar às duas linhas');
+    assert(comp.getClientRects().length && faixaAbas.getClientRects().length, 'restaurada, a janela mantém as duas linhas');
     // antes do #117 a janela maximizada começava abaixo da faixa com o mesmo cromo da janela normal
     return `cromo acima do conteúdo, maximizada: Notas ${faixa + notasNormal} → ${notasMax} px; Avalon ${faixa + avalonNormal} → ${avalonMax} px; Avalon em foco ${focoTopo} px`;
   });
@@ -2598,7 +2600,8 @@ async function focusApp(label) {
 async function avalonHome() {
   const w = await focusApp('Avalon');
   if (!w.querySelector('.search input')) {
-    [...w.querySelectorAll('button')].find((b) => b.getAttribute('aria-label')?.startsWith('Nova aba')).click();
+    const nova = await waitFor(() => w.querySelector('.search input') ? 'pronta' : [...w.querySelectorAll('button')].find((b) => b.getAttribute('aria-label')?.startsWith('Nova aba')), 5000, 'cromo da Avalon desenhado');
+    if (nova !== 'pronta') nova.click();
   }
   return waitFor(() => w.querySelector('.search input'), 5000, 'busca da Avalon');
 }

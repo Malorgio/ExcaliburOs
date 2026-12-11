@@ -2,7 +2,7 @@
 // ver a diferença, commit) e Histórico à esquerda; diferença à direita. Contas de GitHub, GitLab, Bitbucket e Codeberg
 // com token só no Cofre. O git roda no Rust (repos.rs) com hooks desligados.
 import { invoke } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, overlayHooks } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, overlayHooks, abrirModal, fecharModal } from '../util.js';
 import { getAccount } from '../desktop/lock.js';
 import { popMenu } from '../desktop/menu.js';
 import { parseDiff, statusLabel, syncLabel } from './repos-core.js';
@@ -27,16 +27,15 @@ const when = (s) => { const d = new Date(s * 1000), diff = Date.now() / 1000 - s
 
 function dialog(title, body, actions, { width = 460 } = {}) {
   return new Promise((resolve) => {
-    const done = (v) => { overlay.remove(); overlayHooks.pop(); removeEventListener('keydown', esc, true); resolve(v); };
+    const done = (v) => { fecharModal(overlay); removeEventListener('keydown', esc, true); resolve(v); };
     const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
     const overlay = el('div', { class: 'share-overlay', onclick: (e) => { if (e.target === overlay) done(null); } },
       el('div', { class: 'card col rp-dlg', style: `width:min(${width}px, calc(100vw - 32px))`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
         el('h3', { text: title }), body,
         el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(null) }),
           ...actions.map((a) => el('button', { class: 'btn ' + (a.primary ? 'primary' : ''), text: a.label, onclick: async () => { const v = await a.run(); if (v !== undefined) done(v); } })))));
-    overlayHooks.push();
     addEventListener('keydown', esc, true);
-    document.body.append(overlay);
+    abrirModal(overlay);
     overlay.querySelector('input, textarea, select')?.focus();
   });
 }

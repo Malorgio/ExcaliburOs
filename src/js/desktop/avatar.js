@@ -1,6 +1,6 @@
 // Avatar das contas (decisão #116): um dos robôs que vêm com o Excalibur (assets/avatares, arquivos locais) ou as
 // iniciais na cor da conta. O valor é validado também no Rust (contas::avatar_valido).
-import { el, overlayHooks, usarCss } from '../util.js';
+import { el, overlayHooks, abrirModal, fecharModal, usarCss } from '../util.js';
 import { iniciaisDe } from './lock-core.js';
 
 export const AVATARES = Array.from({ length: 9 }, (_, i) => `robo-${i}`);
@@ -19,7 +19,7 @@ export function avatarConteudo(conta) {
 /** Diálogo com os 9 robôs e "Iniciais". Resolve com o avatar escolhido ('' = iniciais) ou null (cancelado). */
 export function escolherAvatar(conta, titulo = 'Escolha o avatar') {
   return new Promise((resolve) => {
-    const done = (v) => { overlay.remove(); overlayHooks.pop(); document.removeEventListener('keydown', esc, true); resolve(v); };
+    const done = (v) => { fecharModal(overlay); document.removeEventListener('keydown', esc, true); resolve(v); };
     const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
     const opcao = (a) => el('button', {
       class: 'av-op' + ((conta?.avatar || '') === a ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': String((conta?.avatar || '') === a), 'aria-label': nomeAvatar(a),
@@ -30,8 +30,7 @@ export function escolherAvatar(conta, titulo = 'Escolha o avatar') {
         el('h3', { style: 'margin:0', text: titulo }),
         el('div', { class: 'av-grade', role: 'radiogroup', 'aria-label': 'Avatares' }, ...AVATARES.map(opcao), opcao('')),
         el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'btn', text: 'Cancelar', onclick: () => done(null) }))));
-    overlayHooks.push();
     document.addEventListener('keydown', esc, true);
-    usarCss('sob-demanda/avatar').then(() => { document.body.append(overlay); (overlay.querySelector('.av-op.on') || overlay.querySelector('.av-op'))?.focus(); });
+    usarCss('sob-demanda/avatar').then(() => abrirModal(overlay, { foco: overlay.querySelector('.av-op.on') || overlay.querySelector('.av-op') }));
   });
 }
