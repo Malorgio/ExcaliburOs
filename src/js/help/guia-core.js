@@ -18,6 +18,7 @@ export const TOPICOS = [
     id: 'janelas', titulo: 'Janelas e mesas', icone: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18"/>',
     itens: [
       { t: 'Visão geral das janelas', texto: 'Aperte Shift duas vezes, use o primeiro botão da Dock ou role para cima sobre a Dock. Dentro dela: ← → trocam de mesa, 1 a 9 vão direto, ⇧← ⇧→ levam a janela junto, Tab escolhe, Enter abre e Esc fecha. No trackpad, pince com dois dedos sobre a mesa.', kbd: '⇧⇧' },
+      { t: 'Albion', texto: 'Aperte Ctrl ou ⌘ duas vezes (a mesma tecla, rápido) para abrir e fechar a Albion — agenda, calculadora, mídia e avisos — sem tirar as mãos do teclado.', kbd: '⌃⌃ ⌘⌘' },
       { t: 'Mesas', texto: 'Cada mesa tem as próprias janelas. Crie com "+" na visão geral e arraste uma janela até outra mesa para movê-la. No Mac, ⌃⌥← e ⌃⌥→ trocam de mesa.', kbd: '⌃⌥← ⌃⌥→' },
       { t: 'Maximizar e modo foco', texto: '⌃⌘↑ maximiza ou restaura a janela em foco; maximizada, a barra dela vira a faixa do topo. ⌃⌘F esconde também a faixa até o ponteiro tocar a borda de cima.', kbd: '⌃⌘↑ ⌃⌘F' },
       { t: 'Encaixar à esquerda ou à direita', texto: 'Arraste a janela até a borda da tela ou use ⌃⌘← e ⌃⌘→ para dividir a tela entre duas janelas.', kbd: '⌃⌘← ⌃⌘→' },

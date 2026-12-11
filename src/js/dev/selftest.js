@@ -2159,7 +2159,7 @@ export async function runUi() {
   await step('Elo: QR abre a página do celular (sem app), site de fora recusado; celular (cliente WebSocket real) pareia, notificação, mensagem, chamada e resposta rápida', async () => {
     (await import('../windows/wm.js')).open('elo');
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Elo' && focusedWin(), 4000, 'janela do Elo');
-    const btn = await waitFor(() => [...w.querySelectorAll('.elo-inicio .btn')].find((b) => b.textContent === 'Parear celular'), 4000, 'tela inicial do Elo');
+    const btn = await waitFor(() => [...w.querySelectorAll('.elo-inicio .btn')].find((b) => b.textContent === 'Parear pelo navegador'), 4000, 'tela inicial do Elo');
     btn.click();
     const qr = await waitFor(() => w.querySelector('.elo-qr svg path'), 6000, 'QR na tela').catch(async () => { throw new Error(`sem QR (${w.textContent.slice(0, 120)})`); });
     assert(!w.innerHTML.includes('#s=') && !w.innerHTML.includes('&k='), 'o segredo do QR apareceu em texto na tela');
@@ -2183,6 +2183,68 @@ export async function runUi() {
     assert(!(await invoke('elo_info')).pareado, 'desvincular não apagou o aparelho');
     await invoke('elo_desligar');
     return `página do celular servida, origem de fora recusada, pareado pela LAN (porta ${info.porta}), resposta rápida entregue, desvinculado`;
+  });
+
+  await step('Albion: Ctrl duas vezes abre e fecha; ⌘ duas vezes também; ⌘C não conta', async () => {
+    // decisão #195: mesma regra do Shift duas vezes (toques curtos, sozinhos, mesma tecla)
+    const toque = async (key) => { dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); await sleep(40); dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true })); await sleep(60); };
+    document.getElementById('notch')?.remove();
+    await sleep(450);
+    await toque('Control'); await toque('Control');
+    await waitFor(() => document.getElementById('notch'), 3000, 'Ctrl Ctrl abriu a Albion');
+    await sleep(450);
+    await toque('Control'); await toque('Control');
+    await waitFor(() => !document.getElementById('notch'), 3000, 'Ctrl Ctrl fechou a Albion');
+    await sleep(450);
+    await toque('Meta'); await toque('Meta');
+    await waitFor(() => document.getElementById('notch'), 3000, '⌘ ⌘ abriu a Albion');
+    await sleep(450);
+    await toque('Control'); await toque('Control'); // fecha
+    await waitFor(() => !document.getElementById('notch'), 3000, 'fechou de novo');
+    await sleep(450);
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'Meta', bubbles: true })); dispatchEvent(new KeyboardEvent('keydown', { key: 'c', metaKey: true, bubbles: true }));
+    dispatchEvent(new KeyboardEvent('keyup', { key: 'Meta', bubbles: true })); await sleep(60);
+    await toque('Meta'); await sleep(300);
+    assert(!document.getElementById('notch'), '⌘C seguido de ⌘ abriu a Albion');
+    return 'Ctrl Ctrl e ⌘ ⌘ alternam a Albion; ⌘C no meio não dispara';
+  });
+
+  await step('Elo › Espelho: Android pelo ADB (simulado) — tela ao vivo, toque, arrasto, texto, tecla, pasta, baixar, apps e abrir app', async () => {
+    // decisão #196; o ADB é tools/adb-falso.sh (EXC_ADB, só no build do autoteste) e anota cada chamada em ~/adb-falso.log
+    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+    const wm = await import('../windows/wm.js');
+    for (const x of wm.byApp('elo')) await wm.close(x.id, { force: true });
+    wm.open('elo');
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Elo' && focusedWin(), 4000, 'janela do Elo');
+    (await waitFor(() => [...w.querySelectorAll('.elo-inicio .btn')].find((b) => b.textContent === 'Espelhar o Android'), 4000, 'botão Espelhar')).click();
+    const img = await waitFor(() => { const i = w.querySelector('.elo-tela-img'); return i?.naturalWidth ? i : null; }, 8000, 'quadro da tela do celular');
+    assert(img.naturalWidth === 9 && img.naturalHeight === 19, `quadro ${img.naturalWidth}×${img.naturalHeight}`);
+    assert(w.textContent.includes('Pixel Falso'), 'modelo do celular não apareceu');
+    const tela = w.querySelector('.elo-tela'), r = img.getBoundingClientRect();
+    const ev = (t, x, y) => tela.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, pointerId: 1, bubbles: true }));
+    ev('pointerdown', r.left + r.width / 2, r.top + r.height / 2); ev('pointerup', r.left + r.width / 2, r.top + r.height / 2);
+    ev('pointerdown', r.left + r.width / 2, r.top + r.height * 0.9); ev('pointerup', r.left + r.width / 2, r.top + r.height * 0.1);
+    tela.focus();
+    for (const k of ['o', 'i']) tela.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    await sleep(300);
+    tela.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    [...w.querySelectorAll('.elo-aba')].find((b) => b.textContent === 'Arquivos').click();
+    const baixar = await waitFor(() => w.querySelector('.elo-arq button[aria-label^="Baixar nota.txt"]'), 5000, 'arquivo na pasta do celular');
+    assert(w.textContent.includes('DCIM'), 'pasta DCIM não apareceu');
+    baixar.click();
+    const salvo = home + '/Downloads/Elo/nota.txt';
+    await waitFor(() => invoke('fs_read_text', { path: salvo }).then((t) => t.includes('do celular'), () => false), 5000, 'arquivo baixado para Transferências/Elo');
+    [...w.querySelectorAll('.elo-aba')].find((b) => b.textContent === 'Apps').click();
+    const zap = await waitFor(() => [...w.querySelectorAll('.elo-app-b')].find((b) => b.textContent.includes('WhatsApp')), 5000, 'lista de apps');
+    assert(![...w.querySelectorAll('.elo-app-b')].some((b) => b.textContent.includes('Configurações')), 'app de sistema apareceu sem pedir');
+    zap.click();
+    await waitFor(() => w.querySelector('.elo-tela-img'), 4000, 'voltou para a Tela ao abrir o app');
+    await sleep(300);
+    const log = await invoke('fs_read_text', { path: home + '/adb-falso.log' });
+    for (const k of ['devices -l', 'exec-out screencap -p', 'shell input tap ', 'shell input swipe', "shell input text 'oi'", 'shell input keyevent 4', "shell find '/sdcard'/", 'pull /sdcard/nota.txt', 'pm list packages -3', 'monkey -p com.whatsapp'])
+      assert(log.includes(k), `o Elo não mandou ao celular: ${k}\n${log.slice(-600)}`);
+    for (const x of wm.byApp('elo')) await wm.close(x.id, { force: true });
+    return 'tela 9×19 ao vivo; toque, arrasto, texto, Voltar; pasta lida e nota.txt baixada para Transferências/Elo; WhatsApp aberto pela lista de apps';
   });
 
   await step('Rede: liga o módulo, varre a rede local de verdade, acha o roteador e este Mac, apelida, registra e lê o tráfego', async () => {

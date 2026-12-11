@@ -54,4 +54,4 @@ open(sys.argv[2], "wb").write(b({"info": info, "created by": "Excalibur autotest
 PY
 # motor UCI falso para o passo do Gambito (não depende do Stockfish instalado)
 printf '#!/bin/sh\nwhile read l; do case "$l" in uci) echo "id name Falso"; echo uciok;; isready) echo readyok;; go*) echo "info depth 1 score cp 10 pv e7e5"; echo "bestmove e7e5";; quit) exit 0;; esac; done\n' > "$T/motor-falso.sh" && chmod +x "$T/motor-falso.sh"
-EXCALIBUR_STOCKFISH="$T/motor-falso.sh" HOME="$T" ./target/selftest/debug/excalibur 2>&1 | grep -E "SELFTEST|panicked"
+EXC_ADB="$(pwd)/../tools/adb-falso.sh" EXCALIBUR_STOCKFISH="$T/motor-falso.sh" HOME="$T" ./target/selftest/debug/excalibur 2>&1 | grep -E "SELFTEST|panicked"

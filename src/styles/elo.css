@@ -72,3 +72,37 @@
 .elo-resp { display: flex; gap: 8px; align-items: flex-end; padding-top: 8px; border-top: 1px solid var(--border); }
 .elo-resp textarea { flex: 1; resize: none; min-height: 36px; max-height: 96px; }
 .elo-enviar { width: 36px; padding: 0; }
+
+/* espelho do Android (decisão #195) */
+.elo-esp-cab { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--s1); flex-wrap: wrap; }
+.elo-esp-cab strong { font-size: 14px; margin-right: auto; }
+.elo-esp-cab .btn { display: inline-flex; align-items: center; gap: 6px; }
+.elo-esp-sel { height: 28px; }
+.elo-esp { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; }
+.elo-tela { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; outline: none; touch-action: none; user-select: none; cursor: pointer; }
+.elo-tela-img { max-width: 100%; max-height: 100%; border-radius: 18px; border: 1px solid var(--border); background: var(--s2); object-fit: contain; }
+.elo-tela-img:not([src]) { width: 240px; aspect-ratio: 9 / 19.5; }
+.elo-tela:focus-visible .elo-tela-img { outline: 2px solid var(--ac-text); outline-offset: 3px; }
+.elo-nav { display: flex; align-items: center; gap: 4px; justify-content: center; }
+.elo-nav-meio { display: inline-flex; gap: 18px; margin: 0 18px; }
+.elo-nav .elo-b { width: 34px; height: 34px; }
+.elo-esp-guia { display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; overflow: auto; }
+.elo-esp-guia h2 { margin: 0; font-size: 16px; } .elo-esp-guia h3 { margin: 10px 0 0; font-size: 13px; }
+.elo-esp-guia p { margin: 0; font-size: 13px; line-height: 1.5; }
+.elo-esp-guia .btn.primary { align-self: flex-start; }
+.elo-alerta { padding: 8px 10px; border-radius: var(--radius-sm, 7px); background: var(--accent-soft); font-size: 12px; }
+.elo-iphone { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.elo-arq-barra { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.elo-trilha { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; flex-wrap: wrap; font-size: 12px; }
+.elo-arq-barra .btn { display: inline-flex; align-items: center; gap: 6px; }
+.elo-busca { flex: 1; min-width: 120px; height: 30px; }
+.elo-chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.elo-arqs { overflow: auto; min-height: 0; }
+.elo-arq { display: flex; align-items: center; gap: 6px; }
+.elo-arq-nome { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 7px 6px; border-radius: var(--radius-sm, 7px); text-align: left; color: var(--text); }
+.elo-arq-nome:not(:disabled):hover { background: var(--s2); } .elo-arq-nome:disabled { cursor: default; opacity: 1; }
+.elo-arq-nome strong { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.elo-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; overflow: auto; min-height: 0; }
+.elo-app-b { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border-radius: var(--radius-md, 10px); font-size: 12px; color: var(--text); text-align: center; }
+.elo-app-b:hover { background: var(--s2); } .elo-app-b:focus-visible { outline: 2px solid var(--ac-text); }
+.elo-app-b span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

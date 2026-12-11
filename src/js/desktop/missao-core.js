@@ -59,16 +59,22 @@ export function atalho(e, mac = true) {
 }
 
 /**
- * Shift duas vezes (decisão #131): o atalho da visão geral que vale igual no Mac, no Windows e no Linux. Conta só
- * toques curtos (< 300 ms) de Shift sozinho, com menos de 400 ms entre eles e nenhuma outra tecla no meio — digitar
- * uma maiúscula (Shift + letra) nunca dispara. Devolve uma função (tipo, tecla, t, repetida) → true quando disparou.
+ * Tecla tocada duas vezes (decisões #131 e #195): toques curtos (< 300 ms) da MESMA tecla, sozinha, com menos de
+ * 400 ms entre eles e nenhuma outra tecla no meio — um atalho com a tecla (Shift + letra, ⌘C) nunca dispara.
+ * `teclas`: uma tecla ou uma lista (ex.: ['Control', 'Meta']: Ctrl Ctrl ou ⌘ ⌘, nunca misturadas).
+ * Devolve uma função (tipo, tecla, t, repetida) → true quando disparou.
  */
-export function shiftDuplo({ toque = 300, intervalo = 400 } = {}) {
-  let desceu = null, sujo = false, ultimo = 0;
+export function teclaDupla(teclas, { toque = 300, intervalo = 400 } = {}) {
+  const vale = new Set([].concat(teclas));
+  let desceu = null, sujo = false, ultimo = 0, qual = '';
   return (tipo, tecla, t, repetida = false) => {
-    if (tecla !== 'Shift') { if (tipo === 'down') { sujo = true; ultimo = 0; } return false; }
-    if (tipo === 'down') { if (!repetida && desceu == null) { desceu = t; sujo = false; } return false; }
-    const curto = desceu != null && !sujo && t - desceu < toque;
+    if (!vale.has(tecla)) { if (tipo === 'down') { sujo = true; ultimo = 0; desceu = null; } return false; }
+    if (tipo === 'down') {
+      if (desceu != null && tecla !== qual) { sujo = true; return false; } // duas teclas do grupo juntas
+      if (!repetida && desceu == null) { desceu = t; sujo = false; if (tecla !== qual) ultimo = 0; qual = tecla; }
+      return false;
+    }
+    const curto = desceu != null && !sujo && tecla === qual && t - desceu < toque;
     desceu = null;
     if (!curto) { ultimo = 0; return false; }
     if (ultimo && t - ultimo < intervalo) { ultimo = 0; return true; }
@@ -76,6 +82,9 @@ export function shiftDuplo({ toque = 300, intervalo = 400 } = {}) {
     return false;
   };
 }
+
+/** Shift duas vezes: a visão geral (decisão #131). */
+export const shiftDuplo = (o) => teclaDupla('Shift', o);
 
 /** Teclas dentro da visão geral, sem modificador: ← → mesa vizinha, ⇧← ⇧→ leva a janela, 1–9 vai à mesa. */
 export function teclaNaVisao(e) {

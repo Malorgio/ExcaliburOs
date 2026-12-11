@@ -166,6 +166,13 @@ export function init({ openSettings, openSearch, lock }) {
   toca.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(espera); popMenu(e.clientX, e.clientY, [{ label: 'Calculadora', action: () => abrirEm('calculadora') }, 'sep', { label: 'Ajustes da Albion…', action: () => settingsAt('albion') }]); });
   const abrirEm = (aba) => painel().then((m) => m.abrir(api, true, aba));
   document.addEventListener('albion', (e) => abrirEm(e.detail));
+  // Ctrl ou ⌘ duas vezes abre e fecha a Albion, como Shift duas vezes abre a visão geral (decisão #195)
+  import('./missao-core.js').then(({ teclaDupla }) => {
+    const duplo = teclaDupla(['Control', 'Meta']);
+    addEventListener('keydown', (e) => { duplo('down', e.key, e.timeStamp, e.repeat); }, true);
+    addEventListener('keyup', (e) => { if (duplo('up', e.key, e.timeStamp) && !document.body.classList.contains('locked')) painel().then((m) => m.alternar(api)); }, true);
+    addEventListener('blur', () => duplo('down', '', 0));
+  });
   document.addEventListener('exc-settings', tick);
   toca.addEventListener('click', (e) => { clearTimeout(espera); const vai = e.target.closest('[data-vai]')?.dataset.vai; painel().then((m) => m.alternar(api, vai)); });
 }

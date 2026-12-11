@@ -1,5 +1,6 @@
 // Elo — o celular no Excalibur (decisão #58): notificações, mensagens com resposta rápida, chamadas recentes e área de
 // transferência do celular, direto pela rede local (sem servidor na internet). Pareamento por QR de uso único.
+// Espelho do Android (tela, toque, apps, arquivos) em elo-espelho.js, carregado só quando aberto (decisão #196).
 // Porta do projeto Elo (React) para JS puro; o servidor do celular está em src-tauri/src/elo.rs e conversa com esta tela
 // por comandos e pelo evento `elo` (sem WebSocket local exposto a sites).
 import { invoke, listen } from '../api.js';
@@ -25,7 +26,7 @@ let inst = null;
 export async function mount(root, ctx) {
   if (!document.getElementById('elo-css')) document.head.append(el('link', { id: 'elo-css', rel: 'stylesheet', href: 'styles/elo.css' }));
   const S = { info: null, estado: null, tela: 'inicio', qr: null, aba: 'notificacoes', lidas: new Set(), conversa: null, area: null };
-  let vivo = true, relogio = 0;
+  let vivo = true, relogio = 0, espelho = null;
   const box = el('div', { class: 'elo' });
   root.append(box);
 
@@ -59,19 +60,28 @@ export async function mount(root, ctx) {
   function render() {
     if (!vivo) return;
     clearInterval(relogio); relogio = 0;
+    espelho?.parar(); espelho = null;
     clear(box);
+    if (S.tela === 'espelho') return abrirEspelho();
     if (S.tela === 'pareamento') return telaPareamento();
     if (S.tela === 'conectado' && S.estado) return telaConectado();
     telaInicio();
   }
+
+  async function abrirEspelho() {
+    const { montarEspelho } = await import('./elo-espelho.js');
+    if (!vivo || S.tela !== 'espelho') return;
+    espelho = montarEspelho(box, { voltar: () => { espelho = null; S.tela = S.info?.pareado ? 'conectado' : 'inicio'; render(); } });
+  }
+  const irEspelho = () => { S.tela = 'espelho'; render(); };
 
   function telaInicio() {
     const fig = el('div', { class: 'elo-fig', 'aria-hidden': 'true' }); fig.append(ico('celular'));
     box.append(el('div', { class: 'elo-inicio' }, fig,
       el('h1', { text: 'Seu celular no Excalibur' }),
       el('p', { class: 'muted', text: 'Veja notificações, responda mensagens e acompanhe chamadas sem pegar o celular. A conexão é direta, na sua rede local.' }),
-      el('div', { class: 'elo-linha' }, el('button', { class: 'btn primary', text: 'Parear celular', onclick: () => parear() })),
-      el('p', { class: 'elo-nota', text: 'Funciona no navegador do iPhone ou do Android, sem instalar nada. Celular e computador no mesmo Wi‑Fi.' })));
+      el('div', { class: 'elo-linha' }, el('button', { class: 'btn primary', text: 'Espelhar o Android', onclick: irEspelho }), el('button', { class: 'btn', text: 'Parear pelo navegador', onclick: () => parear() })),
+      el('p', { class: 'elo-nota', text: 'Espelhar: a tela do Android aqui, com toque, apps e arquivos, por cabo ou Wi‑Fi (Depuração USB). Pelo navegador: texto nos dois sentidos e bateria, no iPhone ou no Android, sem instalar nada.' })));
   }
 
   function telaPareamento() {
@@ -109,6 +119,7 @@ export async function mount(root, ctx) {
       el('button', { class: 'btn', text: 'Enviar área de transferência', disabled: !e.conectado, onclick: async () => {
         try { const t = await navigator.clipboard.readText(); if (!t) return toast('A área de transferência está vazia.', false, { app: 'elo' }); await invoke('elo_enviar_area', { texto: t }); toast('Enviado ao celular.', false, { app: 'elo' }); } catch (er) { toast(errMsg(er), true, { app: 'elo' }); }
       } }),
+      el('button', { class: 'btn', text: 'Espelho', title: 'Tela, apps e arquivos do Android', onclick: irEspelho }),
       el('button', { class: 'btn danger', text: 'Desvincular', onclick: async () => {
         if (!(await confirmBox('Desvincular este celular? Para usar de novo, será preciso parear com um novo código.', { ok: 'Desvincular' }))) return;
         try { await invoke('elo_desvincular'); S.tela = 'inicio'; S.estado = null; S.info = await invoke('elo_info'); render(); } catch (er) { toast(errMsg(er), true, { app: 'elo' }); }
@@ -186,11 +197,12 @@ export async function mount(root, ctx) {
   }
 
   ctx.menus = () => [{ label: 'Celular', items: [
+    { label: 'Espelhar a tela do celular', action: irEspelho },
     { label: 'Parear outro celular…', action: () => parear() },
     { label: 'Desligar a conexão', disabled: !S.info?.ligado && !S.estado?.conectado, action: async () => { await invoke('elo_desligar').catch(() => {}); S.info = await invoke('elo_info'); toast('Conexão desligada. O celular continua pareado.', false, { app: 'elo' }); render(); } },
   ] }];
 
-  inst = { parar: () => { vivo = false; clearInterval(relogio); unl?.(); } };
+  inst = { parar: () => { vivo = false; clearInterval(relogio); espelho?.parar(); unl?.(); } };
   await carregar();
 }
 

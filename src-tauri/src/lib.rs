@@ -69,6 +69,7 @@ mod taliesin_lib;
 mod bainha;
 mod xadrez;
 mod elo;
+mod elo_android;
 mod atalho;
 
 use bainha::comandos;
@@ -378,6 +379,21 @@ pub fn run() {
             elo::elo_desvincular,
             elo::elo_desligar,
             elo::elo_celular_teste,
+            elo_android::elo_android_estado,
+            elo_android::elo_android_instalar,
+            elo_android::elo_android_parear,
+            elo_android::elo_android_conectar,
+            elo_android::elo_android_tela,
+            elo_android::elo_android_toque,
+            elo_android::elo_android_tecla,
+            elo_android::elo_android_texto,
+            elo_android::elo_android_pasta,
+            elo_android::elo_android_baixar,
+            elo_android::elo_android_enviar,
+            elo_android::elo_android_apps,
+            elo_android::elo_android_abrir,
+            elo_android::elo_android_fluido,
+            elo_android::elo_iphone_espelho,
             // Gambito (xadrez)
             xadrez::xz_estado,
             xadrez::xz_pgn_gerar,

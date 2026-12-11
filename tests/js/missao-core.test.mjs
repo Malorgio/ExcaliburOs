@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { grade, vizinha, destinoAoRemover, atalho, shiftDuplo, teclaNaVisao } from '../../src/js/desktop/missao-core.js';
+import { grade, vizinha, destinoAoRemover, atalho, shiftDuplo, teclaDupla, teclaNaVisao } from '../../src/js/desktop/missao-core.js';
 
 const sobrepoe = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -61,4 +61,18 @@ test('⌃⌥ só no Mac; dentro da visão geral as teclas não pedem modificador
   assert.deepEqual(teclaNaVisao(k('3', { code: 'Digit3' })), { acao: 'numero', n: 3 });
   assert.equal(teclaNaVisao(k('ArrowLeft', { ctrlKey: true })), null);
   assert.equal(teclaNaVisao(k('a')), null);
+});
+
+test('Ctrl ou ⌘ duas vezes (decisão #195): a mesma tecla, sozinha, rápida', () => {
+  const tocar = (f, k, t, dur = 80) => { f('down', k, t); return f('up', k, t + dur); };
+  let f = teclaDupla(['Control', 'Meta']);
+  tocar(f, 'Control', 0); assert.equal(tocar(f, 'Control', 200), true);
+  f = teclaDupla(['Control', 'Meta']);
+  tocar(f, 'Meta', 0); assert.equal(tocar(f, 'Meta', 200), true);
+  f = teclaDupla(['Control', 'Meta']);
+  tocar(f, 'Control', 0); assert.equal(tocar(f, 'Meta', 200), false); // misturadas não valem
+  f = teclaDupla(['Control', 'Meta']);
+  f('down', 'Meta', 0); f('down', 'c', 40); f('up', 'Meta', 90); assert.equal(tocar(f, 'Meta', 200), false); // ⌘C não conta
+  f = teclaDupla(['Control', 'Meta']);
+  tocar(f, 'Control', 0); assert.equal(tocar(f, 'Shift', 150), false); assert.equal(tocar(f, 'Control', 250), false); // outra tecla no meio
 });
