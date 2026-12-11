@@ -1336,6 +1336,73 @@ export async function runUi() {
     }
   });
 
+  await step('Estúdio › mais itens do original: guias selecionadas, fontes ausentes, marcador de escala, halo e anotações (Foto); cores indexadas, fiapos, modelo, grade e Roda de cores (Vetor); predefinições de PDF (Página)', async () => {
+    const antesDela = new Set(document.querySelectorAll('#windows .win')), KS = ['studio-vetor-grades', 'studio-pagina-predef-pdf'], guardado = KS.map((k) => localStorage.getItem(k));
+    try {
+      const wm = await import('../windows/wm.js'); wm.open('studio');
+      const w = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Foto"]') && focusedWin(), 6000, 'janela nova do Estúdio');
+      w.querySelector('[aria-label="Novo Foto"]').click();
+      const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor da Foto');
+      const D = await import('../studio/foto/doc.js'), { COMANDOS: K } = await import('../studio/foto/comandos.js'), { dePixels, Plano } = await import('../studio/foto/plano.js'), { redesenhar } = await import('../studio/foto/texto.js');
+      const ok = async (B = A) => (await waitFor(() => B.host.querySelector('.es-dlg .btn.primary'), 3000, 'diálogo')).click();
+      const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+      A.abrirDoc(D.novoDoc({ w: 200, h: 100 })); await waitFor(() => A.s.vista.pronta, 4000, 'imagem na tela');
+      // guias selecionadas
+      A.d.guias.push({ v: true, p: 50 }, { v: false, p: 30 }, { v: true, p: 120 }); A.guiasSel = [A.d.guias[0], A.d.guias[2]];
+      let r = K['view.editSelectedGuides'].run(A); const dx = await waitFor(() => A.host.querySelector('.es-dlg input[aria-label="Mover as verticais"]'), 2000, 'campo mover');
+      dx.value = '10'; dx.dispatchEvent(new Event('input')); dx.dispatchEvent(new Event('change')); await ok(); await r;
+      assert(A.d.guias[0].p === 60 && A.d.guias[2].p === 130 && A.d.guias[1].p === 30, `guias editadas: ${A.d.guias.map((g) => g.p)}`);
+      K['view.clearSelectedGuides'].run(A); assert(A.d.guias.length === 1 && !A.d.guias[0].v, 'só a horizontal ficou');
+      // fontes ausentes
+      await waitFor(() => A.fontes?.length, 5000, 'lista de fontes');
+      const t = D.camada({ tipo: 'texto', nome: 'Texto', px: new Plano(4), txt: { ...A.op.type, fonte: 'Fonte Que Não Existe', t: 'Olá', tam: 30, cor: '#000000', x: 10, y: 60 } }); redesenhar(t); A.d.camadas.push(t); A.mudou();
+      assert(K['type.resolveMissingFonts'].on(A), 'fonte ausente detectada'); K['type.replaceAllMissingFonts'].run(A); assert(A.fontes.includes(t.txt.fonte) && !K['type.replaceAllMissingFonts'].on(A), `trocada por ${t.txt.fonte}`);
+      // marcador de escala
+      A.d.escala = { px: 10, log: 1, unid: 'cm' }; const n0 = A.d.camadas.length; r = K['image.analysis.placeScaleMarker'].run(A); await ok(); await r;
+      const mk = A.d.camadas.find((c) => c.nome === 'Marcador de escala de medida'), lm = mk?.px.limites(); assert(A.d.camadas.length === n0 + 1 && lm && lm.w >= 39 && lm.w <= 45, `marcador: ${JSON.stringify(lm)}`);
+      // pontos de dados, extras e pixel art
+      r = K['image.analysis.selectDataPoints'].run(A); await ok(); await r; r = K['view.show.showExtrasOptions'].run(A); await ok(); await r;
+      K['view.pixelArtPreview'].run(A); assert(K['view.pixelArtPreview'].ck(A), 'pixel art ligado'); K['view.pixelArtPreview'].run(A);
+      // descontaminar: borda verde semitransparente junto de vermelho opaco
+      const b = new Uint8ClampedArray(200 * 100 * 4); for (let y = 0; y < 100; y++) for (let x = 0; x < 60; x++) b.set(x < 50 ? [220, 0, 0, 255] : [0, 255, 0, 120], (y * 200 + x) * 4);
+      const hc = D.camada({ nome: 'Recorte', px: dePixels(200, 100, b) }); D.inserir(A.d, hc); A.d.ativas = [hc.id]; A.mudou();
+      r = K['layer.matting.colorDecontaminate'].run(A); await ok(); await r; const px = hc.px.ler(52, 10, 1, 1); assert(px[0] > 200 && px[1] < 10 && px[3] === 120, `halo: ${[...px]}`);
+      // anotações de outro .psd e modo gravado no .psd
+      A.d.notas.push({ x: 20, y: 20, t: 'Revisar o céu', autor: 'autoteste' }); r = K['image.mode.indexedColor'].run(A); await ok(); (await waitFor(() => [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === 'Achatar'), 3000, 'pergunta Achatar')).click(); await r;
+      const psd = `${home}/Documents/notas.psd`; A.s.path = psd; assert(await A.salvar(), 'salvar .psd');
+      A.docs.length = 0; A.i = -1; await A.abrir(psd); assert(A.d.modo === 'indexada' && A.d.pal?.length && A.d.escala?.unid === 'cm', `modo no .psd: ${A.d.modo}`);
+      A.abrirDoc(D.novoDoc({ w: 200, h: 100 })); await K['file.import.notes'].run(A, { path: psd }); assert(A.d.notas.length === 1 && A.d.notas[0].t === 'Revisar o céu', 'anotação importada');
+      // Vetor
+      wm.open('studio'); const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin() !== w && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
+      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      const V = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => V.s?.vista.pronta, 4000, 'prancheta');
+      const VD = await import('../studio/vetor/doc.js'), C = await import('../studio/caminho.js'), { COMANDOS: KV, predefsGrade } = await import('../studio/vetor/comandos.js');
+      const ret = (x, y, w0, h0, fill) => VD.obj({ ...VD.AP, tipo: 'cam', fill, stroke: null, subs: C.retangulo(x, y, w0, h0) }), cs = [ret(10, 10, 40, 40, '#ff0000'), ret(60, 10, 40, 40, '#f00a0a'), ret(110, 10, 40, 40, '#0000ff'), ret(10, 80, 100, 0.2, '#000000')];
+      V.d.camadas[0].filhos.push(...cs); V.d.sel = cs.slice(0, 3).map((o) => o.id); V.mudou(); V.mudouSel();
+      r = KV['ui.indexedColorDialog'].run(V); const nc = await waitFor(() => V.host.querySelector('.es-dlg input[aria-label="Cores"]'), 2000, 'campo cores'); nc.value = '2'; nc.dispatchEvent(new Event('input')); nc.dispatchEvent(new Event('change')); await ok(V); await r;
+      assert(new Set(cs.slice(0, 3).map((o) => o.fill)).size === 2 && cs[0].fill === cs[1].fill, `cores indexadas: ${cs.map((o) => o.fill)}`);
+      r = KV['select.object.hairlineSlivers'].run(V); await ok(V); await r; assert(V.d.sel.length === 1 && V.d.sel[0] === cs[3].id, 'fiapo selecionado');
+      Object.assign(V.d.camadas[0], { modelo: true, trava: true, naoImp: true, op: 0.5 }); assert(KV['view.template'].rotulo(V) === 'Ocultar Modelo', 'rótulo'); KV['view.template'].run(V); assert(!V.d.camadas[0].vis && KV['view.template'].rotulo(V) === 'Mostrar Modelo', 'modelo oculto'); KV['view.template'].run(V);
+      KV['perspective.grid.lockStation'].run(V); assert(KV['perspective.grid.lockStation'].ck(V) && V.d.persp.est, 'ponto de estação bloqueado');
+      localStorage.removeItem('studio-vetor-grades'); r = KV['ui.savePerspectivePreset'].run(V); await ok(V); await r; assert(predefsGrade().length === 1 && predefsGrade()[0].G.est, 'grade salva');
+      V.d.persp = null; KV['ui.perspectivePresetsDialog'].run(V); (await waitFor(() => V.host.querySelector('.es-lista-predef [role="option"]'), 2000, 'grade na lista')).click(); await ok(V); assert(V.d.persp?.est, 'grade aplicada');
+      KV['window.panel'].run(V, { panel: 'colorWheel' }); assert(await waitFor(() => V.host.querySelector('canvas.es-roda'), 3000, 'Roda de cores'), 'painel');
+      // Página
+      const PC = await import('../studio/pagina/comandos.js'); PC.gravarPredefsPdf([{ nome: 'Gráfica do autoteste', ppi: '150', sang: true, marcas: true, esp: false }]);
+      wm.open('studio'); const w3 = await waitFor(() => !antesDela.has(focusedWin()) && ![w, w2].includes(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Página"]') && focusedWin(), 6000, 'janela da Página');
+      w3.querySelector('[aria-label="Novo Página"]').click(); const B = (await waitFor(() => w3.querySelector('.studio').excEditor, 6000, 'editor da Página')).A; await waitFor(() => B.s?.vista.pronta, 4000, 'página');
+      PC.COMANDOS['file.export'].run(B); const sp = await waitFor(() => B.host.querySelector('.es-dlg select[aria-label="Predefinição de PDF"]'), 3000, 'campo Predefinição de PDF'); sp.value = '0'; sp.dispatchEvent(new Event('change'));
+      assert(B.host.querySelector('.es-dlg select[aria-label="Imagens: reduzir para"]').value === '150', 'a predefinição preencheu os campos'); [...B.host.querySelectorAll('.es-dlg button')].find((x) => x.textContent === 'Cancelar').click();
+      return 'guias movidas e limpas, fonte trocada, marcador de 4 cm, halo vermelho, modo e anotação no .psd; 3 cores → 2, fiapo, modelo, grade salva e aplicada, Roda de cores; PDF a 150 ppi pela predefinição';
+    } finally {
+      KS.forEach((k, i) => (guardado[i] == null ? localStorage.removeItem(k) : localStorage.setItem(k, guardado[i])));
+      for (const x of [...document.querySelectorAll('#windows .win')].filter((x) => !antesDela.has(x))) {
+        x.querySelector('.win-ctl .c')?.click();
+        for (let k = 0; k < 20 && document.body.contains(x); k++) { const b = [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === 'Fechar sem salvar'); if (b) b.click(); await sleep(100); }
+      }
+    }
+  });
+
   await step('Estúdio › comum: corretor do macOS, ação gravada e repetida, texto encadeado salvo e reaberto', async () => {
     const r = await invoke('studio_ortografia', { texto: 'Uma frase com erroo de digitaçao.', idioma: 'pt_BR' }), erradas = r.erros.map(([a, b]) => 'Uma frase com erroo de digitaçao.'.slice(a, a + b));
     assert(erradas.includes('erroo') && !erradas.includes('frase'), `corretor: ${JSON.stringify(erradas)}`); const sug = await invoke('studio_sugestoes', { palavra: 'erroo', idioma: 'pt_BR' }); assert(sug.includes('erro'), `sugestões: ${sug.slice(0, 5)}`);

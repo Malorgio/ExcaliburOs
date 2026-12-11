@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 608 itens: 519 feitos, 33 parciais, 56 faltam; 70 fora do produto (não aparecem; decisão #163).
+- Menus: 608 itens: 529 feitos, 35 parciais, 44 faltam; 70 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 68 de 68.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -119,7 +119,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | – | Automatizar › Criar droplet… |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ◐ | Automatizar › Cortar e endireitar fotos |  | Separa as fotos e corta cada uma; não gira. |
 | ✓ | Automatizar › Folha de contato II… |  |  |
-| · | Automatizar › Alteração de modo condicional… |  |  |
+| ✓ | Automatizar › Alteração de modo condicional… |  |  |
 | ✓ | Automatizar › Ajustar imagem… |  |  |
 | ◐ | Automatizar › Correção de lente… |  | Só correção manual, sem perfis de lente. |
 | · | Automatizar › Mesclar para HDR Pro… |  |  |
@@ -134,7 +134,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | – | Scripts › Procurar… |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | · | Importar › Conjuntos de dados variáveis… |  |  |
 | – | Importar › Quadros de vídeo em camadas… |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
-| · | Importar › Anotações… |  |  |
+| ◐ | Importar › Anotações… |  | Lê as anotações de arquivos .psd salvos pelo Estúdio. |
 | ◐ | Informações do arquivo… | ⌥⇧⌘I | Só leitura. |
 | ✓ | Imprimir… | ⌘P |  |
 | ✓ | Imprimir uma cópia | ⌥⇧⌘P |  |
@@ -224,7 +224,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ◐ | Modo › Bitmap |  | Fica em preto e branco; a pintura depois da conversão não fica presa às duas cores. |
 | ◐ | Modo › Tons de cinza |  | Tira a cor de todas as camadas; o documento continua em RGB. |
 | – | Modo › Duotônico |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
-| ◐ | Modo › Cores indexadas |  | A pintura depois da conversão não fica presa à paleta; o modo volta a RGB ao reabrir o .psd. |
+| ◐ | Modo › Cores indexadas |  | A pintura depois da conversão não fica presa à paleta. |
 | ✓ | Modo › Cor RGB |  |  |
 | – | Modo › Cor CMYK |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | – | Modo › Cor Lab |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
@@ -277,11 +277,11 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Aplicar conjunto de dados… |  |  |
 | – | Trapping… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Análise › Definir escala de medida… |  |  |
-| · | Análise › Selecionar pontos de dados › Personalizado… |  |  |
+| ✓ | Análise › Selecionar pontos de dados › Personalizado… |  |  |
 | ✓ | Análise › Registrar medidas |  |  |
 | ✓ | Análise › Ferramenta Régua |  |  |
 | ✓ | Análise › Ferramenta Contagem |  |  |
-| · | Análise › Inserir marcador de escala… |  |  |
+| ✓ | Análise › Inserir marcador de escala… |  |  |
 
 ## Camada
 
@@ -453,7 +453,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Mesclar camadas | ⌘E |  |
 | ✓ | Mesclar visíveis | ⇧⌘E |  |
 | ✓ | Achatar imagem |  |  |
-| · | Halo › Descontaminar cores… |  |  |
+| ✓ | Halo › Descontaminar cores… |  |  |
 | ✓ | Halo › Remover franja… |  |  |
 | ✓ | Halo › Remover halo preto |  |  |
 | ✓ | Halo › Remover halo branco |  |  |
@@ -531,8 +531,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | – | Opções de idioma › Recursos do Oriente Médio |  | Composição de idiomas do Leste Asiático e do Oriente Médio: o produto é em português; volta se houver tradução para esses idiomas. |
 | – | Opções de idioma › Compositor do Oriente Médio e Sul da Ásia |  | Composição de idiomas do Leste Asiático e do Oriente Médio: o produto é em português; volta se houver tradução para esses idiomas. |
 | ✓ | Atualizar todas as camadas de texto |  |  |
-| · | Substituir todas as fontes ausentes |  |  |
-| · | Resolver fontes ausentes… |  |  |
+| ✓ | Substituir todas as fontes ausentes |  |  |
+| ✓ | Resolver fontes ausentes… |  |  |
 | ✓ | Colar Lorem Ipsum |  |  |
 | ✓ | Carregar estilos de texto padrão |  |  |
 | ✓ | Salvar estilos de texto padrão |  |  |
@@ -701,7 +701,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Mostrar › Demarcador de destino | ⇧⌘H |  |
 | ✓ | Mostrar › Grade | ⌘' |  |
 | ✓ | Mostrar › Guias | ⌘; |  |
-| · | Mostrar › Guias da tela de pintura |  |  |
+| ✓ | Mostrar › Guias da tela de pintura |  |  |
 | · | Mostrar › Guias da prancheta |  |  |
 | ✓ | Mostrar › Contagem |  |  |
 | ✓ | Mostrar › Guias inteligentes |  |  |
@@ -712,7 +712,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Mostrar › Malha |  |  |
 | · | Mostrar › Editar alfinetes |  |  |
 | ✓ | Mostrar › Tudo |  |  |
-| · | Mostrar › Opções de exibição de extras… |  |  |
+| ✓ | Mostrar › Opções de exibição de extras… |  |  |
 | ✓ | Réguas | ⌘R |  |
 | ✓ | Encaixar | ⇧⌘; |  |
 | ✓ | Encaixar em › Guias |  |  |
@@ -721,10 +721,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | – | Encaixar em › Fatias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
 | ✓ | Encaixar em › Limites do documento |  |  |
 | ✓ | Encaixar em › Tudo |  |  |
-| · | Guias › Editar guias selecionadas |  |  |
+| ◐ | Guias › Editar guias selecionadas |  | Posição e orientação; a cor é a das Preferências, igual para todas as guias. |
 | ✓ | Guias › Bloquear guias | ⌥⌘; |  |
 | ✓ | Guias › Limpar guias |  |  |
-| · | Guias › Limpar guias selecionadas |  |  |
+| ✓ | Guias › Limpar guias selecionadas |  |  |
 | · | Guias › Limpar guias da prancheta selecionada |  |  |
 | ✓ | Guias › Limpar guias da tela de pintura |  |  |
 | ✓ | Guias › Nova guia… |  |  |
@@ -733,7 +733,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | – | Bloquear fatias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
 | – | Limpar fatias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
 | ✓ | Visualização de padrão |  |  |
-| · | Visualização de pixel art |  |  |
+| ✓ | Visualização de pixel art |  |  |
 
 ## Janela
 

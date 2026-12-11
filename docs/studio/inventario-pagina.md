@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 374 itens: 349 feitos, 6 parciais, 19 faltam; 26 fora do produto (não aparecem; decisão #163).
+- Menus: 374 itens: 350 feitos, 6 parciais, 18 faltam; 26 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 32 de 32.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -65,7 +65,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | – | Predefinições de PDF › [PDF/X-4:2008]… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Predefinições de PDF › [Qualidade gráfica]… |  |  |
 | ✓ | Predefinições de PDF › [Menor tamanho de arquivo]… |  |  |
-| · | Predefinições de PDF › Definir… |  |  |
+| ✓ | Predefinições de PDF › Definir… |  |  |
 | ✓ | Exportar… | ⌘E |  |
 | ✓ | Predefinições de documento › [Padrão]… |  |  |
 | ✓ | Predefinições de documento › Definir… |  |  |

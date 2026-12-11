@@ -75,10 +75,12 @@ export function medir(m, w, h, k = 1) {
   return { area: area * k * k, perimetro: per * k, largura: (x1 - x0 + 1) * k, altura: (y1 - y0 + 1) * k, cx: (sx / area) * k, cy: (sy / area) * k, pixels: area };
 }
 
-/** Registro de medidas em CSV (separador ;, vírgula decimal, como a planilha em pt-BR abre). */
-export function csvMedidas(l) {
-  const n = (v) => String(+v.toFixed(3)).replace('.', ',');
-  return ['Rótulo;Documento;Área;Perímetro;Largura;Altura;Centro X;Centro Y;Unidade', ...l.map((r) => [r.rotulo, r.doc, ...['area', 'perimetro', 'largura', 'altura', 'cx', 'cy'].map((k) => n(r[k])), r.unid].map((c) => (/[;"\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c)).join(';'))].join('\n') + '\n';
+/** Pontos de dados que o registro de medidas mostra (Selecionar pontos de dados › Personalizado). */
+export const PONTOS = [['area', 'Área'], ['perimetro', 'Perímetro'], ['largura', 'Largura'], ['altura', 'Altura'], ['cx', 'Centro X'], ['cy', 'Centro Y']];
+/** Registro de medidas em CSV (separador ;, vírgula decimal, como a planilha em pt-BR abre); `cols` = chaves de PONTOS. */
+export function csvMedidas(l, cols = PONTOS.map((p) => p[0])) {
+  const n = (v) => String(+v.toFixed(3)).replace('.', ','), P = PONTOS.filter(([k]) => cols.includes(k));
+  return [['Rótulo', 'Documento', ...P.map((p) => p[1]), 'Unidade'].join(';'), ...l.map((r) => [r.rotulo, r.doc, ...P.map(([k]) => n(r[k])), r.unid].map((c) => (/[;"\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c)).join(';'))].join('\n') + '\n';
 }
 
 /** As 216 cores “seguras para a web” (6 níveis por canal). */
@@ -94,3 +96,15 @@ export function trocarCores(rgba, de, para) {
 /** Tabela de cores .act: 256 trios RGB e, no fim, o número de cores (2 bytes) e o índice transparente (0xFFFF = nenhum). */
 export function paraAct(pal) { const b = new Uint8Array(772); pal.slice(0, 256).forEach((c, i) => b.set(c, i * 3)); const n = Math.min(256, pal.length); b[768] = n >> 8; b[769] = n & 255; b[770] = b[771] = 255; return b; }
 export function deAct(b) { if (b.length < 768) throw new Error('Tabela .act inválida.'); const n = b.length >= 770 ? (b[768] << 8) | b[769] || 256 : 256, o = []; for (let i = 0; i < Math.min(256, n); i++) o.push([b[i * 3], b[i * 3 + 1], b[i * 3 + 2]]); return o; }
+
+/** Descontaminar cores: nas bordas semitransparentes, puxa a cor para a do pixel opaco mais próximo (até `raio` px). */
+export function descontaminar(rgba, w, h, k = 1, raio = 8) {
+  const n = w * h, cor = new Float32Array(n * 3), sabe = new Uint8Array(n), o = rgba.slice();
+  for (let i = 0; i < n; i++) if (rgba[i * 4 + 3] === 255) { sabe[i] = 1; for (let z = 0; z < 3; z++) cor[i * 3 + z] = rgba[i * 4 + z]; }
+  for (let r = 0; r < raio; r++) {
+    const novo = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (sabe[i]) continue; let s0 = 0, s1 = 0, s2 = 0, c = 0; for (const [X, Y] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) { if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = Y * w + X; if (sabe[j] !== 1) continue; s0 += cor[j * 3]; s1 += cor[j * 3 + 1]; s2 += cor[j * 3 + 2]; c++; } if (c) novo.push([i, s0 / c, s1 / c, s2 / c]); }
+    if (!novo.length) break; for (const [i, a, b, c] of novo) { cor[i * 3] = a; cor[i * 3 + 1] = b; cor[i * 3 + 2] = c; sabe[i] = 2; } for (const [i] of novo) sabe[i] = 1;
+  }
+  for (let i = 0; i < n; i++) { const a = rgba[i * 4 + 3]; if (!a || a === 255 || !sabe[i]) continue; for (let z = 0; z < 3; z++) o[i * 4 + z] = rgba[i * 4 + z] + (cor[i * 3 + z] - rgba[i * 4 + z]) * k; }
+  return o;
+}

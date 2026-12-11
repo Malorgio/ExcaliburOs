@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 659 itens: 578 feitos, 15 parciais, 66 faltam; 60 fora do produto (não aparecem; decisão #163).
+- Menus: 659 itens: 585 feitos, 15 parciais, 59 faltam; 60 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 60 de 60.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -138,7 +138,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Editar Cores › Mesclar Verticalmente |  |  |
 | – | Editar Cores › Converter para CMYK |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Editar Cores › Converter para Escala de Cinza |  |  |
-| · | Editar Cores › Converter para Cores Indexadas… |  |  |
+| ✓ | Editar Cores › Converter para Cores Indexadas… |  |  |
 | · | Editar Cores › Converter para RGB |  |  |
 | ✓ | Editar Cores › Inverter Cores |  |  |
 | – | Editar Cores › Sobreimpressão de Preto… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
@@ -148,7 +148,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | – | Predefinições de Impressão… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | · | Predefinições de PDF… |  |  |
 | · | Predefinições de vetorização… |  |  |
-| · | Predefinições de Grade de Perspectiva… |  |  |
+| ✓ | Predefinições de Grade de Perspectiva… |  |  |
 | – | Configurações de Cor… | ⇧⌘K | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | – | Atribuir Perfil… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | – | Atualizar Perfil do Monitor |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
@@ -428,7 +428,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Objeto › Máscaras de Recorte |  |  |
 | – | Objeto › Fatias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
 | ✓ | Objeto › Pontos Soltos |  |  |
-| · | Objeto › Fiapos… |  |  |
+| ✓ | Objeto › Fiapos… |  |  |
 | ✓ | Objeto › Abrir Caminhos |  |  |
 | ✓ | Objeto › Não Alinhado à Grade de Pixels |  |  |
 | ✓ | Objeto › Todos os Objetos de Texto |  |  |
@@ -635,7 +635,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | – | Mostrar Tesselação de Impressão |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | – | Ocultar Fatias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
 | – | Bloquear Fatias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
-| · | Ocultar Modelo | ⇧⌘W |  |
+| ✓ | Ocultar Modelo | ⇧⌘W |  |
 | ✓ | Réguas › Mostrar Réguas | ⌘R |  |
 | ✓ | Réguas › Mudar para Réguas Globais | ⌥⌘R |  |
 | – | Réguas › Mostrar Réguas de Vídeo |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
@@ -655,7 +655,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Grade de Perspectiva › Mostrar Réguas |  |  |
 | ✓ | Grade de Perspectiva › Ajustar à Grade |  |  |
 | ✓ | Grade de Perspectiva › Bloquear Grade |  |  |
-| · | Grade de Perspectiva › Bloquear Ponto de Estação |  |  |
+| ✓ | Grade de Perspectiva › Bloquear Ponto de Estação |  |  |
 | ✓ | Grade de Perspectiva › Definir Grade… |  |  |
 | ✓ | Grade de Perspectiva › Perspectiva de Um Ponto › [1P-Normal View] |  |  |
 | ✓ | Grade de Perspectiva › Perspectiva de Um Ponto › [1P-Low View] |  |  |
@@ -668,7 +668,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Grade de Perspectiva › Perspectiva de Três Pontos › [3P-Normal View] |  |  |
 | ✓ | Grade de Perspectiva › Perspectiva de Três Pontos › [3P-Low View] |  |  |
 | ✓ | Grade de Perspectiva › Perspectiva de Três Pontos › (lista do documento) | | |
-| · | Grade de Perspectiva › Salvar Grade como Predefinição… |  |  |
+| ✓ | Grade de Perspectiva › Salvar Grade como Predefinição… |  |  |
 | ✓ | Mostrar Grade | ⌘' |  |
 | ✓ | Ajustar à Grade | ⇧⌘' |  |
 | ✓ | Ajustar ao Pixel |  |  |
@@ -756,7 +756,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Propriedades CSS |  |  |
 | ✓ | Rastreamento de Imagem |  |  |
 | – | Redigitar |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
-| · | Roda de Cores |  |  |
+| ✓ | Roda de Cores |  |  |
 | ✓ | Símbolos | ⇧⌘F11 |  |
 | · | Temas de Cores |  |  |
 | ✓ | Texto › Caractere | ⌘T |  |

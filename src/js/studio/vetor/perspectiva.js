@@ -83,7 +83,7 @@ export function alcas(G) {
 export function arrastar(G, id, x, y) {
   const N = { ...G, o: { ...G.o } };
   if (id === 'o') N.o = { x, y }; else if (id === 'k') N.k = Math.max(1, (G.o.y - y) / G.n);
-  else if (id === 'vl' || id === 'vr' || id === 'vc') { N[id] = x; N.hz = Math.min(y, G.o.y - 1); }
+  else if (id === 'vl' || id === 'vr' || id === 'vc') { N[id] = x; N.hz = Math.min(y, G.o.y - 1); if (G.est && id !== 'vc') { const o = id === 'vl' ? 'vr' : 'vl'; N[o] = G[o] + (x - G[id]); } } // ponto de estação bloqueado: os dois pontos de fuga andam juntos
   else if (id === 'dl' || id === 'dr') { // profundidade: posição t ao longo do caminho até o ponto de fuga
     const V = { x: id === 'dl' ? (G.tipo === 1 ? G.vc : G.vl) : G.vr, y: G.hz }, A = G.o, dx = V.x - A.x, dy = V.y - A.y, t = Math.min(0.97, Math.max(0.03, ((x - A.x) * dx + (y - A.y) * dy) / (dx * dx + dy * dy || 1)));
     N[id] = (G.n * (1 - t)) / t;

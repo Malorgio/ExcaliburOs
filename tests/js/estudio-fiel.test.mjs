@@ -65,3 +65,21 @@ test('ajustar ao ponto: âncoras visíveis, fora da seleção, e o mais perto de
   assert.deepEqual(C.pontoPerto(P, 31, 28, 5), [30, 30]); assert.equal(C.pontoPerto(P, 40, 40, 5), null);
   assert.deepEqual(C.pontoPerto([[0, 0], [3, 0]], 2, 0, 5), [3, 0], 'o mais perto');
 });
+
+test('descontaminar: a borda semitransparente puxa a cor do interior opaco; o resto não muda', () => {
+  const w = 5, h = 1, p = new Uint8ClampedArray(w * 4); p.set([200, 0, 0, 255, 200, 0, 0, 255, 0, 255, 0, 128, 9, 9, 9, 0, 9, 9, 9, 0]);
+  const o = M.descontaminar(p, w, h, 1); assert.deepEqual([...o.slice(8, 12)], [200, 0, 0, 128]); assert.deepEqual([...o.slice(0, 4)], [200, 0, 0, 255]); assert.deepEqual([...o.slice(12, 16)], [9, 9, 9, 0]);
+  const meio = M.descontaminar(p, w, h, 0.5); assert.deepEqual([...meio.slice(8, 11)], [100, 128, 0]);
+});
+
+test('pontos de dados: o CSV só leva as colunas escolhidas', () => {
+  const l = [{ rotulo: 'M1', doc: 'x', unid: 'px', area: 4, perimetro: 8, largura: 2, altura: 2, cx: 1, cy: 1 }];
+  assert.equal(M.csvMedidas(l, ['area', 'cy']), 'Rótulo;Documento;Área;Centro Y;Unidade\nM1;x;4;1;px\n');
+  assert.deepEqual(M.PONTOS.map((p) => p[0]), ['area', 'perimetro', 'largura', 'altura', 'cx', 'cy']);
+});
+
+test('grade de perspectiva: com o ponto de estação bloqueado, os dois pontos de fuga andam juntos', async () => {
+  const PE = await import('../../src/js/studio/vetor/perspectiva.js'), G = PE.padrao({ x: 0, y: 0, w: 600, h: 400 });
+  const solto = PE.arrastar(G, 'vl', G.vl + 50, G.hz); assert.equal(solto.vr, G.vr);
+  const preso = PE.arrastar({ ...G, est: true }, 'vl', G.vl + 50, G.hz); assert.equal(preso.vr, G.vr + 50); assert.equal(preso.vl, G.vl + 50);
+});

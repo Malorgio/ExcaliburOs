@@ -1,6 +1,7 @@
 // Comandos do Vetor: id do item de menu → ação. Quem não está aqui aparece no menu, desabilitado.
 import { pickSave, pickFile } from '../../api.js';
-import { dialogo } from '../ui.js';
+import { dialogo, janela } from '../ui.js';
+import { el } from '../../util.js';
 import { buscarComandos } from '../paleta.js';
 import { hex2rgb, rgb2hex, rgb2hsb, hsb2rgb, luma } from '../cor.js';
 import * as C from '../caminho.js';
@@ -15,6 +16,7 @@ import { instalarComum, itensEspacos, guardarPrefs } from '../comum.js';
 import { verificar, editarDicionario } from '../ortografia.js';
 import { instalar } from './comandos2.js';
 import { instalar3 } from './comandos3.js';
+import { paleta as paletaDe, maisProxima } from '../foto/modos.js';
 
 const doc = (A) => !!A.s, S = (A) => (A.s ? D.selecionados(A.d) : []), ed = (A) => S(A).filter((o) => D.editavel(A.d, o)), sel = (A) => ed(A).length > 0, dois = (A) => ed(A).length > 1;
 const folhas = (A, l = ed(A)) => l.flatMap((o) => [...D.todos([o])]).filter((o) => !o.filhos), cams = (A) => folhas(A).filter((o) => o.tipo === 'cam'), txs = (A) => folhas(A).filter((o) => o.tipo === 'texto'), temC = (A) => cams(A).length > 0, temT = (A) => txs(A).length > 0;
@@ -217,7 +219,7 @@ delete COMANDOS['view.gradientAnnotator'];
 
 // ---------- janela
 const barra = (q, rotulo) => ({ run: (A) => { const n = A.host.querySelector(q); n.style.display = n.style.display === 'none' ? '' : 'none'; A.palco.medir(); }, ck: (A) => A.host.querySelector(q)?.style.display !== 'none', on: () => true, rotulo: rotulo && (() => rotulo) });
-export const PAINEIS = ['align', 'swatches', 'appearance', 'layers', 'color', 'gradient', 'history', 'info', 'pathfinder', 'artboards', 'navigator', 'properties', 'character', 'paragraph', 'stroke', 'transform', 'transparency', 'glyphs', 'brushes', 'symbols', 'graphicStyles', 'charStyles', 'paraStyles', 'docInfo', 'cssProperties', 'colorGuide', 'actions', 'attributes', 'links', 'imageTrace', 'magicWand', 'assetExport'];
+export const PAINEIS = ['align', 'swatches', 'appearance', 'layers', 'color', 'gradient', 'history', 'info', 'pathfinder', 'artboards', 'navigator', 'properties', 'character', 'paragraph', 'stroke', 'transform', 'transparency', 'glyphs', 'brushes', 'symbols', 'graphicStyles', 'charStyles', 'paraStyles', 'docInfo', 'cssProperties', 'colorGuide', 'colorWheel', 'actions', 'attributes', 'links', 'imageTrace', 'magicWand', 'assetExport'];
 COMANDOS['window.panel'] = { run: (A, a) => A.casca.mostrarPainel(a.panel), ck: (A, a) => !!A.casca?.painelVisivel(a.panel), on: () => true, aceita: (a) => PAINEIS.includes(a?.panel) }; COMANDOS['window.control'] = barra('.es-opcoes'); COMANDOS['window.toolbar'] = barra('.es-ferr'); COMANDOS['window.workspace.reset'] = { run: (A) => A.casca.redefinir(), on: () => true };
 const hs = (h, s, b) => rgb2hex(...hsb2rgb(h, s, b).map(Math.round)), BIB = { 'Web Safe 216': () => { const o = []; for (const r of [0, 51, 102, 153, 204, 255]) for (const g of [0, 51, 102, 153, 204, 255]) for (const b of [0, 51, 102, 153, 204, 255]) o.push(rgb2hex(r, g, b)); return o; }, 'Grays and Neutrals': () => [...Array.from({ length: 11 }, (_, i) => hs(0, 0, i * 10)), ...Array.from({ length: 10 }, (_, i) => hs(35, 12, 15 + i * 9)), ...Array.from({ length: 10 }, (_, i) => hs(215, 12, 15 + i * 9))], 'Earth Tones': () => [18, 28, 38, 48, 80, 100].flatMap((h) => [30, 45, 60, 75].map((b) => hs(h, 55, b))), 'Skin Tone Ramps': () => [14, 20, 26].flatMap((h) => Array.from({ length: 8 }, (_, i) => hs(h, 62 - i * 6, 28 + i * 10))), Pastels: () => Array.from({ length: 24 }, (_, i) => hs(i * 15, 24, 98)), Brights: () => Array.from({ length: 24 }, (_, i) => hs(i * 15, 88, 98)) };
 COMANDOS['window.swatchLibrary'] = { run: (A, a) => { A.bib = { n: a.q, l: BIB[a.q]() }; if (!A.casca.painelVisivel('swatches')) A.casca.mostrarPainel('swatches'); A.casca.atualizar(); }, on: () => true, aceita: (a) => !!BIB[a?.q] }; COMANDOS['swatch.resetDefaults'] = { run: (A) => { A.bib = null; A.amostrasPadrao(); }, on: () => true };
@@ -255,6 +257,31 @@ reg({
   'object.mesh.release':{ run: (A) => { for (const o of cams(A)) if (o.malha) { const c = o.malha.p[0][0].c; delete o.malha; o.fill = c; } fim(A, 'Expandir malha em preenchimento'); }, on: (A) => cams(A).some((o) => o.malha) },
 }, temC);
 
+// ---------- cores indexadas, fiapos e camadas de modelo
+/** Todas as cores (preenchimento, traçado e paradas de degradê) dos objetos. */
+const coresDe = (l) => { const o = []; const g = (p) => { if (typeof p === 'string' && p[0] === '#') o.push(p); else if (p?.ps) for (const x of p.ps) if (typeof x.c === 'string') o.push(x.c); }; for (const x of l) { g(x.fill); g(x.stroke); } return o; };
+reg({
+  'ui.indexedColorDialog': { on: sel, run: async (A) => {
+    const l = coresDe(folhas(A)), u = [...new Set(l.map((c) => c.toLowerCase()))]; if (!u.length) return A.aviso('A seleção não tem cores sólidas.');
+    const v = await dialogo(A.host, { titulo: 'Converter para cores indexadas', ok: 'Converter', campos: [{ k: 'n', tipo: 'num', rotulo: 'Cores', padrao: Math.min(8, u.length), min: 1, max: 256 }, { tipo: 'nota', rotulo: `A seleção usa ${u.length} ${u.length === 1 ? 'cor' : 'cores'}; cada uma vira a mais próxima da paleta reduzida.` }] }); if (!v) return;
+    const b = new Uint8ClampedArray(l.length * 4); l.forEach((c, i) => b.set([...hex2rgb(c), 255], i * 4)); const pal = paletaDe(b, Math.round(v.n));
+    cores(A, (c) => (typeof c === 'string' && c[0] === '#' ? rgb2hex(...pal[maisProxima(pal, ...hex2rgb(c))]) : c), 'Converter para cores indexadas');
+  } },
+}, doc);
+reg({
+  'select.object.hairlineSlivers': { run: async (A) => { const v = await dialogo(A.host, { titulo: 'Selecionar fiapos', campos: [N('w', 'Largura menor que', 0.5, { min: 0.001, max: 100, ...pt })] }); if (!v) return; const l = fol(A).filter((o) => { if (o.tipo !== 'cam') return false; const b = D.caixa(o); return b && Math.min(b.w, b.h) < v.w; }); poe(A, l); A.aviso(l.length ? `${l.length} ${l.length === 1 ? 'fiapo selecionado' : 'fiapos selecionados'}.` : 'Nenhum fiapo.'); } },
+  'view.template': { on: (A) => doc(A) && A.d.camadas.some((c) => c.modelo), run: (A) => { const l = A.d.camadas.filter((c) => c.modelo), mostrar = l.some((c) => !c.vis); for (const c of l) c.vis = mostrar; A.mudou(); A.registrar(mostrar ? 'Mostrar modelo' : 'Ocultar modelo'); A.casca.atualizar(); }, rotulo: (A) => (A.d?.camadas.some((c) => c.modelo && c.vis) ? 'Ocultar Modelo' : 'Mostrar Modelo') },
+}, doc);
+const PGK = 'studio-vetor-grades';
+export const predefsGrade = () => { try { const l = JSON.parse(localStorage.getItem(PGK)); return Array.isArray(l) ? l.filter((x) => x?.nome && x.G) : []; } catch { return []; } };
+export const gravarPredefsGrade = (l) => localStorage.setItem(PGK, JSON.stringify(l));
+/** Editar › Predefinições de Grade de Perspectiva: aplicar ou excluir as salvas. */
+function predefsGradeJanela(A) {
+  const lista = el('div', { class: 'es-lista-predef', role: 'listbox', 'aria-label': 'Predefinições de grade' }); let at = -1;
+  const pintar = () => { lista.replaceChildren(); const l = predefsGrade(); if (!l.length) lista.append(el('p', { class: 'muted es-nota', text: 'Nenhuma predefinição. Use Exibir › Grade de Perspectiva › Salvar Grade como Predefinição.' })); l.forEach((q, i) => lista.append(el('button', { class: 'es-linha' + (i === at ? ' on' : ''), role: 'option', 'aria-selected': String(i === at), text: `${q.nome} — ${q.G.tipo === 1 ? 'um ponto' : 'dois pontos'}`, onclick: () => { at = i; pintar(); } }))); };
+  const j = janela(A.host, 'Predefinições de grade de perspectiva', lista, { larg: 380, botoes: [el('button', { class: 'btn', text: 'Excluir', onclick: () => { const l = predefsGrade(); if (at < 0 || !l[at]) return; l.splice(at, 1); at = -1; gravarPredefsGrade(l); pintar(); } }), el('span', { class: 'grow' }), el('button', { class: 'btn', text: 'Fechar', onclick: () => j.fechar() }), el('button', { class: 'btn primary', text: 'Aplicar', onclick: () => { const q = predefsGrade()[at]; if (!q || !A.d) return; A.d.persp = { ...JSON.parse(JSON.stringify(q.G)), ativo: A.d.persp?.ativo ?? 'esq' }; j.fechar(); mudouGrade(A, 'Predefinição de grade'); } })] });
+  pintar();
+}
 const grade = (A) => { if (!A.d.persp) A.d.persp = PE.padrao(A.d.pr[A.d.pa] || { x: 0, y: 0, w: 612, h: 792 }); return A.d.persp; };
 const mudouGrade = (A, nome) => { A.ver.persp = true; A.perspRefazer?.(); A.mudou(); A.registrar(nome); A.palco.sobrepor(); A.casca.atualizar(); };
 const chave = (k, nome) => ({ run: (A) => { const G = grade(A); G[k] = !G[k]; mudouGrade(A, nome); }, ck: (A) => !!A.d?.persp?.[k] });
@@ -262,6 +289,9 @@ reg({
   'perspective.grid.show': { run: (A) => { grade(A); A.ver.persp = !A.ver.persp; A.palco.sobrepor(); A.casca.atualizar(); }, rotulo: (A) => (A.ver.persp ? 'Ocultar Grade' : 'Mostrar Grade') },
   'perspective.grid.snap': chave('enc', 'Ajustar à grade'),
   'perspective.grid.lock': chave('trava', 'Bloquear grade'),
+  'perspective.grid.lockStation': chave('est', 'Bloquear ponto de estação'),
+  'ui.savePerspectivePreset': async (A) => { const l = predefsGrade(), v = await dialogo(A.host, { titulo: 'Salvar grade como predefinição', campos: [{ k: 'n', tipo: 'texto', rotulo: 'Nome', padrao: `Grade ${l.length + 1}` }] }); if (!v) return; const G = grade(A), { ativo, ...resto } = G; gravarPredefsGrade([...l.filter((x) => x.nome !== v.n.trim()), { nome: v.n.trim() || 'Grade', G: JSON.parse(JSON.stringify(resto)) }]); A.aviso('Predefinição salva.'); },
+  'ui.perspectivePresetsDialog': { on: () => true, run: (A) => predefsGradeJanela(A) },
   // predefinições: [1P/2P-Normal|Low|High View]; três pontos não existe aqui (o item fica desabilitado)
   'perspective.grid.preset': {
     run: (A, a = {}) => { const m = /\[(\d)P-(Normal|Low|High)/.exec(a.name || '') || [], tipo = +(a.kind || m[1] || 2), vista = { Low: 'baixa', High: 'alta' }[m[2]] || 'normal', ativo = A.d.persp?.ativo; A.d.persp = { ...PE.padrao(A.d.pr[A.d.pa] || { x: 0, y: 0, w: 612, h: 792 }, tipo, vista), ativo: ativo === undefined ? 'esq' : ativo }; mudouGrade(A, 'Predefinição de grade'); },

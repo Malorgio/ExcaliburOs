@@ -84,7 +84,7 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
     sobre(g, p) {
       const d = A.d, m = p.m(); if (A.extras) {
         if (A.ver.grade) { const S0 = A.pref.gradeSub; g.save(); g.strokeStyle = A.pref.gradeCor; for (const [st, al] of S0 > 1 && (A.pref.gradeEsp / S0) * A.v.z >= 5 ? [[A.pref.gradeEsp / S0, 0.25], [A.pref.gradeEsp, 0.45]] : [[A.pref.gradeEsp, 0.45]]) { if (st * A.v.z < 3) continue; g.globalAlpha = al; g.beginPath(); for (let x = 0; x <= d.w; x += st) { g.moveTo(...p.paraTela(x, 0, m)); g.lineTo(...p.paraTela(x, d.h, m)); } for (let y = 0; y <= d.h; y += st) { g.moveTo(...p.paraTela(0, y, m)); g.lineTo(...p.paraTela(d.w, y, m)); } g.stroke(); } g.restore(); }
-        if (A.ver.guias) desenharGuias(g, p, d.guias);
+        if (A.ver.guias) { desenharGuias(g, p, d.guias); const gs = (A.guiasSel || []).filter((x) => d.guias.includes(x)); if (gs.length) desenharGuias(g, p, gs, '#1f4fff'); }
         desenharPranchetas(g, p, m, d);
         if (A.ver.sel && d.sel && !A.semFormigas) { const k = d.sel.ver; if (A.s.cs !== k) { A.s.cs = k; const q = Math.max(1, Math.ceil(Math.sqrt((d.w * d.h) / 3e6))), l = S.contorno(S.lerSel(d), d.w, d.h, q), P = new Path2D(); for (let i = 0; i < l.length; i += 4) { P.moveTo(l[i], l[i + 1]); P.lineTo(l[i + 2], l[i + 3]); } A.s.cp = P; } const P = new Path2D(); P.addPath(A.s.cp, new DOMMatrix(m)); g.save(); g.lineWidth = 1; g.strokeStyle = '#fff'; g.stroke(P); g.setLineDash([4, 4]); g.lineDashOffset = -traco; g.strokeStyle = '#000'; g.stroke(P); g.restore(); if (!relogio) relogio = setInterval(() => { if (!A.s?.doc.sel || !A.casca.no.isConnected) { clearInterval(relogio); relogio = 0; return; } traco = (traco + 1) % 8; if (A.casca.no.closest('.win.focused') && !document.hidden) p.sobrepor(); }, 110); }
       }
@@ -101,7 +101,7 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
   A.lado = null; let celulasVivas = [];
   const desenharPassivo = (s) => (g, p) => {
     const d = s.doc, m = p.m(), D2 = p.dpr; g.save(); g.setTransform(D2 * m[0], D2 * m[1], D2 * m[2], D2 * m[3], D2 * m[4], D2 * m[5]);
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, d.w, d.h); g.imageSmoothingEnabled = s.vista.z < 1.5; g.drawImage(s.comp, 0, 0); g.restore();
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, d.w, d.h); g.imageSmoothingEnabled = s.vista.z < 1.5 && !A.pixelArte; g.drawImage(s.comp, 0, 0); g.restore();
   };
   function arranjar() {
     for (const c of celulasVivas) c.no.remove();
@@ -197,8 +197,8 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
   P.addEventListener('pointerdown', (e) => {
     if (!A.s || e.target.closest('textarea,button,input')) return; const p = palco.ponto(e); if (e.button === 2) return; P.setPointerCapture(e.pointerId);
     if (palco.regua && (p.sx < 18 || p.sy < 18)) { const g = { v: p.sx < 18 && p.sy >= 18, p: 0, nova: true }; A.d.guias.push(g); arrasto = { guia: g }; return; }
-    if (A.F.atual() === 'move' && A.extras && A.ver.guias && !A.guiasTrav) { const i = guiaPerto(A.d.guias, palco, p.x, p.y); if (i >= 0) { arrasto = { guia: A.d.guias[i] }; return; } }
-    if (e.button === 1) { arrasto = { mao: [e.clientX, e.clientY] }; return; } arrasto = { f: true }; F.down(p);
+    if (A.F.atual() === 'move' && A.extras && A.ver.guias && !A.guiasTrav) { const i = guiaPerto(A.d.guias, palco, p.x, p.y); if (i >= 0) { arrasto = { guia: A.d.guias[i], soma: e.shiftKey }; return; } }
+    if (e.button === 1) { arrasto = { mao: [e.clientX, e.clientY] }; return; } if (A.guiasSel?.length) { A.guiasSel = []; palco.pedir(); } arrasto = { f: true }; F.down(p);
   });
   P.addEventListener('pointermove', (e) => {
     if (!A.s) return; const p = palco.ponto(e); palco.mouse = [p.sx, p.sy]; A.mouseDoc = p; cursor(); if (palco.regua) palco.sobrepor();
@@ -206,7 +206,7 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
     if (arrasto?.guia) { arrasto.guia.p = Math.round(arrasto.guia.v ? p.x : p.y); palco.sobrepor(); return; }
     if (arrasto) { const l = e.getCoalescedEvents?.() || []; for (const q of l.length ? l : [e]) F.move(palco.ponto(q)); } else F.hover(p); A.casca.painelVisivel('info') && A.casca.atualizar();
   });
-  const solta = (e) => { if (!arrasto || !A.s) return; const a = arrasto, p = palco.ponto(e); arrasto = null; if (a.guia) { const g = a.guia, fora = g.v ? p.sx < 18 || p.sx > palco.w : p.sy < 18 || p.sy > palco.h; if (fora) A.d.guias = A.d.guias.filter((x) => x !== g); A.registrar(fora ? 'Excluir guia' : g.nova ? 'Nova guia' : 'Arrastar guia'); delete g.nova; palco.pedir(); } else if (a.f) F.up(p); };
+  const solta = (e) => { if (!arrasto || !A.s) return; const a = arrasto, p = palco.ponto(e); arrasto = null; if (a.guia) { const g = a.guia, fora = g.v ? p.sx < 18 || p.sx > palco.w : p.sy < 18 || p.sy > palco.h; if (fora) A.d.guias = A.d.guias.filter((x) => x !== g); else if (!g.nova) A.guiasSel = a.soma ? [...new Set([...(A.guiasSel || []).filter((x) => A.d.guias.includes(x)), g])] : [g]; A.registrar(fora ? 'Excluir guia' : g.nova ? 'Nova guia' : 'Arrastar guia'); delete g.nova; palco.pedir(); } else if (a.f) F.up(p); };
   P.addEventListener('pointerup', solta); P.addEventListener('pointercancel', solta); P.addEventListener('pointerleave', () => { palco.mouse = null; circ.hidden = true; });
   P.addEventListener('dblclick', (e) => A.s && F.dbl(palco.ponto(e)));
   // ---------- clique direito no canvas: o menu depende da ferramenta (PhotoCraft, foto-spec §4.18)

@@ -163,3 +163,9 @@
 .es-tab-medidas { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); }
 .es-tab-medidas th, .es-tab-medidas td { padding: 2px 4px; white-space: nowrap; text-align: right; border-bottom: 1px solid var(--border); }
 .es-tab-medidas th[scope='row'], .es-tab-medidas thead th:first-child { text-align: left; font-weight: 500; }
+.es-lista-predef { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow: auto; }
+.es-lista-predef .es-linha { text-align: left; border: 0; background: none; color: inherit; padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+.es-lista-predef .es-linha.on { background: var(--accent-soft); color: var(--ac-text); }
+.es-lista-predef .es-linha:focus-visible { outline: 2px solid var(--ac-text); outline-offset: -2px; }
+.es-roda { width: 180px; height: 180px; align-self: center; cursor: crosshair; border-radius: 50%; touch-action: none; }
+.es-roda:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 2px; }
