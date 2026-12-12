@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 374 itens: 359 feitos, 7 parciais, 8 faltam; 26 fora do produto (não aparecem; decisão #163).
+- Menus: 374 itens: 363 feitos, 7 parciais, 4 faltam; 26 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 32 de 32.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -339,8 +339,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Converter forma › Polígono |  |  |
 | ✓ | Converter forma › Linha |  |  |
 | ✓ | Converter forma › Linha ortogonal |  |  |
-| · | Interativo › Converter em botão |  |  |
-| · | Interativo › Definir ordem de tabulação… |  |  |
+| ✓ | Interativo › Converter em botão |  |  |
+| ✓ | Interativo › Definir ordem de tabulação… |  |  |
 | ✓ | Desempenho de exibição › Exibição rápida |  |  |
 | ✓ | Desempenho de exibição › Exibição típica |  |  |
 | ✓ | Desempenho de exibição › Exibição de alta qualidade |  |  |
@@ -461,10 +461,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Estilos › Estilos de tabela |  |  |
 | ✓ | Ferramentas |  |  |
 | ✓ | Informações | F8 |  |
-| · | Interativo › Botões |  |  |
+| ✓ | Interativo › Botões |  |  |
 | ✓ | Interativo › Hiperlinks |  |  |
 | ✓ | Interativo › Marcadores |  |  |
-| · | Interativo › Transições de página |  |  |
+| ✓ | Interativo › Transições de página |  |  |
 | ✓ | Objeto e layout › Alinhar | ⇧F7 |  |
 | ✓ | Objeto e layout › Pathfinder |  |  |
 | ✓ | Objeto e layout › Transformar |  |  |

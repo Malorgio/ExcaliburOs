@@ -230,3 +230,18 @@ export function chama(d, w, h, linhas, { larg = 12, alt = 80, tremor = 2, c1 = [
 
 /** Endireitar: arestas esquerda/direita na vertical ('v') ou de cima/de baixo na horizontal ('h'), pela média. */
 export function endireitar(q, eixo) { const r = q.map((p) => [...p]); if (eixo === 'v') for (const [a, b] of [[0, 3], [1, 2]]) { const x = (r[a][0] + r[b][0]) / 2; r[a][0] = r[b][0] = x; } else for (const [a, b] of [[0, 1], [3, 2]]) { const y = (r[a][1] + r[b][1]) / 2; r[a][1] = r[b][1] = y; } return r; }
+
+/** Grande angular adaptável, sem linhas de restrição: refaz a imagem como lente retilínea a partir de uma lente
+ * olho de peixe 'equidistante' (r = f·θ), 'equisolido' (r = 2f·sen θ/2) ou 'estereografica' (r = 2f·tan θ/2), com
+ * distância focal `foco` em mm equivalentes ao 35 mm (largura 36 mm) e `escala` (1 = mesma ampliação no centro). */
+export function grandeAngular(d, w, h, { tipo = 'equidistante', foco = 15, escala = 1 } = {}) {
+  const f = (Math.max(1, foco) / 36) * w, cx = w / 2, cy = h / 2, o = new Uint8ClampedArray(d.length), s = Math.max(0.05, escala);
+  const fonte = tipo === 'equisolido' ? (t) => 2 * f * Math.sin(t / 2) : tipo === 'estereografica' ? (t) => 2 * f * Math.tan(t / 2) : (t) => f * t;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = (x + 0.5 - cx) / s, dy = (y + 0.5 - cy) / s, r = Math.hypot(dx, dy), th = Math.atan(r / f), rs = r > 1e-9 ? fonte(th) / r : 1, sx = cx + dx * rs - 0.5, sy = cy + dy * rs - 0.5, i = (y * w + x) * 4;
+    if (sx < -0.5 || sy < -0.5 || sx > w - 0.5 || sy > h - 0.5) continue;
+    const x0 = Math.max(0, Math.min(w - 1, Math.floor(sx))), y0 = Math.max(0, Math.min(h - 1, Math.floor(sy))), x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1), fx = Math.max(0, Math.min(1, sx - x0)), fy = Math.max(0, Math.min(1, sy - y0));
+    for (let k = 0; k < 4; k++) { const a = d[(y0 * w + x0) * 4 + k], b = d[(y0 * w + x1) * 4 + k], c = d[(y1 * w + x0) * 4 + k], e = d[(y1 * w + x1) * 4 + k]; o[i + k] = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + e * fx) * fy; }
+  }
+  return o;
+}

@@ -13,6 +13,7 @@ import { MENUS } from './menus.js';
 import { instalarComum, itensEspacos, guardarPrefs } from '../comum.js';
 import { verificar, editarDicionario } from '../ortografia.js';
 import { instalar, inserirVar } from './comandos2.js';
+import { COMANDOS_INT } from './interativo.js';
 import { instalar3, camposToc, deCampos, linhaToc, textoAvancado, prefsMarcas } from './comandos3.js';
 
 export const COMANDOS = {}; const doc = (A) => !!A.s, S = (A) => (A.s ? V.selecionados(A.d) : []), ed = (A) => S(A).filter((o) => V.editavel(A.d, o)), sel = (A) => ed(A).length > 0;
@@ -210,7 +211,7 @@ reg({
   'x.limpaC': { on: te, run: (A) => { const [a, b] = A.E.ord(); A.E.por(T.formatar(A.E.ps(), a, b, (r) => ({ ...r, a: {} }))); A.registrar('Redefinir estilo'); A.E.pintar(); } }, 'x.limpaP': { on: temTx, run: (A) => A.E.parag((p) => ({ ...p, a: {} }), 'Redefinir estilo de parágrafo') },
   'x.proxQ': { on: te, run: (A) => { const m = A.d.mat[A.te.mt], i = m.qs.indexOf(A.d.sel[0]), o = D.indice(A.d, A.ger).get(m.qs[i + 1]); if (o) { A.d.sel = [o.id]; const r = D.compor(A.d, A.te.mt, A.ger), f = D.doQuadro(r, o.id)[0]?.[1].l[0]; A.E.ir(f ? f.a : 1e9); } } },
 });
-export const PAINEIS = ['character', 'paragraph', 'glyphs', 'story', 'characterStyles', 'paragraphStyles', 'objectStyles', 'swatches', 'layers', 'color', 'gradient', 'effects', 'align', 'pathfinder', 'transform', 'pages', 'properties', 'info', 'stroke', 'textWrap', 'links', 'table', 'preflight', 'notes', 'trackChanges', 'hyperlinks', 'bookmarks', 'index', 'crossReferences', 'conditional', 'cellStyles', 'tableStyles', 'attributes']; const PN = (p) => ({ run: (A) => A.casca.mostrarPainel(p), ck: (A) => !!A.casca?.painelVisivel(p), on: () => true }); for (const p of PAINEIS) COMANDOS['window.panel.' + p] = PN(p);
+export const PAINEIS = ['buttons', 'transitions', 'character', 'paragraph', 'glyphs', 'story', 'characterStyles', 'paragraphStyles', 'objectStyles', 'swatches', 'layers', 'color', 'gradient', 'effects', 'align', 'pathfinder', 'transform', 'pages', 'properties', 'info', 'stroke', 'textWrap', 'links', 'table', 'preflight', 'notes', 'trackChanges', 'hyperlinks', 'bookmarks', 'index', 'crossReferences', 'conditional', 'cellStyles', 'tableStyles', 'attributes']; const PN = (p) => ({ run: (A) => A.casca.mostrarPainel(p), ck: (A) => !!A.casca?.painelVisivel(p), on: () => true }); for (const p of PAINEIS) COMANDOS['window.panel.' + p] = PN(p);
 const barra = (q) => ({ run: (A) => { const n = A.host.querySelector(q); n.hidden = !n.hidden; A.palco?.medir(); }, ck: (A) => !A.host?.querySelector(q)?.hidden, on: () => true }); COMANDOS['window.panel.control'] = barra('.es-opcoes'); COMANDOS['window.panel.tools'] = barra('.es-ferr'); COMANDOS['window.workspace.reset'] = { run: (A) => A.casca.redefinir(), on: () => true };
 
 const FAIXA = faixaP; instalar(COMANDOS, { reg, doc, S, ed, sel, te, temTx, fim, qTxt, qImg, cams, L, N, LI, CX, TX, emT, tb, mudaT, ajustar, irPara }); instalar3(COMANDOS, { reg, doc, fim, TX, CX, LI, N }); export { FAIXA };
@@ -269,3 +270,4 @@ async function prefEditor(A) { const p = prefsEditor(), v = await dialogo(A.host
 async function prefTransferencia(A) { const v = await dialogo(A.host, { titulo: 'Manipulação da área de transferência', valores: transferencia(), campos: [{ tipo: 'nota', rotulo: 'Ao colar texto copiado do próprio Página' }, LI('formatacao', 'Colar', [['true', 'Todas as informações (formatação e objetos ancorados)'], ['false', 'Só o texto']]), CX('sistema', 'Copiar também para a área de transferência do sistema (outros apps)')] }); if (!v) return; localStorage.setItem(PTR, JSON.stringify({ formatacao: String(v.formatacao) === 'true', sistema: !!v.sistema })); }
 async function prefComposicao(A) { const v = await dialogo(A.host, { titulo: 'Composição', valores: composicao(), campos: [{ tipo: 'nota', rotulo: 'Realçar' }, CX('fontesSub', 'Fontes substituídas (que não estão no computador)'), { tipo: 'nota', rotulo: 'O realce aparece só na tela, em rosa, e não sai no PDF.' }] }); if (!v) return; localStorage.setItem(PCO, JSON.stringify({ fontesSub: !!v.fontesSub })); A.palco?.pedir(); }
 COMANDOS['view.storyStyles'] = verEd('estilos'); COMANDOS['view.storyRuler'] = verEd('regua');
+Object.assign(COMANDOS, COMANDOS_INT);

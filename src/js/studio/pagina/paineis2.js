@@ -8,6 +8,7 @@ import * as V from '../vetor/doc.js';
 import * as T from './texto.js';
 import * as D from './doc.js';
 import { vai, irPara } from './comandos.js';
+import { PAINEIS_INT } from './interativo.js';
 import { marcas, alteracoes, resolver, indice, referencia, semEsp, tiraChar } from './comandos2.js';
 
 const nota = (t) => el('p', { class: 'muted es-nota', text: t }), seg0 = (e) => e.preventDefault(), fim = (A, n) => { A.mudou(); A.registrar(n); A.mudouSel(); }, pe = (...b) => el('div', { class: 'es-pe' }, el('span', { style: 'margin-right:auto' }), ...b), B = (A, t, f, dis) => el('button', { class: 'btn', text: t, disabled: !!dis, onmousedown: seg0, onclick: f });
@@ -43,4 +44,4 @@ const estT = (k) => refaz((A) => [A.i, A.d?.ett, A.te?.cel, A.te?.rg], (A) => {
 });
 // ---------- saída › atributos: o que não vai para o PDF, as imagens nem a impressão
 const atributos = refaz((A) => [A.i, A.d?.sel, A.ger], (A) => { const l = A.s ? V.selecionados(A.d) : []; if (!l.length) return [el('p', { class: 'muted es-nota', text: 'Selecione um objeto.' })]; return [caixa({ rotulo: 'Não imprimível', valor: l.every((o) => o.naoImp), on: (v) => { for (const o of l) { if (v) o.naoImp = true; else delete o.naoImp; } A.mudou(); A.registrar('Não imprimível'); } }), el('p', { class: 'muted es-nota', text: 'Objetos não imprimíveis aparecem na tela, mas ficam fora do PDF, das imagens exportadas, da impressão e do modo Visualização.' })]; });
-export const PAINEIS2 = { attributes: ['Atributos', I.info || I.propr, atributos], notes: ['Notas', I.nota, notas], trackChanges: ['Controlar alterações', I.lapis, alt], hyperlinks: ['Hiperlinks', I.elo, links], bookmarks: ['Marcadores', I.notas, marc], index: ['Índice', I.histor, ind], crossReferences: ['Referências cruzadas', I.elosP, refs], conditional: ['Texto condicional', I.olho, cond], cellStyles: ['Estilos de célula', I.estilos, estT('c')], tableStyles: ['Estilos de tabela', I.tabela, estT('t')] };
+export const PAINEIS2 = { ...PAINEIS_INT, attributes: ['Atributos', I.info || I.propr, atributos], notes: ['Notas', I.nota, notas], trackChanges: ['Controlar alterações', I.lapis, alt], hyperlinks: ['Hiperlinks', I.elo, links], bookmarks: ['Marcadores', I.notas, marc], index: ['Índice', I.histor, ind], crossReferences: ['Referências cruzadas', I.elosP, refs], conditional: ['Texto condicional', I.olho, cond], cellStyles: ['Estilos de célula', I.estilos, estT('c')], tableStyles: ['Estilos de tabela', I.tabela, estT('t')] };

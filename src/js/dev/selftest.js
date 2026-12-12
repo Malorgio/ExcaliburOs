@@ -1637,6 +1637,57 @@ export async function runUi() {
       }
     }
   });
+  await step('Estúdio › sétima leva: grande angular (Foto); temas de cores, interatividade SVG e variáveis (Vetor); botões, ordem de tabulação e transições no PDF (Página)', async () => {
+    const antesDela = new Set(document.querySelectorAll('#windows .win')), espera = (ms) => new Promise((r) => setTimeout(r, ms)), bt = (h, t) => [...h.querySelectorAll('button')].find((x) => x.textContent === t);
+    try {
+      const wm = await import('../windows/wm.js'); wm.open('studio');
+      const w = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Foto"]') && focusedWin(), 6000, 'janela nova do Estúdio');
+      w.querySelector('[aria-label="Novo Foto"]').click();
+      const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor da Foto');
+      const { COMANDOS: K } = await import('../studio/foto/comandos.js'), { dePixels } = await import('../studio/foto/plano.js');
+      if (!A.s) { K['file.new'].run(A); await (await waitFor(() => A.host.querySelector('.es-dlg .btn.primary'), 3000, 'novo')).click(); } await waitFor(() => A.s, 3000, 'documento');
+      const W = 240, H = 160, px = new Uint8ClampedArray(W * H * 4); for (let i = 0; i < W * H; i++) { const x = i % W, y = (i / W) | 0; px.set(x % 16 < 2 || y % 16 < 2 ? [0, 0, 0, 255] : [240, 240, 240, 255], i * 4); }
+      A.c.px = dePixels(W, H, px, 4, 0, 0); A.mudou(); const soma = () => { const d = A.c.px.ler(0, 0, W, H); let s = 0; for (let i = 0; i < d.length; i += 13) s += d[i]; return s; }, s0 = soma();
+      const rf = K['filter.adaptiveWideAngle'].run(A); await (await waitFor(() => A.host.querySelector('.es-dlg .btn.primary'), 3000, 'grande angular')).click(); await rf;
+      assert(A.s.hist.l.at(-1).nome === 'Grande angular adaptável' && soma() !== s0, 'grande angular mudou a imagem');
+      // Vetor
+      wm.open('studio'); const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin() !== w && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
+      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      const B = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => B.s?.vista.pronta, 4000, 'prancheta');
+      const VD = await import('../studio/vetor/doc.js'), VI = await import('../studio/vetor/io.js'), { COMANDOS: KV } = await import('../studio/vetor/comandos.js'), C = await import('../studio/caminho.js');
+      const r = VD.obj({ ...VD.AP, tipo: 'cam', subs: C.retangulo(40, 40, 80, 80), fill: '#cc3333' }), t = VD.obj({ ...VD.AP, ...VD.TXT, tipo: 'texto', t: 'Olá', fonte: 'Georgia', tam: 24, fill: '#000000', stroke: null, m: [1, 0, 0, 1, 40, 200] });
+      B.inserir(r, 'r'); B.inserir(t, 't'); B.d.sel = [r.id]; B.foco = 'fill'; B.mudou(); B.mudouSel();
+      const abre = async (k, rot) => { if (!KV['window.panel'].ck?.(B, { panel: k })) KV['window.panel'].run(B, { panel: k }); await espera(150); if (!B.host.querySelector(rot)) { KV['window.panel'].run(B, { panel: k }); await espera(150); } return waitFor(() => B.host.querySelector(rot), 2000, k); };
+      const rg = await abre('colorThemes', 'select[aria-label="Regra de harmonia"]'); rg.value = 'triade'; rg.dispatchEvent(new Event('change')); await espera(120);
+      (await waitFor(() => B.host.querySelectorAll('button[aria-label^="Aplicar #"]')[1], 2000, 'cores do tema')).click(); await espera(80); assert(r.fill === '#33cc33' || [...VD.todos(B.d.camadas)].find((o) => o.id === r.id).fill === '#33cc33', 'cor da tríade aplicada');
+      const ta = await abre('svgInteractivity', 'textarea[aria-label="JavaScript"]'); ta.value = "alert('oi')"; bt(B.host, 'Adicionar').click(); await espera(80);
+      const r1 = () => [...VD.todos(B.d.camadas)].find((o) => o.id === r.id); assert(r1().evt?.onclick === "alert('oi')" && VI.paraSvg(B.d).includes(`onclick="alert('oi')"`), 'evento no .svg');
+      await abre('variables', 'button'); B.d.sel = [t.id]; B.mudouSel(); await espera(150); bt(B.host, 'Ligar texto').click(); await espera(100); B.d.sel = [r.id]; B.mudouSel(); await espera(150); bt(B.host, 'Ligar visibilidade').click(); await espera(100);
+      bt(B.host, 'Capturar conjunto').click(); await espera(100); const t1 = () => [...VD.todos(B.d.camadas)].find((o) => o.id === t.id); t1().t = 'Tchau'; r1().vis = false; B.mudou(); B.registrar('teste'); await espera(150); bt(B.host, 'Capturar conjunto').click(); await espera(100);
+      const cs = await waitFor(() => B.host.querySelector('select[aria-label="Conjunto de dados"]'), 2000, 'conjuntos'); cs.value = '0'; cs.dispatchEvent(new Event('change')); await espera(100);
+      assert(B.d.vars.length === 2 && B.d.conjs.length === 2 && t1().t === 'Olá' && r1().vis === true, `conjunto aplicado: ${B.d.vars.length}/${B.d.conjs.length} ${t1().t}`);
+      const re = VI.deSvg(VI.paraSvg(B.d, { nativo: true })); assert(re.vars?.length === 2 && re.conjs?.length === 2 && [...VD.todos(re.camadas)].some((o) => o.evt?.onclick), 'variáveis e eventos salvos');
+      // Página
+      wm.open('studio'); const w3 = await waitFor(() => !antesDela.has(focusedWin()) && ![w, w2].includes(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Página"]') && focusedWin(), 6000, 'janela da Página');
+      w3.querySelector('[aria-label="Novo Página"]').click(); const Pg = (await waitFor(() => w3.querySelector('.studio').excEditor, 6000, 'editor da Página')).A; await waitFor(() => Pg.s?.vista.pronta, 4000, 'página');
+      const PC = (await import('../studio/pagina/comandos.js')).COMANDOS, PI = await import('../studio/pagina/io.js');
+      while (Pg.d.pr.length < 3) PC['layout.pages.add'].run(Pg, {});
+      const p0 = Pg.d.pr[0], q = (x) => VD.obj({ ...VD.AP, tipo: 'cam', subs: C.retangulo(x, p0.y + 60, 100, 40) }), a = q(p0.x + 40), b = q(p0.x + 200); Pg.inserir(a, 'a'); Pg.inserir(b, 'b');
+      Pg.d.sel = [a.id]; PC['object.interactive.button'].run(Pg); Pg.d.sel = [b.id]; PC['object.interactive.button'].run(Pg); assert(PC['object.interactive.button'].ck(Pg) && PI.botoes(Pg.d).length === 2, 'dois botões');
+      a.botao = { ...a.botao, acao: 'url', alvo: 'https://example.com' }; b.botao = { ...b.botao, acao: 'pagina', alvo: Pg.d.pr[2].id };
+      const ro = PC['object.interactive.tabOrder'].run(Pg); await waitFor(() => Pg.tabOrdem, 2000, 'ordem de tabulação'); Pg.tabOrdem.mv(1); Pg.tabOrdem.ok(); await ro; assert(PI.botoes(Pg.d)[0].id === b.id, 'ordem trocada');
+      if (!PC['window.panel.transitions'].ck?.(Pg)) PC['window.panel.transitions'].run(Pg); const ts = await waitFor(() => Pg.host.querySelector('select[aria-label="Transição"]'), 2000, 'painel de transições'); ts.value = 'Dissolve'; ts.dispatchEvent(new Event('change')); await espera(100); bt(Pg.host, 'Aplicar a todas as páginas').click();
+      assert(Pg.d.pr.every((p) => p.trans?.s === 'Dissolve'), 'transição em todas as páginas');
+      const txt = new TextDecoder('latin1').decode(await PI.paraPdf(Pg.d)); assert((txt.match(/\/Subtype\/Link/g) || []).length === 2 && txt.includes('/URI(https://example.com)') && /\/Dest\[\d+ 0 R\/Fit\]/.test(txt) && (txt.match(/\/Trans<<\/Type\/Trans\/S\/Dissolve/g) || []).length === 3, 'botões e transições no PDF');
+      const d2 = PI.revive(JSON.parse(PI.paraJson(Pg.d))); assert(PI.botoes(d2).length === 2 && d2.pr.every((p) => p.trans?.s === 'Dissolve') && PI.botoes(d2).some((o) => d2.pr.some((p) => p.id === o.botao.alvo)), 'botões e transições salvos');
+      return 'grande angular; tríade aplicada, evento no .svg, dois conjuntos de dados trocados e salvos; dois botões, ordem de tabulação e transições no PDF e no arquivo';
+    } finally {
+      for (const x of [...document.querySelectorAll('#windows .win')].filter((x) => !antesDela.has(x))) {
+        x.querySelector('.win-ctl .c')?.click();
+        for (let k = 0; k < 20 && document.body.contains(x); k++) { const b = [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === 'Fechar sem salvar'); if (b) b.click(); await sleep(100); }
+      }
+    }
+  });
   await step('Estúdio › comum: corretor do macOS, ação gravada e repetida, texto encadeado salvo e reaberto', async () => {
     const r = await invoke('studio_ortografia', { texto: 'Uma frase com erroo de digitaçao.', idioma: 'pt_BR' }), erradas = r.erros.map(([a, b]) => 'Uma frase com erroo de digitaçao.'.slice(a, a + b));
     assert(erradas.includes('erroo') && !erradas.includes('frase'), `corretor: ${JSON.stringify(erradas)}`); const sug = await invoke('studio_sugestoes', { palavra: 'erroo', idioma: 'pt_BR' }); assert(sug.includes('erro'), `sugestões: ${sug.slice(0, 5)}`);

@@ -1,6 +1,7 @@
 // Funções puras do Vetor para distribuir ao longo de um caminho (Objetos no caminho, coluna da mistura),
 // meio-tom vetorial e comparação de formas (Iniciar edição global). Sem DOM.
 import * as C from '../caminho.js';
+import { hex2rgb, rgb2hex, rgb2hsl, hsl2rgb } from '../cor.js';
 
 /** Polilinha do subcaminho com as distâncias acumuladas. */
 export function trilho(s) {
@@ -75,3 +76,26 @@ export function guiasGlifo(o, ls, met) {
   for (const q of ls) { const b = q.y; for (const d of [0, -met.x * t, -met.H * t, -met.asc * t, met.desc * t]) Y.push(m[3] * (b + d) + m[5]); X.push(m[0] * q.x + m[4]); }
   return { X, Y };
 }
+
+/** Temas de cores a partir de uma cor: 5 cores por regra de harmonia (giros de matiz e degraus de luminosidade, em HSL). */
+export const REGRAS_TEMA = { analoga: 'Análoga', monocromatica: 'Monocromática', triade: 'Tríade', complementar: 'Complementar', composta: 'Composta', sombras: 'Sombras' };
+export function temaCor(hex, regra) {
+  const [h, s, l] = rgb2hsl(...hex2rgb(hex)), c = (dh, ds = 0, dl = 0) => rgb2hex(...hsl2rgb((h + dh + 360) % 360, Math.max(0, Math.min(100, s + ds)), Math.max(0, Math.min(100, l + dl))));
+  switch (regra) {
+    case 'analoga': return [c(-30), c(-15), c(0), c(15), c(30)];
+    case 'monocromatica': return [c(0, 0, -30), c(0, -20, -15), c(0), c(0, -20, 15), c(0, 0, 30)];
+    case 'triade': return [c(0), c(120), c(240), c(120, -20, 15), c(240, -20, -15)];
+    case 'complementar': return [c(0, 0, -15), c(0), c(180), c(180, 0, -15), c(180, -30, 20)];
+    case 'composta': return [c(0), c(30), c(150), c(180), c(210)];
+    default: return [c(0, 0, -40), c(0, 0, -20), c(0), c(0, 0, 20), c(0, 0, 40)];
+  }
+}
+
+/** Interatividade SVG: atributos de evento do objeto para o .svg (só os eventos conhecidos; o texto é escapado). */
+export const EVENTOS_SVG = ['onclick', 'onmouseover', 'onmouseout', 'onmousedown', 'onmouseup', 'onmousemove', 'onfocusin', 'onfocusout', 'onload'];
+export const atributosEventos = (ev) => Object.entries(ev || {}).filter(([k, v]) => EVENTOS_SVG.includes(k) && typeof v === 'string' && v.trim()).map(([k, v]) => ` ${k}="${v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}"`).join('');
+
+/** Variáveis: valores atuais dos objetos ligados (texto ou visibilidade), para guardar num conjunto de dados. */
+export function capturarVariaveis(vars, achar) { const v = {}; for (const x of vars || []) { const o = achar(x.obj); if (o) v[x.id] = x.tipo === 'texto' ? o.t : !!o.vis; } return v; }
+/** Aplica um conjunto de dados aos objetos ligados; devolve quantos mudaram. */
+export function aplicarVariaveis(vars, val, achar) { let n = 0; for (const x of vars || []) { const o = achar(x.obj); if (!o || !(x.id in (val || {}))) continue; if (x.tipo === 'texto' && typeof val[x.id] === 'string' && o.t !== val[x.id]) { o.t = val[x.id]; n++; } else if (x.tipo === 'vis' && o.vis !== !!val[x.id]) { o.vis = !!val[x.id]; n++; } } return n; }

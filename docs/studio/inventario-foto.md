@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 608 itens: 553 feitos, 45 parciais, 10 faltam; 70 fora do produto (não aparecem; decisão #163).
+- Menus: 608 itens: 553 feitos, 46 parciais, 9 faltam; 70 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 68 de 68.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -575,7 +575,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Converter para filtros inteligentes |  |  |
 | ✓ | Galeria de filtros… |  |  |
 | ◐ | Revelação RAW… | ⇧⌘A | Ajustes básicos, detalhe e efeitos; sem curvas, cores por faixa e abertura de arquivos RAW. |
-| · | Grande angular adaptável… | ⌥⇧⌘A |  |
+| ◐ | Grande angular adaptável… | ⌥⇧⌘A | Correção da lente inteira; sem linhas de restrição desenhadas à mão. |
 | ◐ | Correção de lente… | ⇧⌘R | Só correção manual, sem perfis de lente. |
 | ✓ | Liquefazer… | ⇧⌘X |  |
 | · | Ponto de fuga… | ⌥⌘V |  |

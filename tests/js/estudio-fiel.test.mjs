@@ -205,3 +205,24 @@ test('sexta leva: texto dinâmico, ajustar ao glifo, régua de profundidade e ob
   const W = 200, H = 120, im = img(W, H, (x, y) => (x > 20 && x < 70 && y > 30 && y < 80 ? [200, 30, 30] : x > 110 && x < 190 && y > 20 && y < 100 ? [30, 60, 200] : [240, 240, 235]));
   const cx = caixasObjetos(im, W, H); assert.equal(cx.length, 2); assert.ok(Math.abs(cx[0].x - 111) < 4 && Math.abs(cx[0].w - 79) < 5, `maior primeiro: ${JSON.stringify(cx[0])}`);
 });
+
+test('sétima leva: grande angular, temas de cores, eventos SVG, variáveis e PDF interativo', async () => {
+  // grande angular: o centro fica no lugar e os cantos continuam preenchidos (a correção puxa para dentro)
+  const g = img(80, 60, (x, y) => (x % 10 < 1 || y % 10 < 1 ? [0, 0, 0] : [250, 250, 250])), o = M.grandeAngular(g, 80, 60, { foco: 12 });
+  assert.equal(o[(30 * 80 + 40) * 4], g[(30 * 80 + 40) * 4]); assert.equal(o[3], 255); assert.notDeepEqual([...o], [...g]);
+  const A = await import('../../src/js/studio/vetor/aocaminho.js');
+  // temas: 5 cores; a tríade gira 120° e a análoga mantém a cor de base no meio
+  const tri = A.temaCor('#cc3333', 'triade'), an = A.temaCor('#cc3333', 'analoga');
+  assert.equal(tri.length, 5); assert.deepEqual(tri.slice(0, 3), ['#cc3333', '#33cc33', '#3333cc']); assert.equal(an[2], '#cc3333');
+  // eventos SVG: só os conhecidos, com aspas escapadas
+  assert.equal(A.atributosEventos({ onclick: 'a("x")', onhack: 'b()', onload: ' ' }), ' onclick="a(&quot;x&quot;)"');
+  // variáveis: capturar e aplicar
+  const t = { id: 't', t: 'Olá', vis: true }, r = { id: 'r', vis: true }, achar = (id) => ({ t, r })[id], vars = [{ id: 'v1', tipo: 'texto', obj: 't' }, { id: 'v2', tipo: 'vis', obj: 'r' }];
+  const c1 = A.capturarVariaveis(vars, achar); t.t = 'Tchau'; r.vis = false;
+  assert.equal(A.aplicarVariaveis(vars, c1, achar), 2); assert.equal(t.t, 'Olá'); assert.equal(r.vis, true);
+  // PDF: transição e ação nomeada
+  const P = await import('../../src/js/studio/pdf.js');
+  assert.equal(P.textoTrans({ s: 'Push', d: 2, di: 90 }), '/Trans<</Type/Trans/S/Push/D 2/Di 90>>'); assert.equal(P.textoTrans({ s: 'Xyz' }), '');
+  assert.equal(P.textoTrans({ s: 'Split', d: 1, dm: 'V' }), '/Trans<</Type/Trans/S/Split/D 1/Dm/V>>');
+  assert.equal(P.acaoLink({ n: 'PrevPage' }, [5]), '/A<</S/Named/N/PrevPage>>'); assert.equal(P.acaoLink(0, [7]), '/Dest[7 0 R/Fit]');
+});

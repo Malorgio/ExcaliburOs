@@ -7,7 +7,7 @@ import { dialogo, janela, num } from '../ui.js';
 import * as D from './doc.js';
 import { paraSvg, paraPdf, efeitosProntos } from './io.js';
 import { RAS0 } from './comandos3.js';
-import { faixaPranchetas, assarEscala, curvaDinamica } from './aocaminho.js';
+import { faixaPranchetas, assarEscala, curvaDinamica, temaCor, REGRAS_TEMA, EVENTOS_SVG, capturarVariaveis, aplicarVariaveis } from './aocaminho.js';
 import { alternar, numerais, modoNumerais, NUMERAIS, PADRAO } from '../foto/opentype.js';
 
 const lerJ = (k, p) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? p; } catch { return p; } };
@@ -102,4 +102,41 @@ const painelOT = vivo((A) => JSON.stringify([A.i, A.d?.sel, A.s?.hist?.i]), (A) 
   sel.value = modoNumerais(t0.ot);
   return [el('div', { class: 'es-ot' }, ...OT.map(([tag, n, amostra]) => el('button', { type: 'button', class: 'es-ot-b', title: n, 'aria-label': n, 'aria-pressed': String(on(tag)), onclick: () => muda((ot) => alternar(ot, tag), n) }, el('span', { text: amostra })))), el('label', { class: 'es-campo' }, el('span', { class: 'es-lb', text: 'Numerais' }), sel), el('p', { class: 'muted es-nota', text: 'Na tela e no .svg. O PDF sai com os desenhos padrão da fonte.' })];
 });
-export const PAINEIS5 = { openType: ['OpenType', '<path d="M5 19L10 5l5 14M7 14h6M17 9v10M15 12h4"/>', painelOT], blend: ['Mesclar', '<path d="M6 6h5v5H6zM13 13h5v5h-5"/><path d="M9 14l5-5" stroke-dasharray="2 2"/>', painelMesclar] };
+// Temas de cores: 5 cores por regra de harmonia, a partir da cor do preenchimento (ou do traçado) ativo.
+const nota5 = (t) => el('p', { class: 'muted es-nota', text: t });
+// o painel só se refaz sem foco dentro dele: tira o foco do botão antes de registrar
+const fimP = (A, n) => { document.activeElement?.blur?.(); DEP.fim(A, n); };
+const painelTemas = vivo((A) => JSON.stringify([A.i, A.d?.sel, A.s?.hist?.i, A.foco, A.temaRegra, A.temaBase]), (A, re0) => {
+  const re = () => { document.activeElement?.blur?.(); re0(); };
+  const ap = A.s ? A.aparencia()[A.foco] : null, base = A.temaBase || (typeof ap === 'string' ? ap : '#3366cc'), regra = A.temaRegra || 'analoga', l = temaCor(base, regra);
+  const sel = el('select', { 'aria-label': 'Regra de harmonia', onchange: () => { A.temaRegra = sel.value; re(); } }, ...Object.entries(REGRAS_TEMA).map(([k, n]) => el('option', { value: k, text: n }))); sel.value = regra;
+  const cor = el('input', { type: 'color', value: base, 'aria-label': 'Cor de base', onchange: () => { A.temaBase = cor.value; re(); } });
+  const grade = el('div', { class: 'es-grade' }, ...l.map((c) => el('button', { type: 'button', class: 'es-cor', title: c, 'aria-label': `Aplicar ${c}`, style: `background:${c}`, onclick: () => A.s && A.pintar({ [A.foco]: c }, 'Cor do tema') })));
+  return [el('label', { class: 'es-campo' }, el('span', { class: 'es-lb', text: 'Base' }), cor), el('label', { class: 'es-campo' }, el('span', { class: 'es-lb', text: 'Regra' }), sel), grade,
+    el('div', { class: 'es-pe' }, el('span', { style: 'margin-right:auto' }), el('button', { class: 'btn', text: 'Usar a cor da seleção', disabled: typeof ap !== 'string', onclick: () => { A.temaBase = ap; re(); } }), el('button', { class: 'btn', text: 'Adicionar às amostras', onclick: () => { A.amostras = [...A.amostras, ...l.filter((c) => !A.amostras.includes(c))]; A.guardaAm(); A.casca.atualizar(); } })), nota5('Clique numa cor para pintar a seleção.')];
+});
+
+// Interatividade SVG: atributos de evento (JavaScript) do objeto selecionado, gravados no .svg.
+const EV_PT = { onclick: 'Ao clicar', onmouseover: 'Ao passar o mouse', onmouseout: 'Ao tirar o mouse', onmousedown: 'Ao apertar', onmouseup: 'Ao soltar', onmousemove: 'Ao mover o mouse', onfocusin: 'Ao ganhar foco', onfocusout: 'Ao perder foco', onload: 'Ao carregar' };
+const painelInterSvg = vivo((A) => JSON.stringify([A.i, A.d?.sel, A.s?.hist?.i]), (A) => {
+  const s = A.s ? D.selecionados(A.d) : []; if (s.length !== 1) return [nota5('Selecione um objeto.')];
+  const o = s[0], ev = el('select', { 'aria-label': 'Evento' }, ...EVENTOS_SVG.map((k) => el('option', { value: k, text: EV_PT[k] }))), js = el('textarea', { rows: '3', 'aria-label': 'JavaScript', placeholder: "alert('Olá')", style: 'width:100%' });
+  const lista = Object.entries(o.evt || {}).map(([k, v]) => el('div', { class: 'es-li' }, el('span', { class: 'nm', text: `${EV_PT[k] || k}: ${v.slice(0, 40)}` }), el('button', { class: 'btn', text: 'Remover', 'aria-label': `Remover ${EV_PT[k] || k}`, onclick: () => { const e = { ...o.evt }; delete e[k]; if (Object.keys(e).length) o.evt = e; else delete o.evt; fimP(A, 'Interatividade SVG'); } })));
+  return [el('label', { class: 'es-campo' }, el('span', { class: 'es-lb', text: 'Evento' }), ev), js, el('div', { class: 'es-pe' }, el('span', { style: 'margin-right:auto' }), el('button', { class: 'btn', text: 'Adicionar', onclick: () => { if (!js.value.trim()) return; o.evt = { ...(o.evt || {}), [ev.value]: js.value.slice(0, 4000) }; fimP(A, 'Interatividade SVG'); } })), ...(lista.length ? [el('div', { class: 'es-lista' }, ...lista)] : [nota5('Nenhum evento neste objeto.')]), nota5('Vai para o .svg exportado; não roda dentro do Estúdio.')];
+});
+
+// Variáveis: liga textos (conteúdo) e objetos (visibilidade) a variáveis; conjuntos de dados guardam e trocam os valores.
+const acharV = (A) => (id) => D.achar(A.d, id)?.o;
+const painelVariaveis = vivo((A) => JSON.stringify([A.i, A.d?.sel, A.s?.hist?.i, A.d?.cj]), (A) => {
+  if (!A.s) return [nota5('Sem documento.')];
+  const d = A.d, vars = d.vars || [], conjs = d.conjs || [], s = D.selecionados(d), fim = (n) => fimP(A, n);
+  const nova = (tipo) => { const o = s[0]; if (!o || vars.some((x) => x.obj === o.id && x.tipo === tipo)) return; d.vars = [...vars, { id: D.novoId(), nome: `Variável ${vars.length + 1}`, tipo, obj: o.id }]; fim('Nova variável'); };
+  const lv = vars.map((x) => { const o = acharV(A)(x.obj); return el('div', { class: 'es-li' + (s.some((q) => q.id === x.obj) ? ' on' : ''), tabindex: '0', onclick: () => { if (o) { d.sel = [o.id]; A.mudouSel(); } } }, el('span', { class: 'nm', text: x.nome }), el('span', { class: 'muted', text: !o ? 'sem objeto' : x.tipo === 'texto' ? `“${String(o.t).slice(0, 24)}”` : o.vis ? 'visível' : 'oculto' }), el('button', { class: 'btn', text: 'Desligar', 'aria-label': `Desligar ${x.nome}`, onclick: (e) => { e.stopPropagation(); d.vars = vars.filter((v) => v !== x); fim('Desligar variável'); } })); });
+  const cs = el('select', { 'aria-label': 'Conjunto de dados', onchange: () => { const c = conjs[+cs.value]; if (!c) return; d.cj = +cs.value; aplicarVariaveis(vars, c.val, acharV(A)); fim('Conjunto de dados'); } }, ...conjs.map((c, i) => el('option', { value: String(i), text: c.nome }))); cs.value = String(d.cj ?? 0);
+  const sel1 = s.length === 1;
+  return [el('div', { class: 'es-pe' }, el('button', { class: 'btn', text: 'Ligar texto', disabled: !(sel1 && s[0].tipo === 'texto'), onclick: () => nova('texto') }), el('button', { class: 'btn', text: 'Ligar visibilidade', disabled: !sel1, onclick: () => nova('vis') })),
+    lv.length ? el('div', { class: 'es-lista' }, ...lv) : nota5('Selecione um objeto e ligue o texto ou a visibilidade dele.'),
+    ...(vars.length ? [el('span', { class: 'es-lb', text: 'Conjuntos de dados' }), ...(conjs.length ? [cs] : []), el('div', { class: 'es-pe' }, el('button', { class: 'btn', text: 'Capturar conjunto', onclick: () => { d.conjs = [...conjs, { nome: `Conjunto ${conjs.length + 1}`, val: capturarVariaveis(vars, acharV(A)) }]; d.cj = d.conjs.length - 1; fim('Capturar conjunto'); } }), el('button', { class: 'btn', text: 'Atualizar', disabled: !conjs.length, onclick: () => { const i = d.cj ?? 0; d.conjs = conjs.map((c, k) => (k === i ? { ...c, val: capturarVariaveis(vars, acharV(A)) } : c)); fim('Atualizar conjunto'); } }), el('button', { class: 'btn', text: 'Excluir', disabled: !conjs.length, onclick: () => { const i = d.cj ?? 0; d.conjs = conjs.filter((_, k) => k !== i); d.cj = 0; fim('Excluir conjunto'); } }))] : [])];
+});
+
+export const PAINEIS5 = { colorThemes: ['Temas de cores', '<circle cx="8" cy="9" r="4"/><circle cx="16" cy="9" r="4"/><circle cx="12" cy="16" r="4"/>', painelTemas], svgInteractivity: ['Interatividade SVG', '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>', painelInterSvg], variables: ['Variáveis', '<path d="M7 4c-2 0-2 2-2 4s-1 4-2 4c1 0 2 2 2 4s0 4 2 4M17 4c2 0 2 2 2 4s1 4 2 4c-1 0-2 2-2 4s0 4-2 4M9 9l6 6M15 9l-6 6"/>', painelVariaveis], openType: ['OpenType', '<path d="M5 19L10 5l5 14M7 14h6M17 9v10M15 12h4"/>', painelOT], blend: ['Mesclar', '<path d="M6 6h5v5H6zM13 13h5v5h-5"/><path d="M9 14l5-5" stroke-dasharray="2 2"/>', painelMesclar] };

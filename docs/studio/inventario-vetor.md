@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 659 itens: 609 feitos, 20 parciais, 30 faltam; 60 fora do produto (não aparecem; decisão #163).
+- Menus: 659 itens: 612 feitos, 20 parciais, 27 faltam; 60 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 60 de 60.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -743,7 +743,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Histórico |  |  |
 | ✓ | Informações | ⌘F8 |  |
 | ✓ | Informações do Documento |  |  |
-| · | Interatividade SVG |  |  |
+| ✓ | Interatividade SVG |  |  |
 | ✓ | Links |  |  |
 | ✓ | Pathfinder | ⇧⌘F9 |  |
 | ✓ | Pranchetas |  |  |
@@ -758,7 +758,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | – | Redigitar |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ✓ | Roda de Cores |  |  |
 | ✓ | Símbolos | ⇧⌘F11 |  |
-| · | Temas de Cores |  |  |
+| ✓ | Temas de Cores |  |  |
 | ✓ | Texto › Caractere | ⌘T |  |
 | ✓ | Texto › Estilos de Caractere |  |  |
 | ✓ | Texto › Estilos de Parágrafo |  |  |
@@ -769,7 +769,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Traçado | ⌘F10 |  |
 | ✓ | Transformar | ⇧F8 |  |
 | ✓ | Transparência | ⇧⌘F10 |  |
-| · | Variáveis |  |  |
+| ✓ | Variáveis |  |  |
 | ✓ | Varinha Mágica |  |  |
 | – | Visualização de Separações |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | – | Visualização do Achatamento |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
