@@ -25,6 +25,7 @@ import { lerPsd, gravarPsd } from './psd.js';
 import { refazer, restaurar, devolver } from './inteligente.js';
 import { desenharPranchetas } from './prancheta.js';
 import { instalar5 } from './comandos5.js';
+import { desenharGuiasPb, desenharPreviaPincel } from './comandos6.js';
 
 const B = 256, MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp' };
 export const ext = (p) => (/\.([a-z0-9]+)$/i.exec(p || '')?.[1] || '').toLowerCase();
@@ -86,10 +87,11 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
       const d = A.d, m = p.m(); if (A.extras) {
         if (A.ver.grade) { const S0 = A.pref.gradeSub; g.save(); g.strokeStyle = A.pref.gradeCor; for (const [st, al] of S0 > 1 && (A.pref.gradeEsp / S0) * A.v.z >= 5 ? [[A.pref.gradeEsp / S0, 0.25], [A.pref.gradeEsp, 0.45]] : [[A.pref.gradeEsp, 0.45]]) { if (st * A.v.z < 3) continue; g.globalAlpha = al; g.beginPath(); for (let x = 0; x <= d.w; x += st) { g.moveTo(...p.paraTela(x, 0, m)); g.lineTo(...p.paraTela(x, d.h, m)); } for (let y = 0; y <= d.h; y += st) { g.moveTo(...p.paraTela(0, y, m)); g.lineTo(...p.paraTela(d.w, y, m)); } g.stroke(); } g.restore(); }
         if (A.ver.guias) { desenharGuias(g, p, d.guias); const gs = (A.guiasSel || []).filter((x) => d.guias.includes(x)); if (gs.length) desenharGuias(g, p, gs, '#1f4fff'); }
+        if (A.ver.guiasPb !== false) desenharGuiasPb(g, p, m, d, A.pref.corGuia || p.corGuia);
         desenharPranchetas(g, p, m, d);
         if (A.ver.sel && d.sel && !A.semFormigas) { const k = d.sel.ver; if (A.s.cs !== k) { A.s.cs = k; const q = Math.max(1, Math.ceil(Math.sqrt((d.w * d.h) / 3e6))), l = S.contorno(S.lerSel(d), d.w, d.h, q), P = new Path2D(); for (let i = 0; i < l.length; i += 4) { P.moveTo(l[i], l[i + 1]); P.lineTo(l[i + 2], l[i + 3]); } A.s.cp = P; } const P = new Path2D(); P.addPath(A.s.cp, new DOMMatrix(m)); g.save(); g.lineWidth = 1; g.strokeStyle = '#fff'; g.stroke(P); g.setLineDash([4, 4]); g.lineDashOffset = -traco; g.strokeStyle = '#000'; g.stroke(P); g.restore(); if (!relogio) relogio = setInterval(() => { if (!A.s?.doc.sel || !A.casca.no.isConnected) { clearInterval(relogio); relogio = 0; return; } traco = (traco + 1) % 8; if (A.casca.no.closest('.win.focused') && !document.hidden) p.sobrepor(); }, 110); }
       }
-      F.sobrepor(g, p, m);
+      F.sobrepor(g, p, m); desenharPreviaPincel(A, g, p);
     },
   };
 

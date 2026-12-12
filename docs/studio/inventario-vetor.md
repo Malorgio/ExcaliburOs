@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 659 itens: 594 feitos, 17 parciais, 48 faltam; 60 fora do produto (não aparecem; decisão #163).
+- Menus: 659 itens: 601 feitos, 18 parciais, 40 faltam; 60 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 60 de 60.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -97,7 +97,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Exportar › Exportar Como PNG… |  |  |
 | ✓ | Exportar › Salvar para a Web (Legado)… | ⌥⇧⌘S |  |
 | ✓ | Exportar Seleção… |  |  |
-| · | Empacotar… | ⌥⇧⌘P |  |
+| ◐ | Empacotar… | ⌥⇧⌘P | As fontes entram só na lista do relatório; os arquivos delas não são copiados. |
 | ✓ | Scripts › (lista do documento) | | |
 | – | Scripts › Verificar Script… |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | – | Scripts › Outro Script… | ⌘F12 | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
@@ -146,8 +146,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Editar Original |  |  |
 | – | Predefinições de Achatamento de Transparência… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | – | Predefinições de Impressão… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
-| · | Predefinições de PDF… |  |  |
-| · | Predefinições de vetorização… |  |  |
+| ✓ | Predefinições de PDF… |  |  |
+| ✓ | Predefinições de vetorização… |  |  |
 | ✓ | Predefinições de Grade de Perspectiva… |  |  |
 | – | Configurações de Cor… | ⇧⌘K | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | – | Atribuir Perfil… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
@@ -383,7 +383,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | · | Marcadores e Numeração › Converter em Texto |  |  |
 | ✓ | Criar Contornos | ⇧⌘O |  |
 | – | Redigitar |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
-| · | Dimensionar Atributos de Texto |  |  |
+| ✓ | Dimensionar Atributos de Texto |  |  |
 | · | Alinhamento de Margem Óptica |  |  |
 | ✓ | Preencher com Texto de Placeholder |  |  |
 | · | Inserir Símbolo no Texto |  |  |
@@ -642,8 +642,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Ocultar Caixa Delimitadora | ⇧⌘B |  |
 | ✓ | Mostrar Grade de Transparência | ⇧⌘D |  |
 | ✓ | Ocultar Fios de Texto | ⇧⌘Y |  |
-| · | Ocultar Anotador de Gradiente | ⌥⌘G |  |
-| · | Ocultar Widget de Canto |  |  |
+| ✓ | Ocultar Anotador de Gradiente | ⌥⌘G |  |
+| ✓ | Ocultar Widget de Canto |  |  |
 | · | Mostrar Lacunas da Pintura ao Vivo |  |  |
 | ✓ | Guias › Ocultar Guias | ⌘; |  |
 | ✓ | Guias › Bloquear Guias | ⌥⌘; |  |
@@ -679,7 +679,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Ajuste › Ajustar à Grade | ⇧⌘' |  |
 | ✓ | Ajuste › Ajustar ao Pixel |  |  |
 | · | Ajuste › Ajustar ao Glifo |  |  |
-| · | Ajuste › Opções de Ajuste ao Pixel… |  |  |
+| ✓ | Ajuste › Opções de Ajuste ao Pixel… |  |  |
 | ✓ | Nova Visualização… |  |  |
 | ✓ | Editar Visualizações… |  |  |
 | ✓ | (lista do documento) | | |
@@ -747,7 +747,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Links |  |  |
 | ✓ | Pathfinder | ⇧⌘F9 |  |
 | ✓ | Pranchetas |  |  |
-| · | Mesclar |  |  |
+| ✓ | Mesclar |  |  |
 | ✓ | Navegador |  |  |
 | · | Opções de Padrão |  |  |
 | ✓ | Pincéis | F5 |  |

@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 608 itens: 543 feitos, 38 parciais, 27 faltam; 70 fora do produto (não aparecem; decisão #163).
+- Menus: 608 itens: 553 feitos, 40 parciais, 15 faltam; 70 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 68 de 68.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -114,7 +114,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Gerar › Recursos de imagem |  |  |
 | ✓ | Inserir incorporado… |  |  |
 | ✓ | Inserir vinculado… |  |  |
-| · | Empacotar… |  |  |
+| ◐ | Empacotar… |  | As fontes entram só na lista do relatório; os arquivos delas não são copiados. |
 | ✓ | Automatizar › Lote… |  |  |
 | – | Automatizar › Criar droplet… |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ◐ | Automatizar › Cortar e endireitar fotos |  | Separa as fotos e corta cada uma; não gira. |
@@ -183,7 +183,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Transformar › Espelhar verticalmente |  |  |
 | ◐ | Alinhar camadas automaticamente… |  | Por translação: não corrige perspectiva, rotação nem distorção da lente. |
 | ✓ | Mesclar camadas automaticamente… |  |  |
-| · | Definir predefinição de pincel… |  |  |
+| ◐ | Definir predefinição de pincel… |  | Guarda a ponta e as opções do pincel atual; a ponta não é tirada da imagem. |
 | ◐ | Definir padrão… |  | O padrão vale até fechar o app. |
 | ✓ | Definir forma personalizada… |  |  |
 | ✓ | Limpar memória › Histórico de desfazer |  |  |
@@ -191,7 +191,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Limpar memória › Históricos |  |  |
 | – | Limpar memória › Cache de vídeo |  | Vídeo e animação são do Taliesin; o Estúdio edita imagem parada. |
 | ✓ | Limpar memória › Tudo |  |  |
-| · | Predefinições › Gerenciador de predefinições… |  |  |
+| ✓ | Predefinições › Gerenciador de predefinições… |  |  |
 | – | Predefinições › Migrar predefinições |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | – | Configurações de cores… | ⇧⌘K | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | – | Atribuir perfil… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
@@ -215,7 +215,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | – | Preferências › Plug-ins… |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ✓ | Preferências › Texto… |  |  |
 | – | Preferências › Controles aprimorados… |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
-| · | Preferências › Padrões RAW… |  |  |
+| ✓ | Preferências › Padrões RAW… |  |  |
 
 ## Imagem
 
@@ -521,11 +521,11 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Converter em texto de parágrafo |  |  |
 | ✓ | Converter em texto de ponto |  |  |
 | ✓ | Deformar texto… |  |  |
-| · | Tamanho da visualização de fontes › Pequeno |  |  |
-| · | Tamanho da visualização de fontes › Médio |  |  |
-| · | Tamanho da visualização de fontes › Grande |  |  |
-| · | Tamanho da visualização de fontes › Extragrande |  |  |
-| · | Tamanho da visualização de fontes › Enorme |  |  |
+| ✓ | Tamanho da visualização de fontes › Pequeno |  |  |
+| ✓ | Tamanho da visualização de fontes › Médio |  |  |
+| ✓ | Tamanho da visualização de fontes › Grande |  |  |
+| ✓ | Tamanho da visualização de fontes › Extragrande |  |  |
+| ✓ | Tamanho da visualização de fontes › Enorme |  |  |
 | ✓ | Opções de idioma › Recursos padrão |  |  |
 | – | Opções de idioma › Recursos do Leste Asiático |  | Composição de idiomas do Leste Asiático e do Oriente Médio: o produto é em português; volta se houver tradução para esses idiomas. |
 | – | Opções de idioma › Recursos do Oriente Médio |  | Composição de idiomas do Leste Asiático e do Oriente Médio: o produto é em português; volta se houver tradução para esses idiomas. |
@@ -702,13 +702,13 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Mostrar › Grade | ⌘' |  |
 | ✓ | Mostrar › Guias | ⌘; |  |
 | ✓ | Mostrar › Guias da tela de pintura |  |  |
-| · | Mostrar › Guias da prancheta |  |  |
+| ✓ | Mostrar › Guias da prancheta |  |  |
 | ✓ | Mostrar › Contagem |  |  |
 | ✓ | Mostrar › Guias inteligentes |  |  |
 | – | Mostrar › Fatias |  | Fatias de imagem para sites são um fluxo de web antigo; para telas, use Exportar. |
 | ✓ | Mostrar › Anotações |  |  |
 | ✓ | Mostrar › Grade de pixels |  |  |
-| · | Mostrar › Visualização do pincel |  |  |
+| ✓ | Mostrar › Visualização do pincel |  |  |
 | ✓ | Mostrar › Malha |  |  |
 | ✓ | Mostrar › Editar alfinetes |  |  |
 | ✓ | Mostrar › Tudo |  |  |
@@ -725,7 +725,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Guias › Bloquear guias | ⌥⌘; |  |
 | ✓ | Guias › Limpar guias |  |  |
 | ✓ | Guias › Limpar guias selecionadas |  |  |
-| · | Guias › Limpar guias da prancheta selecionada |  |  |
+| ✓ | Guias › Limpar guias da prancheta selecionada |  |  |
 | ✓ | Guias › Limpar guias da tela de pintura |  |  |
 | ✓ | Guias › Nova guia… |  |  |
 | ✓ | Guias › Novo layout de guias… |  |  |

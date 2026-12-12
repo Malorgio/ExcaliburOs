@@ -108,5 +108,5 @@ export async function pintarPdf(p, l, quadro) {
   }
 }
 export const efeitosProntos = async (l, op) => { const tem = [...D.todos(l)].some((o) => o.ef?.some((e) => e.on !== false && e.id.startsWith('px:'))); if (tem) { await import('./pixel.js'); await px.prontos(l, op); } };
-export async function paraPdf(d, { pranchetas = d.pr } = {}) { D.fluir(d); await efeitosProntos(d.camadas); const p = new Pdf({ titulo: d.nome.replace(/\.\w+$/, '') }); for (const a of pranchetas) { p.pagina(a.w, a.h); p.salvar(); p.recorte(C.retangulo(0, 0, a.w, a.h)); p.cm([1, 0, 0, 1, -a.x, -a.y]); await pintarPdf(p, d.camadas); p.voltar(); } return p.bytes(); }
+export async function paraPdf(d, { pranchetas = d.pr, sangria = 0 } = {}) { D.fluir(d); await efeitosProntos(d.camadas); const p = new Pdf({ titulo: d.nome.replace(/\.\w+$/, '') }); const s = Math.max(0, +sangria || 0); for (const a of pranchetas) { p.pagina(a.w + 2 * s, a.h + 2 * s); p.salvar(); p.recorte(C.retangulo(0, 0, a.w + 2 * s, a.h + 2 * s)); p.cm([1, 0, 0, 1, s - a.x, s - a.y]); await pintarPdf(p, d.camadas); p.voltar(); } return p.bytes(); }
 export { hex2rgb, pixels };

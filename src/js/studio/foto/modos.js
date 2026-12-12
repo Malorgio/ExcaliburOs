@@ -178,3 +178,8 @@ export function mascarasFoco(lista, w, h, raio = 4) {
   const B = lista.map(() => new Float32Array(n)); for (let i = 0; i < n; i++) { let k1 = 0; for (let k = 1; k < lista.length; k++) if (N[k][i] > N[k1][i]) k1 = k; B[k1][i] = 1; }
   const S = B.map((b) => caixaBorrar(b, w, h, 1)); return S.map((s) => { const m = new Uint8ClampedArray(n); for (let i = 0; i < n; i++) { let t = 0; for (const q of S) t += q[i]; m[i] = t ? (s[i] / t) * 255 : 0; } return m; });
 }
+
+/** Operações do gerenciador, puras: mover, excluir e renomear o item i. */
+export function mexer(l, i, op, ren, n) { const r = [...l]; if (op === 'cima' && i > 0) [r[i - 1], r[i]] = [r[i], r[i - 1]]; else if (op === 'baixo' && i < r.length - 1) [r[i + 1], r[i]] = [r[i], r[i + 1]]; else if (op === 'excluir') r.splice(i, 1); else if (op === 'renomear' && ren) r[i] = ren(r[i], n); return r; }
+/** Guias de colunas e linhas dentro de um retângulo w × h (mesma conta do Novo layout de guias). */
+export function layoutGuias(w, h, { c = 0, l = 0, g = 0, m = 0 }) { const o = [], faz = (n, t, v) => { if (!n) return; const u = (t - 2 * m - (n - 1) * g) / n; for (let i = 0; i < n; i++) { const a = m + i * (u + g); o.push({ v, p: Math.round(a) }, { v, p: Math.round(a + u) }); } }; faz(c, w, true); faz(l, h, false); return o; }

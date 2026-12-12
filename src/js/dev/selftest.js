@@ -1480,6 +1480,61 @@ export async function runUi() {
     }
   });
 
+  await step('Estúdio › quarta leva: empacotar, pincel guardado, gerenciador de predefinições, padrões RAW, prévia de fontes, guias de prancheta e prévia do pincel (Foto); empacotar, PDF com predefinição e sangria, vetorização, escala do texto, widget de canto, anotador, ajuste ao pixel e painel Mesclar (Vetor); editor de matérias e área de transferência (Página)', async () => {
+    const antesDela = new Set(document.querySelectorAll('#windows .win')), KS = ['studio-foto-pinceis', 'studio-foto-rawPadrao', 'studio-previa-fonte', 'studio-vetor-pixelSnap', 'studio-vetor-pdfPre', 'studio-pagina-editor', 'studio-pagina-transferencia'], guardado = KS.map((k) => localStorage.getItem(k));
+    try {
+      const wm = await import('../windows/wm.js'); wm.open('studio');
+      const w = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Foto"]') && focusedWin(), 6000, 'janela nova do Estúdio');
+      w.querySelector('[aria-label="Novo Foto"]').click();
+      const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor da Foto');
+      const D = await import('../studio/foto/doc.js'), { COMANDOS: K } = await import('../studio/foto/comandos.js'), F = await import('../studio/foto/foto.js'), { padraoFiltro } = await import('../studio/foto/filtros.js');
+      const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, '')), docs = `${home}/Documents`, txt = async (p) => new TextDecoder().decode(await F.lerBytes(p));
+      if (!A.s) { K['file.new'].run(A); await (await waitFor(() => A.host.querySelector('.es-dlg .btn.primary'), 3000, 'novo')).click(); } await waitFor(() => A.s, 3000, 'documento');
+      // texto com fonte, para o relatório do pacote
+      const t = D.camada({ nome: 'Título', txt: { ...A.op.type, t: 'Olá', fonte: 'Georgia', tam: 40 } }); D.inserir(A.d, t); A.mudou();
+      const P = await K['file.package'].run(A, { pasta: docs }); assert(P, 'pacote gravado'); const rel = await txt(`${P}/Relatório.txt`); assert(rel.includes('- Georgia'), 'relatório lista a fonte'); assert((await F.lerBytes(`${P}/${A.d.nome.replace(/\.\w+$/, '')}.psd`)).length > 100, '.psd no pacote');
+      A.casca.usar('brush'); A.op.brush.r = 21; await K['edit.defineBrushPreset'].run(A, { nome: 'Teste 42' }); assert(JSON.parse(localStorage.getItem('studio-foto-pinceis')).some((x) => x.n === 'Teste 42' && x.r === 21), 'pincel guardado');
+      A.casca.mostrarPainel('brushes', false); await waitFor(() => [...A.host.querySelectorAll('.es-lista .nm')].some((x) => x.textContent === 'Teste 42'), 2000, 'pincel no painel');
+      const g = K['edit.presets.presetManager'].run(A); const ex = await waitFor(() => [...A.host.querySelectorAll('.es-dlg .btn')].find((x) => x.textContent === 'Excluir'), 2000, 'gerenciador'); ex.click(); assert(!JSON.parse(localStorage.getItem('studio-foto-pinceis')).some((x) => x.n === 'Teste 42'), 'gerenciador excluiu'); g.fechar();
+      localStorage.setItem('studio-foto-rawPadrao', JSON.stringify({ ex: 1.5 })); assert(padraoFiltro('cameraRaw').ex === 1.5 && padraoFiltro('blur.gaussianBlur') && !('ex' in padraoFiltro('blur.gaussianBlur')), 'padrões RAW na Revelação RAW');
+      K['type.fontPreviewSize.large'].run(A); assert(K['type.fontPreviewSize.large'].ck(A) && !K['type.fontPreviewSize.small'].ck(A), 'tamanho da prévia de fontes'); A.casca.usar('type');
+      const fb = await waitFor(() => A.host.querySelector('.es-fonte-btn'), 2000, 'seletor de fonte'); fb.click(); const op = await waitFor(() => document.querySelector('.es-fonte-op .amostra'), 2000, 'prévia das fontes'); assert(op.style.fontSize === '18px', 'prévia no tamanho Grande'); document.querySelector('.es-fonte-busca').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      const pb = (await import('../studio/foto/prancheta.js')).nova(A, { x: 0, y: 0, w: 400, h: 300 }); void pb; const lg = K['view.newGuideLayout'].run(A); const al = await waitFor(() => A.host.querySelector('.es-dlg select[aria-label="Aplicar a"]'), 2000, 'Aplicar a'); al.value = 'todas'; al.dispatchEvent(new Event('change')); await (await waitFor(() => A.host.querySelector('.es-dlg .btn.primary'), 2000, 'ok')).click(); await lg;
+      const pbs = D.pranchetas(A.d); assert(pbs.length && pbs.every((c) => c.pb.guias?.length >= 2), 'guias nas pranchetas'); assert(K['view.show.artboardGuides'].ck(A), 'guias da prancheta visíveis');
+      A.d.ativas = [pbs[0].id]; K['view.clearSelectedArtboardGuides'].run(A); assert(!D.pranchetas(A.d)[0].pb.guias.length, 'limpou as guias da prancheta'); K['view.show.artboardGuides'].run(A); assert(!K['view.show.artboardGuides'].ck(A), 'ocultou');
+      A.casca.usar('brush'); K['view.show.brushPreview'].run(A); assert(K['view.show.brushPreview'].ck(A), 'prévia do pincel');
+      // Vetor
+      wm.open('studio'); const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin() !== w && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
+      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      const V = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => V.s?.vista.pronta, 4000, 'prancheta');
+      const VD = await import('../studio/vetor/doc.js'), C = await import('../studio/caminho.js'), { COMANDOS: KV } = await import('../studio/vetor/comandos.js'), CA = await import('../studio/vetor/canto.js');
+      const ret = VD.obj({ ...VD.AP, tipo: 'cam', fill: '#ff8800', stroke: '#000000', sw: 1, subs: C.retangulo(100, 100, 200, 120) }), tx = VD.obj({ ...VD.TXT, tipo: 'texto', t: 'Escala', fonte: 'Georgia', tam: 10, m: [2, 0, 0, 2, 50, 400] }); V.d.camadas[0].filhos.push(ret, tx); V.mudou();
+      const PV = await KV['ui.packageDialog'].run(V, { pasta: docs }); assert(PV, 'pacote do Vetor'); assert((await txt(`${PV}/${V.d.nome.replace(/\.\w+$/, '')}.svg`)).includes('<svg'), '.svg no pacote'); assert((await txt(`${PV}/Relatório.txt`)).includes('- Georgia'), 'relatório do Vetor');
+      const a0 = V.d.pr[V.d.pa], pdfP = `${docs}/sangria.pdf`; assert(await KV['file.export.pdf'].run(V, { v: { pr: 'ativa', s: 8.5 }, path: pdfP }) === pdfP, 'PDF gravado'); const pdf = new TextDecoder('latin1').decode(await (await import('../studio/vetor/io.js')).paraPdf(V.d, { pranchetas: [a0], sangria: 8.5 })); assert(new RegExp(`MediaBox\\s*\\[\\s*0\\s+0\\s+${a0.w + 17}(\\.0+)?\\s+${a0.h + 17}`).test(pdf), 'PDF com sangria de 8,5 pt');
+      const gp = KV['ui.pdfPresetsDialog'].run(V); assert((await waitFor(() => V.host.querySelectorAll('.es-gerente .nm').length >= 3 && V.host.querySelectorAll('.es-gerente .nm'), 2000, 'predefinições de PDF'))[1].textContent.includes('sangria'), 'predefinição de gráfica'); gp.fechar();
+      const gr = KV['ui.tracingPresetsDialog'].run(V); (await waitFor(() => V.host.querySelectorAll('.es-gerente .es-li')[7], 2000, 'vetorização')).click(); [...V.host.querySelectorAll('.es-dlg .btn')].find((x) => x.textContent === 'Usar').click(); assert(V.rasV.m === 'p' && V.rasV.n === 2, 'predefinição de vetorização'); gr.fechar();
+      V.d.sel = [tx.id]; V.mudouSel(); assert(KV['type.scaleTextAttributes'].on(V), 'texto com escala'); KV['type.scaleTextAttributes'].run(V); const tx2 = VD.achar(V.d, tx.id).o; assert(tx2.tam === 20 && Math.abs(tx2.m[0] - 1) < 1e-9, 'escala no corpo');
+      V.d.sel = [ret.id]; V.mudouSel(); V.casca.usar('directSelection'); const z = CA.cantosRetos(ret.subs)[0], dz = 14 / V.v.z, e = { shiftKey: false, altKey: false, metaKey: false }; V.F.down({ x: z.x + z.bis[0] * dz, y: z.y + z.bis[1] * dz, e }); V.F.move({ x: z.x + z.bis[0] * 25, y: z.y + z.bis[1] * 25, e }); V.F.up({ x: z.x + z.bis[0] * 25, y: z.y + z.bis[1] * 25, e });
+      assert(CA.cantosRetos(VD.achar(V.d, ret.id).o.subs).length === 0, 'widget de canto arredondou'); KV['edit.undo'].run(V); assert(CA.cantosRetos(VD.achar(V.d, ret.id).o.subs).length === 4, 'desfazer volta os cantos');
+      KV['view.cornerWidget'].run(V); assert(KV['view.cornerWidget'].rotulo(V) === 'Mostrar Widget de Canto', 'ocultou o widget'); KV['view.cornerWidget'].run(V);
+      KV['view.gradientAnnotator'].run(V); assert(V.ver.anotador === false && KV['view.gradientAnnotator'].rotulo(V).startsWith('Mostrar'), 'anotador'); KV['view.gradientAnnotator'].run(V);
+      let r = KV['view.snapToPixel.options'].run(V); const cb = await waitFor(() => V.host.querySelectorAll('.es-dlg input[type=checkbox]')[1], 2000, 'opções de pixel'); cb.click(); await (await waitFor(() => V.host.querySelector('.es-dlg .btn.primary'), 2000, 'ok')).click(); await r; assert(JSON.parse(localStorage.getItem('studio-vetor-pixelSnap')).mover === false, 'ajuste ao pixel');
+      const b1 = VD.obj({ ...VD.AP, tipo: 'cam', fill: '#ff0000', subs: C.retangulo(400, 100, 30, 30) }), b2 = VD.obj({ ...VD.AP, tipo: 'cam', fill: '#0000ff', subs: C.retangulo(600, 200, 30, 30) }); V.d.camadas[0].filhos.push(b1, b2); V.d.sel = [b1.id, b2.id]; V.mudou(); V.casca.usar('selection'); V.casca.mostrarPainel('blend', false);
+      (await waitFor(() => [...V.host.querySelectorAll('.es-pe.es-quebra .btn')].find((x) => x.textContent === 'Criar' && !x.disabled), 2000, 'painel Mesclar')).click(); await waitFor(() => VD.selecionados(V.d).some((o) => o.mist != null), 2000, 'mistura criada');
+      // Página
+      wm.open('studio'); const w3 = await waitFor(() => !antesDela.has(focusedWin()) && ![w, w2].includes(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Página"]') && focusedWin(), 6000, 'janela da Página');
+      w3.querySelector('[aria-label="Novo Página"]').click(); const B = (await waitFor(() => w3.querySelector('.studio').excEditor, 6000, 'editor da Página')).A; await waitFor(() => B.s?.vista.pronta, 4000, 'página');
+      const PC = await import('../studio/pagina/comandos.js'); r = PC.COMANDOS['edit.preferences'].run(B, { page: 'editor' }); const tm = await waitFor(() => B.host.querySelector('.es-dlg select[aria-label="Tema"]'), 2000, 'tema'); tm.value = 'escuro'; tm.dispatchEvent(new Event('change')); await (await waitFor(() => B.host.querySelector('.es-dlg .btn.primary'), 2000, 'ok')).click(); await r; assert(PC.prefsEditor().tema === 'escuro' && PC.estiloEditor().includes('#1e1e1e'), 'tema do editor');
+      r = PC.COMANDOS['edit.preferences'].run(B, { page: 'transferencia' }); const fm = await waitFor(() => B.host.querySelector('.es-dlg select'), 2000, 'transferência'); fm.value = 'false'; fm.dispatchEvent(new Event('change')); await (await waitFor(() => B.host.querySelector('.es-dlg .btn.primary'), 2000, 'ok')).click(); await r; assert(PC.transferencia().formatacao === false && PC.transferencia().sistema === true, 'área de transferência');
+      return 'pacote com .psd e fontes, pincel guardado e excluído, Padrões RAW, prévia Grande, guias nas pranchetas, prévia do pincel; pacote .svg, PDF com sangria, vetorização, escala no corpo, widget de canto com desfazer, anotador, ajuste ao pixel, mistura pelo painel; tema do editor e transferência';
+    } finally {
+      KS.forEach((k, i) => (guardado[i] == null ? localStorage.removeItem(k) : localStorage.setItem(k, guardado[i])));
+      for (const x of [...document.querySelectorAll('#windows .win')].filter((x) => !antesDela.has(x))) {
+        x.querySelector('.win-ctl .c')?.click();
+        for (let k = 0; k < 20 && document.body.contains(x); k++) { const b = [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === 'Fechar sem salvar'); if (b) b.click(); await sleep(100); }
+      }
+    }
+  });
   await step('Estúdio › comum: corretor do macOS, ação gravada e repetida, texto encadeado salvo e reaberto', async () => {
     const r = await invoke('studio_ortografia', { texto: 'Uma frase com erroo de digitaçao.', idioma: 'pt_BR' }), erradas = r.erros.map(([a, b]) => 'Uma frase com erroo de digitaçao.'.slice(a, a + b));
     assert(erradas.includes('erroo') && !erradas.includes('frase'), `corretor: ${JSON.stringify(erradas)}`); const sug = await invoke('studio_sugestoes', { palavra: 'erroo', idioma: 'pt_BR' }); assert(sug.includes('erro'), `sugestões: ${sug.slice(0, 5)}`);

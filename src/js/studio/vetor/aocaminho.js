@@ -45,3 +45,13 @@ export function misturarTintas(cores, modo = 'solida', k = 1, rgb2cmyk, cmyk2rgb
   let c = rgb2cmyk(...cores[0]); for (const x of cores.slice(1)) { const t = rgb2cmyk(...x), h = t.map((v, i) => Math.max(v, c[i])); c = modo === 'solida' ? h : t.map((v, i) => v + (h[i] - v) * k); }
   return cmyk2rgb(...c).map((v) => Math.round(v));
 }
+
+/** Pranchetas de um intervalo como "1-3, 5" (1 = primeira); vazio ou inválido = todas. */
+export function faixaPranchetas(t, n) { const s = new Set(); for (const q of String(t || '').split(',')) { const m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(q); if (!m) continue; const a = +m[1], b = m[2] ? +m[2] : a; for (let i = Math.min(a, b); i <= Math.max(a, b); i++) if (i >= 1 && i <= n) s.add(i - 1); } return s.size ? [...s].sort((a, b) => a - b) : [...Array(n).keys()]; }
+/** Muda o texto no lugar; devolve false se não havia escala (ou é texto vertical). */
+export function assarEscala(o) {
+  if (o.tipo !== 'texto' || o.vert || !o.m) return false; const [a, b, c, d, e, f] = o.m, sx = Math.hypot(a, b), sy = Math.hypot(c, d);
+  if (!(sx > 1e-6 && sy > 1e-6) || (Math.abs(sx - 1) < 1e-4 && Math.abs(sy - 1) < 1e-4)) return false;
+  o.tam *= sy; if (o.ent != null) o.ent *= sy; if (o.base) o.base *= sy; o.eh = ((o.eh ?? 100) * sx) / sy; if (o.larg) o.larg *= sx; if (o.alt) o.alt *= sy; o.m = [a / sx, b / sx, c / sy, d / sy, e, f]; return true;
+}
+

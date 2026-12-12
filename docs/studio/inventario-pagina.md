@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 374 itens: 353 feitos, 6 parciais, 15 faltam; 26 fora do produto (não aparecem; decisão #163).
+- Menus: 374 itens: 355 feitos, 6 parciais, 13 faltam; 26 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 32 de 32.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -124,11 +124,11 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Preferências › Autocorreção… |  |  |
 | ✓ | Preferências › Notas… |  |  |
 | ✓ | Preferências › Controlar alterações… |  |  |
-| · | Preferências › Exibição do Editor de matérias… |  |  |
+| ✓ | Preferências › Exibição do Editor de matérias… |  |  |
 | ✓ | Preferências › Desempenho de exibição… |  |  |
 | – | Preferências › Aparência do preto… |  | Pré-impressão (CMYK, perfis ICC, provas, separações, trapping) pede gerenciamento de cor de gráfica que o motor de tela não tem; o Estúdio trabalha em RGB e exporta PDF. |
 | ✓ | Preferências › Manipulação de arquivos… |  |  |
-| · | Preferências › Manipulação da área de transferência… |  |  |
+| ✓ | Preferências › Manipulação da área de transferência… |  |  |
 
 ## Layout
 

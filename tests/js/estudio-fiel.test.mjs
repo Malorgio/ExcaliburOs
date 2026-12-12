@@ -133,3 +133,16 @@ test('Vetor: distribuir ao longo do caminho, meio-tom, mesma forma, mistura de t
   const s = AC.misturarTintas([[0, 255, 255], [255, 0, 255]], 'suave', 0, cor.rgb2cmyk, cor.cmyk2rgb); assert.deepEqual(s, [255, 0, 255]);
   assert.equal(PE.reguas(PE.padrao({ x: 0, y: 0, w: 600, h: 400 })).length, 33);
 });
+
+test('quarta leva: gerenciador de predefinições, layout de guias na prancheta, intervalo de pranchetas, escala do texto e widget de canto', async () => {
+  const AC = await import('../../src/js/studio/vetor/aocaminho.js'), K = await import('../../src/js/studio/vetor/canto.js');
+  const l = ['a', 'b', 'c'];
+  assert.deepEqual(M.mexer(l, 0, 'baixo'), ['b', 'a', 'c']); assert.deepEqual(M.mexer(l, 0, 'cima'), l); assert.deepEqual(M.mexer(l, 1, 'excluir'), ['a', 'c']); assert.deepEqual(M.mexer(l, 2, 'renomear', (x, n) => n, 'z'), ['a', 'b', 'z']); assert.deepEqual(l, ['a', 'b', 'c'], 'não muda a lista original');
+  const g = M.layoutGuias(400, 300, { c: 2, l: 0, g: 20, m: 10 }); assert.deepEqual(g.map((q) => q.p), [10, 190, 210, 390]); assert.ok(g.every((q) => q.v));
+  assert.deepEqual(AC.faixaPranchetas('1-2, 4', 5), [0, 1, 3]); assert.deepEqual(AC.faixaPranchetas('', 3), [0, 1, 2]); assert.deepEqual(AC.faixaPranchetas('9', 3), [0, 1, 2]);
+  const t = { tipo: 'texto', tam: 10, ent: 12, base: 2, eh: 100, m: [3, 0, 0, 2, 5, 6] }; assert.ok(AC.assarEscala(t)); assert.equal(t.tam, 20); assert.equal(t.ent, 24); assert.equal(t.base, 4); assert.equal(t.eh, 150); assert.deepEqual(t.m, [1, 0, 0, 1, 5, 6]); assert.ok(!AC.assarEscala(t), 'sem escala: nada a fazer');
+  const r = C.retangulo(0, 0, 100, 60); assert.equal(K.cantosRetos(r).length, 4);
+  const um = K.arredondar(r, 10, new Set(['0:0'])); assert.equal(um[0].p.length, 5); assert.equal(K.cantosRetos(um).length, 3, 'só o canto escolhido');
+  const todos = K.arredondar(r, 10, null); assert.equal(todos[0].p.length, 8); assert.equal(K.cantosRetos(todos).length, 0);
+  assert.ok(Math.abs(K.kDeT(0, Math.PI / 4)) < 1e-9); assert.ok(K.kDeT(5, Math.PI / 4) > 5, 'num canto reto o meio do arco fica mais perto que a tangente');
+});

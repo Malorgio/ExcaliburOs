@@ -1,0 +1,84 @@
+// Comandos do Vetor, quinta parte (decisão #199): Empacotar, Predefinições de PDF (usadas no Salvar como PDF), Predefinições
+// de vetorização, Dimensionar atributos de texto, Anotador de gradiente, Widget de canto (canto.js), Opções de ajuste ao
+// pixel e o painel Mesclar.
+import { pickFolder, pickSave, invoke } from '../../api.js';
+import { el } from '../../util.js';
+import { dialogo, janela, num } from '../ui.js';
+import * as D from './doc.js';
+import { paraSvg, paraPdf, efeitosProntos } from './io.js';
+import { RAS0 } from './comandos3.js';
+import { faixaPranchetas, assarEscala } from './aocaminho.js';
+
+const lerJ = (k, p) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? p; } catch { return p; } };
+const base = (n) => n.replace(/\.\w+$/, ''), u8 = (s) => new TextEncoder().encode(s);
+const vivo = (chave, f) => (no, A) => { let k = null; return { atualizar() { const q = chave(A); if (q === k || no.contains(document.activeElement)) return; k = q; no.replaceChildren(...f(A, () => { k = null; this.atualizar(); }).filter(Boolean)); } }; };
+
+// ---------- Predefinições de PDF
+const PPDF = 'studio-vetor-pdfPre';
+export const PDF_FABRICA = [{ n: '[Padrão]', pr: 'todas', s: 0 }, { n: '[Gráfica: sangria de 3 mm]', pr: 'todas', s: 8.5 }, { n: '[Só a prancheta ativa]', pr: 'ativa', s: 0 }];
+export const presetsPdf = () => [...PDF_FABRICA.map((p) => ({ ...p, fixo: true })), ...lerJ(PPDF, [])];
+const camposPdf = () => [{ k: 'pr', tipo: 'lista', rotulo: 'Pranchetas', opcoes: [['todas', 'Todas'], ['ativa', 'Só a ativa'], ['faixa', 'Intervalo']] }, { k: 'f', tipo: 'texto', rotulo: 'Intervalo (ex.: 1-3, 5)', se: (v) => v.pr === 'faixa' }, { k: 's', tipo: 'num', rotulo: 'Sangria', min: 0, max: 72, passo: 0.5, sufixo: 'pt' }];
+const lista1 = (A, v) => (v.pr === 'ativa' ? [A.d.pr[A.d.pa]] : v.pr === 'faixa' ? faixaPranchetas(v.f, A.d.pr.length).map((i) => A.d.pr[i]) : A.d.pr).filter(Boolean);
+async function salvarPdf(A, a = {}) {
+  const P = presetsPdf(), v = a.v || await dialogo(A.host, { titulo: 'Salvar como PDF', ok: 'Salvar', campos: [{ k: 'p', tipo: 'lista', rotulo: 'Predefinição', opcoes: P.map((x, i) => [String(i), x.n]), mudou(v2, nos) { const x = P[+v2.p]; if (!x) return; for (const k of ['pr', 's', 'f']) { v2[k] = x[k] ?? ''; nos[k]?.definir?.(v2[k]); } } }, ...camposPdf()], valores: { p: '0', pr: 'todas', s: 0, f: '' } }); if (!v) return;
+  const p = a.path || await pickSave(base(A.d.nome) + '.pdf', [{ name: 'PDF', extensions: ['pdf'] }]); if (!p) return;
+  try { await A.gravar(p, await paraPdf(A.d, { pranchetas: lista1(A, v), sangria: +v.s || 0 })); A.aviso('PDF gravado.'); return p; } catch (e) { A.erro(e); }
+}
+function gerirPdf(A) {
+  let sel = 0; const li = el('div', { class: 'es-lista es-gerente', role: 'listbox', 'aria-label': 'Predefinições de PDF' }), info = el('p', { class: 'muted es-nota' }), pe = el('div', { class: 'es-pe' });
+  const meus = () => lerJ(PPDF, []), grava = (l) => localStorage.setItem(PPDF, JSON.stringify(l));
+  const editar = async (x, novo) => { const v = await dialogo(A.host, { titulo: novo ? 'Nova predefinição de PDF' : 'Editar predefinição de PDF', campos: [{ k: 'n', tipo: 'texto', rotulo: 'Nome' }, ...camposPdf()], valores: { n: novo ? `${x.n.replace(/[[\]]/g, '')} (cópia)` : x.n, pr: x.pr, s: x.s, f: x.f || '' } }); if (!v?.n?.trim()) return null; return { n: v.n.trim().slice(0, 60), pr: v.pr, s: +v.s || 0, f: v.f || '' }; };
+  const pinta = () => { const P = presetsPdf(); sel = Math.min(sel, P.length - 1); li.replaceChildren(...P.map((x, i) => el('div', { class: 'es-li' + (i === sel ? ' on' : ''), role: 'option', 'aria-selected': String(i === sel), tabindex: '0', onclick: () => { sel = i; pinta(); } }, el('span', { class: 'nm', text: x.n })))); const x = P[sel]; info.textContent = `Pranchetas: ${{ todas: 'todas', ativa: 'só a ativa', faixa: `intervalo ${x.f || '(todas)'}` }[x.pr]}. Sangria: ${x.s || 0} pt.${x.fixo ? ' De fábrica: não se edita.' : ''}`;
+    const B = (text, f, off) => el('button', { type: 'button', class: 'btn', text, disabled: off || null, onclick: f }); pe.replaceChildren(B('Novo…', async () => { const n = await editar(x, true); if (n) { const l = meus(); l.push(n); grava(l); sel = PDF_FABRICA.length + l.length - 1; pinta(); } }), B('Editar…', async () => { const n = await editar(x); if (n) { const l = meus(); l[sel - PDF_FABRICA.length] = n; grava(l); pinta(); } }, x.fixo), el('span', { class: 'grow' }), B('Excluir', () => { const l = meus(); l.splice(sel - PDF_FABRICA.length, 1); grava(l); sel--; pinta(); }, x.fixo)); };
+  pinta(); let j = null; j = janela(A.host, 'Predefinições de PDF', el('div', { class: 'es-gerente-corpo' }, li, info, pe), { larg: 380, botoes: [el('button', { type: 'button', class: 'btn', text: 'Fechar', onclick: () => j?.fechar() })] }); return j;
+}
+
+// ---------- Predefinições de vetorização
+const PRAS = 'studio-vetor-rastreio';
+export const RAS_FABRICA = [['Padrão', {}], ['Alta fidelidade', { n: 24, t: 0.6, r: 2 }], ['Baixa fidelidade', { n: 6, t: 3, r: 30 }], ['3 cores', { n: 3, t: 1.5, r: 12 }], ['6 cores', { n: 6 }], ['16 cores', { n: 16, r: 6 }], ['Tons de cinza', { m: 'g', n: 8 }], ['Preto e branco', { m: 'p', n: 2 }], ['Silhuetas', { m: 'p', n: 2, t: 2, r: 20, b: true }], ['Logotipo', { n: 4, t: 1.2, r: 10, b: true }]].map(([n, v]) => ({ n: `[${n}]`, v: { ...RAS0, ...v }, fixo: true }));
+export const presetsRastreio = () => [...RAS_FABRICA, ...lerJ(PRAS, [])];
+const resumoRas = (v) => `${{ c: 'Cor', g: 'Tons de cinza', p: 'Preto e branco' }[v.m]}, ${v.n} cores, suavidade ${v.t}, manchas até ${v.r} px${v.b ? ', sem o branco' : ''}.`;
+function gerirRastreio(A) {
+  let sel = 0; const li = el('div', { class: 'es-lista es-gerente', role: 'listbox', 'aria-label': 'Predefinições de vetorização' }), info = el('p', { class: 'muted es-nota' }), pe = el('div', { class: 'es-pe' });
+  const meus = () => lerJ(PRAS, []), grava = (l) => localStorage.setItem(PRAS, JSON.stringify(l)), atual = () => { const g = A.s ? D.selecionados(A.d).find((o) => o.rast) : null; return { ...RAS0, ...(g ? g.rast.v : A.rasV) }; };
+  const pinta = () => { const P = presetsRastreio(); sel = Math.min(sel, P.length - 1); li.replaceChildren(...P.map((x, i) => el('div', { class: 'es-li' + (i === sel ? ' on' : ''), role: 'option', 'aria-selected': String(i === sel), tabindex: '0', onclick: () => { sel = i; pinta(); }, ondblclick: () => usar(x) }, el('span', { class: 'nm', text: x.n })))); const x = P[sel]; info.textContent = resumoRas(x.v) + (x.fixo ? ' De fábrica: não se edita.' : '');
+    const B = (text, f, off) => el('button', { type: 'button', class: 'btn', text, disabled: off || null, onclick: f }); pe.replaceChildren(B('Usar', () => usar(x)), B('Novo dos valores atuais…', async () => { const v = await dialogo(A.host, { titulo: 'Nova predefinição de vetorização', campos: [{ k: 'n', tipo: 'texto', rotulo: 'Nome' }, { tipo: 'nota', rotulo: resumoRas(atual()) }], valores: { n: 'Minha vetorização' } }); if (!v?.n?.trim()) return; const l = meus(); l.push({ n: v.n.trim().slice(0, 60), v: atual() }); grava(l); sel = RAS_FABRICA.length + l.length - 1; pinta(); }), el('span', { class: 'grow' }), B('Excluir', () => { const l = meus(); l.splice(sel - RAS_FABRICA.length, 1); grava(l); sel--; pinta(); }, x.fixo)); };
+  const usar = (x) => { A.rasV = { ...x.v }; A.rasProx = { ...x.v }; A.casca.atualizar(); A.aviso(`“${x.n}” vale para o próximo rastreamento (painel Rastreamento de imagem).`); };
+  pinta(); let j = null; j = janela(A.host, 'Predefinições de vetorização', el('div', { class: 'es-gerente-corpo' }, li, info, pe), { larg: 400, botoes: [el('button', { type: 'button', class: 'btn', text: 'Fechar', onclick: () => j?.fechar() })] }); return j;
+}
+
+// ---------- Dimensionar atributos de texto: leva a escala da transformação para o corpo, entrelinha e deslocamento
+// ---------- Ajuste ao pixel: em que edições ele vale
+const PSNAP = 'studio-vetor-pixelSnap';
+export const pixelSnap = () => ({ desenho: true, mover: true, ...lerJ(PSNAP, {}) });
+
+let DEP = null;
+export function instalar5(X, dep) {
+  DEP = { X, ...dep }; const { reg, doc, ed, fim } = dep;
+  const textos = (A) => [...D.todos(ed(A))].filter((o) => o.tipo === 'texto' && !o.vert);
+  reg({
+    'ui.packageDialog': { on: doc, nota: 'As fontes entram só na lista do relatório; os arquivos delas não são copiados.', run: async (A, a = {}) => {
+      const pasta = a.pasta || await pickFolder(); if (!pasta) return; const b = base(A.d.nome), nome = `${b} (pacote)`, P = `${pasta}/${nome}`;
+      try {
+        for (const [p, n] of [[pasta, nome], [P, 'Vínculos']]) try { await invoke('fs_mkdir', { parent: p, name: n }); } catch { /* já existe */ }
+        await efeitosProntos(A.d.camadas); await A.gravar(`${P}/${b}.svg`, paraSvg(A.d)); const us = new Set(), im = [];
+        for (const o of D.todos(A.d.camadas)) { if (o.tipo === 'texto' && o.fonte) us.add(o.fonte); const m = o.tipo === 'img' && /^data:image\/([\w+.-]+);base64,/.exec(o.src || ''); if (!m || im.some((x) => x.s === o.src)) continue; const e = m[1].replace('jpeg', 'jpg').replace('svg+xml', 'svg'); let n = (o.nome || 'Imagem').replace(/\.\w+$/, '').replace(/[/\\:]/g, '-').slice(0, 80), k = 1; while (im.some((x) => x.n === `${n}.${e}`)) n = `${n.replace(/ \d+$/, '')} ${++k}`; im.push({ n: `${n}.${e}`, s: o.src }); await A.gravar(`${P}/Vínculos/${n}.${e}`, Uint8Array.from(atob(o.src.slice(m[0].length)), (c) => c.charCodeAt(0))); }
+        await A.gravar(`${P}/Relatório.txt`, u8([`Documento: ${A.d.nome}`, `Pranchetas: ${A.d.pr.length}`, '', 'Fontes usadas:', ...(us.size ? [...us].sort().map((f) => `- ${f}`) : ['- nenhuma']), '', 'Imagens:', ...(im.length ? im.map((x) => `- ${x.n}`) : ['- nenhuma']), ''].join('\n'))); A.aviso(`Pacote gravado em “${nome}”.`); return P;
+      } catch (e) { A.erro(e); }
+    } },
+    'ui.pdfPresetsDialog': { on: () => true, run: (A) => gerirPdf(A) },
+    'ui.tracingPresetsDialog': { on: () => true, run: (A) => gerirRastreio(A) },
+    'type.scaleTextAttributes': { on: (A) => textos(A).some((o) => o.m && (Math.abs(Math.hypot(o.m[0], o.m[1]) - 1) > 1e-4 || Math.abs(Math.hypot(o.m[2], o.m[3]) - 1) > 1e-4)), run: (A) => { let n = 0; for (const o of textos(A)) if (assarEscala(o)) n++; if (n) fim(A, 'Dimensionar atributos de texto'); A.aviso(n ? `${n} ${n === 1 ? 'texto ajustado' : 'textos ajustados'}: o corpo agora inclui a escala.` : 'Nenhum texto com escala.'); } },
+    'view.gradientAnnotator': { on: () => true, run: (A) => { A.ver.anotador = A.ver.anotador === false; A.palco.pedir(); }, rotulo: (A) => (A.ver?.anotador === false ? 'Mostrar Anotador de Gradiente' : 'Ocultar Anotador de Gradiente') },
+    'view.cornerWidget': { on: () => true, run: (A) => { A.ver.cantoWidget = A.ver.cantoWidget === false; A.palco.pedir(); }, rotulo: (A) => (A.ver?.cantoWidget === false ? 'Mostrar Widget de Canto' : 'Ocultar Widget de Canto') },
+    'view.snapToPixel.options': { on: () => true, run: async (A) => { const v = await dialogo(A.host, { titulo: 'Opções de ajuste ao pixel', campos: [{ tipo: 'nota', rotulo: 'Com Exibir › Ajustar ao pixel ligado, as edições marcadas caem em pixels inteiros.' }, { k: 'desenho', tipo: 'caixa', rotulo: 'Ao desenhar (pontos das ferramentas de desenho)' }, { k: 'mover', tipo: 'caixa', rotulo: 'Ao mover e transformar' }], valores: pixelSnap() }); if (v) localStorage.setItem(PSNAP, JSON.stringify({ desenho: !!v.desenho, mover: !!v.mover })); } },
+    'file.export.pdf': { on: doc, run: (A, a) => salvarPdf(A, a) },
+  });
+}
+/** Painel Mesclar: etapas da mistura selecionada e os comandos de mistura. */
+const painelMesclar = vivo((A) => JSON.stringify([A.i, A.d?.sel, A.s?.hist?.i]), (A) => {
+    const { X, ed, fim, marcar, passos } = DEP, mist = () => ed(A).filter((g) => g.mist != null), l = A.s ? mist() : [], B = (text, id) => el('button', { type: 'button', class: 'btn', text, disabled: !(A.s && (X[id]?.on ? X[id].on(A) : true)) || null, onclick: () => A.rodar(id) });
+    return [l.length ? el('div', { class: 'es-form' }, num({ rotulo: 'Etapas', valor: l[0].mist, min: 1, max: 1000, larg: 70, on: (n) => { for (const g of mist()) passos(g, Math.round(n)); marcar(A, mist()); fim(A, 'Opções de mesclagem'); } })) : el('p', { class: 'muted es-nota', text: 'Selecione dois caminhos para criar uma mistura, ou uma mistura para mudá-la.' }),
+      el('div', { class: 'es-pe es-quebra' }, B('Criar', 'object.blend.make'), B('Liberar', 'object.blend.release'), B('Expandir', 'object.blend.expand'), B('Substituir coluna', 'object.blend.replaceSpine'), B('Inverter coluna', 'object.blend.reverseSpine'))];
+});
+export const PAINEIS5 = { blend: ['Mesclar', '<path d="M6 6h5v5H6zM13 13h5v5h-5"/><path d="M9 14l5-5" stroke-dasharray="2 2"/>', painelMesclar] };

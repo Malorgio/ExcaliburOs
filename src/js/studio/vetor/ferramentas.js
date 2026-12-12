@@ -10,6 +10,8 @@ import { PESOS } from '../foto/pesos.js';
 import { ferramentas2 } from './ferramentas2.js';
 import { ferramentasMolde } from './ferramentas-molde.js';
 import { ferramentasPersp } from './ferramentas-persp.js';
+import { instalarCanto } from './canto.js';
+import { pixelSnap } from './comandos5.js';
 
 const f = (id, nome, tecla, ic, pronta) => ({ id, nome, tecla, icone: I[ic] || I.ret, ...(pronta === false ? { pronta } : {}) });
 export const GRUPOS = [
@@ -37,7 +39,7 @@ export function criarFerramentas(A) {
   A.T = T; A.fer = { alvo, sel, snap: (f) => alvosSnap(f), encaixa, limpa: () => { linhasS = []; } };
 
   // ---------- encaixe (guias inteligentes)
-  function alvosSnap(fora = []) { const X = [], Y = [], ad = (b) => { X.push(b.x, b.x + b.w / 2, b.x + b.w); Y.push(b.y, b.y + b.h / 2, b.y + b.h); }; if (A.ver.smart) { for (const p of d().pr) ad(p); for (const c of d().camadas) if (c.vis) for (const o of c.filhos.slice(-200)) if (o.vis && !fora.includes(o)) { const b = D.caixa(o); if (b) ad(b); } } if (A.ver.guias) for (const q of d().guias) (q.v ? X : Y).push(q.p); if (A.ver.encGrade || A.ver.encPixel) return { X, Y, gr: A.ver.encGrade ? A.grade : 1 }; return { X, Y, P: A.ver.encPonto ? D.ancoras(d().camadas, fora) : null }; }
+  function alvosSnap(fora = []) { const X = [], Y = [], ad = (b) => { X.push(b.x, b.x + b.w / 2, b.x + b.w); Y.push(b.y, b.y + b.h / 2, b.y + b.h); }; if (A.ver.smart) { for (const p of d().pr) ad(p); for (const c of d().camadas) if (c.vis) for (const o of c.filhos.slice(-200)) if (o.vis && !fora.includes(o)) { const b = D.caixa(o); if (b) ad(b); } } if (A.ver.guias) for (const q of d().guias) (q.v ? X : Y).push(q.p); if (A.ver.encGrade || (A.ver.encPixel && pixelSnap()[fora.length ? 'mover' : 'desenho'])) return { X, Y, gr: A.ver.encGrade ? A.grade : 1 }; return { X, Y, P: A.ver.encPonto ? D.ancoras(d().camadas, fora) : null }; }
   const perto = (v, l, t) => { let m = null; for (const q of l) if (Math.abs(q - v) < t && (m == null || Math.abs(q - v) < Math.abs(m - v))) m = q; return m; };
   function encaixa(x, y, s) { linhasS = []; if (!s) return [x, y]; if (s.gr) return [Math.round(x / s.gr) * s.gr, Math.round(y / s.gr) * s.gr]; const q = s.P && C.pontoPerto(s.P, x, y, tol()); if (q) return q; const a = perto(x, s.X, tol()), b = perto(y, s.Y, tol()); if (a != null) { x = a; linhasS.push([1, a]); } if (b != null) { y = b; linhasS.push([0, b]); } return [x, y]; }
   function encaixaCaixa(b, dx, dy, s) { linhasS = []; if (!s) return [dx, dy]; if (s.gr) return [Math.round((b.x + dx) / s.gr) * s.gr - b.x, Math.round((b.y + dy) / s.gr) * s.gr - b.y]; const um = (p, t, v, l, e) => { let m = null; for (const k of [0, 0.5, 1]) { const q = perto(p + t * k + v, l, tol()); if (q != null && (m == null || Math.abs(q - p - t * k - v) < Math.abs(m.d))) m = { d: q - p - t * k - v, q }; } if (m) { linhasS.push([e, m.q]); return v + m.d; } return v; }; return [um(b.x, b.w, dx, s.X, 1), um(b.y, b.h, dy, s.Y, 0)]; }
@@ -181,6 +183,7 @@ export function criarFerramentas(A) {
   A.mudarTexto = (x) => { Object.assign(A.tx, x); const l = folhas().filter((o) => o.tipo === 'texto'); for (const o of l) Object.assign(o, x); if (l.length) { medir(); A.mudou(); A.registrar('Texto'); } A.casca.atualizar(); };
 
   const P0 = { fill: 'Preenchimento', stroke: 'Traçado' };
+  instalarCanto(A, T, { camSel, chv });
   return {
     atual: () => id(), cancelar() { fecharTexto(); A.aoCancelar?.(); if (g?.o && Array.isArray(g.o) && g.o[0]) { voltar(g.o); A.mudou(); } g = null; linhasS = []; A.dica = null; }, editar, pontos: () => camSel(),
     trocar(n, a) { fecharTexto(); A.aoCancelar?.(); at = n; tmp = null; g = null; A.reg = null; A.hov = null; if (n !== a && !['pen', 'curvature', 'hand', 'zoom'].includes(n)) A.pena = null; if (!TR[n]) A.ori = null; if (n !== 'measure') A.med = null; if (!['directSelection', 'pen', 'anchorPoint', 'addAnchor', 'deleteAnchor', 'lasso', 'hand', 'zoom'].includes(n)) A.pts = null; },
@@ -203,7 +206,7 @@ export function criarFerramentas(A) {
       if (g?.l && Array.isArray(g.l[0])) { c.beginPath(); g.l.forEach((q, i) => { const z = p.paraTela(...q, m); i ? c.lineTo(...z) : c.moveTo(...z); }); c.strokeStyle = t === 'eraser' ? 'rgba(128,128,128,.5)' : acc; c.lineWidth = g.w ? g.w * A.v.z : 1; c.lineCap = c.lineJoin = 'round'; c.stroke(); c.lineWidth = 1; }
       if (A.hov && A.pena && !g) { const s = A.pena.o.subs[A.pena.s], u = s?.p[s.p.length - 1]; if (u && !s.f) { const a = p.paraTela(u.x, u.y, m), b = p.paraTela(u.ox, u.oy, m), z = p.paraTela(A.hov.x, A.hov.y, m); c.strokeStyle = acc; c.beginPath(); c.moveTo(...a); c.bezierCurveTo(...b, ...z, ...z); c.stroke(); } }
       if (A.reg) for (const s of A.reg) if (s.length) { const P = new Path2D(); P.addPath(D.caminho(s), new DOMMatrix(m)); c.fillStyle = 'rgba(79,128,255,.3)'; c.fill(P, 'evenodd'); c.strokeStyle = acc; c.lineWidth = 2; c.stroke(P); c.lineWidth = 1; }
-      if (t === 'gradient') for (const o of camSel()) { const q = D.tinta(o[A.foco], C.limites(o.subs)); if (q?.ps) { const a = p.paraTela(...q.a, m), b = p.paraTela(...q.b, m); c.strokeStyle = '#000'; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); qd(...a, 4); qd(...b, 4, true); } }
+      if (t === 'gradient' && A.ver.anotador !== false) for (const o of camSel()) { const q = D.tinta(o[A.foco], C.limites(o.subs)); if (q?.ps) { const a = p.paraTela(...q.a, m), b = p.paraTela(...q.b, m); c.strokeStyle = '#000'; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); qd(...a, 4); qd(...b, 4, true); } }
       if (A.ori || (TR[t] && d().sel.length)) { const b = cxSel(), o = A.ori || (b && [b.x + b.w / 2, b.y + b.h / 2]); if (o) { const [x, y] = p.paraTela(...o, m); c.strokeStyle = acc; c.beginPath(); c.arc(x, y, 4, 0, 7); c.moveTo(x - 8, y); c.lineTo(x + 8, y); c.moveTo(x, y - 8); c.lineTo(x, y + 8); c.stroke(); } }
       if (A.med) { const a = p.paraTela(...A.med.a, m), b = p.paraTela(...A.med.b, m); c.strokeStyle = '#f0f'; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); } c.strokeStyle = '#ff2fa0'; for (const [v, q] of linhasS) { const [x, y] = v ? p.paraTela(q, 0, m) : p.paraTela(0, q, m); c.beginPath(); v ? (c.moveTo(Math.round(x) + 0.5, 0), c.lineTo(Math.round(x) + 0.5, p.h)) : (c.moveTo(0, Math.round(y) + 0.5), c.lineTo(p.w, Math.round(y) + 0.5)); c.stroke(); }
       if (A.dica && p.mouse) { c.font = '11px -apple-system, sans-serif'; const w = c.measureText(A.dica).width + 12, [x, y] = p.mouse; c.fillStyle = 'rgba(30,30,34,.88)'; c.fillRect(x + 14, y + 14, w, 20); c.fillStyle = '#fff'; c.fillText(A.dica, x + 20, y + 28); } if (ed) medir();

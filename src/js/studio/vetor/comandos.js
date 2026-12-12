@@ -17,6 +17,7 @@ import { verificar, editarDicionario } from '../ortografia.js';
 import { instalar } from './comandos2.js';
 import { instalar3 } from './comandos3.js';
 import { instalar4, naColuna } from './comandos4.js';
+import { instalar5 } from './comandos5.js';
 import { paleta as paletaDe, maisProxima } from '../foto/modos.js';
 
 const doc = (A) => !!A.s, S = (A) => (A.s ? D.selecionados(A.d) : []), ed = (A) => S(A).filter((o) => D.editavel(A.d, o)), sel = (A) => ed(A).length > 0, dois = (A) => ed(A).length > 1;
@@ -216,11 +217,10 @@ reg({
   'view.smartGuides': V('smart'), 'view.grid': V('grade', 'grade'), 'view.snapToGrid': V('encGrade'), 'view.snapToPixel': V('encPixel'), 'view.snapToPoint': V('encPonto'), 'view.saved.new': async (A) => { const v = await dialogo(A.host, { titulo: 'Nova visualização', campos: [{ k: 'n', tipo: 'texto', rotulo: 'Nome', padrao: `Visualização ${A.d.sv.filter((x) => x.v).length + 1}` }] }); if (v) { A.d.sv = [...A.d.sv, { n: v.n, v: { z: A.v.z, x: A.v.x, y: A.v.y, rot: A.v.rot } }]; A.registrar('Nova visualização'); } },
   'view.saved.edit': { run: async (A) => { const l = A.d.sv.filter((x) => x.v), v = await dialogo(A.host, { titulo: 'Editar visualizações', ok: 'Excluir marcadas', campos: l.map((x, i) => ({ k: 's' + i, tipo: 'caixa', rotulo: x.n })) }); if (v) { A.d.sv = A.d.sv.filter((x) => !x.v || !v['s' + l.indexOf(x)]); A.registrar('Editar visualizações'); } }, on: (A) => doc(A) && A.d.sv.some((x) => x.v) },
 });
-delete COMANDOS['view.gradientAnnotator'];
 
 // ---------- janela
 const barra = (q, rotulo) => ({ run: (A) => { const n = A.host.querySelector(q); n.style.display = n.style.display === 'none' ? '' : 'none'; A.palco.medir(); }, ck: (A) => A.host.querySelector(q)?.style.display !== 'none', on: () => true, rotulo: rotulo && (() => rotulo) });
-export const PAINEIS = ['align', 'swatches', 'appearance', 'layers', 'color', 'gradient', 'history', 'info', 'pathfinder', 'artboards', 'navigator', 'properties', 'character', 'paragraph', 'stroke', 'transform', 'transparency', 'glyphs', 'brushes', 'symbols', 'graphicStyles', 'charStyles', 'paraStyles', 'docInfo', 'cssProperties', 'colorGuide', 'colorWheel', 'preflight', 'actions', 'attributes', 'links', 'imageTrace', 'magicWand', 'assetExport'];
+export const PAINEIS = ['align', 'swatches', 'appearance', 'layers', 'color', 'gradient', 'history', 'info', 'pathfinder', 'artboards', 'navigator', 'properties', 'character', 'paragraph', 'stroke', 'transform', 'transparency', 'glyphs', 'brushes', 'symbols', 'graphicStyles', 'charStyles', 'paraStyles', 'docInfo', 'cssProperties', 'colorGuide', 'colorWheel', 'preflight', 'blend', 'actions', 'attributes', 'links', 'imageTrace', 'magicWand', 'assetExport'];
 COMANDOS['window.panel'] = { run: (A, a) => A.casca.mostrarPainel(a.panel), ck: (A, a) => !!A.casca?.painelVisivel(a.panel), on: () => true, aceita: (a) => PAINEIS.includes(a?.panel) }; COMANDOS['window.control'] = barra('.es-opcoes'); COMANDOS['window.toolbar'] = barra('.es-ferr'); COMANDOS['window.workspace.reset'] = { run: (A) => A.casca.redefinir(), on: () => true };
 const hs = (h, s, b) => rgb2hex(...hsb2rgb(h, s, b).map(Math.round)), BIB = { 'Web Safe 216': () => { const o = []; for (const r of [0, 51, 102, 153, 204, 255]) for (const g of [0, 51, 102, 153, 204, 255]) for (const b of [0, 51, 102, 153, 204, 255]) o.push(rgb2hex(r, g, b)); return o; }, 'Grays and Neutrals': () => [...Array.from({ length: 11 }, (_, i) => hs(0, 0, i * 10)), ...Array.from({ length: 10 }, (_, i) => hs(35, 12, 15 + i * 9)), ...Array.from({ length: 10 }, (_, i) => hs(215, 12, 15 + i * 9))], 'Earth Tones': () => [18, 28, 38, 48, 80, 100].flatMap((h) => [30, 45, 60, 75].map((b) => hs(h, 55, b))), 'Skin Tone Ramps': () => [14, 20, 26].flatMap((h) => Array.from({ length: 8 }, (_, i) => hs(h, 62 - i * 6, 28 + i * 10))), Pastels: () => Array.from({ length: 24 }, (_, i) => hs(i * 15, 24, 98)), Brights: () => Array.from({ length: 24 }, (_, i) => hs(i * 15, 88, 98)) };
 COMANDOS['window.swatchLibrary'] = { run: (A, a) => { A.bib = { n: a.q, l: BIB[a.q]() }; if (!A.casca.painelVisivel('swatches')) A.casca.mostrarPainel('swatches'); A.casca.atualizar(); }, on: () => true, aceita: (a) => !!BIB[a?.q] }; COMANDOS['swatch.resetDefaults'] = { run: (A) => { A.bib = null; A.amostrasPadrao(); }, on: () => true };
@@ -228,6 +228,7 @@ COMANDOS['window.swatchLibrary'] = { run: (A, a) => { A.bib = { n: a.q, l: BIB[a
 instalar(COMANDOS, { reg, doc, S, ed, sel, cams, txs, folhas, temC, temT, fim, marcar, trocar, efeito, exportar, BIB, pr, poe, fol });
 instalar3(COMANDOS, { reg, doc, ed, folhas, fim, trocar, marcar });
 instalar4(COMANDOS, { reg, doc, ed, fim, trocar, marcar, poe, fol, passos });
+instalar5(COMANDOS, { reg, doc, ed, fim, marcar, passos });
 
 // ---------- fora do menu
 const nCam = (A) => { const c = D.camada(A.d.camadas.length + 1); A.d.camadas.splice(A.d.camadas.indexOf(D.ativa(A.d)) + 1, 0, c); A.d.ca = c.id; fim(A, 'Nova camada'); }, foco = (A) => { A.foco = A.foco === 'fill' ? 'stroke' : 'fill'; A.rodape(); A.casca.atualizar(); A.palco.sobrepor(); };

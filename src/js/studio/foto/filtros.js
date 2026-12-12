@@ -226,5 +226,7 @@ FILTROS['stylize.extrude'] = {
   },
 };
 FILTROS['render.pictureFrame'] = { nome: 'Moldura', campos: [L('t', 'Moldura', [['lisa', 'Lisa'], ['chanfro', 'Chanfrada'], ['dupla', 'Dupla']]), { k: 'c', tipo: 'cor', rotulo: 'Cor', padrao: '#7a4a21' }, F('m', 'Margem', 0, 100, 2), F('s', 'Tamanho', 1, 40, 8)], fn: (d, w, h, v) => { const o = new U8(d), [r, g, b] = hex2rgb(v.c), L0 = Math.min(w, h), m = (L0 * v.m) / 200, s = (L0 * v.s) / 100; for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { const e = [y, w - 1 - x, h - 1 - y, x], q = Math.min(...e) - m; if (q < 0 || q >= s) continue; const u = q / s, k = v.t === 'lisa' ? 1 : v.t === 'dupla' && u > 0.35 && u < 0.5 ? 0.35 : (u < 0.5 ? 1 : 0.75) + (e.indexOf(Math.min(...e)) < 2 ? 0.14 : -0.14) * (u < 0.5 ? 1 : -1); o[i] = r * k; o[i + 1] = g * k; o[i + 2] = b * k; o[i + 3] = 255; } return o; } };
-export const padraoFiltro = (id) => Object.fromEntries((FILTROS[id].campos || []).filter((c) => c.k).map((c) => [c.k, c.padrao]));
+const rawUsuario = () => { try { return (typeof localStorage !== 'undefined' && JSON.parse(localStorage.getItem('studio-foto-rawPadrao') || '{}')) || {}; } catch { return {}; } };
+/** Valores iniciais do filtro; a Revelação RAW abre com os Padrões RAW das Preferências. */
+export const padraoFiltro = (id) => ({ ...Object.fromEntries((FILTROS[id].campos || []).filter((c) => c.k).map((c) => [c.k, c.padrao])), ...(id === 'cameraRaw' ? rawUsuario() : {}) });
 export { rgb2lab };

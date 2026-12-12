@@ -6,6 +6,7 @@ import * as C from '../caminho.js';
 import * as D from './doc.js';
 import { painelAcoes } from '../acoes.js';
 import { RAS0, tracar, substituirImagem, exportarAtivos } from './comandos3.js';
+import { presetsRastreio } from './comandos5.js';
 
 const S = (A) => (A.s ? D.selecionados(A.d) : []), folhas = (A) => S(A).flatMap((o) => [...D.todos([o])]).filter((o) => !o.filhos), nota = (t) => el('p', { class: 'muted es-nota', text: t });
 const pe = (...b) => el('div', { class: 'es-pe' }, ...b);
@@ -32,9 +33,9 @@ const vinculos = vivo((A) => JSON.stringify([A.i, A.d?.sel, A.s?.hist?.i, A.ger 
 // ---------- rastreamento de imagem: ajusta e refaz o rastreamento escolhido
 const rastreio = vivo((A) => JSON.stringify([A.i, A.d?.sel, A.s?.hist?.i]), (A, refaz) => {
   const l = S(A), g = l.find((o) => o.rast), im = folhas(A).find((o) => o.tipo === 'img'); if (!g && !im) return [nota('Selecione uma imagem ou um rastreamento.')];
-  const v = { ...RAS0, ...(g ? g.rast.v : A.rasV) }, F = (k, rotulo, x) => num({ rotulo, valor: v[k], larg: 56, ...x, on: (q) => { v[k] = q; } });
+  const v = { ...RAS0, ...(g ? g.rast.v : A.rasV), ...(A.rasProx || {}) }; A.rasProx = null; const P = presetsRastreio(), igual = P.findIndex((x) => ['m', 'n', 't', 'r', 'b'].every((k) => x.v[k] === v[k])), F = (k, rotulo, x) => num({ rotulo, valor: v[k], larg: 56, ...x, on: (q) => { v[k] = q; } });
   const vai = async () => { try { const f = await tracar(A, g ? g.rast.img : im, v); if (!f.length) return A.aviso('Nada para rastrear.'); A.rasV = { ...v }; if (g) { g.filhos = f; g.rast.v = { ...v }; A.mudou(); A.registrar('Rastreamento de imagem'); } else { A.rasV = { ...v }; await A.rodar('imageTrace.make'); } refaz(); } catch (e) { A.erro(e); } };
-  return [el('div', { class: 'es-form' }, lista({ rotulo: 'Modo', valor: v.m, opcoes: [['c', 'Cor'], ['g', 'Tons de cinza'], ['p', 'Preto e branco']], on: (q) => { v.m = q; } }), F('n', 'Cores', { min: 2, max: 32 }), F('t', 'Suavidade', { min: 0.2, max: 10, passo: 0.2 }), F('r', 'Manchas', { min: 0, max: 1000, sufixo: 'px' }), caixa({ rotulo: 'Ignorar o branco', valor: v.b, on: (q) => { v.b = q; } })),
+  return [el('div', { class: 'es-form' }, lista({ rotulo: 'Predefinição', valor: String(igual), opcoes: [['-1', 'Personalizada'], ...P.map((x, i) => [String(i), x.n])], on: (q) => { if (P[+q]) { A.rasProx = { ...P[+q].v }; refaz(); } } }), lista({ rotulo: 'Modo', valor: v.m, opcoes: [['c', 'Cor'], ['g', 'Tons de cinza'], ['p', 'Preto e branco']], on: (q) => { v.m = q; } }), F('n', 'Cores', { min: 2, max: 32 }), F('t', 'Suavidade', { min: 0.2, max: 10, passo: 0.2 }), F('r', 'Manchas', { min: 0, max: 1000, sufixo: 'px' }), caixa({ rotulo: 'Ignorar o branco', valor: v.b, on: (q) => { v.b = q; } })),
     g ? nota(`${g.filhos.length} áreas. Expanda para editar os caminhos um a um.`) : null,
     pe(...(g ? [btnIcone('<path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', 'Liberar (volta à imagem)', () => A.rodar('imageTrace.release')), btnIcone('<path d="M4 4h6v6H4zM14 14h6v6h-6zM10 7h4M7 10v4"/>', 'Expandir', () => A.rodar('imageTrace.expand'))] : []), el('button', { class: 'btn', type: 'button', text: g ? 'Refazer' : 'Rastrear', onclick: vai }))];
 });
