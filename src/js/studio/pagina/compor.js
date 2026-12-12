@@ -112,3 +112,11 @@ export function tracosTab(T0, t) {
 /** Caractere mais perto de x na linha. */
 export function posEmLinha(env, L, x) { let m = L.a, dm = Infinity; const ver = (p, X) => { const q = Math.abs(X - x); if (q < dm) { dm = q; m = p; } }; for (const z of L.pc) { if (z.tipo === 'm' || 'nq'.includes(z.tipo)) continue; ver(L.p0 + z.pos, z.x); if (z.tipo === 'p') for (let i = 1; i < Math.min(z.n, z.t.length); i++) ver(L.p0 + z.pos + i, z.x + larg(env, z, z.t.slice(0, i))); ver(L.p0 + z.pos + z.n, z.x + z.w); } const u = L.pc[L.pc.length - 1]; if (u && 'nq'.includes(u.tipo) && m > L.p0 + u.pos) m = L.p0 + u.pos; return m; }
 export function xEmLinha(env, L, pos) { let x = L.x; for (const z of L.pc) { if (z.tipo === 'm') continue; const a = L.p0 + z.pos; if (pos >= a && pos <= a + z.n) { x = pos === a || z.tipo !== 'p' ? z.x + (pos > a && !'nq'.includes(z.tipo) ? z.w : 0) : z.x + (pos - a >= z.n ? z.w : larg(env, z, z.t.slice(0, pos - a))); if (pos < a + z.n) break; } } return x; }
+
+/** Régua de profundidade do Editor de matérias: para cada parágrafo, a profundidade (em pt) do alto da sua primeira
+ * linha medida ao longo da matéria composta — as áreas (quadros, colunas) entram uma depois da outra. */
+export function profundidades(areas) {
+  const r = new Map(); let base = 0;
+  for (const a of areas || []) { if (!a.l?.length) continue; const t0 = Math.min(...a.l.map((l) => l.y - (l.asc || 0))); let fim = 0; for (const l of a.l) { const z = l.y - (l.asc || 0) - t0; if (!r.has(l.pi)) r.set(l.pi, base + z); fim = Math.max(fim, l.y + (l.desc || 0) - t0); } base += fim; }
+  return r;
+}

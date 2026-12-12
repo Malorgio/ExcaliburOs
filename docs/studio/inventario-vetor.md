@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 659 itens: 605 feitos, 18 parciais, 36 faltam; 60 fora do produto (não aparecem; decisão #163).
+- Menus: 659 itens: 609 feitos, 20 parciais, 30 faltam; 60 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 60 de 60.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -362,10 +362,10 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Texto em um Caminho › Centralizar em Cima |  |  |
 | ✓ | Texto em um Caminho › Centralizar em Baixo |  |  |
 | ✓ | Texto em um Caminho › Opções de Texto em um Caminho… |  |  |
-| · | Texto Dinâmico |  |  |
-| · | Predefinições de Texto Dinâmico › Círculo |  |  |
-| · | Predefinições de Texto Dinâmico › Abóbada |  |  |
-| · | Predefinições de Texto Dinâmico › Arco |  |  |
+| ✓ | Texto Dinâmico |  |  |
+| ✓ | Predefinições de Texto Dinâmico › Círculo |  |  |
+| ✓ | Predefinições de Texto Dinâmico › Abóbada |  |  |
+| ✓ | Predefinições de Texto Dinâmico › Arco |  |  |
 | ✓ | Texto Encadeado › Criar |  |  |
 | ✓ | Texto Encadeado › Liberar Seleção |  |  |
 | ✓ | Texto Encadeado › Remover Encadeamento |  |  |
@@ -673,12 +673,12 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Ajustar à Grade | ⇧⌘' |  |
 | ✓ | Ajustar ao Pixel |  |  |
 | ✓ | Ajustar ao Ponto | ⌥⌘' |  |
-| · | Ajustar ao Glifo |  |  |
+| ◐ | Ajustar ao Glifo |  | Linha de base, altura x, maiúsculas, ascendente e descendente de textos sem giro, e o começo de cada linha. |
 | ✓ | Ajuste › Guias Inteligentes | ⌘U |  |
 | ✓ | Ajuste › Ajustar ao Ponto | ⌥⌘' |  |
 | ✓ | Ajuste › Ajustar à Grade | ⇧⌘' |  |
 | ✓ | Ajuste › Ajustar ao Pixel |  |  |
-| · | Ajuste › Ajustar ao Glifo |  |  |
+| ◐ | Ajuste › Ajustar ao Glifo |  | Linha de base, altura x, maiúsculas, ascendente e descendente de textos sem giro, e o começo de cada linha. |
 | ✓ | Ajuste › Opções de Ajuste ao Pixel… |  |  |
 | ✓ | Nova Visualização… |  |  |
 | ✓ | Editar Visualizações… |  |  |

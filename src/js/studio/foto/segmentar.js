@@ -34,8 +34,18 @@ export function ampliar(p, w, h, d, W, H) {
     m[y * W + x] = Math.min(1, Math.max(0, (v - 0.5) * 4 + 0.5)) * 255; } }
   return m;
 }
-/** modo: objeto (retângulo r) | assunto | ceu. Devolve a máscara do documento. */
+/** Caixas (coordenadas do documento) das regiões que se destacam da cor do fundo — a mediana da borda da imagem —,
+ * maiores que `min` da área, da maior para a menor, no máximo `max`. Sem rede neural: cor e vizinhança. */
+export function caixasObjetos(d, W, H, { min = 0.004, max = 12 } = {}) {
+  const s = reduzir(d, W, H), n = s.w * s.h, D = s.d, med = (k) => { const v = []; for (let x = 0; x < s.w; x++) v.push(D[x * 4 + k], D[((s.h - 1) * s.w + x) * 4 + k]); for (let y = 0; y < s.h; y++) v.push(D[y * s.w * 4 + k], D[(y * s.w + s.w - 1) * 4 + k]); v.sort((a, b) => a - b); return v[v.length >> 1]; }, bg = [med(0), med(1), med(2)];
+  const p = new Float32Array(n); let mu = 0; for (let i = 0; i < n; i++) { p[i] = Math.hypot(D[i * 4] - bg[0], D[i * 4 + 1] - bg[1], D[i * 4 + 2] - bg[2]) * (D[i * 4 + 3] / 255); mu += p[i]; } mu /= n;
+  let sd = 0; for (let i = 0; i < n; i++) sd += (p[i] - mu) ** 2; sd = Math.sqrt(sd / n); const lim = Math.max(30, mu + 0.25 * sd), vis = new Uint8Array(n), out = [];
+  for (let i = 0; i < n; i++) { if (vis[i] || p[i] < lim) continue; const st = [i]; vis[i] = 1; let x0 = s.w, y0 = s.h, x1 = 0, y1 = 0, c = 0; while (st.length) { const k = st.pop(), x = k % s.w, y = (k / s.w) | 0; c++; if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; for (const t of [x ? k - 1 : -1, x < s.w - 1 ? k + 1 : -1, k - s.w, k + s.w]) if (t >= 0 && t < n && !vis[t] && p[t] >= lim) { vis[t] = 1; st.push(t); } } if (c >= n * min) out.push({ c, x: (x0 * W) / s.w, y: (y0 * H) / s.h, w: ((x1 - x0 + 1) * W) / s.w, h: ((y1 - y0 + 1) * H) / s.h }); }
+  return out.sort((a, b) => b.c - a.c).slice(0, max).map(({ x, y, w, h }) => ({ x, y, w, h }));
+}
+/** modo: objeto (retângulo r) | assunto | ceu | objetos (lista de máscaras, uma por objeto). Devolve a máscara do documento. */
 export function segmentar(d, W, H, { modo, r }) {
+  if (modo === 'objetos') return caixasObjetos(d, W, H).map((b) => segmentar(d, W, H, { modo: 'objeto', r: b })).filter((m) => m.some((v) => v > 127));
   if (modo === 'objeto') {
     const g = Math.round(Math.max(r.w, r.h) * 0.12) + 4, x = Math.max(0, Math.floor(r.x - g)), y = Math.max(0, Math.floor(r.y - g)), w = Math.min(W, Math.ceil(r.x + r.w + g)) - x, h = Math.min(H, Math.ceil(r.y + r.h + g)) - y, b = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) b.set(d.subarray(((y + j) * W + x) * 4, ((y + j) * W + x + w) * 4), j * w * 4);
     const s = reduzir(b, w, h), p = new Float32Array(s.w * s.h), f = new Uint8Array(p.length); for (let i = 0; i < p.length; i++) { const X = x + (((i % s.w) + 0.5) * w) / s.w, Y = y + ((Math.floor(i / s.w) + 0.5) * h) / s.h, u = (X - r.x) / r.w, v = (Y - r.y) / r.h; if (u < 0 || v < 0 || u > 1 || v > 1) f[i] = 1; else p[i] = Math.min(0.95, 0.35 + 2.2 * Math.min(u, v, 1 - u, 1 - v)); }

@@ -7,7 +7,7 @@ import { dialogo, janela, num } from '../ui.js';
 import * as D from './doc.js';
 import { paraSvg, paraPdf, efeitosProntos } from './io.js';
 import { RAS0 } from './comandos3.js';
-import { faixaPranchetas, assarEscala } from './aocaminho.js';
+import { faixaPranchetas, assarEscala, curvaDinamica } from './aocaminho.js';
 import { alternar, numerais, modoNumerais, NUMERAIS, PADRAO } from '../foto/opentype.js';
 
 const lerJ = (k, p) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? p; } catch { return p; } };
@@ -54,9 +54,12 @@ const PSNAP = 'studio-vetor-pixelSnap';
 export const pixelSnap = () => ({ desenho: true, mover: true, ...lerJ(PSNAP, {}) });
 
 let DEP = null;
+const PRE_DIN = { circle: 'Círculo', arch: 'Abóbada', bow: 'Arco' };
+/** Texto de ponto em forma dinâmica: o caminho é refeito da largura atual do texto (o.din guarda forma e curvatura). */
+export function curvar(o, p, k) { const w = Math.max(...D.linhas({ ...o, cam: undefined }).map((q) => q.w), 1); o.cam = curvaDinamica(p, w, k); o.din = { p, k }; o.al = 'left'; }
 export function instalar5(X, dep) {
   DEP = { X, ...dep }; const { reg, doc, ed, fim } = dep;
-  const textos = (A) => [...D.todos(ed(A))].filter((o) => o.tipo === 'texto' && !o.vert);
+  const textos = (A) => [...D.todos(ed(A))].filter((o) => o.tipo === 'texto' && !o.vert), pontos = (A) => textos(A).filter((o) => !o.larg && (!o.cam || o.din));
   reg({
     'ui.packageDialog': { on: doc, nota: 'As fontes entram só na lista do relatório; os arquivos delas não são copiados.', run: async (A, a = {}) => {
       const pasta = a.pasta || await pickFolder(); if (!pasta) return; const b = base(A.d.nome), nome = `${b} (pacote)`, P = `${pasta}/${nome}`;
@@ -69,6 +72,13 @@ export function instalar5(X, dep) {
     } },
     'ui.pdfPresetsDialog': { on: () => true, run: (A) => gerirPdf(A) },
     'ui.tracingPresetsDialog': { on: () => true, run: (A) => gerirRastreio(A) },
+    'type.dynamicTextPreset': { on: (A) => pontos(A).length > 0, aceita: (a) => !!PRE_DIN[a?.preset], run: (A, a) => { for (const o of pontos(A)) curvar(o, a.preset, o.din?.k ?? 0.5); fim(A, PRE_DIN[a.preset]); } },
+    'type.dynamicText': { on: (A) => pontos(A).length > 0, ck: (A) => pontos(A).some((o) => o.din), run: async (A) => {
+      const l = pontos(A), o0 = l.find((o) => o.din) || l[0], g = l.map((o) => [o, o.cam, o.din]), volta = () => { for (const [o, c, d] of g) { if (c) o.cam = c; else delete o.cam; if (d) o.din = d; else delete o.din; } };
+      const ap = (v) => { for (const o of l) if (v.p === 'nenhum') { delete o.cam; delete o.din; } else curvar(o, v.p, v.k / 100); };
+      const v = await dialogo(A.host, { titulo: 'Texto dinâmico', campos: [{ k: 'p', tipo: 'lista', rotulo: 'Forma', opcoes: [['nenhum', 'Nenhuma (texto reto)'], ...Object.entries(PRE_DIN)] }, { k: 'k', tipo: 'faixa', rotulo: 'Curvatura', min: 5, max: 100, sufixo: '%' }, { tipo: 'nota', rotulo: 'O texto continua editável; a forma acompanha a largura do texto.' }], valores: { p: o0.din?.p || 'arch', k: Math.round((o0.din?.k ?? 0.5) * 100) }, vivo: (x) => { volta(); if (x) ap(x); A.mudou(); } });
+      volta(); if (!v) return A.mudou(); ap(v); fim(A, 'Texto dinâmico');
+    } },
     'type.scaleTextAttributes': { on: (A) => textos(A).some((o) => o.m && (Math.abs(Math.hypot(o.m[0], o.m[1]) - 1) > 1e-4 || Math.abs(Math.hypot(o.m[2], o.m[3]) - 1) > 1e-4)), run: (A) => { let n = 0; for (const o of textos(A)) if (assarEscala(o)) n++; if (n) fim(A, 'Dimensionar atributos de texto'); A.aviso(n ? `${n} ${n === 1 ? 'texto ajustado' : 'textos ajustados'}: o corpo agora inclui a escala.` : 'Nenhum texto com escala.'); } },
     'view.gradientAnnotator': { on: () => true, run: (A) => { A.ver.anotador = A.ver.anotador === false; A.palco.pedir(); }, rotulo: (A) => (A.ver?.anotador === false ? 'Mostrar Anotador de Gradiente' : 'Ocultar Anotador de Gradiente') },
     'view.cornerWidget': { on: () => true, run: (A) => { A.ver.cantoWidget = A.ver.cantoWidget === false; A.palco.pedir(); }, rotulo: (A) => (A.ver?.cantoWidget === false ? 'Mostrar Widget de Canto' : 'Ocultar Widget de Canto') },

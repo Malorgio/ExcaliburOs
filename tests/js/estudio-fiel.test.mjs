@@ -184,3 +184,24 @@ test('quinta leva: desfoque de demarcador, reiluminar, chama, endireitar, gráfi
   const marcas = fluxo(dd, ps, [{ q: 'a', c: 0, x: 0, y: 0, w: 200, h: 400, pag: 1 }], env).areas[0].l.map((l) => l.pc.find((p) => p.tipo === 'm')?.t);
   assert.deepEqual(marcas, ['iii)', 'iv)', '1.', 'v)', 'iii)']);
 });
+
+test('sexta leva: texto dinâmico, ajustar ao glifo, régua de profundidade e objetos para mascarar', async () => {
+  const AC = await import('../../src/js/studio/vetor/aocaminho.js');
+  // abóbada: começa e termina na linha de base, sobe no meio; arco: desce no meio; círculo: fechado, centrado no alto
+  const ab = AC.curvaDinamica('arch', 100, 0.5)[0].p, ar = AC.curvaDinamica('bow', 100, 0.5)[0].p, ci = AC.curvaDinamica('circle', 100)[0];
+  assert.ok(Math.abs(ab[0].y - ab.at(-1).y) < 1e-6 && ab[24].y < ab[0].y, 'abóbada sobe'); assert.ok(ar[24].y > ar[0].y, 'arco desce');
+  assert.ok(Math.abs(ab[24].x - 50) < 1e-6 && Math.abs(ab[24].y) < 1e-6, 'meio da abóbada na linha de base, no centro do texto');
+  assert.equal(ci.f, true); const ys = ci.p.map((q) => q.y); assert.ok(Math.min(...ys) > -1e-6 && Math.abs(Math.min(...ys)) < 0.5, 'topo do círculo na linha de base');
+  // glifo: base, altura x, maiúsculas, ascendente e descendente, e nada para texto girado ou em caminho
+  const g = AC.guiasGlifo({ tam: 100, m: [1, 0, 0, 1, 10, 200] }, [{ x: 0, y: 0 }], { x: 0.5, H: 0.7, asc: 0.75, desc: 0.2 });
+  assert.deepEqual(g.Y.map(Math.round), [200, 150, 130, 125, 220]); assert.deepEqual(g.X, [10]);
+  assert.equal(AC.guiasGlifo({ tam: 10, m: [0, 1, -1, 0, 0, 0] }, [{ x: 0, y: 0 }], { x: 0.5, H: 0.7, asc: 0.75, desc: 0.2 }).Y.length, 0);
+  // régua de profundidade: as áreas somam umas depois das outras
+  const { profundidades } = await import('../../src/js/studio/pagina/compor.js');
+  const P = profundidades([{ l: [{ pi: 0, y: 110, asc: 10, desc: 3 }, { pi: 0, y: 124, asc: 10, desc: 3 }, { pi: 1, y: 138, asc: 10, desc: 3 }] }, { l: [{ pi: 1, y: 510, asc: 10, desc: 3 }, { pi: 2, y: 524, asc: 10, desc: 3 }] }]);
+  assert.deepEqual([...P.entries()], [[0, 0], [1, 28], [2, 41 + 14]]);
+  // objetos: duas formas sobre fundo claro viram duas caixas, a maior primeiro
+  const { caixasObjetos } = await import('../../src/js/studio/foto/segmentar.js');
+  const W = 200, H = 120, im = img(W, H, (x, y) => (x > 20 && x < 70 && y > 30 && y < 80 ? [200, 30, 30] : x > 110 && x < 190 && y > 20 && y < 100 ? [30, 60, 200] : [240, 240, 235]));
+  const cx = caixasObjetos(im, W, H); assert.equal(cx.length, 2); assert.ok(Math.abs(cx[0].x - 111) < 4 && Math.abs(cx[0].w - 79) < 5, `maior primeiro: ${JSON.stringify(cx[0])}`);
+});

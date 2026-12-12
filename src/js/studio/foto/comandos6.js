@@ -11,6 +11,7 @@ import { PERS } from './ferramentas.js';
 import { FILTROS } from './filtros.js';
 import * as C from '../caminho.js';
 import { distorcaoPerspectiva } from './perspwarp.js';
+import { Plano } from './plano.js';
 import { TAMANHOS_PREVIA, tamanhoPrevia, definirTamanhoPrevia } from '../seletor-fonte.js';
 import { mexer, layoutGuias } from './modos.js';
 
@@ -104,6 +105,13 @@ export function linhasDemarcador(A) { const k = A.camAtivo?.() || A.d.caminhos?.
 FILTROS['blurGallery.pathBlur'].extra = (A) => ({ linhas: linhasDemarcador(A) });
 FILTROS['render.flame'].extra = (A) => { const k = A.camAtivo?.() || A.d.caminhos?.[A.d.caminhos.length - 1]; return { linhas: k?.subs?.length ? linhasDemarcador(A) : [[[A.d.w * 0.1, A.d.h * 0.92], [A.d.w * 0.9, A.d.h * 0.92]]] }; };
 
+// Camada › Mascarar todos os objetos: um grupo com uma cópia da camada por objeto achado, cada uma com a máscara dele.
+X['layer.maskAllObjects'] = { on: (A) => !!A.c?.px && !A.c.filhos && !A.c.txt, nota: 'Por cor e contraste com o fundo, sem rede neural: acha até 12 objetos.', run: async (A) => {
+  const c = A.c, d = A.d; let ms; try { ms = await A.processar('segmentar', '', D.comporCamada(d, c), d.w, d.h, { modo: 'objetos' }); } catch (e) { return A.erro(e); }
+  if (A.d !== d) return; if (!ms?.length) return A.aviso('Não encontrei objetos nesta camada.');
+  const g = D.camada({ tipo: 'grupo', nome: 'Objetos', filhos: [] }); ms.forEach((m, i) => { const q = D.duplicar(c, ''); q.nome = `Objeto ${i + 1}`; const p = new Plano(1, 0); p.gravar(0, 0, d.w, d.h, m); q.mask = p; q.mx = q.my = 0; q.maskOn = true; g.filhos.push(q); });
+  D.inserir(d, g, c.id); d.ativas = [g.id]; A.mudou(); A.registrar('Mascarar todos os objetos'); return ms.length;
+} };
 X['edit.perspectiveWarp'] = { on: (A) => !!A.c?.px && !A.c.filhos && !A.c.txt && !A.c.trava?.t, nota: 'Um plano por vez: encaixe os cantos em Layout e arraste em Deformar.', run: (A) => distorcaoPerspectiva(A) };
 
 export const COMANDOS6 = X;

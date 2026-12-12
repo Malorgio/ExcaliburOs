@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 608 itens: 553 feitos, 44 parciais, 11 faltam; 70 fora do produto (não aparecem; decisão #163).
+- Menus: 608 itens: 553 feitos, 45 parciais, 10 faltam; 70 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 68 de 68.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -359,7 +359,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Máscara de camada › Aplicar |  |  |
 | ✓ | Máscara de camada › Ativar máscara de camada |  |  |
 | ✓ | Máscara de camada › Vincular máscara de camada |  |  |
-| · | Mascarar todos os objetos |  |  |
+| ◐ | Mascarar todos os objetos |  | Por cor e contraste com o fundo, sem rede neural: acha até 12 objetos. |
 | ✓ | Máscara vetorial › Revelar tudo |  |  |
 | ✓ | Máscara vetorial › Ocultar tudo |  |  |
 | ✓ | Máscara vetorial › Demarcador atual |  |  |

@@ -55,3 +55,23 @@ export function assarEscala(o) {
   o.tam *= sy; if (o.ent != null) o.ent *= sy; if (o.base) o.base *= sy; o.eh = ((o.eh ?? 100) * sx) / sy; if (o.larg) o.larg *= sx; if (o.alt) o.alt *= sy; o.m = [a / sx, b / sx, c / sy, d / sy, e, f]; return true;
 }
 
+
+/** Texto dinâmico: caminho (coordenadas locais do texto, linha de base em y = 0, começo em x = 0) para um texto de
+ * largura w. 'circle' fecha um círculo com o texto centrado no alto; 'arch' é a abóbada (convexa para cima);
+ * 'bow' é o arco côncavo. k (0–1) é a curvatura: a fração de meia volta que o texto ocupa nos arcos. */
+export function curvaDinamica(preset, w, k = 0.5) {
+  const L = Math.max(1, w) * 1.04, N = 48, pts = [];
+  if (preset === 'circle') { const r = L / (2 * Math.PI) / 0.94, a0 = -Math.PI / 2 - (L / 2) / r; for (let i = 0; i <= N; i++) { const a = a0 + (2 * Math.PI * i) / N; pts.push([w / 2 + r * Math.cos(a), r + r * Math.sin(a)]); } return [{ f: true, p: pts.slice(0, -1).map(([x, y]) => C.pt(x, y)) }]; }
+  const th = Math.max(0.05, Math.min(1, k)) * Math.PI, r = L / th, up = preset !== 'bow';
+  for (let i = 0; i <= N; i++) { const t = -th / 2 + (th * i) / N, a = up ? -Math.PI / 2 + t : Math.PI / 2 - t; pts.push([w / 2 + r * Math.cos(a), (up ? r : -r) + r * Math.sin(a)]); }
+  return [{ f: false, p: pts.map(([x, y]) => C.pt(x, y)) }];
+}
+
+/** Ajustar ao glifo: linhas horizontais (documento) de um texto sem giro — linha de base, altura x, altura das
+ * maiúsculas, ascendente e descendente de cada linha — e o começo de cada linha. met = { x, H, asc, desc } em fração do corpo. */
+export function guiasGlifo(o, ls, met) {
+  const m = o.m || [1, 0, 0, 1, 0, 0]; if (o.cam || o.vert || Math.abs(m[1]) > 1e-6 || Math.abs(m[2]) > 1e-6) return { X: [], Y: [] };
+  const X = [], Y = [], t = o.tam;
+  for (const q of ls) { const b = q.y; for (const d of [0, -met.x * t, -met.H * t, -met.asc * t, met.desc * t]) Y.push(m[3] * (b + d) + m[5]); X.push(m[0] * q.x + m[4]); }
+  return { X, Y };
+}

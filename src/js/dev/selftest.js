@@ -1589,6 +1589,54 @@ export async function runUi() {
       }
     }
   });
+  await step('Estúdio › sexta leva: mascarar todos os objetos (Foto); texto dinâmico e ajustar ao glifo (Vetor); captador de conteúdo, cantos dinâmicos e margens do Editor de matérias (Página)', async () => {
+    const antesDela = new Set(document.querySelectorAll('#windows .win')), espera = (ms) => new Promise((r) => setTimeout(r, ms)), guardado = localStorage.getItem('studio-pagina-editorVer');
+    try {
+      const wm = await import('../windows/wm.js'); wm.open('studio');
+      const w = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Foto"]') && focusedWin(), 6000, 'janela nova do Estúdio');
+      w.querySelector('[aria-label="Novo Foto"]').click();
+      const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor da Foto');
+      const { COMANDOS: K } = await import('../studio/foto/comandos.js'), { dePixels } = await import('../studio/foto/plano.js');
+      if (!A.s) { K['file.new'].run(A); await (await waitFor(() => A.host.querySelector('.es-dlg .btn.primary'), 3000, 'novo')).click(); } await waitFor(() => A.s, 3000, 'documento');
+      const W = A.d.w, H = A.d.h, px = new Uint8ClampedArray(W * H * 4); for (let i = 0; i < W * H; i++) { const x = i % W, y = (i / W) | 0; let c = [235, 235, 230]; if (Math.hypot(x - W * 0.25, y - H * 0.5) < H * 0.18) c = [200, 40, 40]; else if (x > W * 0.6 && x < W * 0.85 && y > H * 0.3 && y < H * 0.7) c = [30, 60, 190]; px.set([...c, 255], i * 4); }
+      A.c.px = dePixels(W, H, px, 4, 0, 0); A.mudou();
+      const n = await K['layer.maskAllObjects'].run(A), g = A.d.camadas.find((c) => c.nome === 'Objetos'); assert(n === 2 && g?.filhos.length === 2 && A.s.hist.l.at(-1).nome === 'Mascarar todos os objetos', `objetos: ${n}`);
+      const cob = g.filhos.map((q) => { const m = q.mask.ler(0, 0, W, H); let s = 0; for (let i = 0; i < m.length; i += 7) s += m[i] > 127; return (s * 7) / (W * H); }); assert(Math.abs(cob[0] - 0.1) < 0.02 && Math.abs(cob[1] - (Math.PI * 0.0324 * H) / W) < 0.02, `máscaras: ${cob}`);
+      // Vetor
+      wm.open('studio'); const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin() !== w && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
+      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      const B = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => B.s?.vista.pronta, 4000, 'prancheta');
+      const VD = await import('../studio/vetor/doc.js'), VI = await import('../studio/vetor/io.js'), { COMANDOS: KV } = await import('../studio/vetor/comandos.js');
+      const t = VD.obj({ ...VD.AP, ...VD.TXT, tipo: 'texto', t: 'Texto em arco', fonte: 'Georgia', tam: 30, fill: '#000000', stroke: null, m: [1, 0, 0, 1, 150, 200] }); B.inserir(t, 't'); B.d.sel = [t.id]; B.mudou(); B.mudouSel();
+      KV['type.dynamicTextPreset'].run(B, { preset: 'arch' }); const t1 = [...VD.todos(B.d.camadas)].find((o) => o.id === t.id); assert(t1.din?.p === 'arch' && t1.cam?.[0]?.f === false && KV['type.dynamicText'].ck(B), 'abóbada');
+      const r = KV['type.dynamicText'].run(B); const s = await waitFor(() => B.host.querySelector('.es-dlg select'), 2000, 'diálogo do texto dinâmico'); s.value = 'circle'; s.dispatchEvent(new Event('change')); await espera(80); B.host.querySelector('.es-dlg .btn.primary').click(); await r;
+      assert(t1.din.p === 'circle' && t1.cam[0].f === true, 'círculo pelo diálogo'); const re = [...VD.todos(VI.deSvg(VI.paraSvg(B.d)).camadas)].find((o) => o.tipo === 'texto'); assert(re?.din?.p === 'circle', 'forma salva');
+      const h = VD.obj({ ...VD.AP, ...VD.TXT, tipo: 'texto', t: 'Hxg', fonte: 'Georgia', tam: 100, fill: '#000000', stroke: null, m: [1, 0, 0, 1, 100, 500] }); B.inserir(h, 'h'); B.ver.smart = false; if (!KV['view.snapToGlyph'].ck(B)) KV['view.snapToGlyph'].run(B);
+      const sn = B.fer.snap([]); assert(sn.Y.includes(500) && sn.Y.some((y) => y > 440 && y < 470) && sn.Y.some((y) => y > 505 && y < 535), `linhas do glifo: ${sn.Y.map(Math.round)}`); assert(B.fer.encaixa(300, 503, sn)[1] === 500, 'encaixa na linha de base');
+      // Página
+      wm.open('studio'); const w3 = await waitFor(() => !antesDela.has(focusedWin()) && ![w, w2].includes(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Página"]') && focusedWin(), 6000, 'janela da Página');
+      w3.querySelector('[aria-label="Novo Página"]').click(); const Pg = (await waitFor(() => w3.querySelector('.studio').excEditor, 6000, 'editor da Página')).A; await waitFor(() => Pg.s?.vista.pronta, 4000, 'página');
+      const PC = await import('../studio/pagina/comandos.js'), PD = await import('../studio/pagina/doc.js'), PT = await import('../studio/pagina/texto.js'), C = await import('../studio/caminho.js');
+      const cv = document.createElement('canvas'); cv.width = 200; cv.height = 150; const cg = cv.getContext('2d'); cg.fillStyle = '#3a7'; cg.fillRect(0, 0, 200, 150); const src = cv.toDataURL(); await Pg.imagemDe?.(src);
+      const o = VD.obj({ ...VD.AP, tipo: 'cam', subs: C.retangulo(100, 100, 200, 150), fill: null, stroke: '#000000', sw: 1, im: { src, w: 200, h: 150, nome: 'teste', m: [1, 0, 0, 1, 100, 100] } }); VD.ativa(Pg.d).filhos.push(o); Pg.mudou();
+      const F = Pg.T, p = (x, y) => ({ x, y, sx: 0, sy: 0, e: { shiftKey: false, altKey: false, metaKey: false } }); Pg.casca.usar('selection'); F.selection.down(p(200, 175)); F.selection.move(p(230, 185)); F.selection.up(p(230, 185));
+      const o2 = [...VD.todos(Pg.d.camadas)].find((q) => q.id === o.id); assert(o2.im.m[4] === 130 && o2.subs[0].p[0].x === 100 && Pg.s.hist.l.at(-1).nome === 'Mover conteúdo', 'captador move a imagem e não o quadro');
+      PC.COMANDOS['view.contentGrabber'].run(Pg); assert(!PC.COMANDOS['view.contentGrabber'].ck(Pg), 'captador desligado'); PC.COMANDOS['view.contentGrabber'].run(Pg);
+      Pg.casca.usar('directSelection'); Pg.d.sel = [o2.id]; Pg.mudouSel(); const dd = 14 / Pg.v.z / Math.SQRT2; F.directSelection.down(p(100 + dd, 100 + dd)); F.directSelection.move(p(115 + dd, 115 + dd)); F.directSelection.up(p(115 + dd, 115 + dd));
+      assert([...VD.todos(Pg.d.camadas)].find((q) => q.id === o.id).subs[0].p.length === 8 && Pg.s.hist.l.at(-1).nome === 'Arredondar cantos', 'cantos dinâmicos no quadro');
+      localStorage.removeItem('studio-pagina-editorVer'); const q = PD.quadroDe(Pg.d, { x: 60, y: 300, w: 250, h: 300 }); Pg.d.mat[q.mt].ps = PT.deTexto('Primeiro parágrafo comprido o bastante para quebrar.\nSegundo.\nTerceiro.'); Pg.d.camadas[0].filhos.push(q); Pg.d.sel = [q.id]; Pg.mudou(); Pg.mudouSel();
+      const re2 = PC.COMANDOS['edit.storyEditor'].run(Pg); const gl = await waitFor(() => Pg.host.querySelector('.es-mat-g')?.children.length === 3 && Pg.host.querySelector('.es-mat-g'), 3000, 'coluna de estilos'), rg = Pg.host.querySelector('.es-mat-r');
+      const tops = [...gl.children].map((x) => parseFloat(x.style.top)); assert(tops[0] < tops[1] && tops[1] < tops[2] && rg.children.length === 3 && rg.children[0].textContent.startsWith('0'), 'estilos e régua por parágrafo');
+      PC.COMANDOS['view.storyRuler'].run(Pg); assert(rg.hidden && !PC.COMANDOS['view.storyRuler'].ck(Pg), 'régua oculta'); [...Pg.host.querySelectorAll('.es-dlg .btn')].find((x) => x.textContent === 'Cancelar').click(); await re2;
+      return 'dois objetos mascarados em grupo; abóbada e círculo dinâmicos, salvos; encaixe na linha de base e altura x; captador, cantos dinâmicos, coluna de estilos e régua de profundidade';
+    } finally {
+      if (guardado == null) localStorage.removeItem('studio-pagina-editorVer'); else localStorage.setItem('studio-pagina-editorVer', guardado);
+      for (const x of [...document.querySelectorAll('#windows .win')].filter((x) => !antesDela.has(x))) {
+        x.querySelector('.win-ctl .c')?.click();
+        for (let k = 0; k < 20 && document.body.contains(x); k++) { const b = [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === 'Fechar sem salvar'); if (b) b.click(); await sleep(100); }
+      }
+    }
+  });
   await step('Estúdio › comum: corretor do macOS, ação gravada e repetida, texto encadeado salvo e reaberto', async () => {
     const r = await invoke('studio_ortografia', { texto: 'Uma frase com erroo de digitaçao.', idioma: 'pt_BR' }), erradas = r.erros.map(([a, b]) => 'Uma frase com erroo de digitaçao.'.slice(a, a + b));
     assert(erradas.includes('erroo') && !erradas.includes('frase'), `corretor: ${JSON.stringify(erradas)}`); const sug = await invoke('studio_sugestoes', { palavra: 'erroo', idioma: 'pt_BR' }); assert(sug.includes('erro'), `sugestões: ${sug.slice(0, 5)}`);

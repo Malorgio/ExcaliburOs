@@ -198,3 +198,10 @@
 .es-pw { position: absolute; z-index: 30; left: 50%; top: 64px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); box-shadow: var(--shadow-menu); }
 .es-pw .btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--ac-text); border-color: var(--ac-text); }
 .es-pw-extra { display: inline-flex; gap: 6px; } .es-pw-extra[hidden] { display: none; }
+.es-mat { position: relative; display: flex; align-items: stretch; width: 100%; grid-column: 1 / -1; }
+.es-mat > textarea { flex: 1; min-width: 0; width: auto; min-height: 340px; }
+.es-mat-g, .es-mat-r { position: relative; overflow: hidden; flex: none; color: var(--muted); background: var(--bg-2); border: 1px solid var(--border); border-right: 0; }
+.es-mat-g { width: 112px; } .es-mat-r { width: 48px; } .es-mat-g[hidden], .es-mat-r[hidden] { display: none; }
+.es-mat-n, .es-mat-p { position: absolute; left: 6px; right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; }
+.es-mat-p { border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.es-mat-esp { position: absolute; visibility: hidden; left: -9999px; top: 0; white-space: pre-wrap; overflow-wrap: break-word; }

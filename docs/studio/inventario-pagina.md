@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 374 itens: 356 feitos, 6 parciais, 12 faltam; 26 fora do produto (não aparecem; decisão #163).
+- Menus: 374 itens: 359 feitos, 7 parciais, 8 faltam; 26 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 32 de 32.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -411,8 +411,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Réguas | ⌘R |  |
 | ✓ | Extras › Bordas de quadro | ⌃⌘H |  |
 | ✓ | Extras › Encadeamentos de texto | ⌥⌘Y |  |
-| · | Extras › Captador de conteúdo |  |  |
-| · | Extras › Cantos dinâmicos |  |  |
+| ✓ | Extras › Captador de conteúdo |  |  |
+| ◐ | Extras › Cantos dinâmicos |  | Com a Seleção direta num quadro de cantos retos: arrastar o círculo arredonda os cantos (todos ou os pontos marcados). |
 | ✓ | Extras › Notas |  |  |
 | ✓ | Extras › Hiperlinks |  |  |
 | ✓ | Grades e guias › Guias | ⌘; |  |
@@ -426,8 +426,8 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Grades e guias › Ajustar à grade do documento | ⇧⌘' |  |
 | – | Estrutura › Mostrar estrutura | ⌥⌘1 | Estrutura XML do fluxo editorial de gráfica, sem uso fora dele. |
 | – | Estrutura › Quadros marcados |  | Estrutura XML do fluxo editorial de gráfica, sem uso fora dele. |
-| · | Editor de matérias › Coluna de nome do estilo |  |  |
-| · | Editor de matérias › Régua de profundidade |  |  |
+| ✓ | Editor de matérias › Coluna de nome do estilo |  |  |
+| ✓ | Editor de matérias › Régua de profundidade |  |  |
 
 ## Janela
 
