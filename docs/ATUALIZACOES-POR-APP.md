@@ -31,6 +31,19 @@ node tools/apps-catalogo.mjs catalogo        # atualiza site/catalogo.json
 
 `versao` sobe a versão em `app.json`, escreve a nota no topo do `NOTAS.md`, faz o commit e cria a tag `<id>@<versão>`. A tag marca exatamente os arquivos daquela versão do app.
 
+## Lançar uma versão do sistema (instalador)
+
+Decisão #208. O número do instalador mora em vários lugares (`src-tauri/tauri.conf.json`, os `Cargo.toml` e `Cargo.lock` do app e do motor do Escritório, e `shell/shell.json`). Um comando muda todos juntos:
+
+```bash
+node tools/versao-sistema.mjs patch "Correções no Estúdio e no Acervo."   # ou minor, major, ou um número: 0.2.0
+git push origin HEAD v0.1.1
+```
+
+Ele recusa se houver mudanças sem commit ou se a tag já existir, escreve a nota no topo de `docs/VERSOES.md`, faz o commit e cria a tag. O push da tag dispara `.github/workflows/instaladores.yml`, que primeiro roda `node tools/versao-sistema.mjs verificar vX.Y.Z` (falha se algum arquivo estiver em outra versão), depois gera os `.dmg` e cria o rascunho de Release com a nota de `docs/VERSOES.md`. Ao publicar o rascunho, o botão de download do site passa a apontar para a versão nova.
+
+O shell não tem versão própria separada: ele só chega às pessoas dentro do instalador, então anda junto com a versão do sistema.
+
 ## O que a verificação garante
 
 `node tools/apps-catalogo.mjs verificar` falha quando:

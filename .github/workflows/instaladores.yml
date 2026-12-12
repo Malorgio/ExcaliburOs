@@ -3,7 +3,8 @@
 # mas o macOS mostra um aviso na primeira abertura (instruções nas notas da Release e na página de download).
 # Quando houver Developer ID, basta pôr os segredos APPLE_* no repositório que o mesmo script assina e notariza.
 #
-# Disparo: marcar uma versão (git tag v0.1.0 && git push origin v0.1.0) ou Actions → Instaladores → Run workflow.
+# Disparo: node tools/versao-sistema.mjs patch "nota" e depois git push origin HEAD vX.Y.Z (decisão #208),
+# ou Actions → Instaladores → Run workflow. O primeiro passo confere que a tag bate com a versão do código.
 # A Release sai como RASCUNHO: confira os arquivos e clique em "Publish release" no GitHub.
 name: Instaladores
 
@@ -25,7 +26,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: A tag bate com a versão do código
+        run: node tools/versao-sistema.mjs verificar "${{ github.event.inputs.versao || github.ref_name }}"
+
   macos:
+    needs: conferir
     strategy:
       fail-fast: false
       matrix:
@@ -63,6 +75,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
       - uses: actions/download-artifact@v4
         with:
           path: saida
@@ -72,7 +87,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.inputs.versao || github.ref_name }}
         run: |
-          cat > notas.md <<'NOTAS'
+          { node tools/versao-sistema.mjs notas "$TAG"; echo; } > notas.md
+          cat >> notas.md <<'NOTAS'
           Excalibur OS para macOS 12 ou mais novo.
 
           - **Mac com Apple Silicon (M1 ou mais novo):** arquivo `_aarch64.dmg`
