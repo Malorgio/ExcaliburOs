@@ -26,6 +26,7 @@ import { refazer, restaurar, devolver } from './inteligente.js';
 import { desenharPranchetas } from './prancheta.js';
 import { instalar5 } from './comandos5.js';
 import { desenharGuiasPb, desenharPreviaPincel } from './comandos6.js';
+import { lembrar } from '../../files/recentes.js';
 
 const B = 256, MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp' };
 export const ext = (p) => (/\.([a-z0-9]+)$/i.exec(p || '')?.[1] || '').toLowerCase();
@@ -148,7 +149,7 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
   A.abrir = async (p) => {
     try { p = p || (await pickFile([{ name: 'Imagens', extensions: ['psd', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg'] }])); if (!p) return; const ja = A.docs.findIndex((s) => s.path === p); if (ja >= 0) return A.trocarAba(ja);
       const e = ext(p), b = await lerBytes(p); let d; if (e === 'psd') { d = restaurar(lerPsd(b)); for (const a of (d.avisos || []).slice(0, 3)) toast(a); } else { const c = await imagemDe(b, MIME[e] || 'image/svg+xml'); d = D.novoDoc({ w: 1, h: 1 }); d.w = c.width; d.h = c.height; const px = deTela(c); let op = true; for (let i = 3; i < px.length; i += 4) if (px[i] < 255) { op = false; break; } d.camadas = [D.camada({ nome: op ? 'Plano de Fundo' : 'Camada 1', fundo: op, px: dePixels(c.width, c.height, px) })]; d.ativas = [d.camadas[0].id]; }
-      d.nome = base(p); d.path = p; A.abrirDoc(d, p); const rec = JSON.parse(localStorage.getItem('studio-foto-recentes') || '[]').filter((x) => x !== p); rec.unshift(p); localStorage.setItem('studio-foto-recentes', JSON.stringify(rec.slice(0, A.pref.recentes)));
+      d.nome = base(p); d.path = p; A.abrirDoc(d, p); lembrar(p, 'studio'); const rec = JSON.parse(localStorage.getItem('studio-foto-recentes') || '[]').filter((x) => x !== p); rec.unshift(p); localStorage.setItem('studio-foto-recentes', JSON.stringify(rec.slice(0, A.pref.recentes)));
     } catch (x) { erro(x); }
   };
   A.imagemFinal = (fundo) => { const d = A.d, c = paraTela(D.compor(d), d.w, d.h); if (!fundo) return c; const q = tela(d.w, d.h), g = q.getContext('2d'); g.fillStyle = fundo; g.fillRect(0, 0, d.w, d.h); g.drawImage(c, 0, 0); return q; };
@@ -156,7 +157,7 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
   A.salvar = async (como) => {
     if (A.s.pai && !como) return devolver(A);
     try { const s = A.s; let p = s.path; const simples = A.d.camadas.length === 1 && A.c?.tipo === 'px' && !A.c.mask; if (como || !p || (ext(p) !== 'psd' && !simples) || !['psd', 'png', 'jpg', 'jpeg', 'webp'].includes(ext(p))) { const home = p ? p.replace(/\/[^/]*$/, '/') : ''; p = await pickSave(home + A.d.nome.replace(/\.[a-z0-9]+$/i, '') + '.psd', [{ name: 'Documento em camadas', extensions: ['psd'] }, { name: 'PNG', extensions: ['png'] }, { name: 'JPEG', extensions: ['jpg'] }, { name: 'WebP', extensions: ['webp'] }]); if (!p) return false; if (!ext(p)) p += '.psd'; }
-      await A.gravarEm(p); s.path = p; A.d.nome = base(p); s.salvo = s.hist.l[s.hist.i]; A.casca.pintarAbas(); titulo?.(A.d.nome); toast('Salvo.'); return true;
+      await A.gravarEm(p); s.path = p; lembrar(p, 'studio'); A.d.nome = base(p); s.salvo = s.hist.l[s.hist.i]; A.casca.pintarAbas(); titulo?.(A.d.nome); toast('Salvo.'); return true;
     } catch (x) { erro(x); return false; }
   };
 
@@ -256,6 +257,6 @@ export function criarFoto(root, { path, titulo, aoVazio } = {}) {
   aplicarPrefs(A); A.cor('fg', A.fg); A.cor('bg', A.bg); trocou();
   if (path) A.abrir(path); else A.docs.length || aoVazio?.(A);
   instalar5(A);
-  return { A, isDirty: () => A.docs.some((s) => A.sujo(s)), destruir: () => A.casca.destruir(), fecharAba: () => (A.s ? (A.fechar(), true) : false) };
+  return { A, ativar: () => A.casca.ativar(), isDirty: () => A.docs.some((s) => A.sujo(s)), destruir: () => A.casca.destruir(), fecharAba: () => (A.s ? (A.fechar(), true) : false) };
 }
 export { D, S, Plano, dialogo };

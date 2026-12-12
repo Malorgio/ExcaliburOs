@@ -31,7 +31,7 @@
   "dock.css": { "cor": 2, "sombra": 0, "fonte": 0, "tempo": 6 },
   "folha.css": { "cor": 12, "sombra": 0, "fonte": 3, "tempo": 0 },
   "fonte.css": { "cor": 3, "sombra": 0, "fonte": 16, "tempo": 2 },
-  "gambito.css": { "cor": 27, "sombra": 0, "fonte": 4, "tempo": 1 },
+  "xadrez.css": { "cor": 27, "sombra": 0, "fonte": 4, "tempo": 1 },
   "hub.css": { "cor": 16, "sombra": 0, "fonte": 8, "tempo": 1 },
   "marketing.css": { "cor": 14, "sombra": 0, "fonte": 9, "tempo": 1 },
   "merlim.css": { "cor": 4, "sombra": 0, "fonte": 9, "tempo": 3 },

@@ -13,7 +13,6 @@
 .nv-confirm { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ac) 50%, var(--border)); background: color-mix(in srgb, var(--ac) 10%, var(--s1)); }
 .nv-confirm .row { justify-content: flex-end; }
 .nv-preview { max-height: 180px; overflow: auto; margin: 0; padding: 8px; border-radius: 8px; background: var(--bg); font: 11.5px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
-.btn.on { background: var(--ac-fill); color: var(--ac-fill-ink); border-color: var(--ac-fill); }
 .nq { position: fixed; inset: 0; z-index: 100020; display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; background: rgba(0,0,0,.18); }
 .nq-box { width: min(680px, calc(100vw - 32px)); max-height: 70vh; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden;
   background: color-mix(in srgb, var(--s1) 88%, transparent); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4);

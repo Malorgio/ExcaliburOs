@@ -1,13 +1,13 @@
 {
   "id": "chess",
-  "nome": "Gambito",
+  "nome": "Xadrez",
   "icone": "chess",
   "versao": "0.1.0",
   "starter": false,
-  "modulo": "js/games/gambito.js",
+  "modulo": "js/games/xadrez.js",
   "arquivos": [
-    "js/games/gambito-core.js",
-    "js/games/gambito-pecas.js",
-    "js/games/gambito.js"
+    "js/games/xadrez-core.js",
+    "js/games/xadrez-pecas.js",
+    "js/games/xadrez.js"
   ]
 }

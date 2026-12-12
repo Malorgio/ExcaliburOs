@@ -13,6 +13,7 @@ import * as missao from './desktop/missao.js';
 import * as modo from './desktop/modo.js';
 import * as deskMenu from './desktop/context.js';
 import * as lockScreen from './desktop/lock.js';
+import { lembrar } from './files/recentes.js';
 
 let settings = {};
 
@@ -47,15 +48,8 @@ export function applySettings(s) {
 document.addEventListener('exc-apply', (e) => applySettings(e.detail));
 
 const TEXT_EXT = /\.(md|markdown|txt|log|json|toml|ya?ml|csv|js|css|rs)$/i;
-function remember(path) {
-  try {
-    const l = JSON.parse(localStorage.getItem('exc.recentFiles') || '[]').filter((p) => p !== path);
-    localStorage.setItem('exc.recentFiles', JSON.stringify([path, ...l].slice(0, 12)));
-  } catch { /* sem armazenamento */ }
-}
-
 function openFile(path) {
-  remember(path);
+  lembrar(path);
   if (/\.(svg|psd|pagina)$/i.test(path)) return wm.open('studio', { payload: { path } });
   if (/\.epub$/i.test(path)) return wm.open('library', { payload: { path } });
   if (/\.(pdf|html?|png|jpe?g|gif|webp|bmp)$/i.test(path)) return wm.open('reader', { payload: { path } });

@@ -4,6 +4,7 @@ import { invoke, pickFile, pickSave } from '../api.js';
 import { el, toast, errMsg, confirmBox, ask } from '../util.js';
 import { renderDoc, readDoc } from './doc-model.js';
 import { libraryFonts } from '../fonts/fonts-load.js';
+import { lembrar } from '../files/recentes.js';
 
 const FONTS = ['Calibri', 'Arial', 'Helvetica', 'Georgia', 'Times New Roman', 'Garamond', 'Verdana', 'Courier New'];
 const SIZES = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72];
@@ -58,7 +59,7 @@ export function createDocumento(root, opts = {}) {
     try {
       const doc = await invoke('doc_open', { path });
       renderDoc(paper, doc);
-      S.path = path; S.dirty = false; title(); count();
+      S.path = path; S.dirty = false; lembrar(path, 'office'); title(); count();
     } catch (e) { toast(errMsg(e), true); }
   }
   async function save(as = false) {
@@ -70,7 +71,7 @@ export function createDocumento(root, opts = {}) {
     }
     try {
       await invoke('doc_save', { path, doc: readDoc(paper) });
-      S.path = path; S.dirty = false; title(); count();
+      S.path = path; S.dirty = false; lembrar(path, 'office'); title(); count();
       toast(`Salvo: ${name()}`);
       return true;
     } catch (e) { toast(errMsg(e), true); return false; }

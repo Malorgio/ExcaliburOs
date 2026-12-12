@@ -1,8 +1,13 @@
 // Mosaico: referências visuais (estilo Pinterest). Coleções, pins em alvenaria, busca, notas e tags.
 // As miniaturas são locais; abrir a imagem original carrega do site (e o app avisa). Ver src-tauri/src/mosaico.rs.
+import { icon } from '../icons.js';
 import { invoke, pickFile, listen } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask, abrirModal, fecharModal, encolhivel } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
+
+const ico = (d) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.setAttribute('class', 'ic'); v.innerHTML = d; return v; }; // SVG estático
+const TODOS = '<rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/>';
+const COLECAO = '<path d="M4 7.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2h7A1.5 1.5 0 0 1 20 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/>';
 
 let inst = null;
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
@@ -91,11 +96,11 @@ export async function mount(root, ctx) {
     paintGrid();
     clear(box).append(
       encolhivel(el('aside', { class: 'mz-side', 'aria-label': 'Coleções' },
-        el('button', { class: 'mz-col' + (S.col == null ? ' on' : ''), onclick: () => { S.col = null; load(); } }, el('span', { text: 'Todos os pins' }), el('small', { text: String(total) })),
-        el('div', { class: 'fx-sub', style: 'padding:8px 8px 2px', text: 'Coleções' }),
-        ...S.cols.map((c) => el('button', { class: 'mz-col' + (S.col === c.id ? ' on' : ''), onclick: () => { S.col = c.id; load(); }, oncontextmenu: (e) => colMenu(e, c) }, el('span', { text: c.name }), el('small', { text: String(c.count) }))),
-        el('button', { class: 'mz-col add', text: '+ Nova coleção', onclick: async () => { const n = await ask('Nome da coleção'); if (n?.trim()) { S.col = await call('mosaic_collection_save', { id: null, name: n }); load(); } } })),
-        'mosaico', 'as coleções'), // decisão #132
+        el('button', { class: 'mz-col' + (S.col == null ? ' on' : ''), onclick: () => { S.col = null; load(); } }, ico(TODOS), el('span', { class: 'lado-texto', text: 'Todos os pins' }), el('small', { class: 'lado-texto', text: String(total) })),
+        el('div', { class: 'mz-sec', text: 'Coleções' }),
+        ...S.cols.map((c) => el('button', { class: 'mz-col' + (S.col === c.id ? ' on' : ''), onclick: () => { S.col = c.id; load(); }, oncontextmenu: (e) => colMenu(e, c) }, ico(COLECAO), el('span', { class: 'lado-texto', text: c.name }), el('small', { class: 'lado-texto', text: String(c.count) }))),
+        el('button', { class: 'mz-col add', onclick: async () => { const n = await ask('Nome da coleção'); if (n?.trim()) { S.col = await call('mosaic_collection_save', { id: null, name: n }); load(); } } }, icon('plus'), el('span', { class: 'lado-texto', text: 'Nova coleção' }))),
+        'mosaico', 'as coleções', { icones: true }), // decisão #132
       el('main', { class: 'mz-main' },
         el('header', { class: 'mz-head' }, search, el('button', { class: 'btn primary', text: '+ Adicionar', onclick: addMenu })),
         el('div', { class: 'mz-scroll' }, grid)));

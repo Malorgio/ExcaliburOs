@@ -1,4 +1,4 @@
-// Gambito — funções puras (testadas em tests/js/gambito.test.js). As regras de verdade ficam no Rust (xadrez/regras.rs):
+// Xadrez — funções puras (testadas em tests/js/xadrez-core.test.mjs). As regras de verdade ficam no Rust (xadrez/regras.rs):
 // aqui só o que a tela precisa sem ida ao backend: ler o tabuleiro do FEN, nomes de casas, relógio, barra de avaliação,
 // geometria de setas e a forma de um premove (sem checar bloqueio/xeque: isso é conferido quando o premove é jogado).
 
@@ -162,3 +162,6 @@ export function conferirProblema(solucao, feitos, lance, daMate = false) {
   const resposta = solucao[i + 1] || null;
   return { ok: true, resposta, fim: i + (resposta ? 2 : 1) >= solucao.length };
 }
+
+/** Nome do nível do computador (1–20), para a pessoa se situar; não é uma categoria oficial de jogador. */
+export const nomeNivel = (n) => (n <= 3 ? 'Iniciante' : n <= 7 ? 'Casual' : n <= 12 ? 'Intermediário' : n <= 16 ? 'Avançado' : n < 20 ? 'Muito forte' : 'Força máxima');

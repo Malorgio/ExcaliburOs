@@ -19,6 +19,7 @@
     "js/office/icones.js",
     "js/office/motor.js",
     "js/office/pdf-core.js",
+    "js/office/pdf-vista.js",
     "js/office/pdf.js",
     "js/office/planilha.js",
     "js/office/planilha/faixa.js",

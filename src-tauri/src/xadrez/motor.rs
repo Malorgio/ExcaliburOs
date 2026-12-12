@@ -71,7 +71,7 @@ pub fn ler_info(l: &str, pretas_jogam: bool) -> Option<Linha> {
     Some(r)
 }
 
-/// Converte o nível 1–20 do Gambito em opções do Stockfish (Skill Level; abaixo de 5 também limita o Elo).
+/// Converte o nível 1–20 do Xadrez em opções do Stockfish (Skill Level; abaixo de 5 também limita o Elo).
 pub fn opcoes_nivel(nivel: u8) -> Vec<String> {
     let n = nivel.clamp(1, 20);
     let mut v = vec![format!("setoption name Skill Level value {}", n - 1)];

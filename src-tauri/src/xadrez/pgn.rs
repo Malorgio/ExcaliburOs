@@ -1,6 +1,6 @@
 //! PGN: ler (várias partidas, comentários `{}` e `;`, variantes `()`, NAGs, números de lance) e escrever
 //! (Seven Tag Roster, FEN/SetUp quando a partida não começa da posição inicial, linhas de até 80 colunas).
-//! Variantes e comentários são descartados na leitura: o Gambito guarda só a linha principal.
+//! Variantes e comentários são descartados na leitura: o Xadrez guarda só a linha principal.
 
 use super::regras::{Posicao, FEN_INICIAL};
 use super::Cabecalho;
@@ -161,7 +161,7 @@ pub fn escrever(cab: &Cabecalho, fen_inicial: Option<&str>, fen0: &str, san: &[S
     let mut s = String::new();
     for (k, v) in [
         ("Event", ou(&cab.evento)),
-        ("Site", "Excalibur Gambito".into()),
+        ("Site", "Excalibur Xadrez".into()),
         ("Date", if cab.data.trim().is_empty() { "????.??.??".into() } else { esc(&cab.data) }),
         ("Round", "-".into()),
         ("White", ou(&cab.brancas)),

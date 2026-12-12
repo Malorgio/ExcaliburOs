@@ -35,7 +35,7 @@ body.dragging-win .win-body { pointer-events: none; }
 /* Barra da janela: título (e, maximizada, ícone + nome do app com o menu) · vão da notch · documento e –/▢/× */
 .wb-esq { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
 .wb-dir { flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; }
-.wb-meio, .wb-menu, .wb-doc, .wb-nome { display: none; }
+.wb-meio, .wb-doc { display: none; }
 
 /* Janela maximizada (decisão #117): a janela cobre a faixa da Albion e a barra dela vira essa faixa. O título fica
    depois do semáforo do macOS (--semaforo), a notch no vão do meio (--wb-esq e --wb-meio, medidos pelo wm.js). */
@@ -47,30 +47,17 @@ body.dragging-win .win-body { pointer-events: none; }
 .win.max .wb-dir { flex: 1; justify-content: flex-end; gap: 4px; }
 .win.max .win-title { flex: 0 1 auto; padding-left: 0; text-align: left; font-size: 12.5px; }
 .win.max .win-ctl, .win.max .win-ctl button { height: 22px; }
-.win.max .wb-menu { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; min-height: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted); }
-.win.max .wb-menu::before { content: ""; width: 10px; height: 10px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4l2.5 2.5L7.5 4'/%3E%3C/svg%3E") center / 10px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4l2.5 2.5L7.5 4'/%3E%3C/svg%3E") center / 10px no-repeat; }
-.win.max .wb-menu:hover, .win.max .wb-menu[aria-expanded="true"] { background: var(--s2); color: var(--text); }
-.win.max .wb-menu:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 1px; color: var(--text); }
 /* Modo foco (⌃⌘F): sem barra e sem faixa da Albion até o ponteiro tocar a borda de cima (body.foco-ver) */
 body.foco:not(.foco-ver) .win.foco > .win-bar { display: none; }
 body.foco #menubar { transition: transform .18s ease; }
 body.foco:not(.foco-ver) #menubar { transform: translateY(-100%); }
 @media (prefers-reduced-motion: reduce) { body.foco #menubar { transition: none; } }
 
-/* maximizada: o ícone do app no lugar do nome, junto da seta do menu (decisão #133) */
-.wb-ico { display: none; }
 .win.max .win-title { display: none; }
-.win.max .wb-menu { width: auto; gap: 3px; padding: 0 4px; height: 22px; color: var(--text); }
-.win.max .wb-menu::before { order: 2; color: var(--muted); }
-.win.max .wb-ico { display: inline-grid; place-items: center; order: 1; }
-.win.max .wb-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Faixa maximizada (#139): zona do sistema, como a barra de menus do Mac com notch — app à esquerda, documento e
-   controles à direita, sem ferramentas; 16 px de respiro na notch e alvos de 24 px. */
+/* Faixa maximizada (#139): zona do sistema, como a barra de menus do Mac com notch — documento e controles
+   à direita, sem ferramentas nem menu do app (#228); 16 px de respiro na notch e alvos de 24 px. */
 .win.max .win-bar { border-bottom: 1px solid var(--border); }
-.win.max .wb-menu { height: 24px; padding: 0 6px 0 4px; gap: 6px; min-width: 0; }
-.win.max .wb-nome { display: block; order: 1; font-size: 13px; font-weight: 650; color: var(--text); white-space: nowrap; }
-.win.max .wb-menu::before { order: 3; } .win.max:not(.focused) .wb-nome { color: var(--muted); }
 .win.max .wb-doc { display: block; min-width: 0; margin: 0 10px 0 auto; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .win.max .wb-doc:empty { display: none; }
 .win.max .win-ctl { gap: 4px; margin-left: 0; } .win.max .win-ctl, .win.max .win-ctl button { height: 24px; } .win.max .win-ctl button { width: 30px; }

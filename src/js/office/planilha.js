@@ -3,6 +3,7 @@
 // tela vira DOM. Todo texto entra por textContent.
 import { invoke, pickFile, pickSave } from '../api.js';
 import { el, toast, errMsg, confirmBox, ask } from '../util.js';
+import { lembrar } from '../files/recentes.js';
 import {
   key, unkey, colName, addr, parseAddr, recalc, parseInput, formatValue, editText, parseTSV, toTSV,
   shiftFormula, renameSheetRefs, FORMATS, MAX_ROWS, MAX_COLS,
@@ -508,7 +509,7 @@ export function createPlanilha(root, opts = {}) {
   }
   function load(book, path) {
     S.sheets = fromModel(book);
-    S.active = 0; S.path = path; S.dirty = false; S.undo = []; S.redo = [];
+    S.active = 0; S.path = path; S.dirty = false; lembrar(path, 'office'); S.undo = []; S.redo = [];
     S.sel = { r: 0, c: 0, r2: 0, c2: 0 };
     recalc(S.sheets);
     fitUsed(); body.scrollTop = 0; body.scrollLeft = 0;
@@ -539,7 +540,7 @@ export function createPlanilha(root, opts = {}) {
     try {
       recalc(S.sheets); // resultados em cache no arquivo
       await invoke('sheet_save', { path, book: toModel(S.sheets) });
-      S.path = path; S.dirty = false; S.suggest = null; title(); paint();
+      S.path = path; S.dirty = false; lembrar(path, 'office'); S.suggest = null; title(); paint();
       toast(`Salvo: ${name()}`);
       return true;
     } catch (e) { toast(errMsg(e), true); return false; }

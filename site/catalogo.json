@@ -3,7 +3,7 @@
   "gerado": "2026-12-12",
   "shell": {
     "versao": "0.1.0",
-    "sha256": "a852b6759caa970f961d135b34f0a41a01339ee1cdc5e37fdc22675e9dac3c66"
+    "sha256": "6357aa2782ca772b494e80f91781d2fce85dfa437415c31d664607814f2d1f5f"
   },
   "apps": [
     {
@@ -12,8 +12,8 @@
       "versao": "0.1.0",
       "starter": true,
       "tag": "files@0.1.0",
-      "arquivos": 4,
-      "sha256": "add3c2a77adf91382089b7cb274145361f636161d50d6fa77a4b64704253e325",
+      "arquivos": 3,
+      "sha256": "0687f39e72e6ad036978367109e33b6ce2c36a7f0089763ea50139e0b43bfdeb",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -27,7 +27,7 @@
       "starter": true,
       "tag": "agenda@0.1.0",
       "arquivos": 3,
-      "sha256": "d198476a2469b0f1869cfbe2d391ad6dd90fde8a8369dce41a7642f4c8fb1053",
+      "sha256": "e70c0304a643f244d5cdf86f6a4c4197a36066eb3e7e08f2c6a7a3cf60998f79",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -55,7 +55,7 @@
       "starter": false,
       "tag": "chat@0.1.0",
       "arquivos": 3,
-      "sha256": "8d93486ea3568c8f133a819f68fdd9a3ea7a229fd7a0f30dba2e5eb126eebbde",
+      "sha256": "a3894fe94d47a1f77cb8d9144b083f251e1a1e333aa640eabe39662ccf7dcded",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -69,7 +69,7 @@
       "starter": true,
       "tag": "browser@0.1.0",
       "arquivos": 5,
-      "sha256": "8ee337cdf902265b3f9c952811645141451bb79df3d23eabedcedab354c5eacf",
+      "sha256": "b085444aab6d488702b446231d9dfcb733c4c477fb82a0f7028c2fd587be07e4",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -97,7 +97,7 @@
       "starter": false,
       "tag": "code@0.1.0",
       "arquivos": 2,
-      "sha256": "c7a4718f579cff157d97ba53f5a3a54af07ed961d6cb67e9a5c39077c456138e",
+      "sha256": "faf85d30f66046034ba12540e770e17bf1dbd9daf57a2b7c9c69ed6d310d1a03",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -111,7 +111,7 @@
       "starter": true,
       "tag": "vault@0.1.0",
       "arquivos": 3,
-      "sha256": "4e33edf6ef43a3471bd9e1d1bcdd819d0124375295867d4322f0adb60d96c123",
+      "sha256": "f0f264b28d418a24e645eef5172c2aa400416dfd548b1a576458541333339639",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -166,8 +166,8 @@
       "versao": "0.1.0",
       "starter": true,
       "tag": "office@0.1.0",
-      "arquivos": 24,
-      "sha256": "111393fce1379cbc9f74c88df129f9fd9c9473f498b8d67dde379ad647afcdf5",
+      "arquivos": 25,
+      "sha256": "022ce0d8edb5bcffec4dd42d8255942a4f6cda6a4302c0422ee587855f938bcb",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -180,8 +180,8 @@
       "versao": "0.1.0",
       "starter": false,
       "tag": "studio@0.1.0",
-      "arquivos": 100,
-      "sha256": "b71de9fc8875045d3f3ab0b05b6dbef34c64acdfd947b7bc1c3d95f0be9ec981",
+      "arquivos": 103,
+      "sha256": "6788a88c54fdda5011fa8bc0ba77806e1eb77e8f38df425a18c6d7c7e98fb840",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -196,20 +196,6 @@
       "tag": "fluxo@0.1.0",
       "arquivos": 4,
       "sha256": "d23140c34cd2bee38bf90b0b140051e9b1eccb8e4717391f63d3e47f9f25a3d1",
-      "notas": {
-        "versao": "0.1.0",
-        "data": "2026-12-11",
-        "texto": "Primeira versão no catálogo de atualizações."
-      }
-    },
-    {
-      "id": "chess",
-      "nome": "Gambito",
-      "versao": "0.1.0",
-      "starter": false,
-      "tag": "chess@0.1.0",
-      "arquivos": 3,
-      "sha256": "bd611e1422edd3dc990ba37e44061b75869995892f881445baaf9250f92781d4",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -251,7 +237,7 @@
       "starter": false,
       "tag": "library@0.1.0",
       "arquivos": 3,
-      "sha256": "b7de4637a839e588752fb94e5901d600b20e836398d0101a30dcb3d389790dd0",
+      "sha256": "1b03bc05ebb490f2f5995c89c8d644e46c7d791f53f96c20679fafc7f3a554b4",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -279,7 +265,7 @@
       "starter": true,
       "tag": "apps@0.1.0",
       "arquivos": 5,
-      "sha256": "63a2cb241b472274378267ab75080f58b196f3a820e1d6e083e86cba4bafe58a",
+      "sha256": "7cfb7cfccce08ff159102a705f454b0cc89c95ffdf74e59da15f5207e16d9fea",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -293,7 +279,7 @@
       "starter": false,
       "tag": "mosaic@0.1.0",
       "arquivos": 2,
-      "sha256": "2e373d9cce6c3eaa7a2b159a80ff026ae20c8d80a1fcd30d3fee78333f45d639",
+      "sha256": "2f474246e940cb8330bfb271a6901f23c3859126c6aec649bef362a57a268271",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -321,7 +307,7 @@
       "starter": true,
       "tag": "ai@0.1.0",
       "arquivos": 15,
-      "sha256": "6da069aa467ef458903ba2496d7a954434e0e0996decfa9df04baf5916083914",
+      "sha256": "464b42832ec1468269b3a4992226c5b3b4b3bb391feafa1b7d5716adb28ae014",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -363,7 +349,7 @@
       "starter": false,
       "tag": "git@0.1.0",
       "arquivos": 3,
-      "sha256": "7105cdb102814bb86614e5995413510559f709d9aded2d2788678f3c07474ab7",
+      "sha256": "81cae8be2e9b40a55518fb98caead6e815c37001393b1e9a195b9e542ff54e7e",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -391,7 +377,7 @@
       "starter": false,
       "tag": "player@0.1.0",
       "arquivos": 7,
-      "sha256": "af8f6b01f66b4979b91141f39bb9784b56538b27d289c12c61ba034fe491680b",
+      "sha256": "1f5f1ac1e7132eff8d431f2c42b9f27820d2bb9cf35e6c5c38a30281c7f50bbd",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -433,7 +419,7 @@
       "starter": false,
       "tag": "typeface@0.1.0",
       "arquivos": 1,
-      "sha256": "b05a5a5b0da643cb10c93c9bfb1793ff7ff15ac579774b5ee83887ed7134e159",
+      "sha256": "26f256d74a231e78e48622f48ca90df8f017e888b34505fdbfd80c2e027229cd",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -448,6 +434,20 @@
       "tag": "usb@0.1.0",
       "arquivos": 2,
       "sha256": "ae441696499c94caf49485df3a1ca97c313c907578da89b053452b259f2e78ad",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "chess",
+      "nome": "Xadrez",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "chess@0.1.0",
+      "arquivos": 3,
+      "sha256": "6a9452f2436058b4947a718a611455e3f80e9f9f9d6f0a0c210c4a4819cfc240",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",

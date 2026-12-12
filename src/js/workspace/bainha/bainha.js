@@ -266,8 +266,6 @@ export async function mount(root, ctx) {
     };
     const achados = totalAchados(S.relatorio);
     side.append(side.botaoEncolher,
-      el('div', { class: 'bn-conta' }, el('div', { class: 'bn-av', 'data-cat': 'login' }, ico('bainha')), el('span', { class: 'nome', text: 'Cofre' })),
-      el('div', { style: 'height:8px' }),
       nav({ tipo: 'todos' }, 'todos', 'Todos os itens', c.todos),
       nav({ tipo: 'favoritos' }, 'favoritos', 'Favoritos', c.favoritos),
       el('button', { class: 'bn-nav' + (S.tela === 'sentinela' ? ' on' : ''), onclick: () => abrirSentinela() },

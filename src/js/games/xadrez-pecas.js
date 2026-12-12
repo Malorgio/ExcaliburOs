@@ -1,5 +1,5 @@
-// Peças do Gambito: desenho próprio na grade 40, silhueta cheia com contorno e base única.
-// .s = sombra chapada do lado direito; .o = olho do cavalo. Cores em gambito.css. Nenhuma entrada externa passa por aqui.
+// Peças do Xadrez: desenho próprio na grade 40, silhueta cheia com contorno e base única.
+// .s = sombra chapada do lado direito; .o = olho do cavalo. Cores em xadrez.css. Nenhuma entrada externa passa por aqui.
 const BASE = '<rect x="8.5" y="31" width="23" height="5.2" rx="2.4"/>';
 const SOMBRA_BASE = '<path class="s" d="M24 31h5.1a2.4 2.4 0 0 1 2.4 2.4v.4a2.4 2.4 0 0 1-2.4 2.4H10.9c8 0 12.1-1.8 13.1-5.2z"/>';
 const corpo = (formas, sombra) => formas + `<path class="s" d="${sombra}"/>` + BASE + SOMBRA_BASE;

@@ -1,4 +1,4 @@
-# Gambito: notas das versões
+# Xadrez: notas das versões
 
 ## 0.1.0 · 2026-12-11
 

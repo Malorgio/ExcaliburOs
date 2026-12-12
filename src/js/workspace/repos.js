@@ -1,13 +1,12 @@
 // Repositórios (estilo GitHub Desktop): repositório atual, branch e sincronizar no topo; Alterações (marcar arquivos,
 // ver a diferença, commit) e Histórico à esquerda; diferença à direita. Contas de GitHub, GitLab, Bitbucket e Codeberg
 // com token só no Cofre. O git roda no Rust (repos.rs) com hooks desligados.
-import { invoke } from '../api.js';
+import { invoke, pickFolder } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, overlayHooks, abrirModal, fecharModal } from '../util.js';
 import { getAccount } from '../desktop/lock.js';
 import { popMenu } from '../desktop/menu.js';
 import { parseDiff, statusLabel, syncLabel } from './repos-core.js';
 
-const T = window.__TAURI__;
 let inst = null;
 let HOME = '~';
 const LAST = 'excalibur.repos.last'; // só o caminho do último repositório aberto (sem segredos)
@@ -40,7 +39,7 @@ function dialog(title, body, actions, { width = 460 } = {}) {
   });
 }
 const labeled = (label, input, hint) => el('label', { class: 'col', style: 'gap:4px' }, el('span', { text: label }), input, hint ? el('span', { class: 'muted', style: 'font-size:11px', text: hint }) : null);
-async function pickDir(title) { try { return await T.dialog.open({ directory: true, title }); } catch { return null; } }
+async function pickDir(title) { try { return await pickFolder(title); } catch { return null; } }
 
 export async function mount(root, ctx) {
   const S = { repos: [], cur: null, st: null, tab: 'changes', sel: null, selCommit: null, log: [], branches: [], busy: '', diff: '', checked: new Set(), accounts: [], git: '' };

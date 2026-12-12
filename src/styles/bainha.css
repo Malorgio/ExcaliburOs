@@ -17,8 +17,6 @@
 .bn-nav .n { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; font-weight: 400; }
 .bn-nav .n.alerta { color: var(--warn-fg); background: var(--warn-bg); border: 1px solid var(--warn-bd); border-radius: 9px; padding: 0 6px; }
 .bn-ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.bn-conta { display: flex; align-items: center; gap: 8px; padding: 6px 9px 2px; }
-.bn-conta .nome { flex: 1; font-weight: 600; font-size: 14px; }
 .bn-side-foot { margin-top: auto; padding-top: 10px; display: flex; flex-direction: column; gap: 2px; }
 
 /* lista */

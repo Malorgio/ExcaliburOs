@@ -1,17 +1,18 @@
-// Gambito — xadrez do Excalibur (decisão #56). Regras, PGN, banco, Stockfish (UCI) e Lichess ficam no Rust (xadrez/);
+// Xadrez do Excalibur (decisões #56 e #230; até 0.1 chamava-se Gambito). Regras, PGN, banco, Stockfish (UCI) e Lichess ficam no Rust (xadrez/);
 // a tela só desenha e pede: a partida é "posição inicial + lances" e cada mudança passa por xz_estado.
-// Modos: contra o computador (Stockfish local, níveis 1–20, relógio com incremento), análise (motor com 3 linhas),
+// Modos, na coluna da esquerda: contra o computador (Stockfish local, níveis 1–20, relógio com incremento), análise (motor com 3 linhas),
 // problemas (puzzle diário do Lichess, sob pedido), online (Board API do Lichess, token no Cofre) e partidas salvas/PGN.
 // Peças desenhadas aqui (SVG próprio). Sem rede até o usuário pedir algo do Lichess.
 import { invoke, listen, pickFile, pickSave } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, fmtDate } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, fmtDate, encolhivel } from '../util.js';
+import { icon } from '../icons.js';
 import {
   FEN_INICIAL, lerFen, corDe, material, pares, fmtRelogio, novoRelogio, iniciar, apertar, conferir, restante,
-  barraAvaliacao, textoAvaliacao, seta, casaNoPonto, formaPossivel, ehPromocao, tempoMotor, conferirProblema, nomeCasa,
-} from './gambito-core.js';
-import { FORMA } from './gambito-pecas.js';
+  barraAvaliacao, textoAvaliacao, seta, casaNoPonto, formaPossivel, ehPromocao, tempoMotor, conferirProblema, nomeCasa, nomeNivel,
+} from './xadrez-core.js';
+import { FORMA } from './xadrez-pecas.js';
 
-const PREFS = 'excalibur.gambito';
+const PREFS = 'excalibur.gambito'; // chave de antes do nome novo: quem já jogava mantém as escolhas
 const NOMES = { p: 'peão', n: 'cavalo', b: 'bispo', r: 'torre', q: 'dama', k: 'rei' };
 const SV = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const IC = {
@@ -30,7 +31,7 @@ const outra = (c) => (c === 'w' ? 'b' : 'w');
 let inst = null;
 
 export async function mount(root, ctx) {
-  if (!document.getElementById('gb-css')) document.head.append(el('link', { id: 'gb-css', rel: 'stylesheet', href: 'styles/gambito.css' }));
+  if (!document.getElementById('gb-css')) document.head.append(el('link', { id: 'gb-css', rel: 'stylesheet', href: 'styles/xadrez.css' }));
   const P = prefs();
   const S = {
     fen0: FEN_INICIAL, lances: [], est: null, ply: 0, orient: 'w', aba: 'jogar',
@@ -65,8 +66,9 @@ export async function mount(root, ctx) {
   document.body.append(fantasma);
 
   // ------------------------------------------------------------ painel
-  const abas = [['jogar', 'Jogar'], ['analise', 'Analisar'], ['problemas', 'Problemas'], ['online', 'Online'], ['partidas', 'Partidas']];
-  const abaBtns = abas.map(([id, t]) => el('button', { class: 'gb-aba', role: 'tab', text: t, 'data-aba': id, onclick: () => trocarAba(id) }));
+  const abas = [['jogar', 'Jogar', 'cavalo'], ['analise', 'Analisar', 'lupaGraf'], ['problemas', 'Problemas', 'quebra'], ['online', 'Online', 'globo'], ['partidas', 'Partidas', 'pilha']];
+  const abaBtns = abas.map(([id, t, i]) => el('button', { type: 'button', class: 'gb-aba', 'data-aba': id, onclick: () => trocarAba(id) }, icon(i), el('span', { class: 'lado-texto', text: t })));
+  const lado = encolhivel(el('nav', { class: 'gb-lado', 'aria-label': 'Modos' }, ...abaBtns), 'xadrez', 'os modos', { icones: true });
   const config = el('div', { class: 'gb-config' });
   const status = el('div', { class: 'gb-status', role: 'status', 'aria-live': 'polite' });
   const linhasMotor = el('div', { class: 'gb-linhas', hidden: true });
@@ -78,9 +80,9 @@ export async function mount(root, ctx) {
     navBtn('prox', 'Próximo lance (→)', () => irPara(S.ply + 1)), navBtn('fim', 'Último lance (↓)', () => irPara(Infinity)),
     navBtn('virar', 'Virar tabuleiro (F)', () => { S.orient = outra(S.orient); render(); }));
   const acoes = el('div', { class: 'gb-acoes' });
-  const painel = el('aside', { class: 'gb-painel' },
-    el('div', { class: 'gb-abas', role: 'tablist' }, ...abaBtns), config, status, linhasMotor, listaLances, nav, digitar, acoes);
-  box.append(esq, painel);
+  const partida = el('section', { class: 'gb-partida', 'aria-label': 'Partida' }, status, linhasMotor, listaLances, nav, digitar, acoes);
+  const painel = el('aside', { class: 'gb-painel', 'aria-label': 'Partida e opções' }, config, partida);
+  box.append(lado, esq, painel);
 
   // ------------------------------------------------------------ estado da partida
   const fenAtual = () => S.est?.fens[S.ply] || S.fen0;
@@ -358,6 +360,7 @@ export async function mount(root, ctx) {
     S.orient = cor; S.motor.ligado = false; S.motor.linhas = []; linhasMotor.hidden = true;
     S.rel = P.minutos > 0 ? novoRelogio(P.minutos, P.inc) : null;
     await novaPosicao(FEN_INICIAL, [], { titulo: `Você × Stockfish (nível ${P.nivel})` });
+    renderConfig();
     if (S.cpu.cor === 'w') vezDoComputador();
   }
 
@@ -402,6 +405,7 @@ export async function mount(root, ctx) {
   /** Fim de partida: para o relógio e guarda a partida (computador e Lichess). */
   async function aoTerminar(resultado) {
     if (S.rel) S.rel = { ...S.rel, desde: null };
+    if (S.aba === 'jogar') renderConfig();
     if (S.salva || !['computador', 'lichess'].includes(S.jogo) || !S.lances.length) return;
     S.salva = true;
     await salvar({ resultado, silencioso: true });
@@ -521,8 +525,8 @@ export async function mount(root, ctx) {
 
   // ------------------------------------------------------------ painel por aba
   function trocarAba(id) {
-    S.aba = id;
-    abaBtns.forEach((b) => { const on = b.dataset.aba === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    S.aba = id; S.montando = false;
+    abaBtns.forEach((b) => { const on = b.dataset.aba === id; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     renderConfig();
   }
 
@@ -533,11 +537,27 @@ export async function mount(root, ctx) {
     return s;
   };
 
+  /** Escolha única em botões: [valor, rótulo, svg?]. */
+  const escolha = (rot, itens, atual, mudar, classe) => {
+    const g = el('div', { class: 'gb-esc ' + classe, role: 'radiogroup', 'aria-label': rot });
+    const pintar = () => [...g.children].forEach((b) => { const on = b.dataset.v === String(atual()); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+    for (const [v, t, svg] of itens) {
+      const b = el('button', { type: 'button', role: 'radio', 'data-v': v, onclick: () => { mudar(v); pintar(); } });
+      if (svg) { const i = el('span', { class: 'gb-esc-i' }); i.innerHTML = svg; b.append(i); } // SVG estático de FORMA
+      else if (classe === 'gb-pecas') { const i = el('span', { class: 'gb-esc-i meio' }); i.innerHTML = svgPeca('K') + svgPeca('k'); b.append(i); } // SVG estático
+      b.append(el('span', { text: t })); g.append(b);
+    }
+    g.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const l = [...g.children], k = (l.indexOf(document.activeElement) + d + l.length) % l.length; l[k].click(); l[k].focus(); });
+    pintar(); return g;
+  };
+
   // monta numa caixa nova e só troca no fim: chamadas sobrepostas (cada uma com await) não duplicam conteúdo
   let cfgSeq = 0;
   async function renderConfig() {
     if (!vivo) return;
     const meu = ++cfgSeq;
+    // listas (partidas guardadas, conta do Lichess) usam o painel inteiro; numa partida, quem manda são os lances
+    painel.classList.toggle('so-opcoes', S.aba === 'partidas' || (S.aba === 'online' && S.jogo !== 'lichess'));
     const alvo = el('div', { class: 'gb-config-in' });
     await preencher(alvo);
     if (vivo && meu === cfgSeq) config.replaceChildren(alvo);
@@ -546,15 +566,27 @@ export async function mount(root, ctx) {
     const a = S.aba;
     if (a === 'jogar') {
       const ok = await temMotor();
+      // com a partida em curso, as opções saem da frente: sobram o resumo e a porta para começar outra
+      if (S.jogo === 'computador' && ativo() && !S.montando) {
+        config.append(el('div', { class: 'gb-cab' }, el('div', {}, el('h3', { text: 'Contra o computador' }),
+          el('p', { class: 'gb-nota', text: `Nível ${S.cpu.nivel}, ${nomeNivel(S.cpu.nivel).toLowerCase()} · ${P.minutos ? `${P.minutos} min + ${P.inc} s` : 'sem relógio'}` })),
+        el('button', { class: 'btn', text: 'Nova…', 'aria-label': 'Nova partida, escolher opções', onclick: () => { S.montando = true; renderConfig(); } })));
+        return;
+      }
+      const nivelT = el('output', { class: 'gb-nivel-t' }), mostrarNivel = () => { nivelT.textContent = `${P.nivel} · ${nomeNivel(P.nivel)}`; };
+      const nivel = el('input', { type: 'range', min: '1', max: '20', step: '1', value: String(P.nivel), 'aria-label': 'Nível do computador', oninput: (e) => { P.nivel = +e.target.value; mostrarNivel(); e.target.setAttribute('aria-valuetext', nivelT.textContent); }, onchange: () => salvarPrefs(P) });
+      mostrarNivel();
+      const pecas = [['w', 'Brancas', 'K'], ['aleatorio', 'Sorteio', null], ['b', 'Pretas', 'k']];
+      const tempos = [['0|0', 'Livre'], ['3|2', '3 + 2'], ['5|3', '5 + 3'], ['10|5', '10 + 5'], ['15|10', '15 + 10'], ['30|0', '30']];
       config.append(
         el('h3', { text: 'Contra o computador' }),
-        campo('Nível', sel(Array.from({ length: 20 }, (_, i) => [i + 1, `${i + 1}${i === 0 ? ' (iniciante)' : i === 19 ? ' (máximo)' : ''}`]), P.nivel, (v) => { P.nivel = +v; salvarPrefs(P); })),
-        campo('Suas peças', sel([['w', 'Brancas'], ['b', 'Pretas'], ['aleatorio', 'Sorteio']], P.cor, (v) => { P.cor = v; salvarPrefs(P); })),
-        campo('Relógio', sel([['0|0', 'Sem relógio'], ['3|2', '3 + 2'], ['5|3', '5 + 3'], ['10|5', '10 + 5'], ['15|10', '15 + 10'], ['30|0', '30 + 0']], `${P.minutos}|${P.inc}`, (v) => { const [m, i] = v.split('|').map(Number); P.minutos = m; P.inc = i; salvarPrefs(P); })),
-        el('button', { class: 'btn primary', text: 'Nova partida', disabled: !ok, onclick: novaContraComputador }),
+        el('div', { class: 'gb-grupo' }, el('div', { class: 'gb-rot' }, el('span', { text: 'Nível' }), nivelT), nivel),
+        el('div', { class: 'gb-grupo' }, el('div', { class: 'gb-rot' }, el('span', { text: 'Suas peças' })), escolha('Suas peças', pecas.map(([v, t, p]) => [v, t, p && svgPeca(p)]), () => P.cor, (v) => { P.cor = v; salvarPrefs(P); }, 'gb-pecas')),
+        el('div', { class: 'gb-grupo' }, el('div', { class: 'gb-rot' }, el('span', { text: 'Relógio' }), el('span', { text: 'minutos + segundos' })), escolha('Relógio', tempos, () => `${P.minutos}|${P.inc}`, (v) => { const [m, i] = v.split('|').map(Number); P.minutos = m; P.inc = i; salvarPrefs(P); }, 'gb-tempos')),
+        el('button', { class: 'btn primary', text: 'Nova partida', disabled: !ok, onclick: () => { S.montando = false; novaContraComputador(); } }),
       );
-      if (!ok) config.append(el('p', { class: 'gb-nota', text: 'O Stockfish não está instalado. No Terminal: brew install stockfish — depois reabra o Gambito.' }));
-      config.append(el('button', { class: 'btn', text: 'Tabuleiro livre (dois jogadores)', onclick: () => { S.jogo = 'livre'; S.rel = null; S.orient = 'w'; novaPosicao(); } }));
+      if (!ok) config.append(el('p', { class: 'gb-nota', text: 'Para jogar contra o computador, instale o Stockfish: no Terminal, brew install stockfish. Depois reabra o Xadrez.' }));
+      config.append(el('button', { class: 'btn ghost', text: 'Tabuleiro livre, para duas pessoas', onclick: () => { S.jogo = 'livre'; S.rel = null; S.orient = 'w'; S.montando = false; novaPosicao(); } }));
     } else if (a === 'analise') {
       const ok = await temMotor();
       const emJogo = ['computador', 'lichess'].includes(S.jogo) && ativo();
@@ -636,7 +668,7 @@ export async function mount(root, ctx) {
       const colar = el('textarea', { class: 'gb-colar', rows: '3', placeholder: 'Cole aqui um PGN ou um FEN', 'aria-label': 'Colar PGN ou FEN', spellcheck: 'false' });
       config.append(colar, el('button', { class: 'btn', text: 'Carregar', onclick: async () => {
         const t = colar.value.trim(); if (!t) return;
-        if (!t.includes('[') && !/\d\./.test(t) && t.split('/').length === 8) { S.jogo = 'livre'; S.rel = null; await novaPosicao(t); return; }
+        if (!t.includes('[') && !/\d\./.test(t) && t.split('/').length === 8) { S.jogo = 'livre'; S.rel = null; await novaPosicao(t); trocarAba('analise'); return; }
         try { mostrarPgn(await invoke('xz_pgn_ler', { texto: t })); } catch (e) { toast(errMsg(e), true, { app: 'chess' }); }
       } }));
       if (S.pgnLista) {
@@ -683,11 +715,12 @@ export async function mount(root, ctx) {
     if (p.erro) toast(p.erro, true, { app: 'chess' });
     S.jogo = 'livre'; S.rel = null; S.orient = 'w';
     await novaPosicao(p.fen_inicial || FEN_INICIAL, p.uci, { titulo: tituloPgn(p) });
+    trocarAba('analise');
   }
   async function abrirPartida(p) {
     S.jogo = 'livre'; S.rel = null; S.orient = 'w';
     await novaPosicao(p.fen_inicial, p.lances ? p.lances.split(' ') : [], { partidaId: p.id, titulo: p.titulo });
-    S.salva = true;
+    S.salva = true; trocarAba('analise');
   }
   async function abrirPgn(caminho) {
     const c = typeof caminho === 'string' ? caminho : await pickFile([{ name: 'PGN', extensions: ['pgn'] }]).catch(() => null);
@@ -742,11 +775,11 @@ export async function mount(root, ctx) {
   });
 
   // tamanho do tabuleiro: maior quadrado que cabe
-  const ro = new ResizeObserver(() => {
+  const ro = new ResizeObserver(() => requestAnimationFrame(() => {
     const r = esq.getBoundingClientRect();
     const t = Math.max(200, Math.floor(Math.min(r.width - 32, r.height - 2 * 44 - 8) / 8) * 8);
     esq.style.setProperty('--tam', t + 'px');
-  });
+  }));
   ro.observe(esq);
 
   // ------------------------------------------------------------ menus da barra superior (um menu próprio)

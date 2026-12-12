@@ -53,3 +53,4 @@
 /* vindo de components.css para sair do boot (decisão #206) */
 .ag-c-azul { --ag: #579dff; } .ag-c-verde { --ag: #4bce97; } .ag-c-amarelo { --ag: #e2b203; } .ag-c-laranja { --ag: #fea362; } .ag-c-vermelho { --ag: #f87168; }
 .ag-c-roxo { --ag: #9f8fef; } .ag-c-celeste { --ag: #6cc3e0; } .ag-c-rosa { --ag: #e774bb; }
+.ag-side-mais { display: flex; flex-direction: column; gap: 14px; }

@@ -25,11 +25,11 @@ const SVG = {
 };
 
 const EXT = {
-  imagem: 'png jpg jpeg gif webp svg bmp heic heif tif tiff ico avif',
+  imagem: 'png jpg jpeg gif webp svg bmp heic heif tif tiff ico avif psd',
   video: 'mp4 mov m4v mkv avi webm',
   audio: 'mp3 wav m4a aac flac ogg opus aiff aif',
   pdf: 'pdf',
-  documento: 'doc docx odt rtf pages epub',
+  documento: 'doc docx odt rtf pages epub pagina',
   planilha: 'xls xlsx ods numbers csv tsv',
   apresentacao: 'ppt pptx odp key',
   markdown: 'md markdown',

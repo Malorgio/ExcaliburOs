@@ -7,8 +7,7 @@
   "modulo": "js/files/explorer.js",
   "arquivos": [
     "js/files/explorer.js",
-    "js/files/icons.js",
-    "styles/apps/files.css",
-    "styles/sob-demanda/icones-grandes.css"
+    "js/files/lugares.js",
+    "styles/apps/files.css"
   ]
 }

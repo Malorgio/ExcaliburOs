@@ -39,11 +39,11 @@
 }
 
 /* `hidden` esconde sempre: sem isto, .btn (inline-flex) e outras regras de display venciam o atributo. A barra de avaliação
-   do Gambito é a exceção: some, mas guarda o lugar. */
+   do Xadrez é a exceção: some, mas guarda o lugar. */
 [hidden]:not(.gb-aval) { display: none !important; }
 
 /* 1. Botões ------------------------------------------------------------------
-   .btn = secundário (contorno) · .btn.primary = CTA sólido · .btn.ghost = sem moldura · .btn.danger · .btn.link
+   .btn = secundário (contorno) · .btn.primary = ação principal, tom suave com contorno do destaque (decisão #232) · .btn.ghost = sem moldura · .btn.danger · .btn.link
    Tamanhos: padrão 32 px (apps densos), .btn.lg 40 px (login, boas‑vindas, diálogos). Quadrado arredondado (--r-btn, decisão #155). */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
@@ -58,8 +58,10 @@
 .btn:active { transform: scale(.98); }
 .btn:focus-visible { outline: 0; border-color: var(--ac); box-shadow: var(--ring); }
 .btn.lg { min-height: var(--ctl-h-lg); padding: 0 var(--sp-5); font-size: var(--fs-md); }
-.btn.primary { background: var(--ac-fill); border-color: var(--ac-fill); color: var(--ac-fill-ink); font-weight: var(--fw-semibold); }
-.btn.primary:hover { background: var(--ac-fill-hover); border-color: var(--ac-fill-hover); }
+.btn, .chip { --ac-tom: color-mix(in srgb, var(--ac-text) 9%, transparent); --ac-tom-forte: color-mix(in srgb, var(--ac-text) 14%, transparent); --ac-linha: color-mix(in srgb, var(--ac-text) 45%, transparent); }
+.btn.primary, .btn.on { background: var(--ac-tom); border-color: var(--ac-linha); color: var(--ac-text); font-weight: var(--fw-semibold); }
+.btn.primary:hover, .btn.on:hover { background: var(--ac-tom-forte); border-color: var(--ac-text); }
+.btn.primary:focus-visible { border-color: var(--ac-text); }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--fg); }
 .btn.ghost:hover { background: var(--s2); }
 /* Vermelho só no texto: nada de bloco vermelho permanente numa barra */

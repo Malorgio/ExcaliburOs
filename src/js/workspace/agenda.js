@@ -3,7 +3,7 @@
 import { invoke, pickFile } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, abrirModal, fecharModal, encolhivel } from '../util.js';
 import { ymd, ymdhm, parse, addDays, startOfDay, sameDay, monthGrid, viewRange, onDay, dayBox, layoutColumns, rangeTitle, timeOf, pad } from './agenda-core.js';
-import { iconBtn } from '../icons.js';
+import { icon, iconBtn } from '../icons.js';
 
 const COLORS = [['', 'Padrão'], ['azul', 'Azul'], ['verde', 'Verde'], ['amarelo', 'Amarelo'], ['laranja', 'Laranja'], ['vermelho', 'Vermelho'], ['roxo', 'Roxo'], ['celeste', 'Celeste'], ['rosa', 'Rosa']];
 const FREQ = [['', 'Nunca'], ['daily', 'Todos os dias'], ['weekly', 'Toda semana'], ['monthly', 'Todo mês'], ['yearly', 'Todo ano']];
@@ -148,10 +148,11 @@ export async function mount(root, ctx) {
     const seg = (v, t, k) => el('button', { class: S.view === v ? 'on' : '', text: t, title: `${t} (${k})`, onclick: () => setView(v) });
     const days = S.view === 'week' ? Array.from({ length: 7 }, (_, i) => addDays(viewRange('week', S.cursor)[0], i)) : [S.cursor];
     clear(box).append(
-      encolhivel(el('aside', { class: 'ag-side' }, el('button', { class: 'btn primary', text: '+ Novo evento', onclick: () => editEvent() }), miniMonth(), remindersPanel(),
-        el('div', { class: 'row', style: 'margin-top:auto;flex-wrap:wrap' },
+      encolhivel(el('aside', { class: 'ag-side' }, el('button', { class: 'btn primary', 'aria-label': 'Novo evento', onclick: () => editEvent() }, icon('plus'), el('span', { class: 'lado-texto', 'aria-hidden': 'true', text: 'Novo evento' })),
+        el('div', { class: 'lado-so-aberta ag-side-mais' }, miniMonth(), remindersPanel()),
+        el('div', { class: 'row lado-so-aberta', style: 'margin-top:auto;flex-wrap:wrap' },
           iconBtn('upload', 'Importar calendário (.ics)', async () => { const p = await pickFile([{ name: 'Calendário', extensions: ['ics'] }]).catch(() => null); if (p) { const n = await call('agenda_import', { path: p }); toast(`${n} evento(s) importado(s).`); load(); } }),
-          iconBtn('download', 'Exportar calendário (.ics)', async () => { const p = await call('agenda_export'); toast('Exportado para Downloads/Excalibur.'); ctx.openFile?.(p); }))), 'agenda', 'a coluna do calendário'),
+          iconBtn('download', 'Exportar calendário (.ics)', async () => { const p = await call('agenda_export'); toast('Exportado para Downloads/Excalibur.'); ctx.openFile?.(p); }))), 'agenda', 'a coluna do calendário', { icones: true }),
       el('main', { class: 'ag-main' },
         el('header', { class: 'ag-head' },
           el('button', { class: 'btn', text: 'Hoje', title: 'Hoje (T)', onclick: today }),

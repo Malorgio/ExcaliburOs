@@ -1,0 +1,30 @@
+/* Coluna das suítes (Estúdio e Escritório, decisão #222). O item, o escolhido e o encolher são os de todas as colunas
+   (lateral.css, encolher.css); aqui só a moldura, o documento aberto embaixo do aplicativo e as marcas. */
+.win-body > .su { flex-direction: row; container-type: inline-size; }
+.su-lado { width: 200px; box-sizing: border-box; }
+.su-palco { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.su-area, .su-palco > .office-home { position: absolute; inset: 0; }
+.su-area { display: flex; flex-direction: column; min-height: 0; }
+.su-area > * { flex: 1; min-height: 0; }
+/* fora de vista, mas com o mesmo tamanho: rolagem, zoom e prancheta ficam onde estavam */
+.su-area.su-fora { visibility: hidden; z-index: -1; }
+.su-espera { margin: auto; flex: none; }
+
+.su-ponto, .su-sujo { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
+.su-ponto { margin-left: auto; }
+.su-doc { position: relative; display: flex; align-items: center; }
+:root .su-lado .su-doc .su-nome { flex: 1; min-width: 0; min-height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 34px 0 40px !important; border: 0; border-radius: 10px; background: none;
+  color: var(--dim); font-size: 13px; text-align: left; }
+:root .su-lado .su-nome > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root .su-lado .su-doc .su-nome:hover { background: var(--s2); color: var(--fg); }
+:root .su-lado .su-doc.on .su-nome { color: var(--fg); font-weight: 600; }
+:root .su-lado .su-doc .su-x { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 28px; min-height: 28px; height: 28px; padding: 0 !important;
+  border: 0; border-radius: 8px; background: none; color: var(--dim); opacity: 0; }
+:root .su-lado .su-x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+:root .su-lado .su-doc:is(:hover, :focus-within, .on) .su-x { opacity: 1; }
+:root .su-lado .su-x:hover { background: var(--s2); color: var(--fg); }
+:root .su-lado :is(.su-nome, .su-x):focus-visible { outline: 0; box-shadow: var(--ring); }
+
+/* encolhida: só os aplicativos, com a marca de aberto no canto do ícone */
+.su-lado.lado-encolhido.lado-icones > .su-doc { display: none !important; }
+.su-lado.lado-encolhido .su-ponto { position: absolute; right: 5px; top: 5px; margin: 0; }

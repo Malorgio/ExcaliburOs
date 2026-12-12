@@ -22,6 +22,7 @@ import { COMANDOS, ATALHOS, DINAMICOS, UN, colar } from './comandos.js';
 import { criarPaineis, LAYOUT } from './paineis.js';
 import { aoCarregar } from '../foto/opentype.js';
 import { tela, lerBytes, gravarBytes, bytesDe, ext } from '../foto/foto.js';
+import { lembrar } from '../../files/recentes.js';
 
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' }, base = (p) => p.split('/').pop(), MAXH = 200;
 const AM = ['#ffffff', '#000000', '#e5262a', '#f26a1b', '#f7a51c', '#fbe122', '#a6ce39', '#3bb54a', '#00a99d', '#27aae1', '#1c75bc', '#2b3990', '#662d91', '#92278f', '#ec1c8c', '#8c6239', '#c69c6d', '#404040', '#808080', '#bfbfbf', D.DEG(), D.DEG([{ p: 0, c: '#f7a51c' }, { p: 1, c: '#e5262a' }]), D.DEG([{ p: 0, c: '#27aae1' }, { p: 1, c: '#2b3990' }])];
@@ -52,12 +53,12 @@ export function criarVetor(root, { path, titulo, novo } = {}, X = {}) {
 
   // ---------- arquivos
   const ler = async (p) => deSvg(new TextDecoder().decode(await lerBytes(p)));
-  A.abrir = async (p) => { try { p = p || (await pickFile([{ name: 'SVG', extensions: ['svg'] }])); if (!p) return; const ja = A.docs.findIndex((s) => s.path === p); if (ja >= 0) return A.trocarAba(ja); const d = await ler(p); d.nome = base(p); A.abrirDoc(d, p); const r = JSON.parse(localStorage.getItem('studio-vetor-recentes') || '[]').filter((x) => x !== p); r.unshift(p); localStorage.setItem('studio-vetor-recentes', JSON.stringify(r.slice(0, A.pref.recentes))); } catch (e) { erro(e); } };
+  A.abrir = async (p) => { try { p = p || (await pickFile([{ name: 'SVG', extensions: ['svg'] }])); if (!p) return; const ja = A.docs.findIndex((s) => s.path === p); if (ja >= 0) return A.trocarAba(ja); const d = await ler(p); d.nome = base(p); A.abrirDoc(d, p); lembrar(p, 'studio'); const r = JSON.parse(localStorage.getItem('studio-vetor-recentes') || '[]').filter((x) => x !== p); r.unshift(p); localStorage.setItem('studio-vetor-recentes', JSON.stringify(r.slice(0, A.pref.recentes))); } catch (e) { erro(e); } };
   /** Modelo: abre um .svg como documento novo, sem caminho (Salvar pede nome e não sobrescreve o modelo). */
   A.abrirModelo = async (p) => { try { p = p || (await pickFile([{ name: 'Modelo SVG', extensions: ['svg'] }])); if (!p) return; const d = await ler(p); d.nome = `Sem título-${A.docs.length + 1}`; return A.abrirDoc(d); } catch (e) { erro(e); } };
   A.reverter = async () => { const p = A.s.path; if (!(await confirmBox('Voltar à última versão salva?', { ok: 'Reverter', danger: true }))) return; try { const d = await ler(p); d.nome = base(p); A.s.doc = d; A.registrar('Reverter'); A.s.salvo = A.s.hist.l[A.s.hist.i]; trocou(); } catch (e) { erro(e); } };
   A.gravar = (p, b) => gravarBytes(p, typeof b === 'string' ? new TextEncoder().encode(b) : b);
-  A.salvar = async (como, copia) => { try { F.cancelar(); const s = A.s; let p = s.path; if (como || !p) { p = await pickSave((p ? p.replace(/[^/]*$/, '') : '') + A.d.nome.replace(/\.\w+$/, '') + (copia ? ' cópia' : '') + '.svg', [{ name: 'SVG', extensions: ['svg'] }, { name: 'PDF', extensions: ['pdf'] }]); if (!p) return false; if (!ext(p)) p += '.svg'; } if (ext(p) === 'pdf') { await A.gravar(p, await paraPdf(A.d)); toast('PDF gravado.'); return true; } await efeitosProntos(A.d.camadas); await A.gravar(p, paraSvg(A.d)); if (!copia) { s.path = p; A.d.nome = base(p); s.salvo = s.hist.l[s.hist.i]; A.casca.pintarAbas(); titulo?.(A.d.nome); } toast('Salvo.'); return true; } catch (e) { erro(e); return false; } };
+  A.salvar = async (como, copia) => { try { F.cancelar(); const s = A.s; let p = s.path; if (como || !p) { p = await pickSave((p ? p.replace(/[^/]*$/, '') : '') + A.d.nome.replace(/\.\w+$/, '') + (copia ? ' cópia' : '') + '.svg', [{ name: 'SVG', extensions: ['svg'] }, { name: 'PDF', extensions: ['pdf'] }]); if (!p) return false; if (!ext(p)) p += '.svg'; } if (ext(p) === 'pdf') { await A.gravar(p, await paraPdf(A.d)); toast('PDF gravado.'); return true; } await efeitosProntos(A.d.camadas); await A.gravar(p, paraSvg(A.d)); if (!copia) { s.path = p; lembrar(p, 'studio'); A.d.nome = base(p); s.salvo = s.hist.l[s.hist.i]; A.casca.pintarAbas(); titulo?.(A.d.nome); } toast('Salvo.'); return true; } catch (e) { erro(e); return false; } };
   A.imagemDe = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; };
   A.pixels = async (src, w, h) => { const c = tela(w, h), g = c.getContext('2d'); g.drawImage(await A.imagemDe(src), 0, 0, w, h); return g.getImageData(0, 0, w, h).data; };
   A.raster = async (a, k, f, fundo, itens = A.d.camadas) => { const w = Math.max(1, Math.round(a.w * k)), h = Math.max(1, Math.round(a.h * k)); if (w * h > 120e6) throw new Error('Limite de 120 megapixels.'); for (const o of D.todos(itens)) if (o.tipo === 'img') { D.imagem(o.src); await A.imagemDe(o.src); } await efeitosProntos(itens); const c = tela(w, h), g = c.getContext('2d'); if (fundo) { g.fillStyle = fundo; g.fillRect(0, 0, w, h); } g.setTransform(w / a.w, 0, 0, h / a.h, (-a.x * w) / a.w, (-a.y * h) / a.h); D.desenhar(g, itens, { z: k }); return f === 'url' ? c.toDataURL() : bytesDe(c, MIME[f], 0.92); };
@@ -138,5 +139,5 @@ export function criarVetor(root, { path, titulo, novo } = {}, X = {}) {
 
   familias().then((l) => { A.fontes = l; D.fontesMudaram(); palco.pedir(); A.casca.atualizar(); A.casca.pintarOpcoes(); }).catch(() => { A.fontes = []; });
   aplicarPrefs(A); trocou(); if (path) A.abrir(path); else if (novo) A.abrirDoc((X.novoDoc || D.novoDoc)());
-  return { A, isDirty: () => A.docs.some((s) => A.sujo(s)), destruir: () => { semOt(); A.casca.destruir(); }, fecharAba: () => (A.s ? (A.fechar(), true) : false), getDoc: () => A.d };
+  return { A, ativar: () => A.casca.ativar(), isDirty: () => A.docs.some((s) => A.sujo(s)), destruir: () => { semOt(); A.casca.destruir(); }, fecharAba: () => (A.s ? (A.fechar(), true) : false), getDoc: () => A.d };
 }

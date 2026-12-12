@@ -115,7 +115,7 @@ body[data-icons="tiles"] .hm-badge { color: var(--tile); background: color-mix(i
 
 /* maximizada (#180): a faixa do alto fica só com a notch e os controles. O nome/menu da janela e o título da página
    saem: a página já está na aba, e os comandos do menu estão no ⋯ da barra e nos botões –/▢/× */
-.win.max[data-app="browser"] .wb-menu, .win.max[data-app="browser"] .wb-doc { display: none !important; }
+.win.max[data-app="browser"] .wb-doc { display: none !important; }
 
 /* grade da direita (#180): × na coluna do ⋯ e ▢ na do ⬇ (centros a 29 e 63 px da borda, passo de 34 px como ← → à esquerda) */
 .win[data-app="browser"] .win-bar { padding-right: 14px; } .win[data-app="browser"] .win-ctl { gap: 6px; } .win.max[data-app="browser"] .win-ctl { gap: 4px; } /* maximizada os botões têm 30 px */

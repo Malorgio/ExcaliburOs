@@ -1,7 +1,7 @@
 // Albion (decisões #73, #75, #76, #109 e #110): a notch do alto da tela, no centro, só com a hora. Passar o mouse (ou clicar) abre o painel
 // com as abas Hoje, Controles, Arquivos, Copiados e Calculadora, que só carrega no primeiro uso (notch.js). Aqui ficam a notch fechada
 // (lupa, hora e energia, com no máximo um sinal de cada lado da hora), o menu do sistema (botão de energia) e os atalhos de janela.
-import { invoke, listen } from '../api.js';
+import { invoke, listen, pickFile } from '../api.js';
 import * as missao from './missao.js';
 import * as modo from './modo.js';
 import { el, confirmBox, toast, errMsg, usarCss } from '../util.js';
@@ -9,6 +9,7 @@ import * as wm from '../windows/wm.js';
 import { rotuloBarra, ymd } from './calendario-core.js';
 import { proximo, anel } from './notch-core.js';
 import { popMenu } from './menu.js';
+import { recentes as recentesDe } from '../files/recentes.js';
 
 const bar = document.getElementById('menubar');
 
@@ -44,10 +45,10 @@ export function init({ openSettings, openSearch, lock }) {
   };
   const cfg = () => wm.ctxBase.settings?.() || {};
   const abrirArquivo = async () => {
-    const p = await window.__TAURI__?.dialog?.open({ multiple: false }).catch(() => null);
+    const p = await pickFile().catch(() => null);
     if (p) wm.ctxBase.openFile(p);
   };
-  const recentes = () => { try { return JSON.parse(localStorage.getItem('exc.recentFiles') || '[]'); } catch { return []; } };
+  const recentes = () => recentesDe({ n: 12 }).map((x) => x.p);
   const atalhos = [['⌘K', 'Busca universal'], ['⌥Espaço', 'Nova rápida'], ['⌘T', 'Nova aba na Avalon'], ['⌘L', 'Barra de endereço'], ['⌘W', 'Fechar aba ou janela'],
     ['⌘O', 'Abrir arquivo'], ['⌘M', 'Minimizar janela'], ['⌃⌘↑', 'Maximizar / restaurar'], ['⌃⌘F', 'Modo foco'], ['⌃⌘E', 'Modo Excalibur'], ['Segure Esc', 'Sair do Modo Excalibur'], ['⇧⇧', 'Visão geral das janelas'], ['⌃⌥D', 'Mostrar a Mesa'], ['⌃⌘← / ⌃⌘→', 'Encaixar à esquerda / direita'], ['⌘,', 'Ajustes'], ['⌃⇧L', 'Bloquear tela'], ['⌘?', 'Guia']];
 

@@ -4,14 +4,13 @@
 // recursos OpenType), Glifos e Sobre e licença. "Seleção" (sacola) junta famílias para baixar, ativar, comparar,
 // exportar @font-face ou pôr numa coleção. Nada remoto é desenhado: só fontes locais, por bytes (fonts-load.js).
 // Backend: src-tauri/src/fonte.rs (Google Fonts, biblioteca, coleções) e fonte_local.rs (índice, glifos, ativar).
-import { invoke } from '../api.js';
+import { invoke, pickFolder } from '../api.js';
 import { usarCss, el, clear, toast, errMsg, confirmBox, ask, encolhivel } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import { icon, iconBtn } from '../icons.js';
 import { CATEGORIES, SAMPLES, licenseName, styleLabel, SOURCES, buildFamilies, filterFamilies, sortFamilies, regularFace, BLOCKS, hexCode, featureCss, variationCss, FEATURE_NAMES } from './fonte-core.js';
 import { faceFamily, libraryFonts } from './fonts-load.js';
 
-const T = window.__TAURI__;
 const SUBSETS = [['', 'Todos os alfabetos', '∗'], ['latin', 'Latino', 'A'], ['latin-ext', 'Latino estendido', 'Ā'], ['cyrillic', 'Cirílico', 'Я'], ['greek', 'Grego', 'Ω'], ['arabic', 'Árabe', 'ع'], ['hebrew', 'Hebraico', 'א'], ['devanagari', 'Devanágari', 'अ'], ['japanese', 'Japonês', 'あ'], ['korean', 'Coreano', '한'], ['chinese-simplified', 'Chinês simplificado', '文'], ['vietnamese', 'Vietnamita', 'ạ']];
 const SOURCE_ICON = { google: 'cloud', biblioteca: 'download', sistema: 'computer', pasta: 'folder' };
 const PAGE = 60;
@@ -93,7 +92,7 @@ export async function mount(root, ctx) {
     const names = fams.map((f) => libOf(f.family)?.family).filter(Boolean);
     if (!names.length) return toast('Exportar @font-face vale para famílias baixadas do Google Fonts.', true);
     let dest = null;
-    try { dest = await T.dialog.open({ directory: true, multiple: false, title: 'Pasta onde criar “fontes-web”' }); } catch (e) { toast(errMsg(e), true); }
+    try { dest = await pickFolder('Pasta onde criar “fontes-web”'); } catch (e) { toast(errMsg(e), true); }
     if (!dest) return;
     try { toast(`Exportado: ${await call('font_export_css', { families: names, dest })}`); } catch { /* toast */ }
   }
@@ -210,7 +209,7 @@ export async function mount(root, ctx) {
   ]);
   async function addFolder() {
     let dir = null;
-    try { dir = await T.dialog.open({ directory: true, multiple: false, title: 'Pasta com fontes (.ttf, .otf, .ttc)' }); } catch (e) { toast(errMsg(e), true); }
+    try { dir = await pickFolder('Pasta com fontes (.ttf, .otf, .ttc)'); } catch (e) { toast(errMsg(e), true); }
     if (!dir) return;
     S.loading = true; paint();
     try { await call('font_folder_add', { path: dir }); await load(); S.lugar = S.folders.includes(dir) ? `pasta:${dir}` : 'todas'; toast('Pasta adicionada.'); } catch { /* toast */ } finally { S.loading = false; paint(); }

@@ -1,7 +1,7 @@
 // Fila do Taliesin (decisão #114): painel à direita que recebe faixas e filmes arrastados da biblioteca, reordena por
 // arrastar (ou ⌥↑/⌥↓ pelo teclado), mostra a duração total, repete um/todos, embaralha, salva como lista interna ou .m3u,
 // limpa e tem modo compacto. O estado (S.fila, S.i, S.ordem…) é do player; aqui só se mexe nele pelas funções abaixo.
-import { invoke, pickSave } from '../api.js';
+import { invoke, pickSave, pickFiles } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
 import { icon } from '../icons.js';
 import { popMenu } from '../desktop/menu.js';
@@ -64,7 +64,7 @@ export function criarFila(h) {
         { label: 'Salvar como lista…', disabled: !S.fila.length, action: salvarLista },
         { label: 'Exportar .m3u…', disabled: !S.fila.length, action: exportarM3u },
         { label: 'Adicionar arquivos…', action: async () => {
-          const p = await window.__TAURI__.dialog.open({ multiple: true }).catch(() => null);
+          const p = await pickFiles().catch(() => null);
           const v = (Array.isArray(p) ? p : p ? [p] : []).filter((x) => tipoMidia(x).kind);
           adicionar(v.map(itemFila));
         } },

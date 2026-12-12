@@ -198,6 +198,13 @@ pub fn fs_list(path: String, show_hidden: Option<bool>) -> Result<Vec<Entry>, St
     Ok(v)
 }
 
+/// Os itens de uma lista de caminhos, na mesma ordem: `None` para o que sumiu ou está fora da pasta pessoal. Serve ao
+/// histórico de arquivos (decisão #226), que só guarda caminhos.
+#[tauri::command]
+pub fn fs_itens(paths: Vec<String>) -> Vec<Option<Entry>> {
+    paths.iter().take(100).map(|p| scoped(p).ok().and_then(|r| entry_of(&r)).map(|e| Entry { path: p.clone(), ..e })).collect()
+}
+
 #[tauri::command]
 pub fn fs_search(root: String, query: String, limit: Option<usize>) -> Result<Vec<Entry>, String> {
     let root = scoped(&root)?;

@@ -119,6 +119,7 @@ Limites encontrados e a regra que os resolve:
 Regras:
 1. **Accent só em 4 lugares:** botão primário, indicador do item ativo (barra de 3 px ou texto), toggle ligado, foco.
    Links de texto usam `--ac`; ícones, badges informativos, tags e decoração não.
+   Desde a decisão #232 o botão primário é um tom do accent com contorno, não mais o verde cheio.
 2. **Borda, não sombra.** Superfícies internas: `1px solid var(--bd)`. Sombra só em janela, menu, popover e diálogo.
 3. **Vidro só sobre o papel de parede:** Dock, barra superior, Albion, menus da mesa, cartão do bloqueio. Nunca dentro de janela.
    Respeita `prefers-reduced-transparency` (vira `--s1` sólido).

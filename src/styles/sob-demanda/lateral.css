@@ -11,19 +11,19 @@
      sobre o tingido do Híbrido, daria 4,16:1, abaixo do AA para 11 px).
    Especificidade: :root na frente para passar as regras de cada app (todas de dois ou três classes). */
 
-:root :is(.ac-lugar, .lv-nav, .st-nav-btn, .tl-lado-i, .mz-col, .fxq-aba, .mu-nav-btn, .bn-nav, .gf-lugar, .mail-folders .list-item) {
+:root :is(.ac-lugar, .lv-nav, .st-nav-btn, .tl-lado-i, .mz-col, .fxq-aba, .mu-nav-btn, .bn-nav, .gf-lugar, .gb-aba, .ar-item, .mail-folders .list-item) {
   color: var(--fg); font-weight: 400; border-radius: 10px;
 }
-:root :is(.ac-lugar, .lv-nav, .st-nav-btn, .tl-lado-i, .mz-col, .fxq-aba, .mu-nav-btn, .bn-nav, .gf-lugar, .mail-folders .list-item):not(.on, .sel) :is(svg, .bn-ico) {
+:root :is(.ac-lugar, .lv-nav, .st-nav-btn, .tl-lado-i, .mz-col, .fxq-aba, .mu-nav-btn, .bn-nav, .gf-lugar, .gb-aba, .ar-item, .mail-folders .list-item):not(.on, .sel) :is(svg, .bn-ico) {
   color: var(--dim);
 }
-:root :is(.ac-lugar, .lv-nav, .st-nav-btn, .tl-lado-i, .mz-col, .fxq-aba, .mu-nav-btn, .bn-nav, .gf-lugar, .mail-folders .list-item):not(.on, .sel):hover {
+:root :is(.ac-lugar, .lv-nav, .st-nav-btn, .tl-lado-i, .mz-col, .fxq-aba, .mu-nav-btn, .bn-nav, .gf-lugar, .gb-aba, .ar-item, .mail-folders .list-item):not(.on, .sel):hover {
   background: var(--s2); color: var(--fg);
 }
-:root :is(.ac-lugar.on, .lv-nav.on, .st-nav-btn.on, .tl-lado-i.on, .mz-col.on, .fxq-aba.on, .mu-nav-btn.on, .bn-nav.on, .gf-lugar.on, .mail-folders .list-item.sel) {
+:root :is(.ac-lugar.on, .lv-nav.on, .st-nav-btn.on, .tl-lado-i.on, .mz-col.on, .fxq-aba.on, .mu-nav-btn.on, .bn-nav.on, .gf-lugar.on, .gb-aba.on, .ar-item.sel, .mail-folders .list-item.sel) {
   background: var(--accent-soft); color: var(--fg); font-weight: 600;
 }
-:root :is(.ac-lugar.on, .lv-nav.on, .st-nav-btn.on, .tl-lado-i.on, .mz-col.on, .fxq-aba.on, .mu-nav-btn.on, .bn-nav.on, .gf-lugar.on, .mail-folders .list-item.sel) :is(svg, .bn-ico) {
+:root :is(.ac-lugar.on, .lv-nav.on, .st-nav-btn.on, .tl-lado-i.on, .mz-col.on, .fxq-aba.on, .mu-nav-btn.on, .bn-nav.on, .gf-lugar.on, .gb-aba.on, .ar-item.sel, .mail-folders .list-item.sel) :is(svg, .bn-ico) {
   color: var(--ac-text);
 }
 /* contadores e textos de apoio dentro do item seguem secundários, escolhido ou não */
@@ -40,13 +40,13 @@
 :root :is(.tl-lado-i, .mz-col, .fxq-aba) { min-height: 40px; font-size: 13px; padding-left: 10px; padding-right: 10px; }
 
 /* títulos de grupo */
-:root :is(.ac-titulo, .st-nav-title, .tl-lado-sec, .bn-label, .gf-grupo) {
+:root :is(.ac-titulo, .st-nav-title, .tl-lado-sec, .bn-label, .gf-grupo, .ar-grupo, .mz-sec) {
   font-size: 12px; font-weight: 600; color: var(--dim); text-transform: none; letter-spacing: normal;
 }
 :root .lv-grupo-cab { font-size: 12px; font-weight: 600; color: var(--dim); min-height: 28px; }
 :root .lv-grupo-cab:hover { color: var(--fg); }
 :root .lv-grupo-cab svg { color: inherit; }
 
-:root :is(.ac-lugar, .lv-nav, .st-nav-btn, .tl-lado-i, .mz-col, .fxq-aba, .mu-nav-btn, .bn-nav, .gf-lugar, .tm-rail-btn, .cd-act-btn):focus-visible {
+:root :is(.ac-lugar, .lv-nav, .st-nav-btn, .tl-lado-i, .mz-col, .fxq-aba, .mu-nav-btn, .bn-nav, .gf-lugar, .gb-aba, .ar-item, .tm-rail-btn, .cd-act-btn):focus-visible {
   outline: 0; box-shadow: var(--ring);
 }

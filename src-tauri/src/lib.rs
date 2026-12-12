@@ -4,6 +4,7 @@
 mod adblock;
 mod bandeja;
 mod ai;
+mod claude;
 mod modelos;
 mod midia;
 mod browser;
@@ -56,6 +57,7 @@ mod notes;
 mod permissions;
 mod pdf;
 mod pdf_edit;
+mod pdf_ver;
 mod scripts;
 mod selftest;
 mod semaforo;
@@ -256,6 +258,7 @@ pub fn run() {
             files::fs_places,
             files::fs_list,
             files::fs_search,
+            files::fs_itens,
             files::fs_mkdir,
             files::fs_rename,
             files::fs_copy,
@@ -301,11 +304,17 @@ pub fn run() {
             pdf::pdf_text,
             pdf::pdf_bytes,
             // Escritório › PDF (decisão #171)
+            pdf_ver::pdf_visor,
+            pdf_ver::pdf_pagina,
+            pdf_ver::pdf_camada,
+            pdf_ver::pdf_sumario,
+            pdf_ver::pdf_buscar,
             pdf_edit::pdf_info,
             pdf_edit::pdf_juntar,
             pdf_edit::pdf_paginas,
             pdf_edit::pdf_anotar,
             pdf_edit::pdf_assinar,
+            pdf_edit::pdf_gravar,
             // cofre
             comandos::bainha_status,
             comandos::bainha_criar,
@@ -380,7 +389,7 @@ pub fn run() {
             files::asset_liberar,
             atalho::atalho_global_estado,
             nova_script::nova_script,
-            // Gambito (xadrez)
+            // Xadrez
             xadrez::xz_estado,
             xadrez::xz_pgn_gerar,
             xadrez::xz_pgn_ler,
@@ -458,6 +467,8 @@ pub fn run() {
             livreiro::lv_add,
             livreiro::lv_scan,
             livreiro::lv_update,
+            livreiro::lv_capas,
+            livreiro::lv_capa,
             livreiro::lv_remove,
             livreiro::lv_epub_info,
             livreiro::lv_epub_chapter,

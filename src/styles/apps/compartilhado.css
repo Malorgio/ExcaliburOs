@@ -33,6 +33,7 @@ table.tbl { width: 100%; border-collapse: collapse; } .tbl th { text-align: left
 .gi.row-sel .ico, tr.row-sel .fi { color: var(--ac-text); } .controle .neg { color: var(--danger); }
 .office-home { padding: 28px 32px; overflow: auto; }
 .office-home h2 { font-size: 20px; margin-bottom: 4px; }
+.office-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .office-topo .btn { flex: none; }
 .office-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 18px; }
 .office-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); color: var(--text); }
 .office-tile:hover:not(:disabled) { border-color: var(--accent); }
@@ -68,7 +69,7 @@ button.list-item > * { overflow: hidden; text-overflow: ellipsis; white-space: n
 .home .ib:hover { background: var(--s2); color: var(--text); }
 .hm-tabs .chip { height: 28px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; }
 .hm-tabs .chip:hover { color: var(--text); background: var(--s2); }
-.hm-tabs .chip.on { background: var(--ac-fill); border-color: var(--ac-fill); color: var(--ac-fill-ink); }
+.hm-tabs .chip.on { background: var(--ac-tom); border-color: var(--ac-linha); color: var(--ac-text); }
 .seg-btn { width: 28px; height: 24px; border-radius: 6px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
 .seg-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .seg-btn[aria-pressed="true"] { background: var(--s1); color: var(--text); box-shadow: var(--shadow-raise); }

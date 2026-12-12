@@ -59,3 +59,4 @@ details.nv-group summary { cursor: pointer; list-style: revert; }
 /* vindo de components.css para sair do boot (decisão #206) */
 .ai { display: grid; grid-template-columns: 230px 1fr; height: 100%; }
 .m { display: flex; flex-direction: column; gap: 4px; } @keyframes blink { 50% { opacity: 0; } }
+.ai-side > .ai-nova { margin: 0 4px 6px; flex: none; }

@@ -10,6 +10,7 @@ import { abrirMotor } from '../motor.js';
 import { criarFaixa, abrirCaixa, flutuante, paleta, janela } from '../faixa-ui.js';
 import { FAIXA } from './faixa.js';
 import { MENUS, CAIXAS, parametros, temaPt, LAYOUT_PT, FORMAS, TRANSICOES, CATEGORIA_TR, ANIMACOES, CLASSE_AN, opcaoPt, SIMBOLOS } from './menus.js';
+import { lembrar } from '../../files/recentes.js';
 
 export const ABRE = ['pptx', 'potx', 'ppt'];
 export const telas = new WeakMap(); // o autoteste lê o estado por aqui
@@ -696,7 +697,7 @@ export async function criarApresentacao(root, opts = {}) {
     try {
       await m.chamar('novo');
       if (path) await m.chamar('file.open', { path: await m.importar(path) });
-      S.caminho = path; escalaFeita = 0; S.slidePintado = -1;
+      S.caminho = path; lembrar(path, 'office'); escalaFeita = 0; S.slidePintado = -1;
       for (const t of S.miniaturas) t.pronto = false;
       await atualizar(); foco();
       return true;
@@ -710,7 +711,7 @@ export async function criarApresentacao(root, opts = {}) {
       p = await pickSave(base() + '.pptx', [{ name: 'Apresentação do PowerPoint', extensions: ['pptx'] }]).catch(() => null);
       if (!p) return false; if (!/\.pptx$/i.test(p)) p += '.pptx';
     }
-    try { await m.exportar('file.saveAs', { format: 'pptx' }, p); S.caminho = p; await atualizar(); toast('Apresentação salva.'); return true; } catch (e) { toast(errMsg(e), true); return false; }
+    try { await m.exportar('file.saveAs', { format: 'pptx' }, p); S.caminho = p; lembrar(p, 'office'); await atualizar(); toast('Apresentação salva.'); return true; } catch (e) { toast(errMsg(e), true); return false; }
   }
   async function exportar(ext, p) { const d = await pickSave(`${base()}.${ext}`, [{ name: ext.toUpperCase(), extensions: [ext] }]).catch(() => null); if (!d) return; try { await m.exportar('file.export', p, d); toast('Arquivo exportado.'); } catch (e) { toast(errMsg(e), true); } }
   async function imprimir() { try { await m.imprimir('file.export', { format: 'pdf', all: true }); } catch (e) { toast(errMsg(e), true); } }

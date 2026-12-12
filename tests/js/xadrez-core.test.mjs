@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   FEN_INICIAL, nomeCasa, lerCasa, lerFen, material, pares, fmtRelogio, novoRelogio, iniciar, apertar, conferir, restante,
   barraAvaliacao, textoAvaliacao, centro, casaNoPonto, seta, formaPossivel, ehPromocao, conferirProblema,
-} from '../../src/js/games/gambito-core.js';
+} from '../../src/js/games/xadrez-core.js';
 
 test('casas e FEN', () => {
   assert.equal(nomeCasa(0), 'a1'); assert.equal(nomeCasa(63), 'h8'); assert.equal(lerCasa('e4'), 28); assert.equal(lerCasa('z9'), -1);
@@ -68,4 +68,9 @@ test('problema: confere a solução e aceita outro mate no último lance', () =>
   assert.equal(conferirProblema(sol, [], 'd2d4').ok, false);
   assert.deepEqual(conferirProblema(sol, ['e2e4', 'e7e5'], 'd1h5'), { ok: true, resposta: null, fim: true });
   assert.equal(conferirProblema(sol, ['e2e4', 'e7e5'], 'f1c4', true).ok, true);
+});
+
+test('nome do nível cobre de 1 a 20 sem buraco', async () => {
+  const { nomeNivel } = await import('../../src/js/games/xadrez-core.js');
+  assert.deepEqual([1, 4, 8, 13, 17, 20].map(nomeNivel), ['Iniciante', 'Casual', 'Intermediário', 'Avançado', 'Muito forte', 'Força máxima']);
 });

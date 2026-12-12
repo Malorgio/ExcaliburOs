@@ -114,6 +114,7 @@ const M = {
     const lixo = {};
     return {
       fs_list: (a) => dir(a?.path || HOME + '/Documents'),
+      fs_itens: (a) => a.paths.map((p) => /sumiu/.test(p) ? null : dir(pai(p)).find((e) => e.path === p) || { name: nome(p), path: p, is_dir: !/\.[^./]+$/.test(p), size: 86000, modified: now - 9000, kind: 'arquivo' }),
       fs_mkdir: (a) => { if (dir(a.parent).some((e) => e.name === a.name) || (a.parent === HOME && a.name === 'Desktop')) throw 'Já existe um item com esse nome.'; return poe(a.parent, { name: a.name, is_dir: true, size: 0, kind: 'pasta' }); },
       fs_rename: (a) => { const d = pai(a.path); if (dir(d).some((e) => e.name === a.newName)) throw 'Já existe um item com esse nome.'; const e = tira(a.path), r = poe(d, { ...e, name: a.newName }); if (D[a.path]) { D[r] = D[a.path].map((x) => ({ ...x, path: `${r}/${x.name}` })); delete D[a.path]; } return r; },
       fs_move: (a) => poe(a.toDir, tira(a.path)), fs_copy: (a) => poe(a.toDir, dir(pai(a.path)).find((e) => e.path === a.path) || { name: nome(a.path), size: 0, kind: 'arquivo' }),
@@ -150,6 +151,7 @@ const M = {
   // Cofre
   bainha_status: () => ({ existe: true, aberta: false, pede_secret_key: false, cofre_antigo: false }), bainha_prefs: () => ({ bloqueio_min: 5, area_seg: 30, bloqueioMin: 5, areaSeg: 30 }),
   // Livreiro
+  lv_capas: () => 0, lv_capa: () => null,
   lv_list: () => books.map((b) => b.book), lv_collections: () => ['Clássicos', 'Trabalho'],
   lv_epub_info: (a) => { const b = books.find((x) => x.id === a.id); return { title: b.book.title, author: b.author, chapters: b.ch.map((c, i) => ({ href: `c${i}.xhtml`, title: c[0] })) }; },
   lv_epub_chapter: (a) => { const b = books.find((x) => x.id === a.id), c = b.ch[a.index] || b.ch[0]; return `<html><head><meta charset="utf-8"></head><body><h2>${c[0]}</h2>${c[1]}</body></html>`; },
@@ -223,6 +225,17 @@ Object.assign(M, {
 window.__MOCK = M;
 const LISTY = /list|snapshot|recent|_all|search|history|tags|folders|items|entries|contas|accounts|_logs?$|eventos|homologados|devices|playlists|favs|collections/i;
 const ACTION = /save|set|add|delete|remove|update|create|send|mark|toggle|rename|move|copy|archive|stage|commit|write|open|close|start|stop|mark|read|clear|pause|resume|ack|rect|suspend|activate|focus|hide|show|navigate|reload|pin|fav|perf_|log|cancel|apply|import|export|trash|restore|empty/i;
+// PDF de exemplo: páginas desenhadas num canvas, com texto, sumário e busca
+{ const P = Array.from({ length: 24 }, (_, i) => ({ largura: 612, altura: 792, rotacao: i === 6 ? 90 : 0, notas: 0 })), L = ['Cidades que respiram', 'O plano começa pelas ruas menores, onde a sombra', 'das árvores muda a temperatura e o passo de quem anda.', 'Cada quadra ganha um jardim de chuva e um banco.', 'O mapa mostra as três primeiras etapas da obra.'];
+  const linhas = (n) => [{ t: `${n}. ${L[0]}`, x: .12, y: .1, w: .62, h: .04 }, ...Array.from({ length: 16 }, (_, k) => ({ t: L[1 + (k % 4)], x: .12, y: .2 + k * .04, w: .66, h: .022 }))];
+  Object.assign(M, {
+    pdf_visor: () => true, pdf_info: () => ({ paginas: P, titulo: '' }), pdf_camada: (a) => ({ linhas: linhas(a.pagina), elos: [] }),
+    pdf_sumario: () => [['Cidades que respiram', 1, 0], ['Ruas menores', 3, 1], ['Jardins de chuva', 5, 1], ['O mapa das obras', 9, 0], ['Etapa um', 10, 1], ['Anexos', 20, 0]].map(([titulo, pagina, nivel]) => ({ titulo, pagina, nivel })),
+    pdf_buscar: (a) => P.flatMap((_, i) => linhas(i + 1).filter((l) => l.t.toLowerCase().includes(a.texto.toLowerCase())).map((l) => ({ pagina: i + 1, trecho: l.t, caixas: [l] }))),
+    pdf_pagina: async (a) => { const p = P[a.pagina - 1], d = p.rotacao === 90, c = document.createElement('canvas'); c.width = a.largura; c.height = Math.round(a.largura * (d ? 612 / 792 : 792 / 612)); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#1d2733'; g.textBaseline = 'middle';
+      for (const l of linhas(a.pagina)) { const h = l.h * c.height; g.font = `${h * .8}px sans-serif`; g.save(); g.translate(l.x * c.width, (l.y + l.h / 2) * c.height); g.scale(l.w * c.width / g.measureText(l.t).width, 1); g.fillText(l.t, 0, 0); g.restore(); }
+      if (a.pagina % 4 === 1) { g.fillStyle = '#2f8f86'; g.fillRect(c.width * .12, c.height * .86, c.width * .66, c.height * .08); } return (await new Promise((r) => c.toBlob(r, 'image/jpeg', .9))).arrayBuffer(); } }); }
+
 const invoke = async (c, a) => {
   const f = M[c]; if (!f) (window.__MISS ||= []).push(c);
   if (f) { const r = await f(a || {}); try { return structuredClone(r); } catch (e) { return r; } }
@@ -232,3 +245,6 @@ const invoke = async (c, a) => {
 };
 window.__TAURI__ = { core: { invoke, convertFileSrc: (p) => p }, event: { listen: async () => () => {}, emit: async () => {} }, dialog: { open: async (o) => (JSON.stringify(o || {}).match(/jpe?g|png/) ? '/Users/marina/Pictures/Praia ao entardecer.jpg' : null), save: async () => null, message: async () => {}, ask: async () => true, confirm: async () => true }, window: { getCurrentWindow: () => new Proxy({}, { get: () => async () => () => {} }) }, webviewWindow: {}, opener: { openUrl: async () => {} }, clipboardManager: { writeText: async () => {}, readText: async () => '' } };
 })();
+
+// histórico de exemplo das telas iniciais do Estúdio e do Escritório
+if (!localStorage.getItem('exc.recentes')) localStorage.setItem('exc.recentes', JSON.stringify([['Pictures/Cartaz do festival.svg', 'studio', 2], ['Documents/Proposta Atlas.docx', 'office', 5], ['Pictures/Praia ao entardecer.psd', 'studio', 26], ['Documents/Orçamento 2027.xlsx', 'office', 30], ['Documents/Revista, edição 4.pagina', 'studio', 100], ['Documents/Apresentação do cliente.pptx', 'office', 200]].map(([p, a, h]) => ({ p: `/Users/marina/${p}`, a, t: Date.now() - h * 36e5 }))));

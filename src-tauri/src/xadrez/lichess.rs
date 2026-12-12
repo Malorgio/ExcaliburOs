@@ -47,7 +47,7 @@ pub fn uci_valido(m: &str) -> bool {
 }
 
 fn cliente(app: &AppHandle, stream: bool) -> Result<reqwest::Client, String> {
-    let mut cb = reqwest::Client::builder().connect_timeout(Duration::from_secs(15)).user_agent("Excalibur-Gambito");
+    let mut cb = reqwest::Client::builder().connect_timeout(Duration::from_secs(15)).user_agent("Excalibur-Xadrez");
     if !stream {
         cb = cb.timeout(Duration::from_secs(20));
     }

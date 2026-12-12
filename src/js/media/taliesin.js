@@ -7,7 +7,7 @@
 // #114); o que ele não decodifica (XviD, DTS…) aparece com o nome do codec, nunca "tocando".
 // Biblioteca, fila arrastável e editor de etiquetas: taliesin-bib.js, taliesin-fila.js, taliesin-editor.js (decisão #114).
 // Arquivos chegam pelo protocolo asset; o disco só é lido no Rust via files::scoped (ou pasta externa escolhida).
-import { invoke, fileSrc, midiaSrc, pickFile, listen } from '../api.js';
+import { invoke, fileSrc, midiaSrc, pickFile, listen, pickFiles, pickFolder } from '../api.js';
 import { el, clear, toast, errMsg } from '../util.js';
 import { icon } from '../icons.js';
 import { popMenu } from '../desktop/menu.js';
@@ -144,12 +144,12 @@ export async function mount(root, ctx) {
   }
   const abrirArquivos = (paths, k = 0) => tocarItens(paths, k);
   async function abrirPasta() {
-    const d = await T.dialog.open({ directory: true }).catch(() => null);
+    const d = await pickFolder().catch(() => null);
     if (!d) return;
     try { abrirArquivos(await invoke('tl_scan', { dir: d })); } catch (e) { toast(errMsg(e), true); }
   }
   async function escolher() {
-    const p = await T.dialog.open({ multiple: true, filters: [{ name: 'Áudio e vídeo', extensions: ['mp4', 'm4v', 'mov', 'webm', 'mp3', 'm4a', 'aac', 'wav', 'flac', 'aif', 'aiff', 'caf', 'mkv', 'avi'] }] }).catch(() => null);
+    const p = await pickFiles([{ name: 'Áudio e vídeo', extensions: ['mp4', 'm4v', 'mov', 'webm', 'mp3', 'm4a', 'aac', 'wav', 'flac', 'aif', 'aiff', 'caf', 'mkv', 'avi'] }]).catch(() => null);
     if (p) abrirArquivos(Array.isArray(p) ? p : [p]);
   }
 

@@ -1,4 +1,4 @@
-//! Gambito: xadrez do Excalibur (decisão #56).
+//! Xadrez do Excalibur (decisão #56).
 //! `regras` = motor de regras próprio (só std, conferido por perft); `pgn` = ler/escrever PGN;
 //! `motor` = Stockfish pelo protocolo UCI (processo externo, só quando o usuário pede análise ou joga contra o computador);
 //! `lichess` = puzzle diário, partidas recentes e jogo online pela Board API (token só no Cofre).

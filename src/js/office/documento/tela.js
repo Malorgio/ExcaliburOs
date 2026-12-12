@@ -10,6 +10,7 @@ import { abrirMotor } from '../motor.js';
 import { criarFaixa, abrirCaixa, flutuante, paleta, janela } from '../faixa-ui.js';
 import { FAIXA } from './faixa.js';
 import { MENUS, CAIXAS, parametros, estiloPt, REALCES, SIMBOLOS, SIMBOLOS_MAT, cm } from './menus.js';
+import { lembrar } from '../../files/recentes.js';
 
 export const ABRE = ['docx', 'docm', 'dotx', 'doc', 'odt', 'rtf', 'txt', 'md', 'html'];
 export const telas = new WeakMap(); // o autoteste lê o estado por aqui
@@ -627,7 +628,7 @@ export async function criarDocumento(root, opts = {}) {
         for (;;) { try { r = await m.chamar('file.open', { path: p, ...(senha ? { password: senha } : {}) }); break; } catch (e) { if (!/senha|password/i.test(errMsg(e))) throw e; senha = await pedirSenha(path); if (!senha) return false; } }
         if (r?.warnings?.length) toast('O documento abriu, mas alguns recursos não são mantidos.');
       } else await m.chamar('novo');
-      S.caminho = path; S.navRev = null; S.estilos = await m.chamar('styles.list').catch(() => []);
+      S.caminho = path; lembrar(path, 'office'); S.navRev = null; S.estilos = await m.chamar('styles.list').catch(() => []);
       for (const f of S.folhas) f.pronto = false;
       rolagem.scrollTop = 0;
       await atualizar(); foco();
@@ -643,7 +644,7 @@ export async function criarDocumento(root, opts = {}) {
       p = await pickSave(base() + '.docx', [{ name: 'Documento do Word', extensions: ['docx'] }, { name: 'OpenDocument', extensions: ['odt'] }, { name: 'Rich Text', extensions: ['rtf'] }, { name: 'Texto', extensions: ['txt'] }]).catch(() => null);
       if (!p) return false; if (!/\.(docx|odt|rtf|txt|md|html)$/i.test(p)) p += '.docx';
     }
-    try { const r = await m.exportar('file.saveAs', {}, p); S.caminho = p; await atualizar(); toast(r?.warnings?.length ? 'Documento salvo. Este formato não guarda tudo: prefira .docx.' : 'Documento salvo.'); return true; } catch (e) { toast(errMsg(e), true); return false; }
+    try { const r = await m.exportar('file.saveAs', {}, p); S.caminho = p; lembrar(p, 'office'); await atualizar(); toast(r?.warnings?.length ? 'Documento salvo. Este formato não guarda tudo: prefira .docx.' : 'Documento salvo.'); return true; } catch (e) { toast(errMsg(e), true); return false; }
   }
   async function exportar(ext, cmd, extra = {}) { const p = await pickSave(`${base()}.${ext}`, [{ name: ext.toUpperCase(), extensions: [ext] }]).catch(() => null); if (!p) return; try { await m.exportar(cmd, extra, p); toast('Arquivo exportado.'); } catch (e) { toast(errMsg(e), true); } }
   async function imprimir() { try { await m.imprimir('file.exportPdf', {}); } catch (e) { toast(errMsg(e), true); } }

@@ -1187,21 +1187,34 @@ export async function runUi() {
     // juntar
     const j = await invoke('pdf_juntar', { paths: [a, b], saida: `${home}/pdf-teste-juntos.pdf` });
     assert(j.paginas === 5, `juntos: ${j.paginas}`);
-    // a tela: o Escritório abre o PDF com as 4 abas e a lista de páginas
+    // a tela (decisão #229): miniaturas, páginas desenhadas, ir para uma página, buscar, girar e desfazer, assinar
     const wm = await import('../windows/wm.js');
     wm.open('office', { payload: { path: j.path } });
-    const w = await waitFor(() => { const f = focusedWin(); return f?.querySelectorAll('.pdf-pag').length === 5 && f; }, 6000, 'PDF aberto no Escritório');
-    assert(w.querySelectorAll('.pdf-abas [role="tab"]').length === 4, 'quatro abas');
-    [...w.querySelectorAll('.pdf-abas [role="tab"]')].find((t) => t.textContent === 'Assinar').click();
+    const w = await waitFor(() => { const f = focusedWin(); return f?.querySelectorAll('.pm-i, .pdf-pag').length === 5 && f; }, 6000, 'PDF aberto no Escritório');
+    const tecla = (k, x = {}) => w.querySelector('.pv').dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...x }));
+    if (await invoke('pdf_visor')) {
+      await waitFor(() => w.querySelector('.pv-dentro > img')?.naturalWidth > 100, 6000, 'página desenhada');
+      await waitFor(() => w.querySelector('.pm-folha img')?.naturalWidth > 20, 6000, 'miniatura desenhada');
+      const campo = w.querySelector('.pdf-campo-n'); campo.focus(); campo.value = '3'; campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      await waitFor(() => campo.value === '3' && w.querySelector('.pm-i[aria-current="page"] .pm-n')?.textContent === '3', 3000, 'página 3 pelo campo');
+      tecla('ArrowRight'); await waitFor(() => campo.value === '4', 2000, 'próxima página pela seta');
+      const busca = w.querySelector('.pdf-busca'); busca.value = 'zzzz'; busca.dispatchEvent(new Event('input', { bubbles: true }));
+      await waitFor(() => /Nada encontrado/.test(w.querySelector('.pdf-busca-n')?.textContent || ''), 4000, 'busca sem resultado');
+      busca.value = ''; busca.dispatchEvent(new Event('input', { bubbles: true })); await waitFor(() => w.querySelector('.pm')?.hidden === false, 3000, 'volta às miniaturas');
+      w.querySelector('.pdf-lado-pe [aria-label^="Girar para a direita"]').click();
+      await waitFor(() => /não salvas/.test(w.querySelector('.pdf-sub').textContent), 2000, 'giro pendente');
+      tecla('z', { metaKey: true }); await waitFor(() => !/não salvas/.test(w.querySelector('.pdf-sub').textContent), 2000, 'desfazer');
+    }
+    w.querySelector('[data-f="assinar"]').click();
     await waitFor(() => /Não é assinatura digital/.test(w.querySelector('.pdf-aviso')?.textContent || ''), 2000, 'aviso de assinatura visual');
     w.querySelector('.win-ctl .c').click();
     await waitFor(() => !document.body.contains(w), 3000, 'janela fechada');
-    return '2 páginas lidas; giro e ordem; 3 anotações; assinatura visual na página 2 e vazia recusada; 2 + 3 = 5 páginas juntas; tela com abas';
+    return '2 páginas lidas; giro e ordem; 3 anotações; assinatura visual na página 2 e vazia recusada; 2 + 3 = 5 páginas juntas; miniaturas, ir à página, busca, giro e desfazer na tela';
   });
 
   await step('Estúdio › Vetor: desenhar, desfazer, Pathfinder, salvar .svg e PDF, reabrir', async () => {
     const w = await focusApp('Estúdio');
-    (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova ilustração'), 4000, 'botão Nova ilustração')).click();
+    (await waitFor(() => w.querySelector('.office-tile[aria-label="Novo Vetor"]'), 4000, 'cartão Vetor')).click();
     const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor do Vetor');
     await waitFor(() => A.s?.vista.pronta, 4000, 'prancheta na tela');
     const { COMANDOS, pf } = await import('../studio/vetor/comandos.js');
@@ -1262,7 +1275,7 @@ export async function runUi() {
     const antes = focusedWin();
     (await import('../windows/wm.js')).open('studio');
     w = await waitFor(() => focusedWin() !== antes && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela nova do Estúdio');
-    (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova ilustração'), 6000, 'botão Nova ilustração')).click();
+    (await waitFor(() => w.querySelector('.office-tile[aria-label="Novo Vetor"]'), 6000, 'cartão Vetor')).click();
     ({ A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor do Vetor'));
     await waitFor(() => A.s?.vista.pronta, 4000, 'prancheta na tela');
     l = await direito(A); await fechar();
@@ -1439,7 +1452,7 @@ export async function runUi() {
     try {
       const wm = await import('../windows/wm.js'); wm.open('studio');
       let w = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela nova do Estúdio');
-      (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova ilustração'), 6000, 'botão Nova ilustração')).click();
+      (await waitFor(() => w.querySelector('.office-tile[aria-label="Novo Vetor"]'), 6000, 'cartão Vetor')).click();
       const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor do Vetor'); await waitFor(() => A.s?.vista.pronta, 4000, 'prancheta na tela');
       const VD = await import('../studio/vetor/doc.js'), C = await import('../studio/caminho.js'), { COMANDOS } = await import('../studio/vetor/comandos.js'), { paraSvg } = await import('../studio/vetor/io.js');
       const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, '')), modelo = `${home}/Documents/cartaz (modelo).svg`;
@@ -1448,10 +1461,13 @@ export async function runUi() {
       assert(A.docs.length === n + 1 && !A.s.path && /^Sem título/.test(A.d.nome) && [...VD.todos(A.d.camadas)].filter((o) => o.tipo === 'cam').length === 1, `modelo: ${A.d.nome}, caminho ${A.s.path}`);
       assert(COMANDOS['view.snapToPoint'].ck(A), 'Ajustar ao ponto começa ligado');
       const q = VD.obj({ ...VD.AP, tipo: 'cam', subs: C.retangulo(200, 200, 30, 30) }); A.d.camadas[0].filhos.push(q); A.d.sel = [q.id]; A.mudou(); A.mudouSel(); A.casca.usar('selection');
+      // a prancheta ainda se ajusta logo depois de abrir: só arrasta com o tamanho e o zoom parados
+      for (let k = 0, v = ''; k < 40; k++) { const r = A.casca.palco.getBoundingClientRect(), n = [r.left, r.top, r.width, r.height, A.v.z, ...A.palco.paraTela(0, 0)].join(); if (n === v) break; v = n; await sleep(120); }
+      Object.assign(A.v, { z: 1, x: 175, y: 140 }); A.palco.pedir(); await sleep(60); // numa janela baixa o zoom cai e o clique no centro pegaria a alça, não o objeto
       const P = A.casca.palco, rc = P.getBoundingClientRect(); P.setPointerCapture = () => {};
       const arrasta = (x0, y0, x1, y1) => [['pointerdown', x0, y0], ['pointermove', (x0 + x1) / 2, (y0 + y1) / 2], ['pointermove', x1, y1], ['pointerup', x1, y1]].forEach(([t, x, y]) => { const [a, b] = A.palco.paraTela(x, y); P.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: rc.left + a, clientY: rc.top + b, button: 0, pointerId: 1 })); });
       const tol = 3 / A.v.z, px1 = 0.9 / A.v.z; arrasta(215, 215, 140 + tol, 100); let bq = VD.caixa(VD.achar(A.d, q.id).o);
-      assert(Math.abs(bq.x - 125) < px1 && Math.abs(bq.y - 85) < px1, `o ponto arrastado encostou na âncora (140, 100): ${bq.x}, ${bq.y}`);
+      assert(Math.abs(bq.x - 125) < px1 && Math.abs(bq.y - 85) < px1, `o ponto arrastado encostou na âncora (140, 100): ${bq.x}, ${bq.y}; zoom ${A.v.z}, palco ${Math.round(rc.width)}×${Math.round(rc.height)}, alvo em ${A.palco.paraTela(215, 215).map(Math.round)} → ${A.palco.paraTela(140, 100).map(Math.round)}, ver ${JSON.stringify(A.ver)}`);
       COMANDOS['view.snapToPoint'].run(A); assert(!COMANDOS['view.snapToPoint'].ck(A), 'desligado'); A.ver.smart = false;
       arrasta(140, 100, 140 + tol, 40); bq = VD.caixa(VD.achar(A.d, q.id).o); assert(Math.abs(bq.x - (125 + tol)) < px1 && Math.abs(bq.y - 25) < px1, `desligado não encaixa na âncora (140, 40): ${bq.x}, ${bq.y}`); A.ver.smart = true; COMANDOS['view.snapToPoint'].run(A);
       // Página: a predefinição definida aparece e preenche o Novo documento
@@ -1511,7 +1527,7 @@ export async function runUi() {
       A.abrirDoc(D.novoDoc({ w: 200, h: 100 })); await K['file.import.notes'].run(A, { path: psd }); assert(A.d.notas.length === 1 && A.d.notas[0].t === 'Revisar o céu', 'anotação importada');
       // Vetor
       wm.open('studio'); const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin() !== w && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
-      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      (await waitFor(() => w2.querySelector('.office-tile[aria-label="Novo Vetor"]'), 6000, 'cartão Vetor')).click();
       const V = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => V.s?.vista.pronta, 4000, 'prancheta');
       const VD = await import('../studio/vetor/doc.js'), C = await import('../studio/caminho.js'), { COMANDOS: KV, predefsGrade } = await import('../studio/vetor/comandos.js');
       const ret = (x, y, w0, h0, fill) => VD.obj({ ...VD.AP, tipo: 'cam', fill, stroke: null, subs: C.retangulo(x, y, w0, h0) }), cs = [ret(10, 10, 40, 40, '#ff0000'), ret(60, 10, 40, 40, '#f00a0a'), ret(110, 10, 40, 40, '#0000ff'), ret(10, 80, 100, 0.2, '#000000')];
@@ -1585,7 +1601,7 @@ export async function runUi() {
       assert(K['layer.smartObjects.revealInFinder'].on(A) === false, 'Mostrar no Finder só para vinculados');
       // Vetor
       wm.open('studio'); const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin() !== w && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
-      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      (await waitFor(() => w2.querySelector('.office-tile[aria-label="Novo Vetor"]'), 6000, 'cartão Vetor')).click();
       const V = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => V.s?.vista.pronta, 4000, 'prancheta');
       const VD = await import('../studio/vetor/doc.js'), C = await import('../studio/caminho.js'), { COMANDOS: KV } = await import('../studio/vetor/comandos.js'), { EF } = await import('../studio/vetor/efeitos.js'), { comprovar } = await import('../studio/vetor/paineis2.js'), PE = await import('../studio/vetor/perspectiva.js');
       const ob = (s, fill, st) => VD.obj({ ...VD.AP, tipo: 'cam', fill, stroke: st || null, sw: 1, subs: s }), cen = (o) => { const b = VD.caixa(o); return [b.x + b.w / 2, b.y + b.h / 2]; }, perto = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.6;
@@ -1642,7 +1658,7 @@ export async function runUi() {
       A.casca.usar('brush'); K['view.show.brushPreview'].run(A); assert(K['view.show.brushPreview'].ck(A), 'prévia do pincel');
       // Vetor
       wm.open('studio'); const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin() !== w && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
-      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      (await waitFor(() => w2.querySelector('.office-tile[aria-label="Novo Vetor"]'), 6000, 'cartão Vetor')).click();
       const V = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => V.s?.vista.pronta, 4000, 'prancheta');
       const VD = await import('../studio/vetor/doc.js'), C = await import('../studio/caminho.js'), { COMANDOS: KV } = await import('../studio/vetor/comandos.js'), CA = await import('../studio/vetor/canto.js');
       const ret = VD.obj({ ...VD.AP, tipo: 'cam', fill: '#ff8800', stroke: '#000000', sw: 1, subs: C.retangulo(100, 100, 200, 120) }), tx = VD.obj({ ...VD.TXT, tipo: 'texto', t: 'Escala', fonte: 'Georgia', tam: 10, m: [2, 0, 0, 2, 50, 400] }); V.d.camadas[0].filhos.push(ret, tx); V.mudou();
@@ -1695,7 +1711,7 @@ export async function runUi() {
       for (const [id, nome] of [['blurGallery.pathBlur', 'Desfoque de demarcador'], ['render.flame', 'Chama'], ['render.relight', 'Reiluminar']]) { const s0 = soma(), r = K['filter.' + id].run(A); await (await waitFor(() => A.host.querySelector('.es-dlg .btn.primary'), 3000, nome)).click(); await r; assert(ult() === nome && soma() !== s0, `${nome} mudou os pixels`); }
       // Vetor
       wm.open('studio'); const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin() !== w && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
-      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      (await waitFor(() => w2.querySelector('.office-tile[aria-label="Novo Vetor"]'), 6000, 'cartão Vetor')).click();
       const B = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => B.s?.vista.pronta, 4000, 'prancheta');
       const VD = await import('../studio/vetor/doc.js'), C = await import('../studio/caminho.js'), VI = await import('../studio/vetor/io.js'), G = await import('../studio/vetor/graficos.js'), { COMANDOS: KV } = await import('../studio/vetor/comandos.js');
       const t = VD.obj({ ...VD.AP, ...VD.TXT, tipo: 'texto', t: 'Office 1234', fonte: 'Georgia', tam: 30, fill: '#000000', stroke: null, m: [1, 0, 0, 1, 40, 80] }); B.inserir(t, 't'); B.d.sel = [t.id]; B.mudou(); B.mudouSel();
@@ -1741,7 +1757,7 @@ export async function runUi() {
       const cob = g.filhos.map((q) => { const m = q.mask.ler(0, 0, W, H); let s = 0; for (let i = 0; i < m.length; i += 7) s += m[i] > 127; return (s * 7) / (W * H); }); assert(Math.abs(cob[0] - 0.1) < 0.02 && Math.abs(cob[1] - (Math.PI * 0.0324 * H) / W) < 0.02, `máscaras: ${cob}`);
       // Vetor
       wm.open('studio'); const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin() !== w && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
-      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      (await waitFor(() => w2.querySelector('.office-tile[aria-label="Novo Vetor"]'), 6000, 'cartão Vetor')).click();
       const B = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => B.s?.vista.pronta, 4000, 'prancheta');
       const VD = await import('../studio/vetor/doc.js'), VI = await import('../studio/vetor/io.js'), { COMANDOS: KV } = await import('../studio/vetor/comandos.js');
       const t = VD.obj({ ...VD.AP, ...VD.TXT, tipo: 'texto', t: 'Texto em arco', fonte: 'Georgia', tam: 30, fill: '#000000', stroke: null, m: [1, 0, 0, 1, 150, 200] }); B.inserir(t, 't'); B.d.sel = [t.id]; B.mudou(); B.mudouSel();
@@ -1789,7 +1805,7 @@ export async function runUi() {
       assert(A.s.hist.l.at(-1).nome === 'Grande angular adaptável' && soma() !== s0, 'grande angular mudou a imagem');
       // Vetor
       wm.open('studio'); const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin() !== w && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
-      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      (await waitFor(() => w2.querySelector('.office-tile[aria-label="Novo Vetor"]'), 6000, 'cartão Vetor')).click();
       const B = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => B.s?.vista.pronta, 4000, 'prancheta');
       const VD = await import('../studio/vetor/doc.js'), VI = await import('../studio/vetor/io.js'), { COMANDOS: KV } = await import('../studio/vetor/comandos.js'), C = await import('../studio/caminho.js');
       const r = VD.obj({ ...VD.AP, tipo: 'cam', subs: C.retangulo(40, 40, 80, 80), fill: '#cc3333' }), t = VD.obj({ ...VD.AP, ...VD.TXT, tipo: 'texto', t: 'Olá', fonte: 'Georgia', tam: 24, fill: '#000000', stroke: null, m: [1, 0, 0, 1, 40, 200] });
@@ -1830,7 +1846,7 @@ export async function runUi() {
     try {
       const wm = await import('../windows/wm.js'); wm.open('studio');
       const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
-      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      (await waitFor(() => w2.querySelector('.office-tile[aria-label="Novo Vetor"]'), 6000, 'cartão Vetor')).click();
       const B = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => B.s?.vista.pronta, 4000, 'prancheta');
       const VD = await import('../studio/vetor/doc.js'), VI = await import('../studio/vetor/io.js'), { COMANDOS: KV } = await import('../studio/vetor/comandos.js'), C = await import('../studio/caminho.js');
       const pinta = () => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 300); VD.desenhar(x, B.d.camadas, {}); return (a, b) => [...x.getImageData(a, b, 1, 1).data].slice(0, 3).join(','); };
@@ -1868,7 +1884,7 @@ export async function runUi() {
     try {
       const wm = await import('../windows/wm.js'); wm.open('studio');
       const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
-      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      (await waitFor(() => w2.querySelector('.office-tile[aria-label="Novo Vetor"]'), 6000, 'cartão Vetor')).click();
       const B = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => B.s?.vista.pronta, 4000, 'prancheta');
       const VD = await import('../studio/vetor/doc.js'), VI = await import('../studio/vetor/io.js'), { COMANDOS: KV } = await import('../studio/vetor/comandos.js'), C = await import('../studio/caminho.js');
       const o = VD.obj({ ...VD.AP, tipo: 'cam', subs: C.retangulo(100, 100, 200, 100), fill: '#3366cc', stroke: null }); B.inserir(o, 'o'); B.d.sel = [o.id]; B.mudouSel();
@@ -1899,7 +1915,7 @@ export async function runUi() {
     const r = await invoke('studio_ortografia', { texto: 'Uma frase com erroo de digitaçao.', idioma: 'pt_BR' }), erradas = r.erros.map(([a, b]) => 'Uma frase com erroo de digitaçao.'.slice(a, a + b));
     assert(erradas.includes('erroo') && !erradas.includes('frase'), `corretor: ${JSON.stringify(erradas)}`); const sug = await invoke('studio_sugestoes', { palavra: 'erroo', idioma: 'pt_BR' }); assert(sug.includes('erro'), `sugestões: ${sug.slice(0, 5)}`);
     const w = await focusApp('Estúdio');
-    (await waitFor(() => [...w.querySelectorAll('.office-home .btn')].find((b) => b.textContent === 'Nova ilustração'), 4000, 'botão Nova ilustração')).click();
+    (await waitFor(() => w.querySelector('.office-tile[aria-label="Novo Vetor"]'), 4000, 'cartão Vetor')).click();
     const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor do Vetor'); await waitFor(() => A.s?.vista.pronta, 4000, 'prancheta na tela');
     const D = await import('../studio/vetor/doc.js'), C = await import('../studio/caminho.js'), { executar } = await import('../studio/shell-core.js'), { tocar } = await import('../studio/acoes.js');
     const q = (x) => D.obj({ ...D.AP, tipo: 'cam', subs: C.retangulo(x, 40, 30, 30) }), a = q(40), b = q(90); A.inserir(a, 'a'); A.inserir(b, 'b'); A.d.sel = [a.id, b.id];
@@ -2546,6 +2562,8 @@ export async function runUi() {
     wm.open('library', { payload: { path: caminho } });
     const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Livreiro' && focusedWin(), 5000, 'janela do Livreiro');
     const capa = await waitFor(() => [...w.querySelectorAll('.lv-book')].find((b) => (b.title || '').includes('autoteste paginas')), 8000, 'PDF na estante');
+    // a capa é a primeira página do PDF, não um desenho genérico (decisão #224)
+    if (await invoke('pdf_visor')) await waitFor(() => [...w.querySelectorAll('.lv-book')].find((b) => (b.title || '').includes('autoteste paginas'))?.querySelector('img')?.naturalWidth > 40, 10000, 'capa do PDF na estante');
     // a busca com lupa tem UMA moldura: o campo de dentro não desenha borda nem fundo próprios
     const bi = w.querySelector('.lv-busca input'), cs = bi && getComputedStyle(bi);
     assert(cs && cs.borderTopWidth === '0px' && /rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor), `busca com moldura dupla: borda ${cs?.borderTopWidth}, fundo ${cs?.backgroundColor}`);
@@ -2954,8 +2972,15 @@ export async function runUi() {
     assert(wm.overlayActive(), 'o alternador deveria esconder as páginas nativas');
     k('keyup', 'Meta'); await sleep(100);
     assert(!document.querySelector('.alt-raiz') && wm.focusedWin()?.id === a.id && !wm.overlayActive(), 'soltar ⌘ deveria trazer as Notas');
-    k('keydown', 'Escape'); await sleep(2400);
-    k('keyup', 'Escape');
+    // soltar antes da hora: o disco apareceu enchendo, esvazia e o modo continua
+    const cheio = () => 100 - parseFloat(getComputedStyle(document.querySelector('.modo-disco .prog')).strokeDashoffset);
+    k('keydown', 'Escape'); await waitFor(() => document.querySelector('.modo-disco') && cheio() > 20, 2000, 'disco enchendo');
+    const f1 = cheio(); await sleep(400); assert(cheio() > f1 + 5, `o disco não anda: ${f1} e ${cheio()}`);
+    assert(wm.overlayActive(), 'as páginas nativas cobririam o disco');
+    k('keyup', 'Escape'); await waitFor(() => !document.querySelector('.modo-disco'), 3000, 'disco some ao soltar');
+    assert(modo.estaAtivo() && !wm.overlayActive(), 'soltar antes da hora não pode sair do modo');
+    k('keydown', 'Escape'); await waitFor(() => !modo.estaAtivo(), 8000, 'sair segurando Esc');
+    k('keyup', 'Escape'); await waitFor(() => !document.querySelector('.modo-disco'), 2000, 'disco some ao sair');
     assert(!modo.estaAtivo() && !document.documentElement.classList.contains('modo-excalibur'), 'segurar Esc 2 s não saiu do modo');
     await waitFor(() => Math.abs(innerWidth - antes.w) <= 2 && Math.abs(innerHeight - antes.h) <= 2, 4000, `tamanho de volta (${innerWidth}×${innerHeight}, era ${antes.w}×${antes.h})`);
     k('keydown', 'Tab', { metaKey: true }); await sleep(80);
@@ -2994,9 +3019,70 @@ export async function runUi() {
     return `${esperado}/2 passos conferidos, ${apps} apps descritos`;
   });
 
-  await step('Gambito: lances por clique e digitados, navegação, PGN, partida guardada e jogo contra o motor (UCI falso)', async () => {
+  await step('Suítes: passar de um aplicativo a outro sem fechar, histórico de arquivos e abrir pelo Acervo', async () => {
+    const wm = await import('../windows/wm.js'), home = (await invoke('fs_places'))[0].path, nome = `suite-teste-${Date.now()}.svg`, arq = `${home}/Documents/${nome}`; // nome único: o armazenamento do WebView passa de uma rodada para outra
+    await invoke('fs_write_text', { path: arq, content: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect x="10" y="10" width="80" height="60" fill="#123456"/></svg>' });
+    const antes = new Set(document.querySelectorAll('#windows .win'));
+    wm.open('studio');
+    const w = await waitFor(() => !antes.has(focusedWin()) && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Estúdio');
+    try {
+      const item = (m) => w.querySelector(`.su-lado [data-modulo="${m}"]`);
+      item('vetor').click(); const A = await waitFor(() => w.querySelector('.su-area[data-modulo="vetor"]')?.parentNode && w.querySelector('.studio').excEditor, 8000, 'Vetor');
+      w.querySelector('.su-lado [data-alvo="inicio"]').click(); await waitFor(() => w.querySelector('.office-home'), 2000, 'Início');
+      assert(w.querySelector('.su-area[data-modulo="vetor"]').classList.contains('su-fora'), 'o Vetor deveria continuar aberto, fora de vista');
+      item('foto').click(); await waitFor(() => w.querySelector('.studio').excEditor && w.querySelector('.studio').excEditor !== A, 8000, 'Foto');
+      item('vetor').click(); await waitFor(() => w.querySelector('.studio').excEditor === A, 3000, 'volta ao mesmo Vetor');
+      // abrir pelo Acervo: "Abrir…" na tela inicial mostra o seletor do Excalibur; escolher leva o arquivo ao Vetor e ao histórico
+      w.querySelector('.su-lado [data-alvo="inicio"]').click();
+      (await waitFor(() => w.querySelector('.office-topo .btn'), 2000, 'Abrir…')).click();
+      const d = await waitFor(() => document.querySelector('.esa'), 4000, 'seletor do Acervo');
+      const busca = d.querySelector('.esa-busca');
+      const doc = await waitFor(() => [...d.querySelectorAll('.esa-lado button')].find((b) => /Documentos/.test(b.textContent)), 3000, 'lugar Documentos'); doc.click(); await sleep(400);
+      setInput(busca, nome.slice(0, -4));
+      const it = await waitFor(() => d.querySelector(`.esa-item[data-path$="/${nome}"]`), 8000, 'arquivo na lista').catch((e) => { throw new Error(`${e.message}; na lista: ${[...d.querySelectorAll('.esa-item')].slice(0, 5).map((x) => x.dataset.path).join(', ') || d.querySelector('.esa-lista')?.textContent}`); });
+      it.click(); await sleep(80); byText(d, '.esa-pe .btn', 'Abrir').click();
+      await waitFor(() => !document.querySelector('.esa') && JSON.parse(localStorage.getItem('exc.recentes') || '[]').some((x) => x.p.endsWith('/' + nome)) && w.querySelector('.studio').excEditor?.A.s?.path?.endsWith('/' + nome), 6000, 'arquivo aberto e no histórico');
+      w.querySelector('.su-lado [data-alvo="inicio"]').click();
+      await waitFor(() => w.querySelector(`.rc-abrir[data-path$="/${nome}"]`), 3000, 'arquivo em Abertos recentemente');
+    } finally {
+      document.querySelector('.esa .esa-pe .btn')?.click(); w.querySelector('.win-ctl .c').click(); await sleep(300);
+      [...document.querySelectorAll('button')].find((b) => /Fechar sem salvar/.test(b.textContent))?.click(); await sleep(300);
+    }
+    return 'Vetor → Início → Foto → o mesmo Vetor; arquivo escolhido no Acervo abre e entra no histórico';
+  });
+
+  await step('Barras laterais recolhidas: a mesma grade em todos os apps (52 px, ícone de 20 a 26 px, sem barra de rolagem)', async () => {
+    const wm = await import('../windows/wm.js'), ruins = [], vistos = [];
+    if (!(await invoke('bainha_status')).existe) await invoke('bainha_criar', { mestra: 'senha-mestra-teste' });
+    await invoke('bainha_itens').catch(() => invoke('bainha_desbloquear', { mestra: 'senha-mestra-teste', secretKey: null }));
+    for (const id of ['files', 'notes', 'mail', 'chat', 'agenda', 'mosaic', 'ai', 'typeface', 'library', 'player', 'settings', 'help', 'vault', 'chess', 'studio', 'office']) {
+      const antes = new Set(document.querySelectorAll('#windows .win'));
+      wm.open(id); await sleep(700);
+      const w = await waitFor(focusedWin, 3000, id);
+      const col = () => [...w.querySelectorAll('.lado-icones')].find((x) => x.getClientRects().length);
+      let c; try { c = await waitFor(col, 2500, 'coluna'); } catch { if (!antes.has(w)) w.querySelector('.win-ctl .c').click(); continue; } // app em tela sem coluna (conta por conectar)
+      const abriu = !c.classList.contains('lado-encolhido'); if (abriu) { c.querySelector('.lado-encolher').click(); await sleep(350); c = col(); }
+      const a = c.getBoundingClientRect();
+      if (Math.abs(a.width - 52) > 1) ruins.push(`${id}: largura ${a.width}`);
+      if (c.offsetWidth - c.clientWidth > 2) ruins.push(`${id}: barra de rolagem à vista`);
+      const bs = [...c.querySelectorAll('button, .list-item')].filter((b) => b.getClientRects().length);
+      bs.forEach((b, i) => {
+        const r = b.getBoundingClientRect(), v = b.querySelector('svg')?.getBoundingClientRect(), y = r.top - a.top + c.scrollTop;
+        if (v && (Math.abs(v.width - 20) > 0.6 || Math.abs(v.left + v.width / 2 - a.left - 26) > 1)) ruins.push(`${id}: ícone ${i} de ${v.width.toFixed(1)} a ${(v.left + v.width / 2 - a.left).toFixed(1)}`);
+        if (Math.abs(r.height - 40) > 0.6 || (i < 2 && Math.abs(y - [10, 56][i]) > 1)) ruins.push(`${id}: item ${i} a ${y.toFixed(1)} com ${r.height}`);
+      });
+      vistos.push(id);
+      if (abriu) { col()?.querySelector('.lado-encolher').click(); await sleep(150); }
+      if (!antes.has(w)) { w.querySelector('.win-ctl .c').click(); await sleep(200); }
+    }
+    assert(!ruins.length, ruins.slice(0, 8).join('; '));
+    assert(vistos.length >= 12 && vistos.includes('vault'), `medidos: ${vistos}`);
+    return `${vistos.length} apps: ${vistos.join(', ')}`;
+  });
+
+  await step('Xadrez: lances por clique e digitados, navegação, PGN, partida guardada e jogo contra o motor (UCI falso)', async () => {
     (await import('../windows/wm.js')).open('chess');
-    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Gambito' && focusedWin(), 4000, 'janela do Gambito');
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Xadrez' && focusedWin(), 4000, 'janela do Xadrez');
     const casa = (n) => w.querySelector(`.gb-c[data-s="${(n.charCodeAt(1) - 49) * 8 + (n.charCodeAt(0) - 97)}"]`);
     await waitFor(() => casa('e1')?.querySelector('.gb-pc.w'), 3000, 'tabuleiro desenhado');
     const r = casa('e1').getBoundingClientRect();
@@ -3020,6 +3106,7 @@ export async function runUi() {
     assert(lido[0].san.join(' ') === 'e4 e5 Nf3', `PGN ida e volta: ${lido[0].san}`);
     const antes = (await invoke('xz_partidas', { soFavoritas: false })).length;
     // contra o computador: o selftest.sh aponta EXCALIBUR_STOCKFISH para um motor UCI falso (responde e7e5)
+    assert([...w.querySelectorAll('.gb-lado .gb-aba')].length === 5, 'cinco modos na coluna');
     w.querySelector('.gb-aba[data-aba="jogar"]').click();
     const nova = await waitFor(() => [...w.querySelectorAll('.gb-config button')].find((b) => b.textContent === 'Nova partida' && !b.disabled), 3000, 'botão Nova partida (motor encontrado)');
     nova.click();
@@ -3239,7 +3326,7 @@ export async function runUi() {
     return `quarto direito ${Math.round(width)}px`;
   });
 
-  await step('Janela maximizada: barra na faixa da Albion com app e documento, ferramentas dentro da janela, Avalon numa linha e modo foco (decisões #117 e #139)', async () => {
+  await step('Janela maximizada: barra na faixa da Albion só com o documento e os controles, ferramentas dentro da janela, Avalon numa linha e modo foco (decisões #117 e #139)', async () => {
     const wm = await import('../windows/wm.js');
     const faixa = document.getElementById('menubar').getBoundingClientRect().height;
     const topoDe = (n) => Math.round(n.getBoundingClientRect().top);
@@ -3252,10 +3339,9 @@ export async function runUi() {
     const bar = n.el.querySelector('.win-bar').getBoundingClientRect();
     assert(Math.round(bar.top) === 0 && Math.round(bar.height) === Math.round(faixa), `barra da janela em ${bar.top}, altura ${bar.height} (faixa ${faixa})`);
     assert(document.getElementById('menubar').classList.contains('cheia'), 'a faixa deveria deixar o clique passar para a barra da janela');
-    // decisão #139: a faixa é zona do sistema — ícone + nome do app de um lado da notch, documento e controles do
-    // outro; a barra da nota continua dentro da janela, na altura normal, e nada encosta na notch
+    // decisão #139: a faixa é zona do sistema — documento e controles à direita da notch; a barra da nota continua dentro da janela, na altura normal, e nada encosta na notch
     assert(n.el.querySelector('.editor > .ed-bar'), 'a barra da nota deveria ficar dentro da janela');
-    assert(n.el.querySelector('.wb-nome')?.textContent === 'Notas' && n.el.querySelector('.wb-nome').getBoundingClientRect().width > 20, 'nome do app na faixa');
+    assert(!n.el.querySelector('.wb-menu, .wb-nome') && !n.el.querySelector('.wb-esq button'), 'a faixa não leva mais o menu com o nome do app (#228)');
     n.ctx.win.setTitle('Plano de viagem');
     const doc = n.el.querySelector('.wb-doc'), nt = document.querySelector('#menubar .mb-notch')?.getBoundingClientRect();
     assert(doc.textContent === 'Plano de viagem' && doc.getBoundingClientRect().width > 20, 'documento na faixa');

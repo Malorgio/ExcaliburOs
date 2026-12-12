@@ -8,7 +8,7 @@
 .app-erro code { display: block; margin-top: 6px; padding: 8px; border-radius: 6px; background: var(--s2); white-space: pre-wrap; word-break: break-word; -webkit-user-select: text; user-select: text; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
 .btn { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; } .btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--ac-fill); color: var(--ac-fill-ink); border-color: var(--ac-fill); font-weight: 600; }
+.btn.primary { background: var(--ac-tom); color: var(--ac-text); border-color: var(--ac-linha); font-weight: 600; }
 .muted { color: var(--muted); } h1,h2,h3 { font-weight: 600; } h2 { font-size: 15px; margin-bottom: 10px; }
 .row { display: flex; gap: 8px; align-items: center; } .col { display: flex; flex-direction: column; gap: 8px; }
 .grow { flex: 1; }

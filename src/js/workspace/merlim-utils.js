@@ -1,6 +1,6 @@
 // Merlim › Utilidades: ferramentas do dia a dia.
 // Tudo roda no Mac (utils.rs); nada usa rede sozinho. Ver docs/DECISIONS.md.
-import { invoke, arquivoSrc } from '../api.js';
+import { invoke, arquivoSrc, pickFile, pickFiles } from '../api.js';
 import * as wm from '../windows/wm.js';
 import { el, clear, toast, errMsg, confirmBox, fmtBytes, abrirModal, fecharModal, encolhivel } from '../util.js';
 import { clipPreview, fmtUptime, sumSizes, filterPkgs } from './merlim-utils-core.js';
@@ -119,7 +119,7 @@ export async function mount(root, ctx) {
       } catch (e) { toast(errMsg(e) + ' Libere em Ajustes do Sistema › Privacidade › Gravação de Tela.', true); }
       w?.focus?.();
     };
-    const pick = async () => { const p = await T.dialog.open({ multiple: false, filters: [{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'heic', 'tiff', 'gif', 'bmp', 'webp'] }] }).catch(() => null); if (p) { showShot(p); ocr(p); } };
+    const pick = async () => { const p = await pickFile([{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'heic', 'tiff', 'gif', 'bmp', 'webp'] }]).catch(() => null); if (p) { showShot(p); ocr(p); } };
     return [head('Captura e texto', 'Capturas vão para Imagens › Capturas do Excalibur. O texto é lido pelo próprio macOS, sem internet.'),
       el('div', { class: 'row', style: 'flex-wrap:wrap' },
         el('button', { class: 'btn primary', text: 'Copiar texto de uma área', title: 'Selecione uma área: o texto dela vai para a área de transferência', onclick: () => shoot('area', true) }),
@@ -182,7 +182,7 @@ export async function mount(root, ctx) {
   async function pageShelf() {
     let items = [];
     try { items = await invoke('util_shelf'); } catch { /* ignora */ }
-    const add = async () => { const p = await T.dialog.open({ multiple: true }).catch(() => null); const list = Array.isArray(p) ? p : p ? [p] : []; if (list.length) { await call('util_shelf_add', { paths: list }); render(); } };
+    const add = async () => { const p = await pickFiles().catch(() => null); const list = Array.isArray(p) ? p : p ? [p] : []; if (list.length) { await call('util_shelf_add', { paths: list }); render(); } };
     return [head('Estante', 'Um lugar para deixar arquivos à mão enquanto você trabalha. Nada é movido.', el('button', { class: 'btn primary', text: '+ Arquivos', onclick: add }),
       items.length ? el('button', { class: 'btn', text: 'Esvaziar', onclick: async () => { await call('util_shelf_remove', { path: null }); render(); } }) : null),
     items.length ? el('div', { class: 'mu-list' }, ...items.map((f) => el('div', { class: 'mu-row' + (f.exists ? '' : ' gone') },

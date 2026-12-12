@@ -26,7 +26,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 
 | id | Nome | Função | Estado | O que falta |
 |---|---|---|---|---|
-| `office` | **Escritório** | Documento (.docx), Planilha (.xlsx) e Apresentação (.pptx) sobre motores dedicados, em processo isolado | real | Módulo PDF; régua, guias e mestre na Apresentação; motores embutidos no app instalado |
+| `office` | **Escritório** | Documento (.docx), Planilha (.xlsx) e Apresentação (.pptx) sobre motores dedicados, em processo isolado; PDF com miniaturas, sumário, busca, anotações, assinatura visual e junção (#229); coluna para passar de um a outro (#222) | real | Imprimir PDF; navegação de PDF fora do macOS; régua, guias e mestre na Apresentação; motores embutidos no app instalado |
 | `editor` | **Editor de Texto** | Texto puro, Markdown e código leve | real | — |
 | `notes` | **Notas** | Notas em Markdown com links e etiquetas | real | — |
 | `agenda` | **Agenda** | Calendário, lembretes, .ics | real | — |
@@ -34,8 +34,8 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | `expenses` | **Controle** | Finanças pessoais em centavos, categorias, 50/30/20, CSV | real | Metas por categoria |
 | `camelot` | **Camelot** | Gestão da empresa em grade de módulos (#144): CRM (contas, contatos, leads com conversão, funil, atividades), Vendas (propostas, cadastros, itens), Financeiro, RH e Folha (férias, 13º, rescisão), Marketing (segmentos, e-mails em blocos, campanhas A/B pelo Brevo, relatórios), Contatos (cadastro único de parceiros para CRM e Vendas, com possíveis duplicados; #149), Configurações, Estoque (saldo, custo médio, mínimo, inventário; #145) , Compras (pedidos a fornecedores; receber entra no estoque e em A pagar; #145) e Faturamento (faturas de cobrança sem valor fiscal, da proposta aceita ou avulsas, com parcelas e baixa no estoque; #146) e PDV (venda de balcão com leitor de código de barras, troco e cupom não fiscal; #147, com sessão de caixa: abertura, sangria, suprimento e fechamento com diferença; #148). Os ids antigos `hub` e `ops` abrem o Camelot | real (módulos herdados do Hub e do Operador); a grade, Contatos, Estoque, Compras, Faturamento e PDV ainda sem testes e autoteste rodados no Mac | NF-e/NFS-e/NFC-e; PDV com um caixa por vez; Marketing com conta real do Brevo |
 | `reader` | **Leitor** | PDF, HTML e imagens avulsos | real | Sumário do PDF |
-| `library` | **Livreiro** | Biblioteca de EPUB e PDF com estante, coleções, leitor paginado e destaques | real | — |
-| `ai` | **Nova** | Assistente de IA local que age nos apps com confirmação; nunca lê o Cofre; rosto animado que reage ao pedido | real | Estabilidade com modelos pequenos |
+| `library` | **Livreiro** | Biblioteca de EPUB e PDF com estante, coleções, leitor paginado e destaques; capa tirada do arquivo (#224) | real | Capa de PDF fora do macOS |
+| `ai` | **Nova** | Assistente de IA local que age nos apps com confirmação, ou pela API do Claude com a chave do usuário (#225); nunca lê o Cofre; rosto animado que reage ao pedido | real · parcial (API do Claude sem teste com chave de verdade) | Estabilidade com modelos pequenos |
 
 ## Criação
 
@@ -68,7 +68,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 
 | id | Nome | Função | Estado | O que falta |
 |---|---|---|---|---|
-| `chess` | **Gambito** | Xadrez com regras próprias, motor local opcional, análise, problemas, PGN | real · parcial (jogo online) | Variantes e livro de aberturas |
+| `chess` | **Xadrez** (ex-Gambito, #230) | Regras próprias, motor local opcional, análise, problemas, PGN | real · parcial (jogo online) | Variantes e livro de aberturas |
 
 ## Planejados
 

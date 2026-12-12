@@ -15,6 +15,8 @@ const ULTIMO = 'exc.arauto.ultimo'; // preferência de tela (qual servidor/canal
 let inst = null;
 
 const svg = (d) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.innerHTML = d; return v; }; // SVG estático
+const ICO_CANAL = '<path d="M9.5 5L8 19M16 5l-1.5 14M5 9.5h14.5M4.5 14.5H19"/>';
+const ICO_PRIVADO = '<rect x="6" y="11" width="12" height="8.5" rx="2"/><path d="M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11"/>';
 const ICO_AGENDA = '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c.8-3.4 3.6-5.2 7-5.2s6.2 1.8 7 5.2"/>';
 const lerUltimo = () => { try { return JSON.parse(localStorage.getItem(ULTIMO) || '{}'); } catch { return {}; } };
 const gravarUltimo = (o) => { try { localStorage.setItem(ULTIMO, JSON.stringify(o)); } catch { /* sem armazenamento */ } };
@@ -240,27 +242,27 @@ export async function mount(root, ctx) {
         'aria-label': `${c.kind === 'dm' ? 'Mensagem direta com ' : c.kind === 'private' ? 'Canal privado ' : 'Canal '}${tituloCanal(c)}${c.mentions ? `, ${c.mentions} menções` : c.unread ? ', não lido' : ''}`,
         onclick: () => abrirCanal(c.id),
       },
-      c.kind === 'dm' ? el('span', { class: 'fx-avatar' + (c.members.some((id) => id !== S.me && online(id)) ? ' ar-on' : ''), style: 'width:18px;height:18px;font-size:9px;border-radius:5px', text: iniciais(tituloCanal(c)) })
-        : el('span', { class: 'sig', 'aria-hidden': 'true', text: c.kind === 'private' ? '🔒' : '#' }),
+      c.kind === 'dm' ? el('span', { class: 'fx-avatar' + (c.members.some((id) => id !== S.me && online(id)) ? ' ar-on' : ''), style: 'width:20px;height:20px;font-size:9px;border-radius:5px', text: iniciais(tituloCanal(c)) })
+        : svg(c.kind === 'private' ? ICO_PRIVADO : ICO_CANAL),
       el('span', { class: 'nome', text: tituloCanal(c) }),
       c.mentions && !sel ? el('span', { class: 'ar-qtd', text: String(c.mentions) }) : null);
     };
-    const grupo = (rotulo, acao, dica) => el('div', { class: 'ar-grupo' }, el('span', { text: rotulo }), el('button', { title: dica, 'aria-label': dica, text: '+', onclick: acao }));
+    const grupo = (rotulo, acao, dica) => el('div', { class: 'ar-grupo lado-some' }, el('span', { text: rotulo }), el('button', { title: dica, 'aria-label': dica, text: '+', onclick: acao }));
     const eu = membros().find((m) => m.me);
     const nav = el('aside', { class: 'ar-side', 'aria-label': `Canais de ${S.vs.server.name}` },
-      el('div', { class: 'ar-side-cab' }, el('h2', { text: S.vs.server.name, title: S.vs.server.name }),
+      el('div', { class: 'ar-side-cab lado-some' }, el('h2', { text: S.vs.server.name, title: S.vs.server.name }),
         el('button', { class: 'btn', style: 'padding:2px 8px', title: 'Opções do servidor', 'aria-label': 'Opções do servidor', text: '⋯', onclick: opcoesServidor })),
       grupo('Canais', () => criarCanal(), 'Criar canal'),
       ...canais.map(item),
       grupo('Mensagens diretas', novaDm, 'Nova mensagem direta'),
       ...dms.map(item),
-      dms.length ? null : el('div', { class: 'muted', style: 'font-size:12px;padding:2px 8px', text: 'Nenhuma conversa direta ainda.' }),
-      arquivados.length ? el('details', { style: 'padding:6px 2px 0' }, el('summary', { class: 'muted', style: 'font-size:12px;cursor:pointer;padding:0 6px', text: `Arquivados (${arquivados.length})` }), ...arquivados.map(item)) : null,
-      el('div', { class: 'ar-side-pe' },
+      dms.length ? null : el('div', { class: 'muted lado-some', style: 'font-size:12px;padding:2px 8px', text: 'Nenhuma conversa direta ainda.' }),
+      arquivados.length ? el('details', { class: 'lado-so-aberta', style: 'padding:6px 2px 0' }, el('summary', { class: 'muted', style: 'font-size:12px;cursor:pointer;padding:0 6px', text: `Arquivados (${arquivados.length})` }), ...arquivados.map(item)) : null,
+      el('div', { class: 'ar-side-pe lado-so-aberta' },
         el('div', { class: 'row', style: 'gap:8px;padding:2px 6px' }, el('span', { class: 'fx-avatar', style: 'width:24px;height:24px;font-size:10px', text: iniciais(eu?.name) }),
           el('span', { class: 'col', style: 'gap:0;min-width:0' }, el('strong', { style: 'font-size:13px', text: eu?.name || 'Você' }),
             estadoRede()))));
-    return encolhivel(nav, 'arauto', 'os canais');
+    return encolhivel(nav, 'arauto', 'os canais', { icones: true });
   }
 
   // ---------- uma mensagem

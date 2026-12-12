@@ -2,7 +2,9 @@
 // Hoje: Documento (.docx), Planilha (.xlsx; abre também .xls/.ods), Apresentação (.pptx, com o motor) e PDF (ler,
 // reorganizar páginas, anotar, assinar visualmente e juntar; decisão #171, sem depender do motor).
 import { invoke, pickFile } from '../api.js';
-import { el, clear, confirmBox, toast, errMsg } from '../util.js';
+import { el, clear, toast, errMsg } from '../util.js';
+import { criarSuite } from '../suite.js';
+import { listaRecentes } from '../files/recentes-ui.js';
 import { createDocumento } from './documento.js';
 import { createPlanilha, SHEET_EXT } from './planilha.js';
 
@@ -15,13 +17,13 @@ const PDF_RE = /\.pdf$/i;
 
 const MODULES = [
   { id: 'doc', name: 'Documento', ext: '.docx', desc: 'Textos com layout de página, compatível com Word.', ready: true,
-    icon: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 14.5h7M9 18h4"/>' },
+    icon: '<path d="M9 4h4.7a2 2 0 0 1 1.4.6l2.8 2.8a2 2 0 0 1 .6 1.4V17a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path d="M9.5 10h3M9.5 13h5.5M9.5 16h5.5"/>' },
   { id: 'sheet', name: 'Planilha', ext: '.xlsx', desc: 'Tabelas e fórmulas, compatível com Excel.', ready: true,
-    icon: '<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 9.5h16M4 15h16M10 4v16"/>' },
+    icon: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9.5h16M4 15h16M10 4v16"/>' },
   { id: 'slides', name: 'Apresentação', ext: '.pptx', desc: 'Slides, compatível com PowerPoint.', ready: true, motor: true,
-    icon: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/>' },
+    icon: '<rect x="4" y="5" width="16" height="11" rx="2.5"/><path d="M12 16v3.5M9 19.5h6"/>' },
   { id: 'pdf', name: 'PDF', ext: '.pdf', desc: 'Ler, anotar, juntar e assinar PDFs.', ready: true,
-    icon: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 16v-4h1.5a1.25 1.25 0 0 1 0 2.5H9"/>' },
+    icon: '<path d="M9 4h4.7a2 2 0 0 1 1.4.6l2.8 2.8a2 2 0 0 1 .6 1.4V17a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path d="M10.3 16.3v-4.6h1.7a1.5 1.5 0 0 1 0 3h-1.7"/>' },
 ];
 
 const svg = (d) => {
@@ -34,83 +36,62 @@ const svg = (d) => {
 export async function mount(root, ctx) {
   const box = el('div', { class: 'office' });
   root.append(box);
-  let editor = null, fechada = false;
   const motor = await invoke('office_engine').catch(() => false);
-  ctx.fecharMotor = () => { fechada = true; editor?.fechar?.(); };
-  const sair = async () => { if (editor?.isDirty() && !(await confirmBox('Fechar sem salvar as alterações?', { ok: 'Fechar sem salvar', danger: true }))) return; editor?.fechar?.(); home(); };
+  const nomes = { doc: 'Documento', sheet: 'Planilha', slides: 'Apresentação', pdf: 'PDF' };
+  const semMotor = (m) => m.motor && !motor;
 
-  ctx.beforeClose = async () => !editor?.isDirty() || confirmBox('Fechar sem salvar as alterações?', { ok: 'Fechar sem salvar', danger: true });
-  ctx.getText = () => (editor ? editor.getText() : '');
+  // cada documento aberto tem o próprio editor e continua como estava ao passar para outro (decisão #222)
+  const suite = criarSuite(box, {
+    app: 'office', nome: 'Escritório', ctx, varios: true, inicio: home, abrir,
+    modulos: MODULES.filter((m) => m.ready).map((m) => ({ id: m.id, name: m.name, icon: m.icon, novo: m.id === 'pdf' ? 'Abrir um PDF…' : `${m.id === 'doc' ? 'Novo' : 'Nova'} ${m.name}`,
+      desligado: semMotor(m) ? 'Precisa do motor do Escritório, que roda no macOS' : null })),
+    falhou: (id, e) => toast(`${nomes[id]} não abriu: ${errMsg(e)}`, true),
+  });
+  ctx.suite = suite;
+  ctx.getText = () => suite.atual()?.editor?.getText?.() || '';
 
-  async function openDoc(path) {
+  async function abrir(id, path, area) {
+    const no = area.host, opc = { path, onTitle: area.titulo, navigate: ctx.navigate, sair: area.sair };
+    if (id === 'pdf') return (await import('./pdf.js')).criarPdf(no, opc);
+    if (id === 'slides') return (await import('./apresentacao/tela.js')).criarApresentacao(no, opc);
     if (motor) {
-      try {
-        const { criarDocumento } = await import('./documento/tela.js');
-        const novo = await criarDocumento(box, { path, onTitle: (t) => ctx.win.setTitle(t), navigate: ctx.navigate, sair: () => sair() });
-        if (fechada) return void novo.fechar();
-        editor = novo; editor.focus(); return;
-      } catch (e) { toast(`O motor do Documento não abriu: ${errMsg(e)}`, true); }
+      try { return id === 'doc' ? await (await import('./documento/tela.js')).criarDocumento(no, opc) : await (await import('./planilha/tela.js')).criarPlanilha(no, opc); }
+      catch (e) { toast(`O motor ${id === 'doc' ? 'do Documento' : 'da Planilha'} não abriu: ${errMsg(e)}`, true); }
     }
-    clear(box);
-    editor = createDocumento(box, { path, onTitle: (t) => ctx.win.setTitle(t), navigate: ctx.navigate });
-    editor.getText = () => editor.paper.innerText;
-    editor.paper.focus();
+    if (!area.viva()) return null;
+    clear(no);
+    if (id === 'sheet') return createPlanilha(no, opc);
+    const ed = createDocumento(no, opc);
+    ed.getText = () => ed.paper.innerText; ed.focus = () => ed.paper.focus();
+    return ed;
   }
-  async function openSheet(path) {
-    if (motor) {
-      try {
-        const { criarPlanilha } = await import('./planilha/tela.js');
-        const novo = await criarPlanilha(box, { path, onTitle: (t) => ctx.win.setTitle(t), navigate: ctx.navigate, sair: () => sair() });
-        if (fechada) return void novo.fechar();
-        editor = novo; editor.focus(); return;
-      } catch (e) { toast(`O motor da Planilha não abriu: ${errMsg(e)}`, true); }
-    }
-    clear(box);
-    editor = createPlanilha(box, { path, onTitle: (t) => ctx.win.setTitle(t) });
-    editor.focus();
-  }
-  async function openSlides(path) {
-    try {
-      const { criarApresentacao } = await import('./apresentacao/tela.js');
-      const novo = await criarApresentacao(box, { path, onTitle: (t) => ctx.win.setTitle(t), navigate: ctx.navigate, sair: () => sair() });
-      if (fechada) return void novo.fechar();
-      editor = novo; editor.focus();
-    } catch (e) { toast(`O motor da Apresentação não abriu: ${errMsg(e)}`, true); home(); }
-  }
-  async function openPdf(path) {
-    try {
-      const { criarPdf } = await import('./pdf.js');
-      const novo = await criarPdf(box, { path, onTitle: (t) => ctx.win.setTitle(t), sair: () => sair() });
-      if (fechada) return void novo.fechar();
-      editor = novo; editor.focus();
-    } catch (e) { toast(`O PDF não abriu: ${errMsg(e)}`, true); home(); }
-  }
-  const openAny = (path) => (PDF_RE.test(path) ? openPdf(path) : SLIDE_RE.test(path) ? openSlides(path) : SHEET_RE.test(path) ? openSheet(path) : openDoc(path));
+  const tipo = (p) => (PDF_RE.test(p) ? 'pdf' : SLIDE_RE.test(p) ? (motor ? 'slides' : null) : SHEET_RE.test(p) ? 'sheet' : (motor ? DOC_RE : /\.docx$/i).test(p) ? 'doc' : null);
 
-  function home() {
-    editor = null;
-    ctx.win.setTitle('');
-    clear(box).append(el('div', { class: 'office-home' },
-      el('h2', { text: 'Escritório' }),
+  const abrirArquivo = (path) => { const t = tipo(path); if (t) suite.novo(t, path); else toast(motor ? 'O Escritório não abre este formato.' : 'Este formato precisa do motor do Escritório, que roda no macOS.', true); };
+
+  function home(no) {
+    no.append(
+      el('div', { class: 'office-topo' }, el('h2', { text: 'Escritório' }), el('button', { class: 'btn', text: 'Abrir…', onclick: async () => {
+        const path = await pickFile([{ name: 'Documentos, planilhas, apresentações e PDFs', extensions: [...(motor ? [...DOC_EXT, ...SLIDE_EXT] : ['docx']), ...SHEET_EXT, 'pdf'] }]).catch(() => null);
+        if (path) abrirArquivo(path);
+      } })),
       // o que precisa do motor aparece mesmo sem ele, desabilitado e com o motivo na etiqueta e na dica: sumir sem explicar parecia
       // defeito (decisão #170); os dois parágrafos de explicação saíram a pedido de Felipe (#177)
-      el('div', { class: 'office-grid' }, ...MODULES.filter((m) => m.ready).map((m) => { const sem = m.motor && !motor; return el('button', {
+      el('div', { class: 'office-grid' }, ...MODULES.filter((m) => m.ready).map((m) => { const sem = semMotor(m); return el('button', {
         class: 'office-tile' + (sem ? ' soon' : ''), disabled: sem,
         'aria-label': sem ? `${m.name}: precisa do motor do Escritório` : m.id === 'pdf' ? 'Abrir um PDF' : `${m.id === 'doc' ? 'Novo' : 'Nova'} ${m.name}`,
         title: sem ? 'Precisa do motor do Escritório, que roda no macOS' : null,
-        onclick: () => (m.id === 'doc' ? openDoc(null) : m.id === 'sheet' ? openSheet(null) : m.id === 'slides' ? openSlides(null) : m.id === 'pdf' ? openPdf(null) : null),
+        onclick: () => suite.novo(m.id),
       }, svg(m.icon), el('strong', { text: m.name }), el('span', { class: 'muted', text: m.desc }),
       el('small', { class: 'tag', text: sem ? 'precisa do motor' : m.ext })); })),
-      el('div', { class: 'row', style: 'gap:8px;margin-top:18px' },
-        el('button', { class: 'btn', text: 'Abrir…', onclick: async () => {
-          const path = await pickFile([{ name: 'Documentos, planilhas, apresentações e PDFs', extensions: [...(motor ? [...DOC_EXT, ...SLIDE_EXT] : ['docx']), ...SHEET_EXT, 'pdf'] }]).catch(() => null);
-          if (path) openAny(path);
-        } }))));
+      listaRecentes({ filtro: { app: 'office' }, abrir: abrirArquivo, openApp: ctx.openApp }));
   }
 
   const p = ctx.payload?.path;
-  if (p && ((motor ? DOC_RE : /\.docx$/i).test(p) || SHEET_RE.test(p) || PDF_RE.test(p) || (motor && SLIDE_RE.test(p)))) openAny(p); else home();
+  if (p && tipo(p)) suite.novo(tipo(p), p); else suite.inicio();
 }
 
+/** ⌘W fecha o documento da frente quando há outros abertos; com um só, fecha a janela. */
+export const closeActiveTab = () => !!document.querySelector('.win.focused .office')?.excSuite?.fecharAtual();
 export function onOpen() {}
-export function unmount(ctx) { ctx?.fecharMotor?.(); }
+export function unmount(ctx) { ctx?.suite?.destruir(); }

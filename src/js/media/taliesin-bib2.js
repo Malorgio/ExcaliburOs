@@ -1,6 +1,6 @@
 // Biblioteca do Taliesin, parte 2 (decisão #114): Início (continuar), listas de reprodução, estatísticas, pastas da
 // biblioteca e miniaturas dos filmes (quadro desenhado pelo <video>, enviado ao Rust por corpo binário).
-import { invoke, fileSrc, midiaSrc } from '../api.js';
+import { invoke, fileSrc, midiaSrc, pickFile } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
 import { icon } from '../icons.js';
 import { fmtTempo, fmtLonga, itemFila } from './taliesin-core.js';
@@ -49,7 +49,7 @@ export function partes(c) {
     titulo.textContent = 'Listas';
     const ls = await invoke('tl_playlists').catch(() => []);
     acoes.append(el('button', { class: 'btn', text: 'Abrir .m3u…', onclick: async () => {
-      const f = await T.dialog.open({ filters: [{ name: 'Listas', extensions: ['m3u', 'm3u8'] }] }).catch(() => null);
+      const f = await pickFile([{ name: 'Listas', extensions: ['m3u', 'm3u8'] }]).catch(() => null);
       if (!f) return;
       try { const paths = await invoke('tl_m3u_load', { path: f }); if (!paths.length) return toast('Nenhum arquivo de mídia encontrado na lista.', true); p.tocar(paths.map(itemFila), 0); } catch (e) { toast(errMsg(e), true); }
     } }));

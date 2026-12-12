@@ -114,7 +114,7 @@ O detalhe de cada app, com limitações conhecidas, está em [`docs/STATUS.md`](
 ### Lazer
 | App | O que faz | Estado |
 |---|---|---|
-| **Gambito** | Xadrez com regras próprias, partidas contra motor local, análise, problemas e PGN | 🟢 · 🟡 jogo online |
+| **Xadrez** | Regras próprias, partidas contra motor local, análise, problemas e PGN | 🟢 · 🟡 jogo online |
 
 ## Desempenho medido
 

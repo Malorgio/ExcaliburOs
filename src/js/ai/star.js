@@ -1,5 +1,6 @@
 // AI Star: conversa em streaming com modelo local (Ollama) ou endpoint configurado pelo usuário.
 // O contexto enviado é sempre o que o usuário adicionou explicitamente (chips removíveis).
+import { icon } from '../icons.js';
 import { criarRosto, juntos } from './nova-rosto.js';
 import { invoke, listen, pickFile } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, fmtDate, encolhivel } from '../util.js';
@@ -29,7 +30,7 @@ export async function mount(root, ctx) {
   const rosto = juntos(criarRosto({ tamanho: 104 }));
   const ultimoPedido = () => S.msgs.findLast((m) => m.role === 'user')?.content || '';
 
-  const list = el('div', { class: 'list' });
+  const list = el('div', { class: 'list lado-so-aberta' });
   const model = el('select', { title: 'Modelo', 'aria-label': 'Modelo' });
   const badge = el('div', { class: 'ai-selo muted' });
   const msgs = el('div', { class: 'ai-msgs' });
@@ -83,7 +84,7 @@ export async function mount(root, ctx) {
     msgs, agentBox, conf, aiIn);
   root.append(el('div', { class: 'ai' },
     encolhivel(el('div', { class: 'ai-side' },
-      el('div', { style: 'padding:10px' }, el('button', { class: 'btn primary', style: 'width:100%', text: '+ Nova conversa', onclick: () => newConv() })), list), 'nova', 'as conversas'),
+      el('button', { class: 'btn primary ai-nova', 'aria-label': 'Nova conversa', onclick: () => newConv() }, icon('plus'), el('span', { class: 'lado-texto', 'aria-hidden': 'true', text: 'Nova conversa' })), list), 'nova', 'as conversas', { icones: true }),
     main));
 
   ctx.getText = () => S.msgs.map((m) => `${m.role === 'user' ? 'Você' : 'Nova'}: ${m.content}`).join('\n\n');

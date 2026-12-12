@@ -2,7 +2,7 @@
 import { el, errMsg, overlayHooks, usarCss } from '../util.js';
 import { invoke } from '../api.js';
 export { usarCss };
-import { APPS, APP_CSS, AUSENTES, iconSvg } from './registry.js';
+import { APPS, APP_CSS, AUSENTES } from './registry.js';
 
 
 export const bus = new EventTarget();
@@ -83,8 +83,8 @@ const area = () => layer.getBoundingClientRect();
 // ---------- janela maximizada (decisão #117): a barra da janela sobe para a faixa da Albion
 // A janela maximizada cobre também a faixa do alto; a barra dela fica com a altura da faixa: título e menu da janela à
 // esquerda (depois do semáforo do macOS), a notch no meio e os botões –/▢/× à direita. Assim o conteúdo começa logo
-// abaixo da faixa. A faixa é zona do sistema, como a barra de menus do Mac com notch: ali só a identidade do app (ícone,
-// nome e menu) e, do outro lado da notch, o documento e os controles. As ferramentas do app ficam DENTRO da janela, na
+// abaixo da faixa. A faixa é zona do sistema, como a barra de menus do Mac com notch: ali só o documento
+// aberto e os controles, do lado direito da notch (decisão #228). As ferramentas do app ficam DENTRO da janela, na
 // altura normal (decisão #139: subir as barras para a faixa espremia tudo em 22 px colado na notch).
 const raiz = document.documentElement;
 if (/Mac/.test(navigator.platform || navigator.userAgent)) raiz.classList.add('mac'); // reserva o lugar do semáforo
@@ -110,21 +110,22 @@ function medirBarra(w) {
   w.el.style.setProperty('--wb-meio', (n?.width ? Math.round(n.width + 32) : 140) + 'px');
 }
 
-/** Menu da janela (botão ao lado do título, na barra da janela maximizada): menus do app e os comandos da janela. */
-async function menuJanela(w, botao) {
+/** Clique direito na barra da janela: menus do app (também no ícone da Dock) e os comandos da janela. Na maximizada não há
+ *  mais botão com o nome do app e a seta: Felipe pediu para tirar de todas (decisão #228). */
+async function menuJanela(w, e) {
+  e.preventDefault();
+  const { clientX, clientY } = e;
   const { popMenu } = await import('../desktop/menu.js');
   let doApp = [];
   try { doApp = (typeof w.ctx?.menus === 'function' && w.ctx.menus()) || []; } catch { doApp = []; }
-  const r = botao.getBoundingClientRect();
-  botao.setAttribute('aria-expanded', 'true');
-  popMenu(r.left, r.bottom + 4, [
+  popMenu(clientX, clientY, [
     ...doApp, ...(doApp.length ? ['sep'] : []),
     { label: w.state === 'max' ? 'Restaurar o tamanho' : 'Maximizar', kbd: '⌃⌘↑', action: () => toggleMax(w.id) },
     { label: 'Minimizar', kbd: '⌘M', action: () => minimize(w.id) },
     { label: 'Modo foco', kbd: '⌃⌘F', checked: !!w.foco, action: () => alternarFoco(w.id) },
     'sep',
     { label: 'Fechar', kbd: '⌘W', action: () => close(w.id) },
-  ], { onClose: () => botao.setAttribute('aria-expanded', 'false') });
+  ]);
 }
 
 // ids antigos: `home` virou parte da Avalon (`browser`)
@@ -176,14 +177,11 @@ export function open(appId, opts = {}) {
   const id = 'w' + seq++;
   const titleEl = el('div', { class: 'win-title', text: app.title });
   const body = el('div', { class: 'win-body' });
-  // maximizada, o ícone do app fica no lugar do nome, junto da seta do menu (decisão #133)
-  const icoApp = el('span', { class: 'wb-ico', 'aria-hidden': 'true' }); icoApp.innerHTML = iconSvg(appId); // SVG estático do registro
-  const bMenu = el('button', { class: 'wb-menu', type: 'button', title: `${app.title}: menu da janela`, 'aria-label': `Menu da janela ${app.title}`, 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: (e) => menuJanela(win, e.currentTarget) }, icoApp, el('span', { class: 'wb-nome', text: app.title }));
   // maximizada, o documento aberto (o que o app passa em setTitle) fica do outro lado da notch, antes dos controles
   const docEl = el('div', { class: 'wb-doc' });
   const bZ = el('button', { class: 'z', title: 'Maximizar (⌃⌘↑)', 'aria-label': 'Maximizar', onclick: () => toggleMax(id) });
   const bar = el('div', { class: 'win-bar' },
-    el('div', { class: 'wb-esq' }, titleEl, bMenu),
+    el('div', { class: 'wb-esq' }, titleEl),
     el('div', { class: 'wb-meio', 'aria-hidden': 'true' }),
     el('div', { class: 'wb-dir' }, docEl,
       el('div', { class: 'win-ctl' },
@@ -200,6 +198,7 @@ export function open(appId, opts = {}) {
   layer.append(node);
   node.addEventListener('pointerdown', () => focus(id), true);
   bar.addEventListener('pointerdown', (e) => startDrag(e, win));
+  bar.addEventListener('contextmenu', (e) => { if (!e.target.closest(INTERATIVO)) menuJanela(win, e); });
   bar.addEventListener('dblclick', (e) => { if (!e.target.closest(INTERATIVO)) toggleMax(id); });
   node.querySelectorAll('.rz').forEach((r) => r.addEventListener('pointerdown', (e) => startResize(e, win, r.dataset.d)));
 

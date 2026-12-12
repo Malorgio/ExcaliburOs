@@ -23,7 +23,7 @@
 .lv-ultimo { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border); text-align: left; color: var(--text); flex: none; }
 .lv-ultimo:hover { background: var(--s2); }
 .lv-ultimo-capa { width: 44px; height: 60px; flex: none; border-radius: 3px; overflow: hidden; box-shadow: var(--shadow-raise); }
-.lv-ultimo-capa img { width: 100%; height: 100%; object-fit: cover; display: block; } .lv-ultimo-capa .lv-gen { padding: 4px; } .lv-ultimo-capa .lv-gen strong { font-size: 7px; } .lv-ultimo-capa .lv-gen span { display: none; }
+.lv-ultimo-capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lv-ultimo-txt { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
 .lv-ultimo-txt strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lv-ultimo-txt .muted { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lv-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -43,7 +43,7 @@
 .lv-row:hover { background: var(--s2); } .lv-row.missing { opacity: .45; }
 .lv-row + .lv-row { border-top: 1px solid var(--border); }
 .lv-row-capa { width: 36px; height: 54px; border-radius: 2px 4px 4px 2px; overflow: hidden; box-shadow: var(--shadow-raise); }
-.lv-row-capa img { width: 100%; height: 100%; object-fit: cover; display: block; } .lv-row-capa .lv-gen { padding: 3px; } .lv-row-capa .lv-gen strong { font-size: 6px; } .lv-row-capa .lv-gen span { display: none; }
+.lv-row-capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lv-row-tit { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
 .lv-row-tit strong, .lv-row-tit .muted, .lv-row-col { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lv-row-tit strong { font-size: 13px; } .lv-row-tit .muted, .lv-row-col, .lv-row-fmt { font-size: 12px; }
 @media (max-width: 760px) { .lv-estante { grid-template-columns: 200px minmax(0, 1fr); } .lv-row { grid-template-columns: 36px minmax(0, 1fr) 110px; } .lv-row-col, .lv-row-fmt { display: none; } }
@@ -55,9 +55,10 @@
 .lv-cover { position: relative; aspect-ratio: 2 / 3; border-radius: 4px 8px 8px 4px; overflow: hidden; box-shadow: var(--shadow-menu); transition: transform .15s; }
 .lv-book:hover .lv-cover { transform: translateY(-3px); } .lv-book:focus-visible { outline: none; } .lv-book:focus-visible .lv-cover { outline: 3px solid var(--ac-text); }
 .lv-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.lv-gen { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 14px 12px; box-sizing: border-box; color: #fff;
-  background: linear-gradient(160deg, hsl(var(--h) 45% 38%), hsl(calc(var(--h) + 30) 50% 22%)); font-family: Georgia, serif; }
-.lv-gen strong { font-size: 15px; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; } .lv-gen span { font-size: 11px; opacity: .85; }
+/* livro sem nenhuma imagem no arquivo: folha de rosto simples, sem cor inventada (decisão #224) */
+.lv-gen { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 16px 14px; box-sizing: border-box; color: var(--fg); background: var(--s1); border: 1px solid var(--border); border-radius: inherit; font-family: Georgia, serif; }
+.lv-gen strong { font-size: 16px; font-weight: 600; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; } .lv-gen > span:not(.lv-ic) { font-size: 12px; color: var(--dim); }
+.lv-gen.mini { padding: 0; align-items: center; justify-content: center; color: var(--dim); }
 .lv-fmt { position: absolute; bottom: 6px; right: 6px; font: 700 9.5px/1 system-ui; font-style: normal; padding: 3px 5px; border-radius: 3px; color: #fff; background: rgba(0,0,0,.65); }
 .lv-prog { height: 3px; border-radius: 2px; background: var(--s2); overflow: hidden; } .lv-prog i { display: block; height: 100%; background: var(--accent); }
 .lv-reader { flex: 1; display: flex; flex-direction: column; min-height: 0; height: 100%; outline: none; }
@@ -80,6 +81,3 @@
 .lv-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff3; }
 .lv-pdf { flex: 1; width: 100%; border: 0; }
 
-/* vindo do refinamentos.css (pacote de design dez/2026) */
-/* Livreiro: capas geradas (sem imagem) em tons mais sóbrios */
-.lv-gen { filter: saturate(.55) brightness(.9); }

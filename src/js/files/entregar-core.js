@@ -19,7 +19,7 @@ export const RECEBE = {
   code: { serve: ou((i) => i.is_dir, cat('texto', 'markdown', 'codigo', 'html'), exts('csv')), verbo: 'Abrir no Código', abre: true },
   git: { serve: (i) => i.is_dir, verbo: 'Abrir em Repositórios', abre: true },
   torrents: { serve: cat('torrent'), verbo: 'Baixar em Torrents', abre: true },
-  chess: { serve: exts('pgn'), verbo: 'Abrir no Gambito', abre: true },
+  chess: { serve: exts('pgn'), verbo: 'Abrir no Xadrez', abre: true },
   ai: { serve: ou(cat('texto', 'markdown', 'codigo', 'html', 'pdf'), exts('csv')), verbo: 'Usar como contexto da Nova' },
   notes: { serve: cat('texto', 'markdown'), verbo: 'Criar uma nota com o conteúdo' },
   agenda: { serve: exts('ics'), verbo: 'Importar na Agenda' },

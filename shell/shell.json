@@ -47,6 +47,9 @@
     "js/dev/selftest.js",
     "js/dock/dock-core.js",
     "js/dock/dock.js",
+    "js/files/escolher-core.js",
+    "js/files/escolher.js",
+    "js/files/recentes.js",
     "js/icons.js",
     "js/util.js",
     "js/windows/registry.js",
@@ -71,7 +74,15 @@
     "styles/windows.css"
   ],
   "compartilhado": [
+    "js/cofre-ui.js",
+    "js/desktop/mesa-core.js",
+    "js/desktop/mesa.js",
     "js/export.js",
+    "js/files/arquivos.js",
+    "js/files/entregar-core.js",
+    "js/files/entregar.js",
+    "js/files/icons.js",
+    "js/files/recentes-ui.js",
     "js/fonts/fonte-core.js",
     "js/fonts/fonts-load.js",
     "js/md.js",
@@ -80,8 +91,15 @@
     "js/office/doc-model.js",
     "js/settings/usb-core.js",
     "js/share.js",
+    "js/suite.js",
     "js/workspace/controle-core.js",
     "styles/apps/share.css",
-    "styles/sob-demanda/lateral.css"
+    "styles/folha.css",
+    "styles/sob-demanda/icones-grandes.css",
+    "styles/sob-demanda/lateral.css",
+    "styles/sob-demanda/mesa.css",
+    "styles/sob-demanda/rapida.css",
+    "styles/sob-demanda/recentes.css",
+    "styles/sob-demanda/suite.css"
   ]
 }

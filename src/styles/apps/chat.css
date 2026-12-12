@@ -29,12 +29,10 @@
 .ar-grupo { display: flex; align-items: center; justify-content: space-between; padding: 10px 6px 2px; font-size: 12px; color: var(--muted); font-weight: 600; }
 .ar-grupo button { width: 22px; height: 22px; padding: 0; border-radius: 6px; color: var(--muted); background: transparent; font-size: 16px; line-height: 1; }
 .ar-grupo button:hover { background: var(--s2); color: var(--text); }
-.ar-item { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 5px 8px; border-radius: 7px; text-align: left; background: transparent; color: var(--muted); font-size: 13.5px; }
-.ar-item:hover { background: var(--s2); color: var(--text); }
-.ar-item.sel { background: var(--accent-soft); color: var(--text); }
-.ar-item.nlido { color: var(--text); font-weight: 700; }
+.ar-item { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 5px 8px; border-radius: 10px; text-align: left; background: transparent; font-size: 13px; }
+.ar-item svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; flex: none; width: 20px; height: 20px; stroke-width: 1.5; }
+:root .ar-item.nlido { font-weight: 700; }
 .ar-item .nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ar-item .sig { width: 16px; text-align: center; flex: none; opacity: .8; }
 .ar-item .ar-qtd { font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; display: grid; place-items: center; background: var(--ac); color: var(--ac-ink, #fff); }
 .ar-side-pe { margin-top: auto; padding-top: 10px; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--border); }
 

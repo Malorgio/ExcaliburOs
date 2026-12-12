@@ -14,50 +14,49 @@ const I = {
   notes: '<path d="M19.5 12.5v-5a3 3 0 0 0-3-3h-9a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h5a2 2 0 0 0 1.4-.6l5-5a2 2 0 0 0 .6-1.4z"/><path d="M13.5 19.3v-2.8a2 2 0 0 1 2-2h2.8"/>',
   // Leitor: livro aberto (desenho de Sari Braga, Noun Project), redesenhado na grade 24 com traço 1.5
   reader: '<path d="M4 5L12 8.4L20 5V15.3C20 17.3 17.2 19.6 12 19.6C6.8 19.6 4 17.3 4 15.3Z"/><path d="M12 8.4V19.6"/>',
-  editor: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  editor: '<path d="M5 19l.8-3.3a2 2 0 0 1 .5-.9l8.9-8.9a2 2 0 0 1 2.8 0l.1.1a2 2 0 0 1 0 2.8l-8.9 8.9a2 2 0 0 1-.9.5z"/>',
   // Typo (gerenciador de fontes; código `fonte`): T com serifa
-  typeface: '<path d="M5 8V5h14v3M12 5v14.5M9 19.5h6"/>',
-  office: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
-  studio: '<path d="M12 20l-5.5-9.5L9 4h6l2.5 6.5z"/><circle cx="12" cy="11" r="1.4"/><path d="M12 12.5V20"/>',
+  typeface: '<path d="M5.5 8V6.5A1.5 1.5 0 0 1 7 5h10a1.5 1.5 0 0 1 1.5 1.5V8"/><path d="M12 5v14M9.5 19h5"/>',
+  office: '<rect x="5" y="4" width="14" height="16" rx="3"/><path d="M9 9h6M9 12.5h6M9 16h3"/>',
+  studio: '<path d="M11 19.1l-4.7-7.4a2 2 0 0 1-.2-1.8l1.7-4.6A2 2 0 0 1 9.7 4h4.6a2 2 0 0 1 1.9 1.3l1.7 4.6a2 2 0 0 1-.2 1.8L13 19.1a1.2 1.2 0 0 1-2 0z"/><circle cx="12" cy="10.5" r="1.6"/><path d="M12 12.1v7.3"/>',
   agenda: '<rect x="4.5" y="5.5" width="15" height="14" rx="3"/><path d="M4.5 10h15M8.5 3.5V7M15.5 3.5V7"/>',
-  mosaic: '<rect x="3.5" y="3.5" width="7" height="10" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="6" rx="1.5"/><rect x="3.5" y="16.5" width="7" height="4" rx="1.5"/><rect x="13.5" y="12.5" width="7" height="8" rx="1.5"/>',
+  mosaic: '<rect x="4" y="4" width="6.5" height="8.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="5.5" rx="2"/><rect x="4" y="15.5" width="6.5" height="4.5" rx="1.8"/><rect x="13.5" y="12.5" width="6.5" height="7.5" rx="2"/>',
   cloud: '<path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.6 4.5 4.5 0 0 0 7 18.5z"/>',
   // Livreiro: livro fechado (≠ Leitor, que é o livro aberto)
-  library: '<path d="M5 18.5V6a3 3 0 0 1 3-3h11v13H7.5a2.5 2.5 0 0 0 0 5H19v-5"/>',
+  library: '<path d="M5.5 17.7V6.5A2.5 2.5 0 0 1 8 4h9a1.5 1.5 0 0 1 1.5 1.5v10H7.7a2.2 2.2 0 0 0 0 4.5h9.8a1 1 0 0 0 1-1v-3.5"/>',
   mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M7.5 9.5l4.5 3 4.5-3"/>',
   chat: '<path d="M20 11.5c0 3.9-3.6 7-8 7-1.1 0-2.1-.2-3-.5l-4.5 1.5 1.3-3.4C4.7 14.8 4 13.2 4 11.5c0-3.9 3.6-7 8-7s8 3.1 8 7z"/>',
-  meet: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
-  // Taliesin (player): reproduzir
-  // Taliesin: reproduzir com as cordas da harpa do bardo
-  player: '<path d="M5.5 5.7a1.8 1.8 0 0 1 2.7-1.55l11 6.3a1.8 1.8 0 0 1 0 3.1l-11 6.3a1.8 1.8 0 0 1-2.7-1.55z"/><path d="M9.3 8.4v7.2M12.6 10.1v3.8"/>',
+  meet: '<rect x="3.5" y="6.5" width="11.5" height="11" rx="3"/><path d="M15 10.9l3.9-2.3a1 1 0 0 1 1.6.9v5a1 1 0 0 1-1.6.9L15 13.1"/>',
+  // Taliesin (player): reproduzir, só o triângulo de cantos suaves
+  player: '<path d="M6.5 6.2a1.9 1.9 0 0 1 2.9-1.65l9 5.8a1.95 1.95 0 0 1 0 3.3l-9 5.8a1.9 1.9 0 0 1-2.9-1.65z"/>',
   // Cofre (código `bainha`): porta com fechadura. Id `vault` mantido.
-  vault: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="10.5" r="2"/><path d="M12 12.5V16"/>',
-  privacy: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+  vault: '<rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/><circle cx="12" cy="10.6" r="1.9"/><path d="M12 12.5v3"/>',
+  privacy: '<path d="M11.3 4.1a2 2 0 0 1 1.4 0l5 1.8A2 2 0 0 1 19 7.8v4.1c0 4.1-2.7 6.9-7 8.2-4.3-1.3-7-4.1-7-8.2V7.8a2 2 0 0 1 1.3-1.9z"/><path d="M9.2 12l2 2 3.6-3.8"/>',
   // engrenagem de 6 dentes largos, cantos suaves
   settings: '<path d="M8.96 6.59Q9.57 6.24 9.67 5.46L9.74 4.99Q9.84 4.19 10.64 4.19L13.36 4.19Q14.16 4.19 14.26 4.99L14.33 5.46Q14.43 6.24 15.04 6.59L15.17 6.67Q15.77 7.02 16.5 6.71L16.95 6.53Q17.68 6.23 18.07 6.91L19.44 9.28Q19.84 9.97 19.21 10.45L18.83 10.75Q18.2 11.23 18.2 11.92L18.2 12.08Q18.2 12.77 18.83 13.25L19.21 13.55Q19.84 14.03 19.44 14.72L18.07 17.09Q17.68 17.77 16.95 17.47L16.5 17.29Q15.77 16.98 15.17 17.33L15.04 17.41Q14.43 17.76 14.33 18.54L14.26 19.01Q14.16 19.81 13.36 19.81L10.64 19.81Q9.84 19.81 9.74 19.01L9.67 18.54Q9.57 17.76 8.96 17.41L8.83 17.33Q8.23 16.98 7.5 17.29L7.05 17.47Q6.32 17.77 5.93 17.09L4.56 14.72Q4.16 14.03 4.79 13.55L5.17 13.25Q5.8 12.77 5.8 12.08L5.8 11.92Q5.8 11.23 5.17 10.75L4.79 10.45Q4.16 9.97 4.56 9.28L5.93 6.91Q6.32 6.23 7.05 6.53L7.5 6.71Q8.23 7.02 8.83 6.67z"/><circle cx="12" cy="12" r="2.6"/>',
   trash: '<path d="M4.5 7h15M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M6.5 7l.8 10.7A2.5 2.5 0 0 0 9.8 20h4.4a2.5 2.5 0 0 0 2.5-2.3L17.5 7"/>',
   // Código: chaves de código </> na grade 24
-  code: '<path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5"/><path d="M13.5 5l-3 14"/>',
+  code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/><path d="M13.3 5.8l-2.6 12.4"/>',
   // Repositórios: ramificação (branch) do git na grade 24
-  git: '<circle cx="6.5" cy="5.5" r="2"/><circle cx="6.5" cy="18.5" r="2"/><circle cx="17.5" cy="7.5" r="2"/><path d="M6.5 7.5v9"/><path d="M17.5 9.5c0 4.5-5 4-9.6 7.6"/>',
+  git: '<circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="8" r="2"/><path d="M7 8v8"/><path d="M17 10c0 3-2.2 3.7-5.2 4.1-2 .3-3.6.8-4.3 2"/>',
   // Camelot (gestão da empresa, decisão #144): escudo com ameias no alto, um contorno só, no traço limpo do
   // Acervo, da Nova e do Avalon (desenho próprio; pedido de Felipe em 2026-12-08)
-  camelot: '<path d="M4.5 4.5h3V7h3V4.5h3V7h3V4.5h3V12c0 4.3-3.2 7-7.5 8.5C7.7 19 4.5 16.3 4.5 12z"/>',
+  camelot: '<path d="M5.5 4.5h1.4a.9.9 0 0 1 .9.9V6a1 1 0 0 0 1 1h.7a1 1 0 0 0 1-1v-.6a.9.9 0 0 1 .9-.9h1.2a.9.9 0 0 1 .9.9V6a1 1 0 0 0 1 1h.7a1 1 0 0 0 1-1v-.6a.9.9 0 0 1 .9-.9h1.4a1 1 0 0 1 1 1V12c0 4.3-3.2 7-7.5 8.5C7.7 19 4.5 16.3 4.5 12V5.5a1 1 0 0 1 1-1z"/>',
   // Operador (hoje módulos do Camelot): maleta na grade 24
-  ops: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M3 12.5h18"/><path d="M11 12.5v1.5h2v-1.5"/>',
+  ops: '<rect x="4" y="7.5" width="16" height="12" rx="3"/><path d="M9 7.5v-1a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1"/><path d="M4 12.8h16"/>',
   // Hub (CRM): pessoas
   hub: '<circle cx="9" cy="8" r="3.5"/><path d="M2.75 19.5c.3-3.7 2.8-5.75 6.25-5.75s5.95 2.05 6.25 5.75"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.8 14.2c2 .8 3.25 2.65 3.45 5.3"/>',
-  torrents: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  torrents: '<path d="M12 4.5v10M7.8 10.5L12 14.7l4.2-4.2M5.5 19h13"/>',
   expenses: '<rect x="3.5" y="6" width="17" height="13" rx="3"/><path d="M20.5 10.5H16a2 2 0 0 0 0 4h4.5"/>',
-  // Gambito: o peão, a peça que se sacrifica num gambito
-  chess: '<circle cx="12" cy="7.2" r="3.75"/><path d="M10 10.4c0 3.1-1.1 5.3-3.6 7.1h11.2c-2.5-1.8-3.6-4-3.6-7.1"/><path d="M4.75 20.5h14.5"/>',
-  // USB: o conector com as três pontas do símbolo USB
-  usb: '<path d="M12 3v14.5"/><circle cx="12" cy="19" r="2"/><path d="M12 13l-4.5-3V7.5M12 11l4.5-2.5V6"/><path d="M10.5 4.5L12 3l1.5 1.5"/><circle cx="7.5" cy="6.5" r="1"/><rect x="15.5" y="4.5" width="2" height="2"/>',
+  // Xadrez: o cavalo, num contorno só (desenho próprio)
+  chess: '<path d="M8.4 17.2c0-2.6 1.4-4.1 3.1-5.6.9-.8 1.3-1.5 1.2-2.5-.9.9-1.9 1.2-2.9 1.3-.5.1-.8.4-1.1.7-.5.5-1.2.5-1.7 0l-.6-.6c-.5-.5-.5-1.1-.2-1.7.8-1.2 1.3-2.2 1.7-3.2.5-1.2 1.3-1.9 2.4-2.2l.3-1c.1-.5.6-.6.9-.3l1.3 1.2c3.5.5 5.5 3.3 5.4 6.9-.1 2.7-.6 4.8-1.5 7z"/><path d="M7 20.3h11.2"/>',
+  // USB: um pendrive
+  usb: '<rect x="7" y="9.5" width="10" height="11" rx="3"/><path d="M9.5 9.5V5A1.5 1.5 0 0 1 11 3.5h2A1.5 1.5 0 0 1 14.5 5v4.5"/><path d="M12 13.5v3"/>',
   // Rede: três aparelhos ligados a um ponto
-  rede: '<circle cx="12" cy="5.5" r="2.5"/><circle cx="5" cy="18.5" r="2.5"/><circle cx="19" cy="18.5" r="2.5"/><path d="M12 8v4.5M12 12.5l-5.3 4.2M12 12.5l5.3 4.2"/>',
+  rede: '<circle cx="12" cy="6" r="2.4"/><circle cx="6" cy="17.8" r="2.4"/><circle cx="18" cy="17.8" r="2.4"/><path d="M10.9 8.2L7.1 15.6M13.1 8.2l3.8 7.4"/>',
   // Guia: ponto de interrogação num círculo
-  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.6v.5"/><path d="M12 17h.01"/>',
-  fluxo: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8v8M12 8v4.5M15.5 8v6"/>',
+  help: '<circle cx="12" cy="12" r="8.2"/><path d="M9.7 9.7a2.3 2.3 0 1 1 3.4 2c-.7.4-1.1.9-1.1 1.6"/><path d="M12 16.2h.01"/>',
+  fluxo: '<rect x="4" y="4.5" width="16" height="15" rx="3.5"/><path d="M8.4 8.5v7M12 8.5v3.8M15.6 8.5v5.4"/>',
 };
 
 const app = (title, icon, load, size, extra = {}) => ({ title, icon: I[icon], load, size, single: true, dock: true, group: 0, ...extra });
@@ -85,7 +84,7 @@ export const APPS = {
   cloud: app('Nuvem', 'cloud', () => import('../files/nuvem.js'), [760, 640], { group: 2, dock: false }),
   fluxo: app('Fluxo', 'fluxo', () => import('../workspace/fluxo.js'), [1100, 680], { group: 2 }),
   agenda: app('Agenda', 'agenda', () => import('../workspace/agenda.js'), [1100, 720], { group: 2 }),
-  chess: app('Gambito', 'chess', () => import('../games/gambito.js'), [1120, 760], { group: 2 }),
+  chess: app('Xadrez', 'chess', () => import('../games/xadrez.js'), [1160, 760], { group: 2 }),
   expenses: app('Controle', 'expenses', () => import('../workspace/controle.js'), [1000, 720], { group: 2 }),
   mail: app('Courier', 'mail', () => import('../communication/mail.js'), [980, 640], { group: 3 }),
   chat: app('Arauto', 'chat', () => import('../communication/arauto.js'), [1040, 660], { group: 3 }), // ex-Morse (#152): mesmo id e mesmo ícone

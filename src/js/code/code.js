@@ -2,7 +2,7 @@
 // src/vendor/monaco — nada de CDN. Barra de atividades, Explorador, Pesquisar, abas com "não salvo", editor dividido,
 // Paleta de Comandos (⇧⌘P), Ir para arquivo (⌘P), barra de status e os menus do VS Code em pt-BR.
 // Disco: code.rs (ler, criar, listar, buscar) + files.rs (salvar atômico, renomear, Lixeira), tudo por files::scoped().
-import { invoke } from '../api.js';
+import { invoke, pickFolder } from '../api.js';
 import { usarCss, el, clear, toast, errMsg, confirmBox, overlayHooks, abrirModal, fecharModal, ask } from '../util.js';
 usarCss('sob-demanda/lateral'); // trilha lateral no padrão comum (decisão #192)
 import { popMenu } from '../desktop/menu.js';
@@ -218,7 +218,7 @@ export async function mount(root, ctx) {
   // ---------- pasta aberta
   async function openFolder(path) {
     if (!path) {
-      try { path = await T.dialog.open({ directory: true, title: 'Abrir Pasta' }); } catch { path = null; }
+      try { path = await pickFolder('Abrir pasta'); } catch { path = null; }
       if (!path) return;
     }
     S.root = path.replace(/\/+$/, ''); S.children.clear(); S.open = new Set([S.root]); S.files = null; S.search.res = null;

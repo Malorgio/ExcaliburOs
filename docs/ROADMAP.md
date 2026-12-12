@@ -9,7 +9,9 @@ desempenho novos entram em [`PERF.md`](PERF.md).
 
 ---
 
-## Onde estamos: 0.1 · prévia de desenvolvimento
+## Onde estamos: instalador 0.2.0 · prévia de desenvolvimento
+
+O número do instalador segue o SemVer e sobe a cada entrega (`docs/VERSOES.md`); os títulos abaixo são metas, não números de instalador.
 
 A base está pronta e verificada no app real:
 
@@ -19,7 +21,7 @@ A base está pronta e verificada no app real:
 - **Escritório** com Documento, Planilha e Apresentação sobre motores dedicados, isolados num processo com sandbox.
 - **Estúdio** com Foto, Vetor e Página.
 - **Segurança**: abas web sem nenhuma permissão, caminhos confinados à pasta pessoal, segredos só no Cofre, zero telemetria.
-- **Qualidade**: 269 testes Rust, 250 testes JS e 119 passos de autoteste de ponta a ponta; integração contínua a cada push.
+- **Qualidade**: 323 testes Rust, 380 testes JS e 146 passos de autoteste de ponta a ponta; integração contínua a cada push.
 
 O que separa a prévia de uma versão pública é **distribuição** e **validação com contas e aparelhos reais**.
 
@@ -112,7 +114,7 @@ Unidades móveis com segurança, no macOS, no Windows e no Linux.
 | Fundação | Compilação, design system unificado, temas claro/escuro, catálogo de apps |
 | Leveza | CSS por app (boot com 37,6 KB), consultas só com a janela visível, hibernação de abas, motores sob demanda, build leve de 9,3 MB |
 | Segurança | Zero `unwrap()` fora de testes, permissões mínimas, escopo de arquivos por arquivo, abas web isoladas |
-| Apps | Navegador, arquivos, Cofre, Escritório, Estúdio, Notas, Agenda, Fluxo, Controle, Camelot (antigos Operador e Hub), Código, Repositórios, Gambito, Taliesin, Livreiro, Torrents |
+| Apps | Navegador, arquivos, Cofre, Escritório, Estúdio, Notas, Agenda, Fluxo, Controle, Camelot (antigos Operador e Hub), Código, Repositórios, Xadrez, Taliesin, Livreiro, Torrents |
 | Processo | Integração contínua com build de release e limite de tamanho do binário; autoteste no app real a cada entrega |
 
 O histórico completo das decisões está em [`DECISIONS.md`](DECISIONS.md).

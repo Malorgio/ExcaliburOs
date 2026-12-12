@@ -12,6 +12,7 @@ import { MENUS, CAIXAS, parametros } from './menus.js';
 import { formatarCelulas } from './formatar.js';
 import { criarGrade, a1, faixaA1 } from './grade.js';
 import { paraPt, paraMotor, entrada, nomePt, erroPt } from './formula.js';
+import { lembrar } from '../../files/recentes.js';
 
 export const ABRE = ['xlsx', 'xlsm', 'xltx', 'xlsb', 'xls', 'ods', 'csv', 'tsv'];
 export const telas = new WeakMap(); // o autoteste lê o estado por aqui
@@ -512,7 +513,7 @@ export async function criarPlanilha(root, opts = {}) {
         for (;;) { try { r = await m.chamar('file.open', { path: p, ...(senha ? { password: senha } : {}) }); break; } catch (e) { if (!/senha/i.test(errMsg(e))) throw e; senha = await pedirSenha(path); if (!senha) return false; } }
         if (r?.warnings?.length) toast('O arquivo abriu, mas alguns recursos não são mantidos.');
       } else { await m.chamar('file.new'); await m.chamar('novo'); if (modelo) await montar(MODELOS[modelo]); }
-      S.caminho = path; S.obj = null; S.copia = null; S.setas = []; S.chAbas = ''; grade.limpa();
+      S.caminho = path; lembrar(path, 'office'); S.obj = null; S.copia = null; S.setas = []; S.chAbas = ''; grade.limpa();
       await grade.atualizar(true); foco();
       return true;
     } catch (e) { toast(errMsg(e), true); if (!S.e) { await m.chamar('file.new', {}); await grade.atualizar(); } return false; }
@@ -527,7 +528,7 @@ export async function criarPlanilha(root, opts = {}) {
     if (!(await confirmar(0, 0))) return false;
     let p = S.caminho;
     if (como || !p || !/\.(xlsx|csv|tsv)$/i.test(p)) { p = await pickSave(base() + '.xlsx', [{ name: 'Pasta de trabalho do Excel', extensions: ['xlsx'] }, { name: 'CSV', extensions: ['csv'] }]).catch(() => null); if (!p) return false; if (!/\.(xlsx|csv|tsv)$/i.test(p)) p += '.xlsx'; }
-    try { const r = await m.exportar('file.saveAs', {}, p); S.caminho = p; await grade.atualizar(); toast(r?.warnings?.length ? 'Planilha salva. Este formato não guarda tudo: prefira .xlsx.' : 'Planilha salva.'); return true; } catch (e) { toast(errMsg(e), true); return false; }
+    try { const r = await m.exportar('file.saveAs', {}, p); S.caminho = p; lembrar(p, 'office'); await grade.atualizar(); toast(r?.warnings?.length ? 'Planilha salva. Este formato não guarda tudo: prefira .xlsx.' : 'Planilha salva.'); return true; } catch (e) { toast(errMsg(e), true); return false; }
   }
   async function exportar(ext, cmd) { const p = await pickSave(`${base()}.${ext}`, [{ name: ext.toUpperCase(), extensions: [ext] }]).catch(() => null); if (!p) return; try { await m.exportar(cmd, {}, p); toast('Arquivo exportado.'); } catch (e) { toast(errMsg(e), true); } }
   async function imprimir() { try { await m.imprimir('file.exportPdf', {}); } catch (e) { toast(errMsg(e), true); } }

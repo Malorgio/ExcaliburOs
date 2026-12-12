@@ -158,7 +158,8 @@ export function criarCasca(root, cfg, app) {
 
   // ---------- teclado e foco
   const janelaApp = root.closest('.win');
-  const ativa = () => (janelaApp ? janelaApp.classList.contains('focused') : true) && no.isConnected;
+  // dentro do Estúdio, o editor fora de vista fica `inert` (suite.js) e não escuta teclado, colar nem o menu do macOS
+  const ativa = () => (janelaApp ? janelaApp.classList.contains('focused') : true) && no.isConnected && !no.closest('[inert]');
   function focar() { if (!no.querySelector('.es-veu:not(.livre)') && !no.querySelector('[data-editando]')) foco.focus({ preventScroll: true }); }
   porAtalhos(cfg.menus, cfg.grupos, atalhosDe(cfg.id)); let tabela = tabelaAtalhos(cfg.menus, cfg.atalhos);
   function tecla(e) {
@@ -206,6 +207,7 @@ export function criarCasca(root, cfg, app) {
     redefinir() { lay = padrao(); guardar(); fecharFlut(); pintarDock(); },
     reatalhos() { tabela = tabelaAtalhos(cfg.menus, cfg.atalhos); pintarFerramentas(); },
     travar(v) { if (v !== undefined) { localStorage.setItem(K + '-trava', v ? '1' : ''); pintarDock(); } return travado(); },
+    ativar() { ajustarNativo(); if (ativa()) { atualizar(); focar(); } },
     destruir() {
       removeEventListener('keydown', tecla, true); removeEventListener('keyup', solta, true); removeEventListener('paste', colou, true);
       removeEventListener('focus', ajustarNativo); removeEventListener('blur', ajustarNativo); obs.disconnect(); ro.disconnect();
