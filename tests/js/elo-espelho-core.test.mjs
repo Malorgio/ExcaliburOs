@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { paraCelular, gesto, rolagem, teclaDoMac, migalhas, tamanho, filtrarApps } from '../../src/js/communication/elo-espelho-core.js';
+import { paraCelular, gesto, rolagem, teclaDoMac, migalhas, tamanho, filtrarApps, rotulosAparelhos, podeApagar } from '../../src/js/communication/elo-espelho-core.js';
 
 test('ponto na imagem vira pixel do celular', () => {
   const caixa = { left: 10, top: 20, width: 270, height: 600 };
@@ -37,4 +37,18 @@ test('migalhas, tamanho e filtro de apps', () => {
   const apps = [{ nome: 'Câmera', pacote: 'com.x.camera', sistema: true }, { nome: 'WhatsApp', pacote: 'com.whatsapp', sistema: false }];
   assert.deepEqual(filtrarApps(apps, '', false).map((a) => a.nome), ['WhatsApp']);
   assert.deepEqual(filtrarApps(apps, 'camera', true).map((a) => a.nome), ['Câmera']);
+});
+
+test('rótulo dos aparelhos desempata modelos iguais', () => {
+  const a = { serie: 'R58M12ABC', modelo: 'Pixel 8', wifi: false }, b = { serie: '192.168.0.5:37851', modelo: 'Pixel 8', wifi: true }, c = { serie: 'R58M99XYZ', modelo: 'Pixel 8', wifi: false };
+  assert.deepEqual(rotulosAparelhos([a, b]), ['Pixel 8 · cabo', 'Pixel 8 · Wi‑Fi']);
+  assert.deepEqual(rotulosAparelhos([a, c]), ['Pixel 8 · cabo (…2ABC)', 'Pixel 8 · cabo (…9XYZ)']);
+  assert.deepEqual(rotulosAparelhos([b, { ...b, serie: 'adb-R5._adb-tls-connect._tcp' }]), ['Pixel 8 · Wi‑Fi (192.168.0.5:37851)', 'Pixel 8 · Wi‑Fi (adb-R5)']);
+  assert.deepEqual(rotulosAparelhos([{ serie: 'x', modelo: '', wifi: false }]), ['Android · cabo']);
+});
+
+test('a pasta Android da raiz não vai para a lixeira', () => {
+  assert.equal(podeApagar('/sdcard', 'Android'), false);
+  assert.equal(podeApagar('/sdcard', 'DCIM'), true);
+  assert.equal(podeApagar('/sdcard/Download', 'Android'), true);
 });

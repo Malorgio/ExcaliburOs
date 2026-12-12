@@ -70,6 +70,7 @@ mod bainha;
 mod xadrez;
 mod elo;
 mod elo_android;
+mod elo_android_gestao;
 mod nova_script;
 mod atalho;
 
@@ -400,6 +401,14 @@ pub fn run() {
             elo_android::elo_android_qr_aguardar,
             elo_android::elo_android_soltar,
             elo_android::elo_iphone_espelho,
+            elo_android_gestao::elo_android_apagar,
+            elo_android_gestao::elo_android_lixeira,
+            elo_android_gestao::elo_android_restaurar,
+            elo_android_gestao::elo_android_esvaziar,
+            elo_android_gestao::elo_android_instalar_apk,
+            elo_android_gestao::elo_android_desinstalar,
+            elo_android_gestao::elo_android_guardar_app,
+            elo_android_gestao::elo_android_desconectar,
             nova_script::nova_script,
             // Gambito (xadrez)
             xadrez::xz_estado,

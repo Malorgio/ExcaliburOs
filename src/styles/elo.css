@@ -109,3 +109,7 @@
 /* decisão #214: QR do pareamento sem fio dentro do guia e arquivos soltos do Finder */
 .elo-esp-guia .elo-qr-caixa { align-self: flex-start; margin-top: 4px; }
 .elo-soltavel.soltando { outline: 2px dashed var(--ac-text); outline-offset: -6px; border-radius: var(--radius-md, 10px); background: color-mix(in srgb, var(--ac-fill) 8%, transparent); }
+/* decisão #215: opções de cada app */
+.elo-app-c { position: relative; min-width: 0; } .elo-app-c .elo-app-b { width: 100%; }
+.elo-app-mais { position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; opacity: 0; }
+.elo-app-c:hover .elo-app-mais, .elo-app-c:focus-within .elo-app-mais { opacity: 1; }

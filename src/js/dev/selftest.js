@@ -406,7 +406,7 @@ new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.cla
 
 async function waitFor(fn, ms = 4000, what = 'condição') {
   const t0 = Date.now();
-  for (;;) { const v = fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error(`timeout: ${what}`); await sleep(80); }
+  for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error(`timeout: ${what}`); await sleep(80); }
 }
 const focusedWin = () => document.querySelector('#windows .win.focused');
 const byText = (root, sel, text) => [...root.querySelectorAll(sel)].find((n) => n.textContent.trim() === text);
@@ -2636,6 +2636,38 @@ export async function runUi() {
     assert(alvo.classList.contains('soltando'), 'a lista não marcou que aceita o arquivo');
     alvo.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
     await waitFor(() => invoke('fs_read_text', { path: home + '/adb-falso.log' }).then((t) => t.includes('/sdcard/nota (2).txt'), () => false), 6000, 'arquivo solto enviado ao celular');
+    // decisão #215: lixeira do celular, apps e mais de um aparelho
+    const botao = (t) => [...w.querySelectorAll('.btn')].find((b) => b.textContent === t);
+    const alertaOk = async (t) => { const b = await waitFor(() => [...document.querySelectorAll('.alerta .btn')].find((x) => x.textContent === t), 4000, `confirmação “${t}”`); b.click(); };
+    const doLog = (t, oque) => waitFor(() => invoke('fs_read_text', { path: home + '/adb-falso.log' }).then((x) => x.includes(t), () => false), 6000, oque);
+    const doMenu = async (t) => { const i = await waitFor(() => [...document.querySelectorAll('[role=menuitem]')].find((x) => x.textContent.trim() === t), 4000, `menu “${t}”`); i.click(); };
+    (await waitFor(() => w.querySelector('.elo-arq button[aria-label="Mover nota.txt para a lixeira"]'), 5000, 'botão da lixeira')).click();
+    await alertaOk('Mover para a lixeira');
+    await doLog("O='/sdcard/nota.txt'; T=/sdcard/.ExcaliburLixeira", 'nota.txt movida para a lixeira');
+    (await waitFor(() => w.querySelector('.elo-arq') && botao('Lixeira'), 5000, 'botão Lixeira')).click();
+    (await waitFor(() => w.querySelector('button[aria-label="Restaurar nota.txt"]'), 5000, 'item na lixeira')).click();
+    await doLog("D='/sdcard/nota (2).txt'; I=/sdcard/.ExcaliburLixeira/1765500000000", 'restaurada sem sobrescrever');
+    await sleep(300);
+    (await waitFor(() => botao('Esvaziar'), 4000, 'Esvaziar')).click(); await alertaOk('Apagar tudo');
+    await doLog('shell rm -rf /sdcard/.ExcaliburLixeira\n', 'lixeira esvaziada');
+    [...w.querySelectorAll('.elo-aba')].find((b) => b.textContent === 'Apps').click();
+    const opc = () => waitFor(() => w.querySelector('button[aria-label="Opções de WhatsApp"]'), 5000, 'opções do app');
+    (await opc()).click(); await doMenu('Guardar o instalador no Mac');
+    const copia = home + '/Downloads/Elo/Apps/WhatsApp 2.24';
+    await waitFor(() => invoke('fs_read_text', { path: copia + '/split_config.pt.apk' }).then((t) => t.includes('do celular'), () => false), 5000, 'instalador guardado em partes');
+    await invoke('elo_android_instalar_apk', { serie: 'FALSO123', arquivo: copia + '/base.apk' });
+    await doLog('install-multiple -r ', 'instalação em partes');
+    (await opc()).click(); await doMenu('Desinstalar…'); await alertaOk('Desinstalar');
+    await doLog('uninstall com.whatsapp', 'desinstalação');
+    await invoke('fs_write_text', { path: home + '/adb-falso-dois', content: '' });
+    w.querySelector('button[aria-label="Aparelhos"]').click(); await doMenu('Procurar de novo');
+    const sel = await waitFor(() => w.querySelector('.elo-esp-sel'), 5000, 'escolha entre dois aparelhos');
+    sel.value = '192.168.0.50:5555'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+    await doLog('-s 192.168.0.50:5555 shell ', 'comandos no segundo aparelho');
+    w.querySelector('button[aria-label="Aparelhos"]').click(); await doMenu('Desconectar este aparelho');
+    await waitFor(() => !w.querySelector('.elo-esp-sel') && w.textContent.includes('Pixel Falso · cabo'), 5000, 'voltou ao primeiro aparelho');
+    w.querySelector('button[aria-label="Aparelhos"]').click(); await doMenu('Conectar outro aparelho…');
+    (await waitFor(() => botao('Voltar ao celular conectado'), 4000, 'tela de conectar outro')).click();
     // pareamento sem fio por QR: o dns-sd de mentira anuncia o celular com o nome do QR; o Elo pareia com a senha e conecta
     const q = await invoke('elo_android_qr');
     assert(q.svg.includes('<path') && /^excalibur-[A-Za-z0-9]{6}$/.test(q.nome), 'QR do pareamento sem fio');
@@ -2651,7 +2683,7 @@ export async function runUi() {
     for (const k of ['devices -l', 'exec-out screencap -p', 'shell input tap ', 'shell input swipe', "shell input text 'oi'", 'shell input keyevent 4', "shell find '/sdcard'/", 'pull /sdcard/nota.txt', 'pm list packages -3', 'monkey -p com.whatsapp'])
       assert(log.includes(k), `o Elo não mandou ao celular: ${k}\n${log.slice(-600)}`);
     for (const x of wm.byApp('elo')) await wm.close(x.id, { force: true });
-    return 'tela 9×19 ao vivo; toque, arrasto, texto, Voltar; pasta lida e nota.txt baixada para Transferências/Elo; WhatsApp aberto pela lista de apps; arquivo solto do Finder enviado como “nota (2).txt”; pareado e conectado pelo QR sem fio (192.168.0.77:40001)';
+    return 'tela 9×19 ao vivo; toque, arrasto, texto, Voltar; pasta lida e nota.txt baixada para Transferências/Elo; WhatsApp aberto pela lista de apps; arquivo solto do Finder enviado como “nota (2).txt”; pareado e conectado pelo QR sem fio (192.168.0.77:40001); lixeira do celular (mover, restaurar sem sobrescrever, esvaziar); instalador em partes guardado e reinstalado; app desinstalado; troca entre dois aparelhos';
   });
 
   await step('Rede: liga o módulo, varre a rede local de verdade, acha o roteador e este Mac, apelida, registra e lê o tráfego', async () => {

@@ -5,7 +5,7 @@
 //! Por que ADB: é o único caminho que o Android oferece para um computador ver a tela e mandar toques sem instalar
 //! um app no celular. O iPhone não dá isso a terceiros; para ele o Elo abre o Espelhamento do iPhone do macOS.
 //! Nada roda sozinho: cada chamada é um pedido da tela aberta do Elo. Tudo que vai para o shell do celular passa por
-//! validação (série, pacote, caminho) e por aspas simples; nada de apagar ou desinstalar.
+//! validação (série, pacote, caminho) e por aspas simples. Apagar (para a lixeira) e gerenciar apps: `elo_android_gestao`.
 
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -209,14 +209,15 @@ fn scrcpy() -> Option<&'static str> {
 
 const ESPELHO_IPHONE: &str = "/System/Applications/iPhone Mirroring.app";
 
-async fn rodar(args: &[&str], segundos: u64) -> Result<Vec<u8>, String> {
+pub(crate) async fn rodar(args: &[&str], segundos: u64) -> Result<Vec<u8>, String> {
     let a = adb().ok_or("As ferramentas do Android não estão instaladas.")?;
     let mut c = tokio::process::Command::new(a);
     c.args(args).kill_on_drop(true).stdin(std::process::Stdio::null());
     let o = tokio::time::timeout(Duration::from_secs(segundos), c.output()).await.map_err(|_| "O celular demorou demais para responder.".to_string())?.map_err(|e| e.to_string())?;
     if !o.status.success() {
         let e = String::from_utf8_lossy(&o.stderr);
-        let e = e.lines().find(|l| !l.trim().is_empty()).unwrap_or("O comando no celular falhou.");
+        let s = String::from_utf8_lossy(&o.stdout); // o `adb uninstall` escreve o erro na saída comum
+        let e = e.lines().find(|l| !l.trim().is_empty()).or_else(|| s.lines().find(|l| l.contains("Failure"))).unwrap_or("O comando no celular falhou.");
         return Err(traduzir(e));
     }
     Ok(o.stdout)
@@ -235,7 +236,7 @@ fn traduzir(e: &str) -> String {
     }
 }
 
-async fn shell(serie: &str, cmd: &str, segundos: u64) -> Result<String, String> {
+pub(crate) async fn shell(serie: &str, cmd: &str, segundos: u64) -> Result<String, String> {
     if !serie_ok(serie) {
         return Err("Aparelho inválido.".into());
     }
@@ -349,11 +350,20 @@ pub async fn elo_android_pasta(serie: String, caminho: String) -> Result<Vec<Ite
     if !caminho_ok(&caminho) {
         return Err("Só as pastas do armazenamento do celular.".into());
     }
-    let cmd = format!("find {}/ -mindepth 1 -maxdepth 1 -exec stat -c '%F|%s|%Y|%n' {{}} + 2>/dev/null; true", aspas(caminho.trim_end_matches('/')));
-    Ok(ler_pasta(&shell(&serie, &cmd, 20).await?))
+    listar(&serie, &caminho).await
 }
 
-fn livre(pasta: &Path, nome: &str) -> PathBuf {
+async fn listar(serie: &str, caminho: &str) -> Result<Vec<Item>, String> {
+    let cmd = format!("find {}/ -mindepth 1 -maxdepth 1 -exec stat -c '%F|%s|%Y|%n' {{}} + 2>/dev/null; true", aspas(caminho.trim_end_matches('/')));
+    Ok(ler_pasta(&shell(serie, &cmd, 20).await?))
+}
+
+/// Nomes já usados numa pasta do celular (para nunca sobrescrever).
+pub(crate) async fn existentes(serie: &str, pasta: &str) -> Result<Vec<String>, String> {
+    Ok(listar(serie, pasta).await?.into_iter().map(|i| i.nome).collect())
+}
+
+pub(crate) fn livre(pasta: &Path, nome: &str) -> PathBuf {
     let p = pasta.join(nome);
     if !p.exists() {
         return p;
@@ -380,9 +390,9 @@ pub async fn elo_android_baixar(serie: String, caminho: String) -> Result<String
     Ok(d)
 }
 
-/// Envia um arquivo do Mac (da pasta pessoal) para uma pasta do celular.
+/// Envia um arquivo do Mac (da pasta pessoal) para uma pasta do celular, sem sobrescrever. Devolve o nome usado.
 #[tauri::command]
-pub async fn elo_android_enviar(serie: String, arquivo: String, pasta: String) -> Result<(), String> {
+pub async fn elo_android_enviar(serie: String, arquivo: String, pasta: String) -> Result<String, String> {
     if !serie_ok(&serie) || !caminho_ok(&pasta) {
         return Err("Pasta do celular inválida.".into());
     }
@@ -391,11 +401,12 @@ pub async fn elo_android_enviar(serie: String, arquivo: String, pasta: String) -
         return Err("Escolha um arquivo.".into());
     }
     let nome = local.file_name().and_then(|n| n.to_str()).ok_or("Nome inválido.")?;
+    let nome = nome_livre(nome, &existentes(&serie, &pasta).await?);
     let destino = format!("{}/{}", pasta.trim_end_matches('/'), nome);
     if !caminho_ok(&destino) {
         return Err("Nome inválido.".into());
     }
-    rodar(&["-s", &serie, "push", &local.to_string_lossy(), &destino], 600).await.map(|_| ())
+    rodar(&["-s", &serie, "push", &local.to_string_lossy(), &destino], 600).await.map(|_| nome)
 }
 
 #[tauri::command]
@@ -622,8 +633,7 @@ pub async fn elo_android_soltar(request: tauri::ipc::Request<'_>) -> Result<Stri
         return Err("Arquivo ou pasta inválidos.".into());
     }
     let base = pasta.trim_end_matches('/');
-    let existentes: Vec<String> = ler_pasta(&shell(&serie, &format!("find {}/ -mindepth 1 -maxdepth 1 -exec stat -c '%F|%s|%Y|%n' {{}} + 2>/dev/null; true", aspas(base)), 20).await?).into_iter().map(|i| i.nome).collect();
-    let final_ = nome_livre(&nome, &existentes);
+    let final_ = nome_livre(&nome, &existentes(&serie, base).await?);
     let destino = format!("{base}/{final_}");
     if !caminho_ok(&destino) {
         return Err("Nome inválido.".into());
@@ -635,16 +645,19 @@ pub async fn elo_android_soltar(request: tauri::ipc::Request<'_>) -> Result<Stri
     r.map(|_| final_)
 }
 
-/// `foto.jpg` → `foto (2).jpg` se já existir na pasta do celular.
+/// `foto.jpg` → `foto (2).jpg` se já existir na pasta do celular. O armazenamento do Android não diferencia maiúsculas
+/// de minúsculas: `Foto.JPG` e `foto.jpg` são o mesmo arquivo.
 pub fn nome_livre(nome: &str, existentes: &[String]) -> String {
-    if !existentes.iter().any(|e| e == nome) {
+    let usados: std::collections::HashSet<String> = existentes.iter().map(|e| e.to_lowercase()).collect();
+    let livre = |n: &str| !usados.contains(&n.to_lowercase());
+    if livre(nome) {
         return nome.to_string();
     }
     let (base, ext) = match nome.rsplit_once('.') {
         Some((b, e)) if !b.is_empty() => (b.to_string(), format!(".{e}")),
         _ => (nome.to_string(), String::new()),
     };
-    (2..1000).map(|i| format!("{base} ({i}){ext}")).find(|n| !existentes.contains(n)).unwrap_or_else(|| format!("{base} ({}){ext}", aleatorio(4)))
+    (2..1000).map(|i| format!("{base} ({i}){ext}")).find(|n| livre(n)).unwrap_or_else(|| format!("{base} ({}){ext}", aleatorio(4)))
 }
 
 #[cfg(test)]
@@ -695,6 +708,7 @@ mod testes {
         assert_eq!(nome_livre("nova.png", &v), "nova.png");
         assert_eq!(nome_livre("foto.jpg", &v), "foto (3).jpg");
         assert_eq!(nome_livre("leia", &v), "leia (2)");
+        assert_eq!(nome_livre("FOTO.JPG", &v), "FOTO (3).JPG");
     }
 
     #[test]

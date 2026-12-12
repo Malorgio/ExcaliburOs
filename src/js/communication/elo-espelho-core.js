@@ -57,3 +57,12 @@ export function filtrarApps(apps, busca, sistema) {
   const q = n(busca.trim());
   return apps.filter((a) => (sistema || !a.sistema) && (!q || n(a.nome).includes(q) || a.pacote.includes(q)));
 }
+
+/** Nome de cada aparelho na lista: modelo e ligação; se dois ficarem iguais, o fim da série desempata. */
+export function rotulosAparelhos(aps) {
+  const base = aps.map((a) => `${a.modelo || 'Android'} · ${a.wifi ? 'Wi‑Fi' : 'cabo'}`);
+  return base.map((r, i) => (base.indexOf(r) === base.lastIndexOf(r) ? r : `${r} (${aps[i].wifi ? aps[i].serie.replace(/\._adb-tls.*$/, '') : '…' + aps[i].serie.slice(-4)})`));
+}
+
+/** O que a interface deixa mandar para a lixeira (o Rust confere de novo): tudo, menos a pasta Android da raiz. */
+export const podeApagar = (pasta, nome) => !(pasta === '/sdcard' && nome.toLowerCase() === 'android');
