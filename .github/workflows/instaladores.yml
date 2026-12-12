@@ -1,0 +1,92 @@
+# Gera os instaladores do macOS (Apple Silicon e Intel) e anexa num rascunho de Release (decisão #203).
+# Sem credenciais da Apple: tools/empacotar.sh assina "ad hoc" (APPLE_SIGNING_IDENTITY="-"), então o app roda,
+# mas o macOS mostra um aviso na primeira abertura (instruções nas notas da Release e na página de download).
+# Quando houver Developer ID, basta pôr os segredos APPLE_* no repositório que o mesmo script assina e notariza.
+#
+# Disparo: marcar uma versão (git tag v0.1.0 && git push origin v0.1.0) ou Actions → Instaladores → Run workflow.
+# A Release sai como RASCUNHO: confira os arquivos e clique em "Publish release" no GitHub.
+name: Instaladores
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Tag da versão (ex.: v0.1.0)'
+        required: true
+        default: 'v0.1.0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instaladores-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        alvo: [aarch64-apple-darwin, x86_64-apple-darwin]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.alvo }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri
+            motor-escritorio
+          key: instaladores-${{ matrix.alvo }}
+      - name: tauri-cli
+        run: cargo install tauri-cli --version "^2" --locked
+      - name: Empacotar (assinatura ad hoc)
+        env:
+          ALVO: ${{ matrix.alvo }}
+        run: tools/empacotar.sh
+      - name: Separar o .dmg
+        run: |
+          mkdir -p saida
+          cp src-tauri/target/${{ matrix.alvo }}/release/bundle/dmg/*.dmg saida/
+          ls -lh saida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg-${{ matrix.alvo }}
+          path: saida/*.dmg
+
+  release:
+    needs: macos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: saida
+          merge-multiple: true
+      - name: Rascunho da Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.versao || github.ref_name }}
+        run: |
+          cat > notas.md <<'NOTAS'
+          Excalibur OS para macOS 12 ou mais novo.
+
+          - **Mac com Apple Silicon (M1 ou mais novo):** arquivo `_aarch64.dmg`
+          - **Mac com Intel:** arquivo `_x64.dmg`
+
+          **Primeira abertura.** Este instalador ainda não é assinado pela Apple, então o macOS avisa antes de abrir:
+          1. Abra o `.dmg` e arraste o Excalibur para Aplicativos.
+          2. Clique com o botão direito no Excalibur e escolha **Abrir**.
+          3. No macOS 15 ou mais novo, se não aparecer o botão Abrir: Ajustes do Sistema › Privacidade e Segurança › **Abrir Mesmo Assim**.
+
+          Depois da primeira vez, ele abre normalmente.
+          NOTAS
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" saida/*.dmg --clobber
+          else
+            gh release create "$TAG" saida/*.dmg --draft --title "Excalibur OS ${TAG#v}" --notes-file notas.md --target "$GITHUB_SHA"
+          fi
