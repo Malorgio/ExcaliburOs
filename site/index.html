@@ -326,7 +326,7 @@ pre{margin:24px 0 0;padding:16px;font-size:12.5px!important;border-radius:16px;b
 .dlmain{text-align:center}
 .dlmain .logo{width:96px;height:96px;margin:0 auto 20px}@media(min-width:761px){.dlmain .logo{width:128px;height:128px;margin-bottom:22px}}
 .dlmain .ctas{margin-top:14px;gap:18px 32px}
-.dlmeta{margin-top:30px;color:var(--dim);font-size:14px}
+.dlmeta{margin:30px auto 0;max-width:60ch;color:var(--dim);font-size:14px}
 .plat3{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:32px}
 .plat3 .panel{display:flex;flex-direction:column;gap:6px}
 .plat3 .panel.me{box-shadow:0 0 0 2px var(--ac)}
@@ -506,16 +506,22 @@ fetch('https://api.github.com/repos/Malorgio/ExcaliburOs/releases/latest',{heade
   .then(r=>r.status===404?{estado:'nenhuma'}:r.ok?r.json().then(j=>({estado:'ok',tag:String(j.tag_name||''),url:String(j.html_url||REL),assets:Array.isArray(j.assets)?j.assets.map(a=>({nome:String(a.name),url:String(a.browser_download_url),tam:Number(a.size)||0})):[]})):{estado:'desconhecido'})
   .catch(()=>({estado:'desconhecido'}))
   .then(r=>{rel=r;heroDl();if(location.hash==='#download')download()});
-const arq=i=>rel.estado==='ok'?rel.assets.find(a=>D[i][3].test(a.nome))||null:null;
+const doTipo=i=>rel.estado==='ok'?rel.assets.filter(a=>D[i][3].test(a.nome)):[];
+// Mac: o botão principal leva ao Apple Silicon (ou universal); o de Intel aparece à parte.
+const ehIntel=a=>/x64|x86_64|intel/i.test(a.nome);
+const arq=i=>{const l=doTipo(i);return i===0?(l.find(a=>!ehIntel(a))||l[0]||null):(l[0]||null)};
+const intel=()=>{const l=doTipo(0),a=arq(0);const x=l.find(ehIntel);return x&&x!==a?x:null};
+const AVISO_MAC='Primeira abertura: o app ainda não é assinado pela Apple. Clique com o botão direito no Excalibur e escolha Abrir (no macOS 15, use Ajustes do Sistema › Privacidade e Segurança › Abrir Mesmo Assim).';
 function botao(i,cls){const a=arq(i);
-  if(a)return `<a class="btn${cls}" href="${esc(a.url)}">Baixar para ${D[i][1]}</a>`;
+  if(a)return `<a class="btn${cls}" href="${esc(a.url)}">Baixar para ${D[i][1]}${i===0&&intel()?' com Apple Silicon':''}</a>`;
   if(rel.estado==='desconhecido'||rel.estado==='carregando')return `<a class="btn${cls}" href="${REL}">Ver versões no GitHub</a>`;
   return `<span class="btn${cls} off" aria-disabled="true">Em breve</span>`}
 function download(){
   const a=arq(me);
-  document.getElementById('dlCta').innerHTML=botao(me,'')+(rel.estado==='ok'?`<a class="more" href="${esc(rel.url)}">Notas da versão</a>`:'');
-  document.getElementById('dlMeta').textContent=a?`Versão ${rel.tag} · ${tam(a.tam)} · ${a.nome}`:rel.estado==='carregando'?'Procurando a versão mais recente…':rel.estado==='desconhecido'?'As versões ficam publicadas na página de Releases do projeto.':`O instalador para ${D[me][0]} ainda não foi publicado.`;
-  document.getElementById('plat3').innerHTML=D.map((x,i)=>{const f=arq(i);return `<div class="panel${i===me?' me':''}"><svg viewBox="0 0 24 24" aria-hidden="true">${PI[i]}</svg><h3>${x[0]}</h3>${i===me?'<span class="small" style="color:var(--link)">Recomendado para este computador</span>':''}<ul>${x[2].map(r=>`<li>${r}</li>`).join('')}</ul><div style="align-self:flex-start">${botao(i,'')}</div><span class="small">${f?esc(f.nome)+' · '+tam(f.tam):''}</span></div>`}).join('');
+  const xi=me===0?intel():null;
+  document.getElementById('dlCta').innerHTML=botao(me,'')+(xi?`<a class="more" href="${esc(xi.url)}">Mac com Intel</a>`:'')+(rel.estado==='ok'?`<a class="more" href="${esc(rel.url)}">Notas da versão</a>`:'');
+  document.getElementById('dlMeta').textContent=a?`Versão ${rel.tag} · ${tam(a.tam)} · ${a.nome}${me===0?' · '+AVISO_MAC:''}`:rel.estado==='carregando'?'Procurando a versão mais recente…':rel.estado==='desconhecido'?'As versões ficam publicadas na página de Releases do projeto.':`O instalador para ${D[me][0]} ainda não foi publicado.`;
+  document.getElementById('plat3').innerHTML=D.map((x,i)=>{const f=arq(i);return `<div class="panel${i===me?' me':''}"><svg viewBox="0 0 24 24" aria-hidden="true">${PI[i]}</svg><h3>${x[0]}</h3>${i===me?'<span class="small" style="color:var(--link)">Recomendado para este computador</span>':''}<ul>${x[2].map(r=>`<li>${r}</li>`).join('')}</ul><div style="align-self:flex-start">${botao(i,'')}</div><span class="small">${f?esc(f.nome)+' · '+tam(f.tam):''}</span>${i===0&&intel()?`<a class="small" href="${esc(intel().url)}" style="color:var(--link)">Mac com Intel: ${esc(intel().nome)} · ${tam(intel().tam)}</a>`:''}${i===0&&f?`<span class="small">${AVISO_MAC}</span>`:''}</div>`}).join('');
 }
 function heroDl(){const h=document.getElementById('heroDl');h.textContent=arq(me)||rel.estado!=='nenhuma'&&rel.estado!=='ok'?`Baixar para ${D[me][1]}`:'Ver o download'}
 heroDl();
