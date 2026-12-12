@@ -107,6 +107,20 @@
     }).catch(() => { $('bateria').textContent = 'Bateria: este navegador não informa.'; });
   } else $('bateria').textContent = 'Bateria: este navegador não informa (o Safari do iPhone não dá esse dado a sites).';
 
+  // Android com convite: oferece o app antes de gastar o código (vale uma vez). O link leva o convite só para o pacote
+  // do Elo (package=…); se o app não estiver instalado, o Chrome abre o download do APK servido por este computador.
+  function oferecerApp() {
+    const apk = `http://${location.host}/elo.apk`;
+    const q = `h=${encodeURIComponent(location.host)}&s=${encodeURIComponent(convite.sid)}&k=${encodeURIComponent(convite.secret)}`;
+    $('abrir-app').href = `intent://parear?${q}#Intent;scheme=excalibur-elo;package=org.excalibur.elo;S.browser_fallback_url=${encodeURIComponent(apk)};end`;
+    $('escolha').hidden = false;
+    situacao('Escolha como continuar');
+    fetch('/elo.apk', { method: 'HEAD' }).then((r) => { if (r.ok) { $('baixar-app').hidden = false; $('baixar-ajuda').hidden = false; } }).catch(() => {});
+    $('abrir-app').addEventListener('click', () => { convite = null; situacao('Abrindo o app Elo…'); });
+    $('no-navegador').addEventListener('click', () => { $('escolha').hidden = true; conectar(); });
+  }
+
   mostrarConectado(false);
-  conectar();
+  if (convite && nome === 'Android') oferecerApp();
+  else conectar();
 })();

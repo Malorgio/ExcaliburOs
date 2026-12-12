@@ -311,3 +311,5 @@ Auditoria e tokens em `docs/design/AUDITORIA-UI-2026-12.md` (aprovada pelo Felip
 
 
 **Estúdio mais fiel, nona leva** (decisão #211, 2026-12-12): mais 5 itens do Vetor — envelope com malha (criar e redefinir, pontos arrastados com a Seleção direta), Opções do envelope, Editar conteúdo e o painel Guias de tabulação. Faltam Foto 9, Vetor 15, Página 4. Autoteste: etapa "Estúdio › nona leva".
+
+**App do Elo para Android** (decisão #212, 2026-12-12): `celular/android/` (Java, 36 KB), compilado por `tools/elo-android.sh`. Pareia pela página do QR ("Abrir no app Elo"), mantém a conexão com a tela apagada, manda notificações e mensagens, responde pela própria notificação, área de transferência nos dois sentidos e bateria; o Excalibur serve o APK em `/elo.apk`. Testado: partes puras, o WebSocket contra um servidor independente, manifesto e assinatura. **Ainda não rodou num Android** (falta conectar um aparelho ou instalar um emulador).

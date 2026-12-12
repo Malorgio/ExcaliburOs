@@ -5,6 +5,7 @@
 #   2. copia para src-tauri/binaries/excalibur-escritorio-<alvo>, o nome que o Tauri exige em `externalBin`;
 #   3. roda `cargo tauri build` com src-tauri/tauri.dist.conf.json mesclado ao tauri.conf.json;
 #   3b. prepara o Tor embutido (tools/embutir-tor.sh, decisão #210), se houver Tor instalado;
+#   3c. compila o app do Elo para Android (tools/elo-android.sh, decisão #212), se houver JDK e Android SDK;
 #   4. confere o pacote: motor e Tor dentro, assinatura válida e, se houve notarização, Gatekeeper e carimbo.
 # O Tauri tira o sufixo do alvo e põe o motor em Excalibur.app/Contents/MacOS/excalibur-escritorio, ao lado do
 # executável, que é onde `escritorio::achar()` procura. O `externalBin` fica fora do tauri.conf.json de propósito: o
@@ -48,6 +49,21 @@ CONF=tauri.dist.conf.json
 TOR_OK=0
 if "$RAIZ/tools/embutir-tor.sh" "$ALVO"; then CONF=binaries/tauri.tor.conf.json; TOR_OK=1
 else [ $? -eq 2 ] || exit 1; fi   # 2 = Tor não instalado: segue sem ele; outro código = erro de verdade
+
+echo "→ app do Elo para Android (decisão #212)"
+if "$RAIZ/tools/elo-android.sh"; then
+  # junta o APK aos recursos (Contents/Resources/elo/Elo.apk), que o Elo serve em /elo.apk para o celular baixar
+  mkdir -p "$RAIZ/src-tauri/binaries/elo-dados"
+  cp -f "$RAIZ/celular/android/build/Elo.apk" "$RAIZ/src-tauri/binaries/elo-dados/Elo.apk"
+  python3 - "$RAIZ/src-tauri/$CONF" "$RAIZ/src-tauri/binaries/tauri.pacote.conf.json" <<'PY'
+import json, sys
+c = json.load(open(sys.argv[1]))
+r = c.setdefault("bundle", {}).setdefault("resources", {})
+r["binaries/elo-dados/"] = "elo/"
+json.dump(c, open(sys.argv[2], "w"), indent=2)
+PY
+  CONF=binaries/tauri.pacote.conf.json
+else [ $? -eq 2 ] || exit 1; echo "aviso: sem JDK ou Android SDK, o pacote sai sem o app do Elo para Android"; fi
 
 echo "→ app"
 cd "$RAIZ/src-tauri"

@@ -230,24 +230,41 @@ const PAGINA_HTML: &str = include_str!("elo_web/index.html");
 const PAGINA_JS: &str = include_str!("elo_web/elo.js");
 const PAGINA_CSS: &str = include_str!("elo_web/elo.css");
 
+/// O APK do app do Elo para Android (decisão #212), quando veio no pacote (Contents/Resources/elo/Elo.apk, posto pelo
+/// tools/empacotar.sh) ou, em desenvolvimento, o que o tools/elo-android.sh acabou de compilar.
+fn apk() -> Option<Vec<u8>> {
+    let pacote = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.parent()?.join("Resources/elo/Elo.apk")));
+    let dev = cfg!(debug_assertions).then(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../celular/android/build/Elo.apk"));
+    [pacote, dev].into_iter().flatten().find_map(|p| std::fs::read(p).ok()).filter(|b| b.starts_with(b"PK"))
+}
+
 /// Resposta HTTP completa para um pedido que não é WebSocket (a página é estática: não leva segredo nenhum).
 pub fn resposta_web(p: &Pedido) -> Vec<u8> {
-    let (status, tipo, corpo) = match (p.metodo.as_str(), p.caminho.as_str()) {
-        ("GET" | "HEAD", "/" | "/index.html") => ("200 OK", "text/html; charset=utf-8", PAGINA_HTML),
-        ("GET" | "HEAD", "/elo.js") => ("200 OK", "text/javascript; charset=utf-8", PAGINA_JS),
-        ("GET" | "HEAD", "/elo.css") => ("200 OK", "text/css; charset=utf-8", PAGINA_CSS),
-        ("GET" | "HEAD", _) => ("404 Not Found", "text/plain; charset=utf-8", "Não encontrado."),
-        _ => ("405 Method Not Allowed", "text/plain; charset=utf-8", "Método não permitido."),
+    resposta_web_com(p, apk)
+}
+
+fn resposta_web_com(p: &Pedido, apk: impl Fn() -> Option<Vec<u8>>) -> Vec<u8> {
+    let texto = |s: &str| s.as_bytes().to_vec();
+    let (status, tipo, corpo, extra) = match (p.metodo.as_str(), p.caminho.as_str()) {
+        ("GET" | "HEAD", "/" | "/index.html") => ("200 OK", "text/html; charset=utf-8", texto(PAGINA_HTML), ""),
+        ("GET" | "HEAD", "/elo.js") => ("200 OK", "text/javascript; charset=utf-8", texto(PAGINA_JS), ""),
+        ("GET" | "HEAD", "/elo.css") => ("200 OK", "text/css; charset=utf-8", texto(PAGINA_CSS), ""),
+        ("GET" | "HEAD", "/elo.apk") => match apk() {
+            Some(b) => ("200 OK", "application/vnd.android.package-archive", b, "Content-Disposition: attachment; filename=\"Elo.apk\"\r\n"),
+            None => ("404 Not Found", "text/plain; charset=utf-8", texto("O app do Elo não veio neste pacote do Excalibur."), ""),
+        },
+        ("GET" | "HEAD", _) => ("404 Not Found", "text/plain; charset=utf-8", texto("Não encontrado."), ""),
+        _ => ("405 Method Not Allowed", "text/plain; charset=utf-8", texto("Método não permitido."), ""),
     };
     let mut r = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {tipo}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\
+        "HTTP/1.1 {status}\r\nContent-Type: {tipo}\r\nContent-Length: {}\r\n{extra}Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\
          Referrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' ws:; \
          base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\nConnection: close\r\n\r\n",
         corpo.len()
     )
     .into_bytes();
     if p.metodo != "HEAD" {
-        r.extend_from_slice(corpo.as_bytes());
+        r.extend_from_slice(&corpo);
     }
     r
 }
@@ -903,6 +920,11 @@ mod tests {
         assert!(ler_pedido("\u{16}\u{3}\u{1} lixo").is_none(), "TLS ou lixo não é HTTP");
         let r = String::from_utf8(resposta_web(&p)).unwrap();
         assert!(r.starts_with("HTTP/1.1 200 OK") && r.contains("text/html") && r.contains("script-src 'self'") && r.contains("/elo.js"));
+        let apk = resposta_web_com(&ler_pedido("GET /elo.apk HTTP/1.1\r\n\r\n").unwrap(), || Some(b"PK\x03\x04apk".to_vec()));
+        let cab = String::from_utf8_lossy(&apk);
+        assert!(cab.starts_with("HTTP/1.1 200 OK") && cab.contains("application/vnd.android.package-archive") && cab.contains("filename=\"Elo.apk\"") && apk.ends_with(b"PK\x03\x04apk"));
+        let sem = String::from_utf8(resposta_web_com(&ler_pedido("GET /elo.apk HTTP/1.1\r\n\r\n").unwrap(), || None)).unwrap();
+        assert!(sem.starts_with("HTTP/1.1 404") && sem.contains("não veio neste pacote"));
         let js = String::from_utf8(resposta_web(&ler_pedido("GET /elo.js HTTP/1.1\r\n\r\n").unwrap())).unwrap();
         assert!(js.contains("text/javascript") && js.contains("type: 'hello'"));
         let head = String::from_utf8(resposta_web(&ler_pedido("HEAD / HTTP/1.1\r\n\r\n").unwrap())).unwrap();
