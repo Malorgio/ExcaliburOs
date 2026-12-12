@@ -451,11 +451,13 @@ pub fn tabs_snapshot(app: AppHandle, state: State<'_, AppState>, restore: Option
 pub struct Stats {
     pub blocked: u64,
     pub tor: bool,
+    /// De onde vem o Tor: "embutido" (dentro do app, decisão #210), "sistema" ou "ausente".
+    pub tor_origem: &'static str,
 }
 
 #[tauri::command]
 pub fn get_stats(state: State<'_, AppState>) -> Stats {
-    Stats { blocked: state.blocked.load(Ordering::Relaxed), tor: state.tor_on.load(Ordering::Relaxed) }
+    Stats { blocked: state.blocked.load(Ordering::Relaxed), tor: state.tor_on.load(Ordering::Relaxed), tor_origem: crate::tor::origem() }
 }
 
 /// Limpa tudo que o navegador guarda: histórico e sessão (os WebViews são não persistentes).

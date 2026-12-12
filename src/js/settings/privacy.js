@@ -24,7 +24,8 @@ export async function mount(root) {
     const verdict = !c ? null : c.routed_through_tor === true ? 'Tráfego do navegador confirmado saindo pela rede Tor.'
       : c.routed_through_tor === false ? 'ATENÇÃO: a verificação indica que o tráfego NÃO está saindo pelo Tor.' : 'Não foi possível verificar.';
     box.append(el('h2', { text: 'Privacidade' }),
-      row('Escudo Tor', 'Navegue pelo Tor para esconder seu endereço. Precisa do Tor instalado neste computador (brew install tor).',
+      row('Escudo Tor', 'Navegue pelo Tor para esconder seu endereço. ' + ({ embutido: 'O Tor vem dentro do Excalibur: não precisa instalar nada.', sistema: 'Usando o Tor instalado neste computador.' }[S.stats.tor_origem]
+        || 'O Tor não veio neste pacote nem está instalado (brew install tor).'),
         el('button', { class: 'btn' + (S.stats.tor ? ' primary' : ''), text: S.stats.tor ? 'Desativar' : 'Ativar', disabled: S.busy,
           onclick: async () => { S.busy = true; try { await invoke('toggle_tor', { enable: !S.stats.tor }); S.check = null; } catch (e) { toast(errMsg(e), true); } S.busy = false; refresh(); } })),
       row('Verificar agora', 'Confirma se o navegador está mesmo saindo pelo Tor.',

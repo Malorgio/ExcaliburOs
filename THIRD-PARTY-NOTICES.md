@@ -25,9 +25,24 @@ pelo Excalibur OS.
 |---|---|---|
 | Monaco Editor 0.52.2 | Copyright (c) 2016 - present Microsoft Corporation | MIT (`src/vendor/monaco/LICENSE`, `ThirdPartyNotices.txt`) |
 
+## Tor embutido (`Excalibur.app/Contents/MacOS/tor`, decisão #210)
+
+O pacote distribuído leva o Tor e as bibliotecas que ele usa, sem modificação de código (só os caminhos internos das
+bibliotecas são ajustados para `Contents/Frameworks`). Roda como processo separado, só quando o Escudo Tor é ativado.
+Os textos completos das licenças vão junto, em `Excalibur.app/Contents/Resources/tor-dados/`.
+
+- **Tor** (BSD-3-Clause), The Tor Project, Inc. — https://gitlab.torproject.org/tpo/core/tor
+- **Libevent** (BSD-3-Clause), Niels Provos, Nick Mathewson e colaboradores — https://libevent.org
+- **OpenSSL** (Apache-2.0), The OpenSSL Project — https://www.openssl.org
+- **libscrypt** (BSD-2-Clause), Joshua Small — https://github.com/technion/libscrypt
+- Bases **GeoIP** do Tor (dados de país dos relés), distribuídas com o Tor.
+
+Este produto inclui software desenvolvido pelo Tor Project; o nome "Tor" e a marca são do The Tor Project, Inc., e o
+Excalibur não é afiliado nem endossado por ele.
+
 ## Integrações opcionais (processos externos, não distribuídos)
 
-- **Tor**: roteamento anônimo, se instalado pelo usuário.
+- **Tor** do sistema: usado só quando o pacote não traz o embutido (em desenvolvimento, `brew install tor`).
 - **Motor de xadrez UCI** (ex.: Stockfish, GPL-3.0): chamado como programa externo, nunca linkado.
 - **Servidor de IA local** compatível com a API do Ollama ou OpenAI.
 - **Ferramentas do Android** (`adb`, do pacote SDK Platform‑Tools do Google, sob os termos de licença do próprio SDK):

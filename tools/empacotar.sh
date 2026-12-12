@@ -4,7 +4,8 @@
 #   1. compila motor-escritorio em release;
 #   2. copia para src-tauri/binaries/excalibur-escritorio-<alvo>, o nome que o Tauri exige em `externalBin`;
 #   3. roda `cargo tauri build` com src-tauri/tauri.dist.conf.json mesclado ao tauri.conf.json;
-#   4. confere o pacote: motor dentro, assinatura válida e, se houve notarização, Gatekeeper e carimbo.
+#   3b. prepara o Tor embutido (tools/embutir-tor.sh, decisão #210), se houver Tor instalado;
+#   4. confere o pacote: motor e Tor dentro, assinatura válida e, se houve notarização, Gatekeeper e carimbo.
 # O Tauri tira o sufixo do alvo e põe o motor em Excalibur.app/Contents/MacOS/excalibur-escritorio, ao lado do
 # executável, que é onde `escritorio::achar()` procura. O `externalBin` fica fora do tauri.conf.json de propósito: o
 # tauri-build falha se o arquivo não existir, e isso quebraria `cargo check`/`cargo test` de quem nunca compilou o motor.
@@ -37,23 +38,42 @@ fi
 
 echo "→ motor do Escritório ($ALVO)"
 cargo build --release --manifest-path "$RAIZ/motor-escritorio/Cargo.toml" --target "$ALVO"
-MOTOR="$RAIZ/motor-escritorio/target/$ALVO/release/excalibur-escritorio"
+MOTOR="${CARGO_TARGET_DIR:-$RAIZ/motor-escritorio/target}/$ALVO/release/excalibur-escritorio"   # respeita CARGO_TARGET_DIR
 [ -x "$MOTOR" ] || { echo "motor não encontrado em $MOTOR"; exit 1; }
 mkdir -p "$RAIZ/src-tauri/binaries"
 cp "$MOTOR" "$RAIZ/src-tauri/binaries/excalibur-escritorio-$ALVO"
 
+echo "→ Tor embutido (decisão #210)"
+CONF=tauri.dist.conf.json
+TOR_OK=0
+if "$RAIZ/tools/embutir-tor.sh" "$ALVO"; then CONF=binaries/tauri.tor.conf.json; TOR_OK=1
+else [ $? -eq 2 ] || exit 1; fi   # 2 = Tor não instalado: segue sem ele; outro código = erro de verdade
+
 echo "→ app"
 cd "$RAIZ/src-tauri"
-cargo tauri build --target "$ALVO" --config tauri.dist.conf.json "$@"
+cargo tauri build --target "$ALVO" --config "$CONF" "$@"
 
-PACOTES="target/$ALVO/release/bundle"
+PACOTES="${CARGO_TARGET_DIR:-target}/$ALVO/release/bundle"
 APP="$PACOTES/macos/Excalibur.app"
 [ -d "$APP" ] || { echo "nenhum .app em $PACOTES/macos (o argumento --bundles incluiu 'app'?)"; exit 0; }
+
+if [ "$TOR_OK" = 1 ] && [ "$APPLE_SIGNING_IDENTITY" = "-" ]; then
+  # Ad hoc + Hardened Runtime: o macOS não deixa o tor carregar bibliotecas assinadas à parte ("different Team IDs").
+  # Com Developer ID tudo tem a mesma equipe e isto não roda. Aqui: tor e bibliotecas ad hoc sem runtime e o app
+  # selado de novo, com o mesmo Entitlements.plist e o runtime no executável principal.
+  for f in "$APP"/Contents/Frameworks/*.dylib "$APP/Contents/MacOS/tor"; do codesign --force -s - "$f"; done
+  codesign --force -s - -o runtime --entitlements "$RAIZ/src-tauri/Entitlements.plist" "$APP"
+fi
 
 echo "→ conferindo"
 [ -x "$APP/Contents/MacOS/excalibur-escritorio" ] || { echo "o motor não entrou no pacote: $APP/Contents/MacOS"; exit 1; }
 codesign --verify --deep --strict "$APP" || { echo "assinatura inválida em $APP"; exit 1; }
 codesign --verify --strict "$APP/Contents/MacOS/excalibur-escritorio" || { echo "o motor não está assinado"; exit 1; }
+if [ "$TOR_OK" = 1 ]; then
+  [ -x "$APP/Contents/MacOS/tor" ] || { echo "o Tor não entrou no pacote"; exit 1; }
+  "$APP/Contents/MacOS/tor" --version | head -1 || { echo "o Tor do pacote não roda (bibliotecas em Contents/Frameworks?)"; exit 1; }
+  ! otool -L "$APP/Contents/MacOS/tor" "$APP"/Contents/Frameworks/*.dylib | grep -q /opt/homebrew || { echo "o Tor do pacote ainda aponta para o Homebrew"; exit 1; }
+fi
 codesign -dv "$APP" 2>&1 | grep -E '^(Authority|TeamIdentifier|Signature|flags)' || true
 
 DMG=$(find "$PACOTES/dmg" -maxdepth 1 -name '*.dmg' 2>/dev/null | head -n 1 || true)
@@ -76,4 +96,4 @@ fi
 echo "ok: motor $(du -h "$APP/Contents/MacOS/excalibur-escritorio" | cut -f1) · app $(du -sh "$APP" | cut -f1)${DMG:+ · dmg $(du -h "$DMG" | cut -f1)}"
 echo "    app: $APP"
 [ -n "$DMG" ] && echo "    dmg: $DMG"
-echo "    medir: tools/perf.sh --app \"$RAIZ/src-tauri/$APP\""
+echo "    medir: tools/perf.sh --app \"$(cd "$(dirname "$APP")" && pwd)/Excalibur.app\""
