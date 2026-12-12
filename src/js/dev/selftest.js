@@ -655,12 +655,12 @@ export async function runUi() {
   await step('Colunas laterais num só padrão (HIG): item escolhido tingido com ícone no destaque, sem barrinha nem preenchimento cheio, títulos iguais — claro e híbrido', async () => {
     const wm = await import('../windows/wm.js'), saved = await invoke('settings_get'), vistos = [];
     const aplica = async (t) => { document.dispatchEvent(new CustomEvent('exc-apply', { detail: await invoke('settings_set', { patch: { theme: t } }) })); await sleep(400); };
-    const SEL = '.ac-lugar.on, .lv-nav.on, .st-nav-btn.on, .tl-lado-i.on, .mz-col.on, .fxq-aba.on, .tm-rail-btn.on';
+    const SEL = '.ac-lugar.on, .lv-nav.on, .st-nav-btn.on, .tl-lado-i.on, .mz-col.on, .fxq-aba.on, .gf-lugar.on, .tm-rail-btn.on';
     try {
       for (const tema of ['light', 'hybrid']) {
         await aplica(tema);
         const amostras = [];
-        for (const id of ['files', 'library', 'settings', 'player', 'mosaic', 'fluxo', 'meet']) {
+        for (const id of ['files', 'library', 'settings', 'player', 'mosaic', 'typeface', 'fluxo', 'meet']) {
           const antes = new Set(document.querySelectorAll('#windows .win'));
           wm.open(id); // apps de janela única já abertos por um passo anterior só ganham o foco
           const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => !antes.has(x)) || (focusedWin()?.querySelector(SEL) && focusedWin()), 5000, `janela ${id}`);
@@ -672,7 +672,7 @@ export async function runUi() {
             assert(c.fontWeight === '600', `${id}: escolhido com peso ${c.fontWeight}`);
             if (ic) assert(getComputedStyle(ic).color !== c.color, `${id}: ícone do escolhido sem o destaque`);
             amostras.push([id, c.backgroundColor, c.color]);
-            for (const t of w.querySelectorAll('.ac-titulo, .st-nav-title, .tl-lado-sec, .lv-grupo-cab')) {
+            for (const t of w.querySelectorAll('.ac-titulo, .st-nav-title, .tl-lado-sec, .gf-grupo, .lv-grupo-cab')) {
               const tc = getComputedStyle(t);
               assert(tc.textTransform === 'none' && tc.fontSize === '12px' && tc.fontWeight === '600', `${id}: título "${t.textContent.trim()}" ${tc.fontSize}/${tc.fontWeight}/${tc.textTransform}`);
             }
@@ -3557,13 +3557,21 @@ export async function runLeakScenarios() {
     const fams = () => fonte._debug().families();
     const sys = fams().filter((f) => f.sources.includes('sistema'));
     assert(sys.length > 10 && sys.some((f) => f.faces.length > 1), `fontes do sistema no índice: ${sys.length}`);
-    // filtro por origem pela gaveta
-    w.querySelector('.gf-tile[data-src="sistema"]').click();
+    // origem pela barra lateral
+    // barra lateral com nomes (decisão #219): nenhum item só de ícone; o lugar escolhido é um só
+    const lugares = [...w.querySelectorAll('.gf-lugar')];
+    assert(lugares.length >= 6 && lugares.every((b) => b.querySelector('.t').getClientRects()[0]?.width > 20), 'item da barra lateral sem nome visível');
+    w.querySelector('.gf-lugar[data-src="sistema"]').click();
     await waitFor(() => w.querySelectorAll('.gf-card').length > 0 && [...w.querySelectorAll('.gf-card')].every((c) => fams().find((f) => f.key === c.dataset.family)?.sources.includes('sistema')), 6000, 'filtro Sistema');
-    w.querySelector('button[aria-label="Limpar filtros"]').click();
+    assert(w.querySelectorAll('.gf-lugar.on').length === 1 && w.querySelector('.gf-res-head h2').textContent === 'Sistema', 'lugar escolhido');
+    w.querySelector('.gf-chip[data-filtro="Alfabeto"]').click();
+    (await waitFor(() => [...document.querySelectorAll('.menu .it')].find((x) => x.textContent.includes('Grego')), 2000, 'menu Alfabeto')).click();
+    await waitFor(() => /Alfabeto: Grego/.test(w.querySelector('.gf-filtros').textContent), 2000, 'filtro aplicado');
+    byText(w, 'button', 'Limpar filtros').click();
+    byText(w, '.gf-lugar .t', 'Todas as fontes').click();
     // catálogo pelo clique (faixa "Baixar catálogo" ou ícone de atualizar)
     await sleep(1100);
-    (byText(w, 'button', 'Baixar catálogo') || w.querySelector('button[aria-label="Atualizar catálogo do Google Fonts"]')).click();
+    (byText(w, 'button', 'Baixar catálogo') || w.querySelector('.gf-lugar[data-src="google"]').click() || w.querySelector('button[aria-label="Atualizar catálogo do Google Fonts"]')).click();
     const cat = await (async () => { for (let i = 0; i < 300; i++) { const c = await invoke('font_catalog'); if (c.ts > ts0) return c; await sleep(200); } throw new Error('catálogo não atualizou em 60 s'); })();
     assert(cat.families.length > 1000, `catálogo: ${cat.families.length}`);
     // buscar e baixar pela tela
@@ -3599,7 +3607,7 @@ export async function runLeakScenarios() {
     await fonte._debug().reload();
     w.querySelector('button[aria-label="Voltar para a lista"]').click();
     const cardEl = await waitFor(() => w.querySelector('.gf-card[data-family="lora"]'), 4000, 'cartão Lora');
-    const colEl = await waitFor(() => w.querySelector(`.gf-col[data-col="${colId}"]`), 4000, 'coleção na gaveta');
+    const colEl = await waitFor(() => w.querySelector(`.gf-col[data-col="${colId}"]`), 4000, 'coleção na barra lateral');
     const dt = new DataTransfer();
     cardEl.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
     colEl.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));

@@ -114,8 +114,8 @@ export function buildFamilies(faces = [], catalog = []) {
   return [...map.values()];
 }
 
-/** Filtros da barra lateral. `sources`/`cats` vazios = todos. */
-export function filterFamilies(list, { q = '', sources = [], cats = [], variable = false, onlyFav = false, onlyActive = false, favs = [], subset = '', collection = null } = {}) {
+/** Lugar da barra lateral (origem, pasta, coleção, favoritas, ativas) e filtros. `sources`/`cats` vazios = todos. */
+export function filterFamilies(list, { q = '', sources = [], cats = [], variable = false, onlyFav = false, onlyActive = false, favs = [], subset = '', collection = null, folder = '' } = {}) {
   const f = fold(q).trim(), fav = new Set(favs), inCol = collection ? new Set(collection.map(lc)) : null;
   return list.filter((x) => (!f || fold(x.family).includes(f) || fold(x.designer).includes(f))
     && (!sources.length || sources.some((s) => x.sources.includes(s)))
@@ -124,6 +124,7 @@ export function filterFamilies(list, { q = '', sources = [], cats = [], variable
     && (!onlyFav || fav.has(x.family))
     && (!onlyActive || x.active)
     && (!subset || (x.subsets || []).includes(subset) || (x.remote ? false : subset === 'latin'))
+    && (!folder || x.faces.some((y) => y.source === 'pasta' && y.folder === folder))
     && (!inCol || inCol.has(x.key)));
 }
 

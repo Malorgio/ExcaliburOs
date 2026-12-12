@@ -42,7 +42,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | id | Nome | Função | Estado | O que falta |
 |---|---|---|---|---|
 | `studio` | **Estúdio** | Foto, Vetor e Página: editores com menus, ferramentas, painéis e atalhos completos | real (inventário: Foto 505/678, Vetor 560/719, Página 348/400 itens de menu; clique direito com submenus) | Itens de menu desabilitados (lista em `docs/studio/inventario-*.md`); CMYK e perfis de cor; módulos Som, Filme e Efeitos |
-| `typeface` | **Typo** | Gerenciador de fontes: catálogo, amostras, coleções, comparar, instalar | real | Exportar .zip |
+| `typeface` | **Typo** | Gerenciador de fontes: biblioteca por origem, pasta e coleção, filtros de estilo e alfabeto, amostras, comparar, instalar | real | Exportar .zip |
 | `mosaic` | **Mosaico** | Referências visuais com coleções | real | — |
 | `player` | **Taliesin** | Biblioteca de músicas e filmes (artistas, álbuns, gêneros, anos, direção/elenco, pastas, estatísticas), busca com filtros, fila arrastável, listas e .m3u, editor de etiquetas, MKV por conversão sem recodificar, continuar de onde parou, legendas | real | Trilhas de áudio alternativas e capítulos; HEVC em MKV depende do Mac |
 

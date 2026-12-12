@@ -3,7 +3,7 @@
   "gerado": "2026-12-12",
   "shell": {
     "versao": "0.1.0",
-    "sha256": "580494af6c07cd26e5cf1b2cd9fab5e8267d990a1fd06ffc5692671a2e7b8ad2"
+    "sha256": "1636530adeea1adfac0654d7d165e33987004fa05e8745dd90436d5369059e4b"
   },
   "apps": [
     {
@@ -433,7 +433,7 @@
       "starter": false,
       "tag": "typeface@0.1.0",
       "arquivos": 1,
-      "sha256": "5673735397e14acf859e3ccc659c0e891573d6d8b09ddd5887788438760b5084",
+      "sha256": "b05a5a5b0da643cb10c93c9bfb1793ff7ff15ac579774b5ee83887ed7134e159",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",

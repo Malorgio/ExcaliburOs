@@ -1,7 +1,7 @@
 /* Tema Híbrido (decisão #124): o claro com as colunas da esquerda das janelas escuras (a Dock e a Albion escurecem por
    barras-escuras.css). Carregado só com o Híbrido escolhido. Grafite mais suave que o tema escuro (Felipe em 2026-12-09: "muito contraste"), com o destaque clareado; AA em tools/contrast.mjs. */
 :root[data-laterais="escuras"] :is(.ac-lado, .notes > .side, .mail-folders, .ai-side, .ar-rail, .ar-side, .ag-side, .st-nav, .bn-side,
-  .mu-nav, .lv-lado, .tl-lado, .mz-side, .tm-rail, .rp-left, .cd-side, .fxq-lado) {
+  .mu-nav, .lv-lado, .tl-lado, .gf-drawer, .mz-side, .tm-rail, .rp-left, .cd-side, .fxq-lado) {
   --bg: #2A2E35; --s1: #32363E; --s2: #3C4049;
   --fg: #EEF0F3; --dim: #B6BCC6; --bd: #434852; --toggle-off: #7C828D;
   --glass: rgba(50, 54, 62, .94);
@@ -17,6 +17,6 @@
 }
 /* sem destaque próprio, o do tema escuro (o do claro fica abaixo de 4,5:1 sobre o escuro) */
 :root[data-laterais="escuras"]:not([data-destaque]) :is(.ac-lado, .notes > .side, .mail-folders, .ai-side, .ar-rail, .ar-side, .ag-side,
-  .st-nav, .bn-side, .mu-nav, .lv-lado, .tl-lado, .mz-side, .tm-rail, .rp-left, .cd-side, .fxq-lado) {
+  .st-nav, .bn-side, .mu-nav, .lv-lado, .tl-lado, .gf-drawer, .mz-side, .tm-rail, .rp-left, .cd-side, .fxq-lado) {
   --ac: #4FC2AE; --ac-ink: #0B0D12; --ac-hover: #6FD2C0; --ac-text: #4FC2AE; --ac-fill: #4FC2AE; --ac-fill-ink: #0B0D12; --ac-fill-hover: #6FD2C0; --accent: var(--ac); --accent-2: var(--ac); --accent-soft: color-mix(in srgb, var(--ac) 16%, var(--s1));
 }
