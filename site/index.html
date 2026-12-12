@@ -79,6 +79,7 @@ img,video{max-width:100%;height:auto;display:block}
 .herofig{max-width:1240px;margin:clamp(44px,6vw,80px) auto 0}
 .proto{position:relative;aspect-ratio:16/10;background:#0f2a3a}
 .proto iframe{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transform-origin:0 0;transform:scale(var(--k,.5))}
+.gh{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid var(--hair);color:var(--ink);transition:border-color .2s,color .2s}.gh:hover{border-color:var(--ac);color:var(--link);text-decoration:none}.gh svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .protocap{margin-top:18px;color:var(--dim);font-size:15px;text-align:center}.protocap .more{margin-left:8px;font-size:15px}
 </style>
 <section class="band hero" aria-labelledby="h-hero"><div class="in">
@@ -92,8 +93,7 @@ img,video{max-width:100%;height:auto;display:block}
     <span title="Linux"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 10l3 2.5L7 15M12.5 15H17"/></svg>Linux</span>
   </div>
 </div>
-<figure class="herofig" style="margin-inline:auto"><div class="proto frame" id="proto"><iframe src="proto/index.html" title="Protótipo navegável do Excalibur OS" loading="lazy" tabindex="0"></iframe></div>
-<figcaption class="protocap">Protótipo navegável com dados de exemplo. Clique nos ícones do Dock para abrir os apps. <a class="more" href="proto/index.html">Abrir em tela cheia</a></figcaption></figure>
+<figure class="herofig" style="margin-inline:auto"><div class="proto frame" id="proto"><iframe src="proto/index.html" title="Protótipo navegável do Excalibur OS" loading="lazy" tabindex="0"></iframe></div></figure>
 </section>
 
 <style>
@@ -145,7 +145,7 @@ img,video{max-width:100%;height:auto;display:block}
   <p class="lead">Gravações do sistema real, sem montagem.</p>
   <div class="vid">
     <div class="seg" role="tablist" aria-label="Escolha um vídeo" id="vtabs"></div>
-    <figure><div class="frame"><video id="vplay" muted loop playsinline preload="none" poster="media/foto.webp"></video></div><figcaption id="vcap"></figcaption></figure>
+    <figure><div class="frame"><video id="vplay" muted loop playsinline preload="none" poster="media/foto.webp"></video></div></figure>
   </div>
 </div></section>
 
@@ -222,7 +222,7 @@ details p{color:var(--dim);max-width:62ch;margin-top:-6px;padding-bottom:12px}
   <img src="logo.svg" alt="" width="72" height="72" style="margin:0 auto 18px;width:72px" loading="lazy">
   <h2 id="h-final">Experimente hoje.</h2>
   <p class="lead">Um download. Os essenciais prontos. O resto a um clique.</p>
-  <div class="ctas"><a class="btn" href="#download">Baixar grátis</a><a class="more" href="https://github.com/Malorgio/ExcaliburOs">Código no GitHub</a></div>
+  <div class="ctas"><a class="btn" href="#download">Baixar grátis</a><a class="gh" href="https://github.com/Malorgio/ExcaliburOs" aria-label="Código no GitHub" title="Código no GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg></a></div>
 </div></section>
 </div>
 
@@ -425,7 +425,7 @@ const V=[['foto','Estúdio','Uma foto de verdade: camada liberada, vibração, b
 let vi=0;const vp=document.getElementById('vplay');
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 function vset(){document.getElementById('vtabs').innerHTML=V.map((v,i)=>`<button type="button" role="tab" id="vt${i}" aria-selected="${i===vi}" data-v="${i}">${v[1]}</button>`).join('');
-  const v=V[vi];vp.poster=`media/${v[0]}.webp`;vp.src=`media/${v[0]}.mp4`;vp.setAttribute('aria-label',`Vídeo: ${v[1]}`);document.getElementById('vcap').textContent=v[2];
+  const v=V[vi];vp.poster=`media/${v[0]}.webp`;vp.src=`media/${v[0]}.mp4`;vp.setAttribute('aria-label',`Vídeo: ${v[1]}`);
   if(motion&&vvis){vp.play().catch(()=>{})}else{vp.controls=!motion}}
 let vvis=false;
 const vtab=document.getElementById('vtabs');
