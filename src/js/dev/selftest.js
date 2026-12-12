@@ -3466,6 +3466,7 @@ async function escritorioMotor(w, qual) {
   const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
   const path = `${home}/Documents/${doc ? 'relatorio.docx' : 'precos.xlsx'}`;
   await m.exportar('file.saveAs', {}, path);
+  await invoke('fs_mkdir', { parent: home, name: '.ssh' }).catch(() => {}); // rodando sozinha, a etapa precisa da pasta protegida
   await rejects(m.exportar('file.saveAs', {}, `${home}/.ssh/x.${doc ? 'docx' : 'xlsx'}`), /negad|proteg|não permitid|fora/i);
   // deixa alterações para a confirmação ao fechar
   if (doc) { w.querySelector('.dc-entrada').dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: '!', bubbles: true, cancelable: true })); await sleep(500); }
