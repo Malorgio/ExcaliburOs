@@ -5,6 +5,9 @@ import { pickFolder, pickSave, invoke } from '../../api.js';
 import { el } from '../../util.js';
 import { dialogo, janela, num } from '../ui.js';
 import * as D from './doc.js';
+import { EF } from './efeitos.js';
+import { CPAD } from './bibs.js';
+import { montar, ehEntre } from './entrelacar.js';
 import { paraSvg, paraPdf, efeitosProntos } from './io.js';
 import { RAS0 } from './comandos3.js';
 import { faixaPranchetas, assarEscala, curvaDinamica, temaCor, REGRAS_TEMA, EVENTOS_SVG, capturarVariaveis, aplicarVariaveis } from './aocaminho.js';
@@ -59,6 +62,26 @@ const PRE_DIN = { circle: 'Círculo', arch: 'Abóbada', bow: 'Arco' };
 export function curvar(o, p, k) { const w = Math.max(...D.linhas({ ...o, cam: undefined }).map((q) => q.w), 1); o.cam = curvaDinamica(p, w, k); o.din = { p, k }; o.al = 'left'; }
 export function instalar5(X, dep) {
   DEP = { X, ...dep }; const { reg, doc, ed, fim } = dep;
+  // Entrelaçar: criar (a frente alterna zona sim, zona não), editar zona a zona com prévia, liberar
+  const entreSel = (A) => (A.s ? ed(A).filter(ehEntre) : []), troca = (A, velhos, novos) => { const t = velhos[velhos.length - 1], r = D.achar(A.d, t.id); r.l.splice(r.i + 1, 0, ...novos); D.remover(A.d, velhos.map((o) => o.id)); A.d.sel = novos.map((o) => o.id); };
+  reg({ 'type.opticalMarginAlignment': { on: (A) => textos(A).some((o) => o.larg), ck: (A) => { const l = textos(A).filter((o) => o.larg); return l.length > 0 && l.every((o) => o.oma); }, run: (A) => { const l = textos(A).filter((o) => o.larg), on = !l.every((o) => o.oma); for (const o of l) { if (on) o.oma = true; else delete o.oma; } fim(A, 'Alinhamento de margem óptica'); }, nota: 'Pontuação do início e do fim da linha fica para fora da margem; sem ajuste fino das letras (A, V, W).' } });
+  reg({
+    'object.intertwine.make': { on: (A) => ed(A).length === 2 && ed(A).every((o) => o.tipo === 'cam'), run: (A) => {
+      const [a, b] = ed(A), z0 = montar(a, b, []); if (!z0.n) return A.aviso('Os dois objetos precisam se cruzar.');
+      const fr = Array.from({ length: z0.n }, (_, k) => k % 2 === 0), m = montar(D.duplicar(a), D.duplicar(b), fr), g = D.obj({ tipo: 'grupo', nome: 'Entrelaçado', entre: { z: fr }, filhos: m.filhos });
+      troca(A, [a, b], [g]); fim(A, 'Criar entrelaçado'); return m.n;
+    } },
+    'object.intertwine.edit': { on: (A) => entreSel(A).length === 1, run: async (A) => {
+      const g = entreSel(A)[0], [a, b] = g.filhos, n = montar(a, b, []).n, z0 = [...(g.entre.z || [])], f0 = g.filhos;
+      if (!n) return A.aviso('Os dois objetos não se cruzam mais.');
+      const aplica = (z) => { const m = montar(a, b, z); g.filhos = m.filhos; g.entre = { z: Array.from({ length: n }, (_, k) => !!z[k]) }; };
+      const campos = [{ tipo: 'nota', rotulo: `${n} ${n === 1 ? 'zona' : 'zonas'} de cruzamento, da esquerda para a direita. Marcada: “${a.nome || 'o objeto de trás'}” passa para a frente.` }, ...Array.from({ length: n }, (_, k) => ({ k: 'z' + k, tipo: 'caixa', rotulo: `Zona ${k + 1}: de trás na frente`, padrao: !!z0[k] }))];
+      const vz = (v) => Array.from({ length: n }, (_, k) => !!v['z' + k]);
+      const v = await dialogo(A.host, { titulo: 'Editar entrelaçado', campos, valores: Object.fromEntries(z0.map((x, k) => ['z' + k, !!x])), vivo: (x) => { if (x) aplica(vz(x)); else { g.filhos = f0; g.entre = { z: z0 }; } A.mudou(); } });
+      if (!v) { g.filhos = f0; g.entre = { z: z0 }; return A.mudou(); } aplica(vz(v)); fim(A, 'Editar entrelaçado');
+    } },
+    'object.intertwine.release': { on: (A) => entreSel(A).length > 0, run: (A) => { const l = entreSel(A), nv = l.flatMap((g) => g.filhos.slice(0, 2)); for (const g of l) { const r = D.achar(A.d, g.id); r.l.splice(r.i, 1, ...g.filhos.slice(0, 2)); } A.d.sel = nv.map((o) => o.id); fim(A, 'Liberar entrelaçado'); } },
+  });
   const textos = (A) => [...D.todos(ed(A))].filter((o) => o.tipo === 'texto' && !o.vert), pontos = (A) => textos(A).filter((o) => !o.larg && (!o.cam || o.din));
   reg({
     'ui.packageDialog': { on: doc, nota: 'As fontes entram só na lista do relatório; os arquivos delas não são copiados.', run: async (A, a = {}) => {
@@ -139,4 +162,33 @@ const painelVariaveis = vivo((A) => JSON.stringify([A.i, A.d?.sel, A.s?.hist?.i,
     ...(vars.length ? [el('span', { class: 'es-lb', text: 'Conjuntos de dados' }), ...(conjs.length ? [cs] : []), el('div', { class: 'es-pe' }, el('button', { class: 'btn', text: 'Capturar conjunto', onclick: () => { d.conjs = [...conjs, { nome: `Conjunto ${conjs.length + 1}`, val: capturarVariaveis(vars, acharV(A)) }]; d.cj = d.conjs.length - 1; fim('Capturar conjunto'); } }), el('button', { class: 'btn', text: 'Atualizar', disabled: !conjs.length, onclick: () => { const i = d.cj ?? 0; d.conjs = conjs.map((c, k) => (k === i ? { ...c, val: capturarVariaveis(vars, acharV(A)) } : c)); fim('Atualizar conjunto'); } }), el('button', { class: 'btn', text: 'Excluir', disabled: !conjs.length, onclick: () => { const i = d.cj ?? 0; d.conjs = conjs.filter((_, k) => k !== i); d.cj = 0; fim('Excluir conjunto'); } }))] : [])];
 });
 
-export const PAINEIS5 = { colorThemes: ['Temas de cores', '<circle cx="8" cy="9" r="4"/><circle cx="16" cy="9" r="4"/><circle cx="12" cy="16" r="4"/>', painelTemas], svgInteractivity: ['Interatividade SVG', '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>', painelInterSvg], variables: ['Variáveis', '<path d="M7 4c-2 0-2 2-2 4s-1 4-2 4c1 0 2 2 2 4s0 4 2 4M17 4c2 0 2 2 2 4s1 4 2 4c-1 0-2 2-2 4s0 4-2 4M9 9l6 6M15 9l-6 6"/>', painelVariaveis], openType: ['OpenType', '<path d="M5 19L10 5l5 14M7 14h6M17 9v10M15 12h4"/>', painelOT], blend: ['Mesclar', '<path d="M6 6h5v5H6zM13 13h5v5h-5"/><path d="M9 14l5-5" stroke-dasharray="2 2"/>', painelMesclar] };
+// 3D e Materiais: o efeito 3D do objeto (girar, extrusão, revolução ou inflar) com os controles no painel.
+const TIPOS3D = [['', 'Nenhum'], ['r3d', 'Plano'], ['x3d', 'Extrusão'], ['v3d', 'Revolução'], ['i3d', 'Inflar']], E3D = new Set(['r3d', 'r3dc', 'x3d', 'x3dc', 'v3d', 'v3dc', 'i3d']);
+const padrao3 = (id) => Object.fromEntries(EF[id].campos.filter((c) => c.k).map((c) => [c.k, c.padrao]));
+const painel3D = vivo((A) => JSON.stringify([A.i, A.d?.sel, A.s?.hist?.i]), (A) => {
+  const l = A.s ? D.selecionados(A.d).filter((o) => o.tipo === 'cam') : []; if (!l.length) return [nota5('Selecione um caminho.')];
+  const o = l[0], i = (o.ef || []).findIndex((e) => E3D.has(e.id)), e = i >= 0 ? o.ef[i] : null, id = e ? e.id.replace(/c$/, '') : '';
+  const poe = (nv, n, so) => { for (const q of l) { const ef = (q.ef || []).filter((x) => !E3D.has(x.id)); q.ef = nv ? [...ef, nv] : ef; } if (so) A.mudou(); else fimP(A, n); };
+  const tipo = el('select', { 'aria-label': 'Tipo de objeto 3D', onchange: () => poe(tipo.value ? { id: tipo.value, v: { ...padrao3(tipo.value), ...(e && e.id.replace(/c$/, '') !== tipo.value ? {} : e?.v || {}) }, on: true } : null, '3D e Materiais') }, ...TIPOS3D.map(([k, n]) => el('option', { value: k, text: n }))); tipo.value = id;
+  const out = [el('label', { class: 'es-campo' }, el('span', { class: 'es-lb', text: 'Tipo' }), tipo)]; if (!e) return [...out, nota5('Escolha um tipo para dar volume ao caminho.')];
+  for (const c of EF[e.id].campos) {
+    if (!c.k) continue; const val = e.v[c.k] ?? c.padrao, muda = (x, so) => poe({ ...e, v: { ...e.v, [c.k]: x } }, EF[e.id].nome, so);
+    if (c.tipo === 'caixa') { out.push(el('label', { class: 'es-campo' }, el('input', { type: 'checkbox', checked: !!val, onchange: (ev) => muda(ev.target.checked) }), el('span', { text: c.rotulo }))); continue; }
+    const mostra = el('span', { class: 'muted', text: `${val}${c.sufixo || ''}` }), r = el('input', { type: 'range', min: String(c.min), max: String(c.max), step: String(c.passo || 1), value: String(val), 'aria-label': c.rotulo, oninput: () => { mostra.textContent = `${r.value}${c.sufixo || ''}`; e.v = { ...e.v, [c.k]: +r.value }; muda(+r.value, true); }, onchange: () => muda(+r.value) });
+    out.push(el('label', { class: 'es-campo' }, el('span', { class: 'es-lb', text: c.rotulo }), r, mostra));
+  }
+  return out;
+});
+
+// Opções de padrão: o ladrilho do padrão do objeto selecionado (tipo, tamanho, escala e rotação), sem abrir diálogo.
+const painelPadrao = vivo((A) => JSON.stringify([A.i, A.d?.sel, A.s?.hist?.i, A.foco]), (A) => {
+  const l0 = A.s ? D.selecionados(A.d).filter((o) => o.tipo === 'cam') : [], k = l0.some((o) => o[A.foco]?.t === 'padrao') ? A.foco : 'fill', l = l0.filter((o) => o[k]?.t === 'padrao');
+  if (!l.length) return [nota5('Selecione um objeto pintado com um padrão (Objeto › Padrão › Criar e as Amostras).')];
+  const p = l[0][k], muda = (x) => { for (const q of l) q[k] = { ...q[k], ...x }; fimP(A, 'Opções de padrão'); };
+  return [...CPAD.filter((c) => c.k !== 'nome').map((c) => {
+    const n = c.tipo === 'lista' ? el('select', { 'aria-label': c.rotulo, onchange: (e) => muda({ [c.k]: e.target.value }) }, ...c.opcoes.map(([v, t]) => el('option', { value: v, text: t }))) : el('input', { type: 'number', min: String(c.min ?? -1e4), max: String(c.max ?? 1e4), step: String(c.passo || (c.k === 'esc' ? 0.05 : 1)), value: String(+(+(p[c.k] ?? c.padrao ?? 0)).toFixed(3)), 'aria-label': c.rotulo, onchange: (e) => { const v = Math.min(c.max ?? 1e4, Math.max(c.min ?? -1e4, +e.target.value || 0)); muda({ [c.k]: v }); } });
+    if (c.tipo === 'lista') n.value = p[c.k] || 'grade'; return el('label', { class: 'es-campo' }, el('span', { class: 'es-lb', text: c.rotulo }), n);
+  }), nota5(l.length > 1 ? `Muda o padrão de ${l.length} objetos.` : 'Muda o padrão deste objeto; a amostra continua como estava.')];
+});
+
+export const PAINEIS5 = { threeD: ['3D e Materiais', '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>', painel3D], patternOptions: ['Opções de padrão', '<path d="M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7zM4 13h7v7H4z"/>', painelPadrao], colorThemes: ['Temas de cores', '<circle cx="8" cy="9" r="4"/><circle cx="16" cy="9" r="4"/><circle cx="12" cy="16" r="4"/>', painelTemas], svgInteractivity: ['Interatividade SVG', '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>', painelInterSvg], variables: ['Variáveis', '<path d="M7 4c-2 0-2 2-2 4s-1 4-2 4c1 0 2 2 2 4s0 4 2 4M17 4c2 0 2 2 2 4s1 4 2 4c-1 0-2 2-2 4s0 4-2 4M9 9l6 6M15 9l-6 6"/>', painelVariaveis], openType: ['OpenType', '<path d="M5 19L10 5l5 14M7 14h6M17 9v10M15 12h4"/>', painelOT], blend: ['Mesclar', '<path d="M6 6h5v5H6zM13 13h5v5h-5"/><path d="M9 14l5-5" stroke-dasharray="2 2"/>', painelMesclar] };

@@ -226,3 +226,18 @@ test('sétima leva: grande angular, temas de cores, eventos SVG, variáveis e PD
   assert.equal(P.textoTrans({ s: 'Split', d: 1, dm: 'V' }), '/Trans<</Type/Trans/S/Split/D 1/Dm/V>>');
   assert.equal(P.acaoLink({ n: 'PrevPage' }, [5]), '/A<</S/Named/N/PrevPage>>'); assert.equal(P.acaoLink(0, [7]), '/Dest[7 0 R/Fit]');
 });
+
+test('oitava leva: entrelaçar, inflar 3D e margem óptica', async () => {
+  const E = await import('../../src/js/studio/vetor/entrelacar.js'), F3 = await import('../../src/js/studio/vetor/efeitos3d.js');
+  // dois anéis (traçado grosso) se cruzam em duas zonas, de cima para baixo; a zona marcada ganha um recorte com o de trás
+  const anel = (x) => D.obj({ ...D.AP, tipo: 'cam', subs: C.elipse(x, 100, 80, 80), fill: null, stroke: '#000000', sw: 10 }), a = anel(100), b = anel(150);
+  const zs = E.zonasCruzamento(a, b); assert.equal(zs.length, 2); assert.ok(C.limites(zs[0]).y < C.limites(zs[1]).y);
+  const m = E.montar(a, b, [true, false]); assert.equal(m.n, 2); assert.equal(m.filhos.length, 3); assert.ok(m.filhos[2].recorte && m.filhos[2].entreZ);
+  assert.equal(E.zonasCruzamento(anel(0), anel(400)).length, 0);
+  // inflar: cascas cada vez menores e mais altas, com a luz crescendo para o centro
+  const L = F3.cascasInflar(C.retangulo(0, 0, 100, 60), 6, 40); assert.ok(L.length >= 4);
+  for (let i = 1; i < L.length; i++) { assert.ok(C.limites(L[i].subs).w < C.limites(L[i - 1].subs).w); assert.ok(L[i].z > L[i - 1].z && L[i].luz > L[i - 1].luz); }
+  assert.equal(L[0].z, 0);
+  // margem óptica: só a pontuação do começo e do fim pendura
+  assert.ok(D.PEND.test('“') && D.PEND.test(',') && !D.PEND.test('A'));
+});

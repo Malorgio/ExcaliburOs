@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 659 itens: 612 feitos, 20 parciais, 27 faltam; 60 fora do produto (não aparecem; decisão #163).
+- Menus: 659 itens: 618 feitos, 21 parciais, 20 faltam; 60 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 60 de 60.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -245,9 +245,9 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Repetir › Espelhar |  |  |
 | ✓ | Repetir › Liberar |  |  |
 | ✓ | Repetir › Opções… |  |  |
-| · | Entrelaçar › Criar |  |  |
-| · | Entrelaçar › Editar |  |  |
-| · | Entrelaçar › Liberar |  |  |
+| ✓ | Entrelaçar › Criar |  |  |
+| ✓ | Entrelaçar › Editar |  |  |
+| ✓ | Entrelaçar › Liberar |  |  |
 | ◐ | Objetos no Caminho › Anexar |  | A distribuição é feita uma vez; se o caminho mudar depois, anexe de novo. |
 | ✓ | Objetos no Caminho › Expandir |  |  |
 | ✓ | Mesclar › Criar | ⌥⌘B |  |
@@ -384,7 +384,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Criar Contornos | ⇧⌘O |  |
 | – | Redigitar |  | Recursos do ecossistema de outra empresa (scripts, plug-ins, bibliotecas na nuvem, aprendizado, reconhecimento de fonte na nuvem) que o Excalibur não tem e não vai imitar. |
 | ✓ | Dimensionar Atributos de Texto |  |  |
-| · | Alinhamento de Margem Óptica |  |  |
+| ◐ | Alinhamento de Margem Óptica |  | Pontuação do início e do fim da linha fica para fora da margem; sem ajuste fino das letras (A, V, W). |
 | ✓ | Preencher com Texto de Placeholder |  |  |
 | · | Inserir Símbolo no Texto |  |  |
 | ✓ | Mostrar Caracteres Ocultos | ⌥⌘I |  |
@@ -451,7 +451,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | (lista do documento) | | |
 | ✓ | 3D e Materiais › Extrusão e Bisel… |  |  |
 | ✓ | 3D e Materiais › Revolver… |  |  |
-| · | 3D e Materiais › Inflar… |  |  |
+| ✓ | 3D e Materiais › Inflar… |  |  |
 | ✓ | 3D e Materiais › Girar… |  |  |
 | ✓ | 3D e Materiais › 3D (Clássico) › Extrusão e Bisel (Clássico)… |  |  |
 | ✓ | 3D e Materiais › 3D (Clássico) › Revolver (Clássico)… |  |  |
@@ -725,7 +725,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Barras de Ferramentas › (lista do documento) | | |
 | – | Barras de Ferramentas › Nova Barra de Ferramentas… |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
 | – | Barras de Ferramentas › Gerenciar Barras de Ferramentas… |  | Personalizar menus e barras de ferramentas: o Estúdio segue o padrão do sistema e o painel de atalhos já cobre a personalização. |
-| · | 3D e Materiais |  |  |
+| ✓ | 3D e Materiais |  |  |
 | ✓ | Ações |  |  |
 | ✓ | Alinhar | ⇧F7 |  |
 | ✓ | Amostras |  |  |
@@ -749,7 +749,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Pranchetas |  |  |
 | ✓ | Mesclar |  |  |
 | ✓ | Navegador |  |  |
-| · | Opções de Padrão |  |  |
+| ✓ | Opções de Padrão |  |  |
 | ✓ | Pincéis | F5 |  |
 | ✓ | Comprovação |  |  |
 | ✓ | Propriedades |  |  |

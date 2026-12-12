@@ -3,7 +3,7 @@ import * as C from '../caminho.js';
 import * as D from './doc.js';
 import { EF } from './efeitos.js';
 import { forma, grupo, simples } from './visual.js';
-import { pathfinder, arranjo, ilhas } from '../booleana.js';
+import { pathfinder, arranjo, ilhas, deslocar } from '../booleana.js';
 import { hex2rgb, rgb2hex, rgb2cmyk, cmyk2rgb } from '../cor.js';
 import { misturarTintas } from './aocaminho.js';
 const F = (k, rotulo, min, max, padrao, x = {}) => ({ k, tipo: 'faixa', rotulo, min, max, padrao, ...x }), G = { sufixo: '°' }, id1 = (s) => s;
@@ -40,5 +40,12 @@ const giro = { nome: 'Girar em 3D', campos: R3, fn: rot3 }, extr = { nome: 'Extr
 } }, revo = { nome: 'Revolução 3D', campos: [...R3, F('g', 'Ângulo', 1, 360, 360, G), F('d', 'Deslocamento do eixo', 0, 1000, 0, { sufixo: 'pt' })], fn: id1, vis(o, v) {
   const s = geo(o); if (!s) return null; const b = C.limites(s), x0 = b.x - v.d, B = { x: x0 - b.w - v.d, y: b.y, w: 2 * (b.w + v.d), h: b.h }, P = proj(v, B), cor = simples(o.fill)?.ps?.[0].c || simples(o.fill) || simples(o.stroke)?.ps?.[0].c || simples(o.stroke) || '#808080', L = [], N = Math.max(3, Math.ceil(v.g / 10)); for (const q of s) { const p = C.achatar({ ...q, f: q.f || !!o.fill }, 1); const st = Math.max(1, Math.ceil(p.length / 80)), l = p.filter((_, i) => i % st === 0 || i === p.length - 1); for (let i = 1; i < l.length; i++) for (let k = 0; k < N; k++) { const a = ((k / N) * v.g * Math.PI) / 180, c = (((k + 1) / N) * v.g * Math.PI) / 180, f = (m, t) => P(x0 + (m[0] - x0) * Math.cos(t), m[1], (m[0] - x0) * Math.sin(t)); if (Math.abs(l[i][0] - x0) + Math.abs(l[i - 1][0] - x0) > 0.01) L.push(face([f(l[i - 1], a), f(l[i], a), f(l[i], c), f(l[i - 1], c)], cor)); } } return L.sort((a, c) => a.z - c.z).map((x) => x.o);
 } };
-for (const [k, e, d] of [['r3d', '3D: Rotate', giro], ['r3dc', '3D: Rotate (Classic)', giro], ['x3d', '3D: Extrude & Bevel', extr], ['x3dc', '3D: Extrude & Bevel (Classic)', extr], ['v3d', '3D: Revolve', revo], ['v3dc', '3D: Revolve (Classic)', revo]]) EF[k] = { ...d, en: e };
+// Inflar: cascas recuadas por igual, cada uma numa altura do perfil de almofada (quarto de círculo), mais claras para o centro.
+export function cascasInflar(s, n, alt) { const b = C.limites(s), r = Math.min(b.w, b.h) / 2, out = []; for (let k = 0; k < n; k++) { const t = k / n, q = k ? deslocar(s, -r * t, 'round') : s; if (!q?.length || C.limites(q).w < 0.5) break; out.push({ subs: q, z: alt * Math.sqrt(1 - (1 - t) ** 2), luz: Math.sin((t * Math.PI) / 2) }); } return out; }
+const infl = { nome: 'Inflar 3D', campos: [...R3, F('d', 'Profundidade', 0, 500, 40, { sufixo: 'pt' }), F('n', 'Suavidade', 3, 24, 10), { k: 'dois', tipo: 'caixa', rotulo: 'Inflar os dois lados', padrao: false }], fn: id1, vis(o, v) {
+  const s = geo(o); if (!s || !o.fill) return null; const b = C.limites(s), P = proj(v, b), cor = simples(o.fill)?.ps?.[0].c || simples(o.fill) || '#808080', L = cascasInflar(s, Math.round(v.n || 10), v.d ?? 40), fr = P(b.x + b.w / 2, b.y + b.h / 2, 1)[2] >= P(b.x + b.w / 2, b.y + b.h / 2, 0)[2];
+  const casca = (c, z) => { const f = (x, y) => P(x, y, z).slice(0, 2); return { ...o, ef: [], stroke: null, fill: tom(cor, 0.5 + 0.75 * c.luz), subs: c.subs.map((q) => ({ ...q, p: q.p.map((p) => C.pt(...f(p.x, p.y), ...f(p.ix, p.iy), ...f(p.ox, p.oy))) })) }; };
+  const cima = L.map((c) => casca(c, c.z)), baixo = v.dois ? L.map((c) => casca(c, -c.z)) : []; return fr ? [...baixo.reverse(), ...cima] : [...cima.reverse(), ...baixo];
+} };
+for (const [k, e, d] of [['i3d', '3D: Inflate', infl], ['r3d', '3D: Rotate', giro], ['r3dc', '3D: Rotate (Classic)', giro], ['x3d', '3D: Extrude & Bevel', extr], ['x3dc', '3D: Extrude & Bevel (Classic)', extr], ['v3d', '3D: Revolve', revo], ['v3dc', '3D: Revolve (Classic)', revo]]) EF[k] = { ...d, en: e };
 void grupo;

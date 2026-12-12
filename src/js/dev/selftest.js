@@ -1688,6 +1688,44 @@ export async function runUi() {
       }
     }
   });
+  await step('Estúdio › oitava leva: entrelaçar, inflar 3D, painel 3D e Materiais, opções de padrão e margem óptica (Vetor)', async () => {
+    const antesDela = new Set(document.querySelectorAll('#windows .win')), espera = (ms) => new Promise((r) => setTimeout(r, ms));
+    try {
+      const wm = await import('../windows/wm.js'); wm.open('studio');
+      const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
+      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      const B = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => B.s?.vista.pronta, 4000, 'prancheta');
+      const VD = await import('../studio/vetor/doc.js'), VI = await import('../studio/vetor/io.js'), { COMANDOS: KV } = await import('../studio/vetor/comandos.js'), C = await import('../studio/caminho.js');
+      const pinta = () => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 300); VD.desenhar(x, B.d.camadas, {}); return (a, b) => [...x.getImageData(a, b, 1, 1).data].slice(0, 3).join(','); };
+      const anel = (x, cor) => VD.obj({ ...VD.AP, tipo: 'cam', subs: C.elipse(x, 100, 80, 80), fill: null, stroke: cor, sw: 10 }), a = anel(100, '#2255aa'), b = anel(150, '#cc2222'); B.inserir(a, 'a'); B.inserir(b, 'b'); B.d.sel = [a.id, b.id]; B.mudou(); B.mudouSel();
+      assert(KV['object.intertwine.make'].run(B) === 2 && B.s.hist.l.at(-1).nome === 'Criar entrelaçado', 'entrelaçado com duas zonas');
+      let p = pinta(); assert(p(165, 109) === '34,85,170' && p(165, 171) === '204,34,34', `zonas: ${p(165, 109)} / ${p(165, 171)}`);
+      const re = KV['object.intertwine.edit'].run(B); const dl = await waitFor(() => B.host.querySelector('.es-dlg'), 2000, 'editar entrelaçado'); const cb = [...dl.querySelectorAll('input[type=checkbox]')].filter((x) => /Zona/.test(x.closest('label')?.textContent || '')); cb[0].click(); cb[1].click(); await espera(100); dl.querySelector('.btn.primary').click(); await re;
+      p = pinta(); assert(p(165, 109) === '204,34,34' && p(165, 171) === '34,85,170', 'zonas trocadas');
+      const g = [...VD.todos(VI.deSvg(VI.paraSvg(B.d)).camadas)].find((o) => o.entre); assert(g?.entre.z.join() === 'false,true', 'entrelaçado salvo');
+      KV['object.intertwine.release'].run(B); assert(!B.d.camadas.some((c) => [...VD.todos([c])].some((o) => o.entre)) && VD.selecionados(B.d).length === 2, 'liberado');
+      // inflar e painel 3D
+      const o = VD.obj({ ...VD.AP, tipo: 'cam', subs: C.retangulo(60, 200, 120, 80), fill: '#3366cc', stroke: null }); B.inserir(o, 'o'); B.d.sel = [o.id]; B.mudouSel();
+      const ri = KV['effect.dialog'].run(B, { q: '3D: Inflate' }); await (await waitFor(() => B.host.querySelector('.es-dlg .btn.primary'), 2000, 'inflar')).click(); await ri;
+      assert(VD.selecionados(B.d)[0].ef.some((e) => e.id === 'i3d') && (VI.paraSvg(B.d).match(/fill="#[0-9a-f]{6}"/g) || []).length >= 6, 'inflar em cascas');
+      if (!KV['window.panel'].ck?.(B, { panel: 'threeD' })) KV['window.panel'].run(B, { panel: 'threeD' }); const s3 = await waitFor(() => B.host.querySelector('select[aria-label="Tipo de objeto 3D"]'), 2000, 'painel 3D'); assert(s3.value === 'i3d', 'painel mostra o inflar');
+      s3.value = 'x3d'; s3.dispatchEvent(new Event('change')); await espera(100); assert(VD.selecionados(B.d)[0].ef.map((e) => e.id).join() === 'x3d' && B.s.hist.l.at(-1).nome === '3D e Materiais', 'trocou para extrusão');
+      // opções de padrão
+      const q = VD.obj({ ...VD.AP, tipo: 'cam', subs: C.retangulo(250, 220, 100, 100), stroke: null, fill: { t: 'padrao', w: 10, h: 10, f: [{ subs: C.retangulo(0, 0, 5, 5), c: '#000000' }], tipo: 'grade', esc: 1, ang: 0, ps: [{ p: 0, c: '#000000' }, { p: 1, c: '#000000' }], a: [0, 0], b: [1, 0] } }); B.inserir(q, 'q'); B.d.sel = [q.id]; B.foco = 'fill'; B.mudouSel();
+      if (!KV['window.panel'].ck?.(B, { panel: 'patternOptions' })) KV['window.panel'].run(B, { panel: 'patternOptions' }); const es = await waitFor(() => B.host.querySelector('input[aria-label="Escala"]'), 2000, 'opções de padrão'); es.value = '2'; es.dispatchEvent(new Event('change')); await espera(100);
+      assert(VD.selecionados(B.d)[0].fill.esc === 2 && B.s.hist.l.at(-1).nome === 'Opções de padrão', 'escala do padrão');
+      // margem óptica
+      const t = VD.obj({ ...VD.AP, ...VD.TXT, tipo: 'texto', t: '“Aspas” abrem a linha e o texto continua até quebrar.', fonte: 'Georgia', tam: 20, larg: 200, fill: '#000000', stroke: null, m: [1, 0, 0, 1, 40, 400] }); B.inserir(t, 't'); B.d.sel = [t.id]; B.mudouSel();
+      KV['type.opticalMarginAlignment'].run(B); const t1 = VD.selecionados(B.d)[0], L = VD.linhas(t1); assert(t1.oma && L[0].x < -3 && L[1].x === 0 && KV['type.opticalMarginAlignment'].ck(B), `aspas penduradas: ${L[0].x}`);
+      assert([...VD.todos(VI.deSvg(VI.paraSvg(B.d)).camadas)].some((x) => x.oma), 'margem óptica salva');
+      return 'duas zonas entrelaçadas, trocadas, salvas e liberadas; inflar em cascas e painel 3D; escala do padrão pelo painel; aspas para fora da margem';
+    } finally {
+      for (const x of [...document.querySelectorAll('#windows .win')].filter((x) => !antesDela.has(x))) {
+        x.querySelector('.win-ctl .c')?.click();
+        for (let k = 0; k < 20 && document.body.contains(x); k++) { const b = [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === 'Fechar sem salvar'); if (b) b.click(); await sleep(100); }
+      }
+    }
+  });
   await step('Estúdio › comum: corretor do macOS, ação gravada e repetida, texto encadeado salvo e reaberto', async () => {
     const r = await invoke('studio_ortografia', { texto: 'Uma frase com erroo de digitaçao.', idioma: 'pt_BR' }), erradas = r.erros.map(([a, b]) => 'Uma frase com erroo de digitaçao.'.slice(a, a + b));
     assert(erradas.includes('erroo') && !erradas.includes('frase'), `corretor: ${JSON.stringify(erradas)}`); const sug = await invoke('studio_sugestoes', { palavra: 'erroo', idioma: 'pt_BR' }); assert(sug.includes('erro'), `sugestões: ${sug.slice(0, 5)}`);
