@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Excalibur OS: ecossistema de trabalho leve, local e sem telemetria"
 edition = "2021"
 rust-version = "1.77"
+license = "Apache-2.0"
 
 [lib]
 name = "excalibur_lib"

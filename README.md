@@ -190,3 +190,7 @@ configuração ou logs. A assistente Nova nunca lê o Cofre e só recebe o conte
 | [Decisões](docs/DECISIONS.md) | Decisões de projeto numeradas |
 | [Desempenho](docs/PERF.md) | Medições e como reproduzi-las |
 | [Avisos de terceiros](THIRD-PARTY-NOTICES.md) | Licenças dos componentes de código aberto usados |
+
+## Licença
+
+Apache-2.0 — veja [LICENSE](LICENSE) e [NOTICE](NOTICE). Os componentes de terceiros mantêm as próprias licenças ([avisos](THIRD-PARTY-NOTICES.md)).

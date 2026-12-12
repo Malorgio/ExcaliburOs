@@ -1,5 +1,6 @@
 # Avisos de terceiros
 
+O próprio Excalibur OS é distribuído sob a Licença Apache, versão 2.0 (arquivos `LICENSE` e `NOTICE`, decisão #200).
 O Excalibur OS usa componentes de código aberto. As licenças deles exigem que os avisos de direitos autorais abaixo acompanhem
 as cópias distribuídas. Nenhuma marca, nome ou logotipo desses projetos aparece na interface do Excalibur OS.
 
@@ -29,6 +30,11 @@ pelo Excalibur OS.
 - **Tor**: roteamento anônimo, se instalado pelo usuário.
 - **Motor de xadrez UCI** (ex.: Stockfish, GPL-3.0): chamado como programa externo, nunca linkado.
 - **Servidor de IA local** compatível com a API do Ollama ou OpenAI.
+- **Ferramentas do Android** (`adb`, do pacote SDK Platform‑Tools do Google, sob os termos de licença do próprio SDK):
+  espelho, arquivos e apps do Elo (decisão #196). Instaladas pelo usuário, pelo botão do Elo (Homebrew) ou à parte.
+- **scrcpy** (Apache-2.0, Genymobile e colaboradores): janela fluida do espelho do Elo, se instalado. Chamado como programa
+  externo, sem modificação.
+- **`sandbox-exec`** (parte do macOS): caixa de areia dos scripts da Nova (decisão #197).
 
 ## Dependências Rust
 
