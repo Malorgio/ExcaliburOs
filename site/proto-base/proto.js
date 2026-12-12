@@ -154,14 +154,14 @@ const M = {
   repo_diff: () => '@@ -12,7 +12,7 @@\n-  <h1 class="titulo">Bem-vindo</h1>\n+  <h1 class="titulo destaque">Bem-vindo à Atlas</h1>\n', repo_show: () => '',
   // Torrents
   torrent_list: () => [{ id: 1, name: 'ubuntu-24.04-desktop-amd64.iso', progress: .74, finished: false, paused: false, total_bytes: 6114656256, state: 'live', error: null }, { id: 2, name: 'debian-12-netinst.iso', progress: 1, finished: true, paused: false, total_bytes: 661651456, state: 'live', error: null }, { id: 3, name: 'acervo-dominio-publico.zip', progress: .31, finished: false, paused: true, total_bytes: 1181116006, state: 'paused', error: null }],
-  // Rede, USB, Elo, Tavola, Segurança
-  rede_estado: () => ({ ativo: true, elo_auto: false, ultima: now - 300, interface: { nome: 'en0', ip: '192.168.0.12', rede: '192.168.0.0/24', gateway: '192.168.0.1', ssid: 'Estúdio 5G' }, erro: null }),
+  // Rede, USB, Tavola, Segurança
+  rede_estado: () => ({ ativo: true, ultima: now - 300, interface: { nome: 'en0', ip: '192.168.0.12', rede: '192.168.0.0/24', gateway: '192.168.0.1', ssid: 'Estúdio 5G' }, erro: null }),
   rede_lista: () => [['Roteador', '192.168.0.1', 'TP-Link', 'roteador'], ['MacBook da Marina', '192.168.0.12', 'Apple', 'este'], ['iPhone da Marina', '192.168.0.15', 'Apple', 'celular'], ['Impressora do estúdio', '192.168.0.30', 'HP', 'impressora'], ['Notebook do Rafael', '192.168.0.21', 'Lenovo', ''], ['TV da sala', '192.168.0.40', 'Samsung', 'tv']].map((d, i) => ({ mac: `a4:83:e7:1${i}:2c:9${i}`, ip: d[1], nome: d[0], apelido: d[0], fabricante: d[2], privado: false, primeiro: now - 60 * D, ultimo: now - i * 60, online: i !== 4, confiavel: i < 4, celular: d[3] === 'celular', papel: d[3], hoje: 1, desde: null })),
   rede_historico: () => [], rede_audit_list: () => [], rede_trafego: () => null, rede_trafego_apps: () => [],
   usb_estado: () => ({ plataforma: 'macos', vigiar: true, ejetar: false, sistemas: [['exfat', 'exFAT', true], ['apfs', 'APFS', true]] }),
   usb_inventario: () => ({ aparelhos: [{ id: '1', nome: 'Pendrive Kingston 64 GB', fabricante: 'Kingston', serie: 'A1B2C3', tipo: 'armazenamento', homologado: true }, { id: '2', nome: 'Teclado sem fio', fabricante: 'Logitech', serie: '', tipo: 'teclado', homologado: true }], discos: [{ id: 'disk4', nome: 'BACKUP', tamanho: 64000000000, livre: 21000000000, sistema: 'exFAT', montado: '/Volumes/BACKUP' }], plataforma: 'macos', avisos: [] }),
   usb_homologados: () => [['A1B2C3', 'Pendrive Kingston 64 GB', now - 20 * D]], usb_eventos: () => [],
-  elo_info: () => ({ pareado: false, nome: '', ip: '', porta: 0 }), chat_identity: () => 'npub1marina', meet_state: () => ({ open: false, visible: false, url: null }),
+  chat_identity: () => 'npub1marina', meet_state: () => ({ open: false, visible: false, url: null }),
   site_perms_list: () => [{ site: 'meet.google.com', kind: 'camera', decision: 'allow' }, { site: 'maps.example.com', kind: 'geolocation', decision: 'deny' }],
   xz_motor_info: () => ({ disponivel: true, caminho: 'stockfish' }),
   mail_presets: () => [{ id: 'gmail', name: 'Gmail' }, { id: 'outlook', name: 'Outlook' }, { id: 'icloud', name: 'iCloud' }],

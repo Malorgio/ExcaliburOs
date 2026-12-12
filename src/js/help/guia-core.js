@@ -51,7 +51,6 @@ export const TOPICOS = [
     id: 'limites', titulo: 'Limites conhecidos', icone: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
     itens: [
       { t: 'Courier, Arauto e Tavola', texto: 'Ainda não foram validados com contas reais de e-mail nem entre dois computadores em redes diferentes. O Arauto ainda não convida nem sincroniza pela rede local: por enquanto cada servidor fica só neste computador.' },
-      { t: 'Elo', texto: 'O app do celular (Android e iOS) ainda não existe; o pareamento automático ao entrar na rede não foi visto com um celular de verdade.' },
       { t: 'Rede', texto: 'A varredura precisa da permissão de Rede Local do macOS. Só sub-redes até /22; aparelhos com endereço MAC privado podem aparecer como novos.' },
       { t: 'USB', texto: 'Bloquear e somente leitura estão desligados: sem uma extensão de segurança do sistema, nada é bloqueado de verdade. Ainda não testado com um pendrive.' },
       { t: 'Modo Excalibur fora do Mac', texto: 'No Windows e no Linux é só a tela cheia: o sistema continua dono de Alt+Tab e de Ctrl+Alt+Del. Com o foco numa página da Avalon, o alternador e o Esc segurado não respondem.' },
@@ -71,7 +70,7 @@ export const DESCRICAO = {
   studio: 'Foto, Vetor e Página.', typeface: 'Fontes do Google Fonts, baixadas uma vez e usadas localmente.', mosaic: 'Coleções de imagens de inspiração.',
   cloud: 'Pastas dos serviços de nuvem encontrados no computador.', fluxo: 'Quadros com listas e cartões.', agenda: 'Compromissos com avisos.', chess: 'Xadrez com PGN e motor.',
   expenses: 'Finanças pessoais por categoria, com a regra 50/30/20 e CSV.', mail: 'E-mail IMAP e SMTP, com HTML isolado e imagens remotas bloqueadas.', chat: 'Contatos e mensagens cifradas ponta a ponta (Nostr, NIP-17).',
-  elo: 'O celular no computador pela rede local, pelo navegador do celular.', rede: 'Aparelhos na rede local e tráfego deste computador.', meet: 'Equipes, canais e chamadas de vídeo ponto a ponto.',
+  rede: 'Aparelhos na rede local e tráfego deste computador.', meet: 'Equipes, canais e chamadas de vídeo ponto a ponto.',
   vault: 'Senhas e segredos cifrados.', usb: 'Aparelhos e unidades USB: ejetar, formatar, homologar.', privacy: 'Rede Tor, verificada antes de se declarar ativa, e dados de navegação.',
   settings: 'Aparência, Dock, Albion, conta, rede e privacidade.', trash: 'Arquivos apagados, para restaurar ou apagar de vez.', torrents: 'BitTorrent com conferência de peças.',
   help: 'Esta ajuda: primeiros passos, atalhos e limites conhecidos.',

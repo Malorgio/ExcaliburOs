@@ -13,8 +13,7 @@
 //!   como indisponíveis, nunca simulados.
 //!
 //! Leveza: nada roda com o módulo desligado. Ligado, a varredura acontece com a janela à vista (a cada 5 min, pela
-//! interface) ou quando você pede; com "Elo automático", um verificador lê só a tabela ARP (sem enviar nada) a cada
-//! 5 min para notar o celular pareado e ligar o Elo.
+//! interface) ou quando você pede.
 
 use crate::db::with;
 use crate::state::now_secs;
@@ -396,7 +395,7 @@ pub fn apelidar(c: &Connection, mac: &str, apelido: &str, actor: &str) -> Result
     Ok(antes)
 }
 
-/// Marca `confiavel` ou `celular` (o celular do Elo é um só: marcar um desmarca os outros).
+/// Marca `confiavel` ou `celular` (o celular do usuário é um só: marcar um desmarca os outros).
 pub fn marcar(c: &Connection, mac: &str, campo: &str, valor: bool, actor: &str) -> Result<(), String> {
     let mac = mac_ok(mac)?;
     let sql = match campo {
@@ -412,7 +411,7 @@ pub fn marcar(c: &Connection, mac: &str, campo: &str, valor: bool, actor: &str) 
     if c.execute(sql, params![mac, valor]).map_err(es)? == 0 {
         return Err("Aparelho não encontrado.".into());
     }
-    auditar(c, actor, if campo == "celular" { "celular do Elo" } else { "confiável" }, &format!("{mac}: {}", if valor { "sim" } else { "não" }))
+    auditar(c, actor, if campo == "celular" { "meu celular" } else { "confiável" }, &format!("{mac}: {}", if valor { "sim" } else { "não" }))
 }
 
 // ================================================================ varredura
@@ -701,104 +700,6 @@ pub async fn rede_trafego_apps() -> Result<Vec<(String, u64, u64)>, String> {
     Ok(ler_nettop(&String::from_utf8_lossy(&o.stdout)))
 }
 
-// ================================================================ Elo automático
-
-static VIGIA: Mutex<bool> = Mutex::new(false);
-
-/// Com "Elo automático" ligado: a cada 5 min lê a tabela ARP (sem enviar nada); se o celular pareado estiver na
-/// rede e o Elo desligado, liga o servidor do Elo para ele reconectar. Para sozinho quando a opção é desligada.
-pub fn vigiar(app: &AppHandle) {
-    let ligado = with(app, |c| Ok(cfg(c, "ativo") == "1" && cfg(c, "elo_auto") == "1")).unwrap_or(false);
-    if !ligado {
-        return;
-    }
-    {
-        let Ok(mut g) = VIGIA.lock() else { return };
-        if *g {
-            return;
-        }
-        *g = true;
-    }
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        loop {
-            let (seguir, cel) = with(&app, |c| {
-                let cel: Option<String> = c.query_row("SELECT mac FROM rede_disp WHERE celular=1", [], |r| r.get(0)).optional()?;
-                Ok((cfg(c, "ativo") == "1" && cfg(c, "elo_auto") == "1", cel))
-            })
-            .unwrap_or((false, None));
-            if !seguir {
-                break;
-            }
-            if let Some(mac) = cel {
-                let tabela = tokio::task::spawn_blocking(ler_tabela_arp).await.ok().and_then(Result::ok).unwrap_or_default();
-                let presente = tabela.lines().any(|l| l.split(" at ").nth(1).and_then(|x| x.split_whitespace().next()).and_then(normalizar_mac).as_deref() == Some(mac.as_str()));
-                if presente && !crate::elo::ligado() && crate::elo::pareado(&app) && crate::elo::ligar_servidor(&app).await.is_ok() {
-                    let _ = run(&app, |c| auditar(c, "sistema", "Elo ligado", "o celular pareado apareceu na rede"));
-                    let _ = app.emit("rede-elo", true);
-                }
-            }
-            tokio::time::sleep(Duration::from_secs(300)).await;
-        }
-        if let Ok(mut g) = VIGIA.lock() {
-            *g = false;
-        }
-    });
-}
-
-/// O Elo avisa quando o celular pareado conecta: com a Rede ligada, o MAC dele (pela tabela ARP) vira "celular do Elo".
-pub fn celular_conectou(app: &AppHandle, ip: std::net::IpAddr) {
-    let std::net::IpAddr::V4(ip) = ip else { return };
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        if with(&app, |c| Ok(cfg(c, "ativo"))).unwrap_or_default() != "1" {
-            return;
-        }
-        let tabela = tokio::task::spawn_blocking(ler_tabela_arp).await.ok().and_then(Result::ok).unwrap_or_default();
-        let mac = tabela.lines().find_map(|l| {
-            let a = l.split('(').nth(1)?.split(')').next()?.parse::<Ipv4Addr>().ok()?;
-            (a == ip).then(|| l.split(" at ").nth(1)?.split_whitespace().next().and_then(normalizar_mac)).flatten()
-        });
-        if let Some(mac) = mac {
-            let agora = now_secs() as i64;
-            let _ = run(&app, |c| {
-                aplicar_um(c, ip, &mac, agora)?;
-                let ja: bool = c.query_row("SELECT celular FROM rede_disp WHERE mac=?1", [&mac], |r| r.get(0)).map_err(es)?;
-                if !ja {
-                    marcar(c, &mac, "celular", true, "sistema")?;
-                }
-                Ok(())
-            });
-        }
-    });
-}
-
-/// Registra um aparelho visto fora da varredura (sem tirar os outros da rede).
-fn aplicar_um(c: &Connection, ip: Ipv4Addr, mac: &str, agora: i64) -> Result<(), String> {
-    let existe: Option<i64> = c.query_row("SELECT online FROM rede_disp WHERE mac=?1", [mac], |r| r.get(0)).optional().map_err(es)?;
-    match existe {
-        None => {
-            c.execute(
-                "INSERT INTO rede_disp(mac, ip, fabricante, privado, primeiro, ultimo, online) VALUES(?1, ?2, ?3, ?4, ?5, ?5, 1)",
-                params![mac, ip.to_string(), fabricante(mac).unwrap_or(""), mac_privado(mac), agora],
-            )
-            .map_err(es)?;
-            c.execute("INSERT INTO rede_sessoes(mac, inicio) VALUES(?1, ?2)", params![mac, agora]).map_err(es)?;
-        }
-        Some(on) => {
-            c.execute("UPDATE rede_disp SET ip=?2, ultimo=?3, online=1 WHERE mac=?1", params![mac, ip.to_string(), agora]).map_err(es)?;
-            if on == 0 {
-                c.execute("INSERT INTO rede_sessoes(mac, inicio) VALUES(?1, ?2)", params![mac, agora]).map_err(es)?;
-            }
-        }
-    }
-    Ok(())
-}
-
-pub fn iniciar(app: &AppHandle) {
-    vigiar(app);
-}
-
 // ================================================================ comandos
 
 fn ator(a: &Option<String>) -> &str {
@@ -808,7 +709,6 @@ fn ator(a: &Option<String>) -> &str {
 #[derive(Serialize)]
 pub struct Estado {
     pub ativo: bool,
-    pub elo_auto: bool,
     pub ultima: Option<i64>,
     pub interface: Option<Interface>,
     pub erro: Option<String>,
@@ -816,17 +716,17 @@ pub struct Estado {
 
 #[tauri::command]
 pub async fn rede_estado(app: AppHandle) -> Result<Estado, String> {
-    let (ativo, elo_auto, ultima) = run(&app, |c| Ok((cfg(c, "ativo") == "1", cfg(c, "elo_auto") == "1", cfg(c, "ultima").parse().ok())))?;
+    let (ativo, ultima) = run(&app, |c| Ok((cfg(c, "ativo") == "1", cfg(c, "ultima").parse().ok())))?;
     let i = tokio::task::spawn_blocking(interface).await.map_err(es)?;
     let (interface, erro) = match i {
         Ok(i) => (Some(i), None),
         Err(e) => (None, Some(e)),
     };
-    Ok(Estado { ativo, elo_auto, ultima, interface, erro })
+    Ok(Estado { ativo, ultima, interface, erro })
 }
 
 #[tauri::command]
-pub fn rede_configurar(app: AppHandle, ativo: Option<bool>, elo_auto: Option<bool>) -> Result<(), String> {
+pub fn rede_configurar(app: AppHandle, ativo: Option<bool>) -> Result<(), String> {
     run(&app, |c| {
         if let Some(a) = ativo {
             set_cfg(c, "ativo", if a { "1" } else { "0" })?;
@@ -837,13 +737,8 @@ pub fn rede_configurar(app: AppHandle, ativo: Option<bool>, elo_auto: Option<boo
                 c.execute("UPDATE rede_disp SET online=0", []).map_err(es)?;
             }
         }
-        if let Some(e) = elo_auto {
-            set_cfg(c, "elo_auto", if e { "1" } else { "0" })?;
-            auditar(c, "voce", if e { "Elo automático ligado" } else { "Elo automático desligado" }, "")?;
-        }
         Ok(())
     })?;
-    vigiar(&app);
     Ok(())
 }
 
@@ -973,7 +868,7 @@ mod tests {
         marcar(&c, "b8:27:eb:00:00:09", "celular", true, "voce").unwrap();
         marcar(&c, "00:03:93:00:00:01", "celular", true, "voce").unwrap();
         let cel: Vec<String> = c.prepare("SELECT mac FROM rede_disp WHERE celular=1").unwrap().query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
-        assert_eq!(cel, ["00:03:93:00:00:01"], "um celular do Elo só");
+        assert_eq!(cel, ["00:03:93:00:00:01"], "um celular só");
         assert!(marcar(&c, "b8:27:eb:00:00:09", "admin", true, "voce").is_err());
         assert_eq!(c.query_row("SELECT apelido FROM rede_disp WHERE mac='b8:27:eb:00:00:09'", [], |r| r.get::<_, String>(0)).unwrap(), "Servidor da sala");
         assert_eq!(c.query_row("SELECT COUNT(*) FROM rede_audit WHERE actor='nova'", [], |r| r.get::<_, i64>(0)).unwrap(), 1);

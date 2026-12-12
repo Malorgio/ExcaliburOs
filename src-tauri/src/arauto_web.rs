@@ -6,7 +6,7 @@
 //! As ações reaproveitam o Arauto inteiro: cada pedido roda dentro de `arauto::como(membro, …)`, então canais
 //! privados, permissões e autoria são as mesmas do app (nada de uma segunda regra de permissão).
 //!
-//! Segurança (o mesmo modelo do Elo, decisões #58 e #123): o convite leva um segredo de 128 bits no FRAGMENTO da URL
+//! Segurança (modelo das decisões #58 e #123): o convite leva um segredo de 128 bits no FRAGMENTO da URL
 //! (não vai em cabeçalho nem em log), vale 15 minutos e o servidor recusa depois de 20 tentativas erradas em 10
 //! minutos. Quem entra recebe um token de 256 bits que fica aqui só como SHA-256; o token vai no cabeçalho
 //! `X-Arauto` (não em cookie: um site aberto em outra aba não consegue usar). **Na rede local a conexão do navegador
@@ -202,7 +202,7 @@ pub fn desligar() {
 /// Convite para o navegador do servidor `server`: (url, porta). A rede já precisa estar ligada.
 pub fn novo_convite(server: &str, ip: Ipv4Addr) -> Result<(String, u16), String> {
     let segredo: [u8; 16] = rand::random();
-    let s = crate::elo::b64url(&segredo);
+    let s = crate::lan::b64url(&segredo);
     let porta = com(|w| {
         w.convites.retain(|_, (_, exp)| *exp > arauto::agora_ms());
         w.convites.insert(sha(s.as_bytes()), (server.to_string(), arauto::agora_ms() + PRAZO_CONVITE_MS));
@@ -339,7 +339,7 @@ fn entrar(app: &AppHandle, corpo: &Value) -> Result<Value, String> {
     let membro = arauto::novo_id();
     let k: Chave = Zeroizing::new(rand::random());
     crate::arauto_rede::cofre_gravar(app, &cofre_web(&membro), &k)?;
-    let token = crate::elo::b64url(&rand::random::<[u8; 32]>());
+    let token = crate::lan::b64url(&rand::random::<[u8; 32]>());
     with(app, |c| {
         let r = registrar_membro(c, &server, &membro, &nome, &k);
         if let Err(e) = r {

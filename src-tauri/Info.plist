@@ -4,5 +4,5 @@
   <key>NSCameraUsageDescription</key><string>O Excalibur só usa a câmera em chamadas que você iniciar, e a libera ao fechar a aba.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Para você falar com a Nova; o ditado só liga quando você toca no microfone.</string>
   <key>NSMicrophoneUsageDescription</key><string>O Excalibur só usa o microfone em chamadas que você iniciar, e o libera ao fechar a aba.</string>
-  <key>NSLocalNetworkUsageDescription</key><string>Para o app Rede mostrar quem está na sua rede (só quando você liga o módulo), para o Elo conversar com o seu celular e para o Arauto conversar com a sua equipe na mesma rede (só com o Arauto aberto). Nada sai para a internet.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>Para o app Rede mostrar quem está na sua rede (só quando você liga o módulo) e para o Arauto conversar com a sua equipe na mesma rede (só com o Arauto aberto). Nada sai para a internet.</string>
 </dict></plist>

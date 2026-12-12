@@ -20,8 +20,7 @@ export async function responderAtivacao(text, model = '') {
   const a = ativacao(text);
   if (!a) return null;
   definirModoTotal(a === 'ligar');
-  const elo = await invoke('elo_info').catch(() => null);
-  return relatorioModoTotal({ ligar: a === 'ligar', ferramentas: toolSchemas().length, apps: Object.keys(APPS).length, modelo: model, elo });
+  return relatorioModoTotal({ ligar: a === 'ligar', ferramentas: toolSchemas().length, apps: Object.keys(APPS).length, modelo: model });
 }
 
 export function systemMessage() {

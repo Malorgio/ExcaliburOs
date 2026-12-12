@@ -101,7 +101,7 @@ pub fn pasta(id: &str) -> PathBuf {
     raiz().join(nome)
 }
 
-/// Pasta de dados do app da conta ativa (banco, Elo, fontes).
+/// Pasta de dados do app da conta ativa (banco, fontes).
 pub fn dados(app: &AppHandle) -> Result<PathBuf, String> {
     match ativa() {
         Some(a) => Ok(a.dados.clone()),

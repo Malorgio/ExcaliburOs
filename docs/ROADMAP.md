@@ -46,7 +46,7 @@ Os apps de comunicação saem de 🟡 para 🟢.
 - [ ] Courier com contas reais de e-mail (roteiro manual em `TESTE-MANUAL-FASE2.md`)
 - [ ] Tavola entre dois computadores reais, inclusive atravessando NAT
 - [ ] Arauto (#152): convites e sincronização na rede local com mensagens assinadas (Ed25519) e cifradas (AES-256-GCM), presença e migração das equipes da Tavola (Etapa 3); arquivos com prévia e download (Etapa 4); notificações e Nova (Etapa 5). Etapas 1 e 2 (renomear, tirar conectores, motor e tela numa máquina) feitas e compiladas (`cargo test` verde em 2026-12-08); Etapa 3 (#153: eventos assinados, rede local, convites, presença) compilada, com a sincronização entre dois bancos testada (`dois_computadores_convergem`, corrigida em 2026-12-08), ainda sem teste entre duas máquinas; falta a migração das equipes da Távola
-- [ ] App do celular do Elo (Android e iOS): pareamento por QR, notificações, mensagens e área de transferência — Android escrito e compilado (decisão #212, `tools/elo-android.sh`); testado no emulador (`tools/elo-android-teste.sh`); falta celular físico e resposta por um app de mensagens real; iOS depois
+- [~] Elo (celular no Excalibur): **congelado** na decisão #216; só volta com app nas lojas e pareamento em um passo. Código na tag `elo-congelado`.
 - [x] Taliesin: biblioteca, fila arrastável, editor de etiquetas e MKV (H.264 + AAC) por conversão sem recodificar — decisão #114, autoteste
 - [ ] Taliesin: MKV com HEVC, AC‑3 e legendas embutidas verificado com arquivos reais
 - [ ] Repositórios: publicar e clonar com contas reais
@@ -63,15 +63,13 @@ Relacionamento com leads em escala local (até cerca de 50 mil contatos em SQLit
 - [ ] Marketing: envio e resultados conferidos com uma conta real do Brevo e domínio verificado (SPF/DKIM)
 - [ ] Marketing: outros provedores (Amazon SES, Mailgun) pela mesma interface — código feito (decisão #151: envio pelos dois, resultados pelo Mailgun; o SES não deixa consultar resultados); `cargo test` verde em 2026-12-08 (`mk_provedor`); falta conferir com contas reais
 
-## 0.5 · Rede e Elo automático
+## 0.5 · Rede
 
 Visão da rede local e sincronização do celular sem fricção.
 
 - [ ] Descoberta de aparelhos na rede local: IP, MAC, nome, fabricante, tipo e histórico de presença (app Rede, decisão #118; lógica
       testada; a mesma sondagem vê 3 aparelhos num processo com a permissão; falta ver a varredura no app instalado com a permissão de Rede Local dada)
-- [ ] Sincronização automática do Elo ao entrar na rede, depois de um pareamento único com escopo visível, aviso no celular e
-      revogação pelos dois lados (lado do computador pronto: "Elo automático" liga o Elo quando o celular pareado aparece;
-      falta o app do celular)
+- [~] Sincronização automática do Elo: congelada com o Elo (#216)
 - [ ] Interface de adaptadores para roteadores com API (banda por aparelho, bloqueio, limites), desabilitada sem equipamento compatível
 - [ ] Ferramentas da Nova para consultar aparelhos e apontar anomalias, com auditoria (consultar, apelidar, varrer e apontar
       anomalias, com Registro; decisão #160; falta rodar `node --test` e o autoteste com uma rede real)

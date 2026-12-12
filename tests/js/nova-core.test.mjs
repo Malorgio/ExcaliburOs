@@ -45,11 +45,10 @@ test('Nova executiva: prompt honesto, frase de ativação e relatório com o est
   assert.equal(ativacao('Desativar modo total'), 'desligar');
   assert.equal(ativacao('como ativar o modo total?'), null);
   assert.equal(ativacao('ativar modo total de acesso e apagar tudo'), null);
-  const sem = relatorioModoTotal({ ligar: true, ferramentas: 50, apps: 34, elo: { ligado: false, pareado: null } });
-  assert.match(sem, /50 ferramentas/); assert.match(sem, /nenhum celular pareado/); assert.doesNotMatch(sem, /sincronizad/);
+  const sem = relatorioModoTotal({ ligar: true, ferramentas: 50, apps: 34 });
+  assert.match(sem, /50 ferramentas/); assert.doesNotMatch(sem, /sincronizad/);
   assert.match(sem, /Cofre fica fora/); assert.match(sem, /primeira missão\?$/);
-  const com = relatorioModoTotal({ ligar: true, ferramentas: 50, apps: 34, modelo: 'qwen3.5:4b', elo: { ligado: true, pareado: { nome: 'iPhone' } } });
-  assert.match(com, /pareado com iPhone, ponte ligada/); assert.match(com, /qwen3\.5:4b/); assert.match(com, /fotos, ligações e SMS do celular ainda não/);
-  assert.match(relatorioModoTotal({ ligar: true, elo: null }), /indisponível/);
+  const com = relatorioModoTotal({ ligar: true, ferramentas: 50, apps: 34, modelo: 'qwen3.5:4b' });
+  assert.match(com, /qwen3\.5:4b/);
   assert.match(relatorioModoTotal({ ligar: false }), /desligado/);
 });

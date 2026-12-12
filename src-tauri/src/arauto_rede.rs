@@ -172,7 +172,7 @@ pub struct EstadoRede {
 }
 
 fn estado(r: &Rede) -> EstadoRede {
-    EstadoRede { active: true, ip: crate::elo::ip_local().to_string(), port: r.porta, discovery: r.farol_ok }
+    EstadoRede { active: true, ip: crate::lan::ip_local().to_string(), port: r.porta, discovery: r.farol_ok }
 }
 
 fn desligada() -> EstadoRede {
@@ -386,7 +386,7 @@ pub async fn ar_invite(app: AppHandle, server: String) -> Result<ConviteTela, St
             k
         }
     };
-    let ip = crate::elo::ip_local();
+    let ip = crate::lan::ip_local();
     if ip.is_loopback() {
         return Err("Sem rede local: conecte este computador ao Wi‑Fi ou ao cabo para convidar.".into());
     }
@@ -395,10 +395,10 @@ pub async fn ar_invite(app: AppHandle, server: String) -> Result<ConviteTela, St
     // o QR leva ao navegador (um QR com o texto ARAUTO-… a câmera do celular só sabe pesquisar na web)
     if crate::arauto_web::ligar(&app).await.is_ok() {
         let (web, _) = crate::arauto_web::novo_convite(&server, ip)?;
-        let svg = crate::elo::qr_svg(&web)?;
+        let svg = crate::lan::qr_svg(&web)?;
         return Ok(ConviteTela { code, svg, host: ip.to_string(), port: porta, web });
     }
-    let svg = crate::elo::qr_svg(&code)?;
+    let svg = crate::lan::qr_svg(&code)?;
     Ok(ConviteTela { code, svg, host: ip.to_string(), port: porta, web: String::new() })
 }
 

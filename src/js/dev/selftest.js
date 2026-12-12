@@ -252,7 +252,7 @@ export async function run() {
     return `${model} em ${Math.round((Date.now() - t0) / 1000)}s: compromisso às 15h, nota criada, exclusão só com confirmação (negada) [${trail}] — “${c.reply.slice(0, 60)}”`;
   });
 
-  await step('Avalon: favorito com o logo do site; botão com hidden some de verdade (QR do Elo)', async () => {
+  await step('Avalon: favorito com o logo do site; botão com hidden some de verdade', async () => {
     await invoke('bookmark_toggle', { url: 'https://www.youtube.com/', title: 'YouTube' });
     const wm = await import('../windows/wm.js');
     wm.byApp('browser').forEach((x) => wm.close(x.id)); await sleep(300); // a tela inicial lê os favoritos ao abrir
@@ -261,7 +261,7 @@ export async function run() {
     await waitFor(() => selo() > 0, 5000, 'logo do favorito');
     const n = selo();
     await invoke('bookmark_toggle', { url: 'https://www.youtube.com/', title: 'YouTube' });
-    const b = document.createElement('button'); b.className = 'btn primary elo-novo'; b.hidden = true; document.body.append(b);
+    const b = document.createElement('button'); b.className = 'btn primary'; b.hidden = true; document.body.append(b);
     const d = getComputedStyle(b).display; b.remove();
     assert(d === 'none', `botão oculto com display ${d}`);
     return `${n} logo(s); botão oculto não aparece`;
@@ -2511,68 +2511,6 @@ export async function runUi() {
     return `9 no segmento; A/B 3+3, B para mais 3; ${novos} eventos; aberturas ${st.total.aberturas}, cliques ${st.total.cliques}; 1 descadastro suprimido`;
   });
 
-  await step('Elo: QR abre a página do celular (sem app), site de fora recusado; celular (cliente WebSocket real) pareia, notificação, mensagem, chamada e resposta rápida', async () => {
-    (await import('../windows/wm.js')).open('elo');
-    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Elo' && focusedWin(), 4000, 'janela do Elo');
-    const btn = await waitFor(() => [...w.querySelectorAll('.elo-inicio .btn')].find((b) => b.textContent === 'Parear pelo navegador'), 4000, 'tela inicial do Elo');
-    btn.click();
-    const qr = await waitFor(() => w.querySelector('.elo-qr svg path'), 6000, 'QR na tela').catch(async () => { throw new Error(`sem QR (${w.textContent.slice(0, 120)})`); });
-    assert(!w.innerHTML.includes('#s=') && !w.innerHTML.includes('&k='), 'o segredo do QR apareceu em texto na tela');
-    assert(qr.getAttribute('d').length > 200, 'QR vazio');
-    const celular = invoke('elo_celular_teste'); // pareia e manda status, notificação, mensagem e chamada; espera a resposta
-    await waitFor(() => w.querySelector('.elo-cab') && w.textContent.includes('Celular de teste'), 8000, 'tela conectado');
-    await waitFor(() => w.textContent.includes('Pix recebido'), 4000, 'notificação');
-    assert(w.textContent.includes('Bateria 76%'), 'bateria');
-    [...w.querySelectorAll('.elo-aba')].find((b) => b.textContent.startsWith('Chamadas')).click();
-    await waitFor(() => w.querySelector('.elo-cham.perdida') && w.textContent.includes('Bia'), 3000, 'chamada perdida');
-    [...w.querySelectorAll('.elo-aba')].find((b) => b.textContent.startsWith('Mensagens')).click();
-    (await waitFor(() => w.querySelector('.elo-conv'), 3000, 'conversa')).click();
-    const caixa = await waitFor(() => w.querySelector('.elo-resp textarea:not([disabled])'), 3000, 'resposta rápida');
-    caixa.value = 'Chegou sim!';
-    caixa.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    const recebido = await celular;
-    assert(recebido === 'Chegou sim!', `o celular recebeu: ${recebido}`);
-    const info = await invoke('elo_info');
-    assert(info.pareado?.nome === 'Celular de teste', 'aparelho não ficou guardado');
-    await invoke('elo_desvincular');
-    assert(!(await invoke('elo_info')).pareado, 'desvincular não apagou o aparelho');
-    await invoke('elo_desligar');
-    return `página do celular servida, origem de fora recusada, pareado pela LAN (porta ${info.porta}), resposta rápida entregue, desvinculado`;
-  });
-
-  // Decisão #212: o app Android de verdade, no emulador. Só roda com EXC_SELFTEST_SO=emulador, porque precisa de alguém
-  // do lado de fora mexendo no emulador (tools/elo-android-teste.sh faz isso): o passo grava o convite e marcos em
-  // arquivos no HOME do autoteste e espera o celular fazer a parte dele.
-  await step('Elo › app Android no emulador: pareia pelo link do QR, status, notificação, conversa, resposta e área de transferência', async () => {
-    if (!(window.__EXC_SELFTEST_SO__ || '').includes('emulador')) return 'pulado (só com EXC_SELFTEST_SO=emulador e o tools/elo-android-teste.sh)';
-    const home = (await invoke('vault_path')).replace(/\/Documents\/ExcaliburVault$/, '');
-    const marca = (nome, txt = '') => invoke('fs_write_text', { path: `${home}/elo-${nome}.txt`, content: txt });
-    const areas = [];
-    const un = await listen('elo', (e) => { if (e.payload?.tipo === 'area') areas.push(e.payload.texto); });
-    const ate = async (cond, ms, oque) => { const fim = Date.now() + ms; for (;;) { const v = await cond(); if (v) return v; if (Date.now() > fim) throw new Error('esperando ' + oque); await sleep(500); } };
-    try {
-      await invoke('elo_parear');
-      await marca('convite', await invoke('elo_convite_teste'));
-      const estado = async () => (await invoke('elo_info')).estado;
-      const e1 = await ate(async () => { const e = await estado(); return e.conectado && e; }, 120000, 'o app conectar');
-      assert(e1.aparelho?.plataforma === 'android' && e1.aparelho?.navegador === false, 'deveria ser o app (não o navegador): ' + JSON.stringify(e1.aparelho));
-      const e2 = await ate(async () => { const e = await estado(); return e.status?.bateria != null && e; }, 15000, 'a bateria');
-      await invoke('elo_enviar_area', { texto: 'do-excalibur-7' });
-      await marca('fase2');
-      const e3 = await ate(async () => { const e = await estado(); return e.notificacoes.some((n) => n.titulo === 'Teste do Elo') && e.mensagens.some((m) => m.texto === 'Oi do emulador') && e; }, 60000, 'a notificação e a conversa');
-      await ate(() => areas.includes('do-celular-456'), 30000, 'o texto compartilhado no celular');
-      const conversa = e3.mensagens.find((m) => m.texto === 'Oi do emulador').conversa;
-      await invoke('elo_responder', { conversa, texto: 'Resposta do Excalibur' });
-      const e4 = await ate(async () => { const e = await estado(); return e.notificacoes.find((n) => n.app === 'Elo') ; }, 15000, 'o retorno da resposta');
-      await marca('fim');
-      return `app ${e1.aparelho.nome} pareado; bateria ${e2.status.bateria}%; notificação e conversa chegaram; texto compartilhado chegou; resposta: “${e4.titulo}: ${e4.corpo}”`;
-    } finally {
-      un();
-      await invoke('elo_desvincular').catch(() => {});
-      await invoke('elo_desligar').catch(() => {});
-    }
-  });
-
   await step('Albion: Ctrl duas vezes abre e fecha; ⌘ duas vezes também; ⌘C não conta', async () => {
     // decisão #195: mesma regra do Shift duas vezes (toques curtos, sozinhos, mesma tecla)
     const toque = async (key) => { dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); await sleep(40); dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true })); await sleep(60); };
@@ -2595,95 +2533,6 @@ export async function runUi() {
     await toque('Meta'); await sleep(300);
     assert(!document.getElementById('notch'), '⌘C seguido de ⌘ abriu a Albion');
     return 'Ctrl Ctrl e ⌘ ⌘ alternam a Albion; ⌘C no meio não dispara';
-  });
-
-  await step('Elo › Espelho: Android pelo ADB (simulado) — tela ao vivo, toque, arrasto, texto, tecla, pasta, baixar, apps, abrir app, arrastar do Finder e parear por QR', async () => {
-    // decisão #196; o ADB é tools/adb-falso.sh (EXC_ADB, só no build do autoteste) e anota cada chamada em ~/adb-falso.log
-    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
-    const wm = await import('../windows/wm.js');
-    for (const x of wm.byApp('elo')) await wm.close(x.id, { force: true });
-    wm.open('elo');
-    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Elo' && focusedWin(), 4000, 'janela do Elo');
-    (await waitFor(() => [...w.querySelectorAll('.elo-inicio .btn')].find((b) => b.textContent === 'Espelhar o Android'), 4000, 'botão Espelhar')).click();
-    const img = await waitFor(() => { const i = w.querySelector('.elo-tela-img'); return i?.naturalWidth ? i : null; }, 8000, 'quadro da tela do celular');
-    assert(img.naturalWidth === 9 && img.naturalHeight === 19, `quadro ${img.naturalWidth}×${img.naturalHeight}`);
-    assert(w.textContent.includes('Pixel Falso'), 'modelo do celular não apareceu');
-    const tela = w.querySelector('.elo-tela'), r = img.getBoundingClientRect();
-    const ev = (t, x, y) => tela.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, pointerId: 1, bubbles: true }));
-    ev('pointerdown', r.left + r.width / 2, r.top + r.height / 2); ev('pointerup', r.left + r.width / 2, r.top + r.height / 2);
-    ev('pointerdown', r.left + r.width / 2, r.top + r.height * 0.9); ev('pointerup', r.left + r.width / 2, r.top + r.height * 0.1);
-    tela.focus();
-    for (const k of ['o', 'i']) tela.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
-    await sleep(300);
-    tela.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    [...w.querySelectorAll('.elo-aba')].find((b) => b.textContent === 'Arquivos').click();
-    const baixar = await waitFor(() => w.querySelector('.elo-arq button[aria-label^="Baixar nota.txt"]'), 5000, 'arquivo na pasta do celular');
-    assert(w.textContent.includes('DCIM'), 'pasta DCIM não apareceu');
-    baixar.click();
-    const salvo = home + '/Downloads/Elo/nota.txt';
-    await waitFor(() => invoke('fs_read_text', { path: salvo }).then((t) => t.includes('do celular'), () => false), 5000, 'arquivo baixado para Transferências/Elo');
-    [...w.querySelectorAll('.elo-aba')].find((b) => b.textContent === 'Apps').click();
-    const zap = await waitFor(() => [...w.querySelectorAll('.elo-app-b')].find((b) => b.textContent.includes('WhatsApp')), 5000, 'lista de apps');
-    assert(![...w.querySelectorAll('.elo-app-b')].some((b) => b.textContent.includes('Configurações')), 'app de sistema apareceu sem pedir');
-    zap.click();
-    await waitFor(() => w.querySelector('.elo-tela-img'), 4000, 'voltou para a Tela ao abrir o app');
-    await sleep(300);
-    // decisão #214: arquivo solto do Finder na aba Arquivos (já existe nota.txt na pasta → vai como "nota (2).txt")
-    [...w.querySelectorAll('.elo-aba')].find((b) => b.textContent === 'Arquivos').click();
-    const alvo = await waitFor(() => w.querySelector('.elo-soltavel .elo-arq') && w.querySelector('.elo-soltavel'), 5000, 'aba Arquivos');
-    const dt = new DataTransfer(); dt.items.add(new File(['do Mac\n'], 'nota.txt', { type: 'text/plain' }));
-    alvo.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
-    assert(alvo.classList.contains('soltando'), 'a lista não marcou que aceita o arquivo');
-    alvo.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
-    await waitFor(() => invoke('fs_read_text', { path: home + '/adb-falso.log' }).then((t) => t.includes('/sdcard/nota (2).txt'), () => false), 6000, 'arquivo solto enviado ao celular');
-    // decisão #215: lixeira do celular, apps e mais de um aparelho
-    const botao = (t) => [...w.querySelectorAll('.btn')].find((b) => b.textContent === t);
-    const alertaOk = async (t) => { const b = await waitFor(() => [...document.querySelectorAll('.alerta .btn')].find((x) => x.textContent === t), 4000, `confirmação “${t}”`); b.click(); };
-    const doLog = (t, oque) => waitFor(() => invoke('fs_read_text', { path: home + '/adb-falso.log' }).then((x) => x.includes(t), () => false), 6000, oque);
-    const doMenu = async (t) => { const i = await waitFor(() => [...document.querySelectorAll('[role=menuitem]')].find((x) => x.textContent.trim() === t), 4000, `menu “${t}”`); i.click(); };
-    (await waitFor(() => w.querySelector('.elo-arq button[aria-label="Mover nota.txt para a lixeira"]'), 5000, 'botão da lixeira')).click();
-    await alertaOk('Mover para a lixeira');
-    await doLog("O='/sdcard/nota.txt'; T=/sdcard/.ExcaliburLixeira", 'nota.txt movida para a lixeira');
-    (await waitFor(() => w.querySelector('.elo-arq') && botao('Lixeira'), 5000, 'botão Lixeira')).click();
-    (await waitFor(() => w.querySelector('button[aria-label="Restaurar nota.txt"]'), 5000, 'item na lixeira')).click();
-    await doLog("D='/sdcard/nota (2).txt'; I=/sdcard/.ExcaliburLixeira/1765500000000", 'restaurada sem sobrescrever');
-    await sleep(300);
-    (await waitFor(() => botao('Esvaziar'), 4000, 'Esvaziar')).click(); await alertaOk('Apagar tudo');
-    await doLog('shell rm -rf /sdcard/.ExcaliburLixeira\n', 'lixeira esvaziada');
-    [...w.querySelectorAll('.elo-aba')].find((b) => b.textContent === 'Apps').click();
-    const opc = () => waitFor(() => w.querySelector('button[aria-label="Opções de WhatsApp"]'), 5000, 'opções do app');
-    (await opc()).click(); await doMenu('Guardar o instalador no Mac');
-    const copia = home + '/Downloads/Elo/Apps/WhatsApp 2.24';
-    await waitFor(() => invoke('fs_read_text', { path: copia + '/split_config.pt.apk' }).then((t) => t.includes('do celular'), () => false), 5000, 'instalador guardado em partes');
-    await invoke('elo_android_instalar_apk', { serie: 'FALSO123', arquivo: copia + '/base.apk' });
-    await doLog('install-multiple -r ', 'instalação em partes');
-    (await opc()).click(); await doMenu('Desinstalar…'); await alertaOk('Desinstalar');
-    await doLog('uninstall com.whatsapp', 'desinstalação');
-    await invoke('fs_write_text', { path: home + '/adb-falso-dois', content: '' });
-    w.querySelector('button[aria-label="Aparelhos"]').click(); await doMenu('Procurar de novo');
-    const sel = await waitFor(() => w.querySelector('.elo-esp-sel'), 5000, 'escolha entre dois aparelhos');
-    sel.value = '192.168.0.50:5555'; sel.dispatchEvent(new Event('change', { bubbles: true }));
-    await doLog('-s 192.168.0.50:5555 shell ', 'comandos no segundo aparelho');
-    w.querySelector('button[aria-label="Aparelhos"]').click(); await doMenu('Desconectar este aparelho');
-    await waitFor(() => !w.querySelector('.elo-esp-sel') && w.textContent.includes('Pixel Falso · cabo'), 5000, 'voltou ao primeiro aparelho');
-    w.querySelector('button[aria-label="Aparelhos"]').click(); await doMenu('Conectar outro aparelho…');
-    (await waitFor(() => botao('Voltar ao celular conectado'), 4000, 'tela de conectar outro')).click();
-    // pareamento sem fio por QR: o dns-sd de mentira anuncia o celular com o nome do QR; o Elo pareia com a senha e conecta
-    const q = await invoke('elo_android_qr');
-    assert(q.svg.includes('<path') && /^excalibur-[A-Za-z0-9]{6}$/.test(q.nome), 'QR do pareamento sem fio');
-    assert(!q.svg.includes('WIFI:'), 'a senha do QR apareceu em texto');
-    await invoke('fs_write_text', { path: home + '/dnssd-nome.txt', content: q.nome });
-    const conectado = await invoke('elo_android_qr_aguardar');
-    assert(conectado === '192.168.0.77:40001', `conectou em ${conectado}`);
-    let reuso = ''; try { await invoke('elo_android_qr_aguardar'); } catch (e) { reuso = String(e); }
-    assert(/código novo/.test(reuso), 'o mesmo QR serviu duas vezes');
-    const log = await invoke('fs_read_text', { path: home + '/adb-falso.log' });
-    assert(/\npair 192\.168\.0\.77:37099 [A-Za-z0-9]{10}\n/.test(log), `pareamento: ${log.slice(-500)}`);
-    assert(log.includes('connect 192.168.0.77:40001') && !log.includes('connect 192.168.0.99'), 'conectou no aparelho errado');
-    for (const k of ['devices -l', 'exec-out screencap -p', 'shell input tap ', 'shell input swipe', "shell input text 'oi'", 'shell input keyevent 4', "shell find '/sdcard'/", 'pull /sdcard/nota.txt', 'pm list packages -3', 'monkey -p com.whatsapp'])
-      assert(log.includes(k), `o Elo não mandou ao celular: ${k}\n${log.slice(-600)}`);
-    for (const x of wm.byApp('elo')) await wm.close(x.id, { force: true });
-    return 'tela 9×19 ao vivo; toque, arrasto, texto, Voltar; pasta lida e nota.txt baixada para Transferências/Elo; WhatsApp aberto pela lista de apps; arquivo solto do Finder enviado como “nota (2).txt”; pareado e conectado pelo QR sem fio (192.168.0.77:40001); lixeira do celular (mover, restaurar sem sobrescrever, esvaziar); instalador em partes guardado e reinstalado; app desinstalado; troca entre dois aparelhos';
   });
 
   await step('Rede: liga o módulo, varre a rede local de verdade, acha o roteador e este Mac, apelida, registra e lê o tráfego', async () => {
@@ -3732,11 +3581,11 @@ export async function runLeakScenarios() {
     let r2 = 0;
     const { steps: s2 } = await runAgent({ text: 'x', complete: async () => (r2++ === 0 ? { content: '', tool_calls: [{ id: 'z', name: 'format_disk', arguments: '{}' }, { id: 'y', name: 'create_event', arguments: '{"title":"x","start":"amanhã"}' }] } : { content: 'ok', tool_calls: [] }) });
     assert(s2.every((x) => x.status === 'error'), JSON.stringify(s2));
-    // decisão #137: a frase de ativação responde sem modelo, com o estado real do Elo; no modo total vão todas as ferramentas;
+    // decisão #137: a frase de ativação responde sem modelo; no modo total vão todas as ferramentas;
     // mandar pela Távola (que envia de verdade) pede o "sim" mesmo sendo uma ação comum
     const ag = await import('../ai/nova-agent.js'), { toolSchemas } = await import('../ai/nova-tools.js');
     const at = await runAgent({ text: 'Ativar modo total de acesso para a Nova no Excalibur.', complete: async () => { throw new Error('a ativação não deveria chamar o modelo'); } });
-    assert(ag.modoTotal() && /Modo total de acesso ligado/.test(at.reply) && /Elo: (nenhum celular pareado|pareado com|indisponível)/.test(at.reply) && /Cofre fica fora/.test(at.reply), at.reply);
+    assert(ag.modoTotal() && /Modo total de acesso ligado/.test(at.reply) && /Cofre fica fora/.test(at.reply), at.reply);
     let enviadas = 0;
     const pedido = [];
     const r3 = await runAgent({ text: 'oi', confirm: async (c) => { pedido.push(c.name); return false; }, complete: async (msgs, tools) => {

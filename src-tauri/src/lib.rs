@@ -68,9 +68,7 @@ mod remux;
 mod taliesin_lib;
 mod bainha;
 mod xadrez;
-mod elo;
-mod elo_android;
-mod elo_android_gestao;
+mod lan;
 mod nova_script;
 mod atalho;
 
@@ -109,8 +107,7 @@ pub fn run() {
         .setup(|app| {
             // primeiro de tudo: qual conta este processo serve (dados, Cofre e pastas dependem disso)
             contas::iniciar(app.handle())?;
-            rede::iniciar(app.handle());
-            usb::iniciar(app.handle()); // só se a vigilância de USB estiver ligada // só o verificador do Elo automático, se ligado
+            usb::iniciar(app.handle()); // só se a vigilância de USB estiver ligada
             marketing::iniciar(app.handle()); // envio interrompido fica pausado; agendador só se houver campanha agendada
             agenda::start_alerts(app.handle().clone()); // avisos da Agenda (uma consulta a cada 30 s)
             utils::start(app.handle()); // histórico da área de transferência, só se o usuário ligou
@@ -371,44 +368,6 @@ pub fn run() {
             taliesin_lib::tl_online_filme,
             files::asset_liberar,
             atalho::atalho_global_estado,
-            // Elo (celular)
-            elo::elo_info,
-            elo::elo_ligar,
-            elo::elo_parear,
-            elo::elo_cancelar,
-            elo::elo_responder,
-            elo::elo_enviar_area,
-            elo::elo_desvincular,
-            elo::elo_desligar,
-            elo::elo_celular_teste,
-            elo::elo_convite_teste,
-            elo_android::elo_android_estado,
-            elo_android::elo_android_instalar,
-            elo_android::elo_android_parear,
-            elo_android::elo_android_conectar,
-            elo_android::elo_android_tela,
-            elo_android::elo_android_toque,
-            elo_android::elo_android_tecla,
-            elo_android::elo_android_texto,
-            elo_android::elo_android_pasta,
-            elo_android::elo_android_baixar,
-            elo_android::elo_android_enviar,
-            elo_android::elo_android_apps,
-            elo_android::elo_android_abrir,
-            elo_android::elo_android_fluido,
-            elo_android::elo_android_qr,
-            elo_android::elo_android_qr_cancelar,
-            elo_android::elo_android_qr_aguardar,
-            elo_android::elo_android_soltar,
-            elo_android::elo_iphone_espelho,
-            elo_android_gestao::elo_android_apagar,
-            elo_android_gestao::elo_android_lixeira,
-            elo_android_gestao::elo_android_restaurar,
-            elo_android_gestao::elo_android_esvaziar,
-            elo_android_gestao::elo_android_instalar_apk,
-            elo_android_gestao::elo_android_desinstalar,
-            elo_android_gestao::elo_android_guardar_app,
-            elo_android_gestao::elo_android_desconectar,
             nova_script::nova_script,
             // Gambito (xadrez)
             xadrez::xz_estado,

@@ -48,8 +48,6 @@ const I = {
   hub: '<circle cx="9" cy="8" r="3.5"/><path d="M2.75 19.5c.3-3.7 2.8-5.75 6.25-5.75s5.95 2.05 6.25 5.75"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.8 14.2c2 .8 3.25 2.65 3.45 5.3"/>',
   torrents: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
   expenses: '<rect x="3.5" y="6" width="17" height="13" rx="3"/><path d="M20.5 10.5H16a2 2 0 0 0 0 4h4.5"/>',
-  // Elo: dois elos de corrente
-  elo: '<path d="M10.5 13.5a3.5 3.5 0 0 0 5 0l3.2-3.2a3.54 3.54 0 0 0-5-5L12.4 6.6"/><path d="M13.5 10.5a3.5 3.5 0 0 0-5 0l-3.2 3.2a3.54 3.54 0 0 0 5 5l1.3-1.3"/>',
   // Gambito: o peão, a peça que se sacrifica num gambito
   chess: '<circle cx="12" cy="7.2" r="3.75"/><path d="M10 10.4c0 3.1-1.1 5.3-3.6 7.1h11.2c-2.5-1.8-3.6-4-3.6-7.1"/><path d="M4.75 20.5h14.5"/>',
   // USB: o conector com as três pontas do símbolo USB
@@ -90,7 +88,6 @@ export const APPS = {
   expenses: app('Controle', 'expenses', () => import('../workspace/controle.js'), [1000, 720], { group: 2 }),
   mail: app('Courier', 'mail', () => import('../communication/mail.js'), [980, 640], { group: 3 }),
   chat: app('Arauto', 'chat', () => import('../communication/arauto.js'), [1040, 660], { group: 3 }), // ex-Morse (#152): mesmo id e mesmo ícone
-  elo: app('Elo', 'elo', () => import('../communication/elo.js'), [460, 720], { group: 3 }),
   rede: app('Rede', 'rede', () => import('../navigation/rede.js'), [1000, 680], { group: 3, dock: false }),
   meet: app('Tavola', 'meet', () => import('../communication/meet.js'), [980, 660], { group: 3 }),
   vault: app('Cofre', 'vault', () => import('../workspace/bainha/bainha.js'), [1040, 660], { group: 4 }),

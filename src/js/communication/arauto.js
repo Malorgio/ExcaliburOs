@@ -163,14 +163,14 @@ export async function mount(root, ctx) {
       el('strong', { text: 'Quem tem o Excalibur' }),
       el('p', { class: 'muted', style: 'margin:0;font-size:13px', text: 'No Arauto: + › Entrar com convite, e cole este código. Entre computadores as mensagens vão direto, cifradas, sem servidor no meio.' }),
       el('div', { class: 'row', style: 'gap:6px' }, codigo, copCod), onde,
-      el('p', { class: 'ar-aviso', text: 'Qualquer pessoa com o link ou o código entra no servidor. Pelo navegador, a conexão na rede local não é cifrada (como no Elo): use só em redes de confiança. O servidor só funciona com o Arauto aberto neste Mac.' }),
+      el('p', { class: 'ar-aviso', text: 'Qualquer pessoa com o link ou o código entra no servidor. Pelo navegador, a conexão na rede local não é cifrada: use só em redes de confiança. O servidor só funciona com o Arauto aberto neste Mac.' }),
       el('strong', { text: 'Aparelhos pelo navegador' }), aparelhos,
     ], { aoOk: null });
     pintarAparelhos();
     invoke('ar_invite', { server: s.id }).then((c) => {
       codigo.value = c.code; copCod.disabled = false;
       if (c.web) { link.value = c.web; copLink.disabled = false; } else link.value = 'Não deu para ligar o Arauto pelo navegador (porta ocupada).';
-      quadro.innerHTML = c.svg; // SVG gerado no Rust a partir do QR (só <rect>/<path>, sem texto externo), como no Elo
+      quadro.innerHTML = c.svg; // SVG gerado no Rust a partir do QR (só <rect>/<path>, sem texto externo)
       onde.textContent = `Este computador: ${c.host}, porta ${c.port}. Fica online enquanto o Arauto estiver aberto.`;
       Promise.all([carregarVisao(), invoke('ar_server', { id: s.id }).then((v) => { if (S.srv === s.id) S.vs = v; })]).then(lerPresenca).then(pintar).catch(() => {});
     }).catch((e) => { codigo.value = ''; link.value = ''; onde.textContent = errMsg(e); });

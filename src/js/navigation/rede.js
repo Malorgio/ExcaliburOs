@@ -1,7 +1,7 @@
 // Rede (decisão #118): quem está na sua rede local, desde quando, e o tráfego deste Mac. O roteador de casa não tem
 // API, então tudo vem do próprio Mac (tabela ARP, mDNS, contadores da interface; ver src-tauri/src/rede.rs). O que só
 // um roteador com API faria (banda por aparelho, desconectar, bloquear, limites) aparece desligado e explicado.
-import { invoke, listen } from '../api.js';
+import { invoke } from '../api.js';
 import * as wm from '../windows/wm.js';
 import { el, clear, toast, errMsg, confirmBox, ask, fmtBytes } from '../util.js';
 import { duracao, haQuanto, tipo, nomeDe, taxa, fmtTaxa, filtrar, anomalias, SEM_API } from './rede-core.js';
@@ -174,7 +174,7 @@ export async function mount(root) {
         el('dt', { text: 'Conhecido desde' }), el('dd', { text: quando(d.primeiro) }),
         el('dt', { text: 'Online hoje' }), el('dd', { text: duracao(d.hoje) })),
       el('h3', { text: 'Últimos 14 dias' }), dias,
-      el('div', { class: 'rd-marcas' }, marca('confiavel', 'Conheço este aparelho', d.confiavel), d.papel ? null : marca('celular', 'É o celular do Elo', d.celular)),
+      el('div', { class: 'rd-marcas' }, marca('confiavel', 'Conheço este aparelho', d.confiavel), d.papel ? null : marca('celular', 'É o meu celular', d.celular)),
       el('h3', { text: 'Pelo roteador' }),
       el('ul', { class: 'rd-semapi' }, ...SEM_API.map(([t, p]) => el('li', {}, el('button', { class: 'btn', disabled: true, text: t, 'aria-describedby': null }), el('span', { class: 'muted', text: `${p} Indisponível: seu roteador não tem API.` })))),
       d.papel ? null : el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'btn danger', text: 'Esquecer aparelho', onclick: async () => {
@@ -244,18 +244,11 @@ export async function mount(root) {
       el('div', { class: 'list-item row' }, el('div', { class: 'grow' }, el('div', { text: 'Módulo Rede' }),
         el('div', { class: 'muted', text: 'Desligado, nada roda e a rede não é sondada. O histórico já gravado continua aqui até você esquecer os aparelhos.' })),
         el('button', { class: 'btn', text: 'Desligar', onclick: () => ligar(false) })),
-      el('div', { class: 'list-item row' }, el('div', { class: 'grow' }, el('div', { text: 'Elo automático' }),
-        el('div', { class: 'muted', text: 'Quando o celular pareado no Elo aparece na rede, o Excalibur liga o Elo para ele reconectar sozinho. Verifica só a tabela de vizinhos do Mac a cada 5 minutos (sem enviar nada); cada vez que liga, fica no Registro.' })),
-        el('button', { class: 'btn' + (e.elo_auto ? ' primary' : ''), text: e.elo_auto ? 'Ligado' : 'Desligado', 'aria-pressed': String(!!e.elo_auto), onclick: async () => {
-          try { await invoke('rede_configurar', { eloAuto: !e.elo_auto }); await carregar(); } catch (er) { toast(errMsg(er), true, { app: 'rede' }); }
-        } })),
-      el('p', { class: 'muted', text: 'O celular do Elo é marcado sozinho quando ele conecta ao Elo com a Rede ligada, ou à mão no aparelho.' }),
       el('h3', { text: 'Roteadores com API' }),
       el('p', { class: 'muted', text: 'Banda por aparelho, desconectar, bloquear, limites e regras exigem um roteador que aceite comandos (MikroTik, UniFi, OpenWrt). O suporte a eles está planejado; até lá, essas ações aparecem desligadas.' })));
   }
 
-  const unl = await listen('rede-elo', () => { if (vivo) toast('O celular pareado apareceu na rede: Elo ligado.', false, { app: 'rede' }); });
-  inst = { parar: () => { vivo = false; timers.forEach(clearInterval); unl?.(); } };
+  inst = { parar: () => { vivo = false; timers.forEach(clearInterval); } };
   await carregar();
   if (S.estado?.ativo && (!S.estado.ultima || agora() - S.estado.ultima > 300)) varrer(true);
   timers.push(setInterval(wm.soVisivel(root, () => varrer(true)), 300_000));

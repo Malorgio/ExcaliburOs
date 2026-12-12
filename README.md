@@ -18,7 +18,7 @@ Produtividade, criação, comunicação e privacidade, rodando no seu computador
 
 ## Visão geral
 
-O Excalibur OS é um **Ecossistema de Trabalho Leve**: reúne **34 aplicativos** numa única área de trabalho: barra superior, Dock, janelas com magnetismo, busca
+O Excalibur OS é um **Ecossistema de Trabalho Leve**: reúne **32 aplicativos** numa única área de trabalho: barra superior, Dock, janelas com magnetismo, busca
 universal e tela de bloqueio. Tudo é desenhado por um só WebView do sistema e servido por um núcleo em Rust. As "janelas" são
 elementos da interface, não processos. Cada app só é carregado quando você o abre.
 
@@ -40,7 +40,7 @@ comunicação.
 | Produtividade: Escritório, Notas, Agenda, Fluxo, Controle, Operador | Estável |
 | Criação: Estúdio (Foto, Vetor, Página), Typo, Mosaico | Estável, com itens de menu ainda desabilitados |
 | Desenvolvimento: Código, Repositórios | Estável localmente; publicação remota em teste |
-| Comunicação: Courier, Morse, Tavola, Elo | Em validação com contas e aparelhos reais |
+| Comunicação: Courier, Arauto, Tavola | Em validação com contas e aparelhos reais |
 | Distribuição: assinatura, notarização e instalador | Pendente |
 
 O detalhe de cada app, com limitações conhecidas, está em [`docs/STATUS.md`](docs/STATUS.md).
@@ -107,7 +107,6 @@ O detalhe de cada app, com limitações conhecidas, está em [`docs/STATUS.md`](
 | **Courier** | E-mail IMAP/SMTP com pastas, rascunhos e anexos; HTML sempre isolado | 🟡 |
 | **Morse** | Contatos e mensagens cifradas ponta a ponta sobre Nostr (NIP‑17) | 🟡 |
 | **Tavola** | Equipes, canais e chamadas de vídeo ponto a ponto com sinalização cifrada | 🟡 |
-| **Elo** | O celular no computador pela rede local: notificações, mensagens, chamadas e área de transferência | 🟡 app do celular em desenvolvimento |
 | **Torrents** | Cliente BitTorrent com conferência de peças e remoção pela Lixeira | 🟢 |
 
 ### Lazer

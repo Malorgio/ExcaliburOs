@@ -29,7 +29,6 @@
   "components.css": { "cor": 2, "sombra": 1, "fonte": 3, "tempo": 3 },
   "desktop.css": { "cor": 0, "sombra": 0, "fonte": 1, "tempo": 1 },
   "dock.css": { "cor": 2, "sombra": 0, "fonte": 0, "tempo": 6 },
-  "elo.css": { "cor": 2, "sombra": 0, "fonte": 8, "tempo": 0 },
   "folha.css": { "cor": 12, "sombra": 0, "fonte": 3, "tempo": 0 },
   "fonte.css": { "cor": 3, "sombra": 0, "fonte": 16, "tempo": 2 },
   "gambito.css": { "cor": 27, "sombra": 0, "fonte": 4, "tempo": 1 },

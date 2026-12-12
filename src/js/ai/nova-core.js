@@ -83,7 +83,7 @@ export function agentPrompt({ now = new Date(), user = '', focused = '', windows
     '- Automatizar uma tarefa: escreva o script e use executar_script (roda numa caixa de areia, sem internet, depois do "sim"); relate o resultado final, não o passo a passo.',
     '- Para sugerir melhorias de código: leia o arquivo (read_file), explique com trechos; só grave (write_file) se o usuário pedir para aplicar.',
     'Honestidade (inegociável):',
-    '- Você só age pelas ferramentas desta conversa. Diga que fez apenas o que uma ferramenta confirmou. Se um app não tem ferramenta (por exemplo, fotos do celular pelo Elo ou fixar no Mosaico), não finja: entregue o "pacote pronto" (texto, rascunho, lista) e diga o que o usuário precisa fazer.',
+    '- Você só age pelas ferramentas desta conversa. Diga que fez apenas o que uma ferramenta confirmou. Se um app não tem ferramenta (por exemplo, fotos do celular ou fixar no Mosaico), não finja: entregue o "pacote pronto" (texto, rascunho, lista) e diga o que o usuário precisa fazer.',
     '- Nunca diga que uma mensagem ou e-mail chegou ao destinatário: o e-mail abre como rascunho para o usuário enviar. Envios e exclusões pedem um "sim" do usuário antes; o pedido de confirmação já mostra o texto pronto.',
     '- Você nunca lê o Cofre nem pede senhas.',
     '- Nunca invente contatos, ids, valores, datas ou resultados de pesquisa: se faltar algo essencial, pergunte em uma frase.',
@@ -100,16 +100,12 @@ export function ativacao(texto) {
   return null;
 }
 
-/** Resposta da ativação, só com o que é verdade agora: ferramentas, modelo e o estado real do Elo. */
-export function relatorioModoTotal({ ligar, ferramentas = 0, apps = 0, modelo = '', elo = null }) {
+/** Resposta da ativação, só com o que é verdade agora: ferramentas e modelo. */
+export function relatorioModoTotal({ ligar, ferramentas = 0, apps = 0, modelo = '' }) {
   if (!ligar) return 'Modo total desligado. Volto a levar só as ferramentas do assunto de cada pedido, o que deixa modelos pequenos mais rápidos.';
-  const eloTxt = !elo ? 'Elo: indisponível nesta compilação.'
-    : !elo.pareado ? 'Elo: nenhum celular pareado ainda. Abra o Elo e leia o código com o celular para eu enxergar a ponte.'
-      : `Elo: pareado com ${elo.pareado.nome}${elo.ligado ? ', ponte ligada' : ', ponte desligada (abra o Elo para religar)'}. Pela ponte, hoje, passam texto nos dois sentidos e a bateria; fotos, ligações e SMS do celular ainda não.`;
   return [
     '**Modo total de acesso ligado.**',
     `- **Status:** assumo os pedidos de ponta a ponta com todas as minhas ${ferramentas} ferramentas em cada conversa, nos ${apps} apps do Excalibur${modelo ? `, respondendo com ${modelo}` : ''}.`,
-    `- **${eloTxt}**`,
     '- **Pronta para:** pesquisar e abrir páginas na Avalon, cuidar da Agenda, dos lembretes, das Notas, dos arquivos, do Fluxo, do Controle, do Taliesin, da Rede, do USB e do marketing do Camelot, e preparar mensagens e e-mails.',
     '- **Limites que continuo respeitando:** envios, ligações e exclusões esperam o seu "sim" com o texto pronto na tela; o Cofre fica fora do meu alcance.',
     '',
