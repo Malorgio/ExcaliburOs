@@ -168,7 +168,7 @@ pub fn studio_sugestoes(palavra: String, idioma: String) -> Vec<String> {
 }
 
 /// `%C3%A9` → `é` (o caminho vem num cabeçalho HTTP, que só aceita ASCII).
-fn urldecode(s: &str) -> Result<String, String> {
+pub(crate) fn urldecode(s: &str) -> Result<String, String> {
     let b = s.as_bytes();
     let (mut out, mut i) = (Vec::with_capacity(b.len()), 0);
     while i < b.len() {

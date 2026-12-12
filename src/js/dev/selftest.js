@@ -2597,7 +2597,7 @@ export async function runUi() {
     return 'Ctrl Ctrl e ⌘ ⌘ alternam a Albion; ⌘C no meio não dispara';
   });
 
-  await step('Elo › Espelho: Android pelo ADB (simulado) — tela ao vivo, toque, arrasto, texto, tecla, pasta, baixar, apps e abrir app', async () => {
+  await step('Elo › Espelho: Android pelo ADB (simulado) — tela ao vivo, toque, arrasto, texto, tecla, pasta, baixar, apps, abrir app, arrastar do Finder e parear por QR', async () => {
     // decisão #196; o ADB é tools/adb-falso.sh (EXC_ADB, só no build do autoteste) e anota cada chamada em ~/adb-falso.log
     const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
     const wm = await import('../windows/wm.js');
@@ -2628,11 +2628,30 @@ export async function runUi() {
     zap.click();
     await waitFor(() => w.querySelector('.elo-tela-img'), 4000, 'voltou para a Tela ao abrir o app');
     await sleep(300);
+    // decisão #214: arquivo solto do Finder na aba Arquivos (já existe nota.txt na pasta → vai como "nota (2).txt")
+    [...w.querySelectorAll('.elo-aba')].find((b) => b.textContent === 'Arquivos').click();
+    const alvo = await waitFor(() => w.querySelector('.elo-soltavel .elo-arq') && w.querySelector('.elo-soltavel'), 5000, 'aba Arquivos');
+    const dt = new DataTransfer(); dt.items.add(new File(['do Mac\n'], 'nota.txt', { type: 'text/plain' }));
+    alvo.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    assert(alvo.classList.contains('soltando'), 'a lista não marcou que aceita o arquivo');
+    alvo.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    await waitFor(() => invoke('fs_read_text', { path: home + '/adb-falso.log' }).then((t) => t.includes('/sdcard/nota (2).txt'), () => false), 6000, 'arquivo solto enviado ao celular');
+    // pareamento sem fio por QR: o dns-sd de mentira anuncia o celular com o nome do QR; o Elo pareia com a senha e conecta
+    const q = await invoke('elo_android_qr');
+    assert(q.svg.includes('<path') && /^excalibur-[A-Za-z0-9]{6}$/.test(q.nome), 'QR do pareamento sem fio');
+    assert(!q.svg.includes('WIFI:'), 'a senha do QR apareceu em texto');
+    await invoke('fs_write_text', { path: home + '/dnssd-nome.txt', content: q.nome });
+    const conectado = await invoke('elo_android_qr_aguardar');
+    assert(conectado === '192.168.0.77:40001', `conectou em ${conectado}`);
+    let reuso = ''; try { await invoke('elo_android_qr_aguardar'); } catch (e) { reuso = String(e); }
+    assert(/código novo/.test(reuso), 'o mesmo QR serviu duas vezes');
     const log = await invoke('fs_read_text', { path: home + '/adb-falso.log' });
+    assert(/\npair 192\.168\.0\.77:37099 [A-Za-z0-9]{10}\n/.test(log), `pareamento: ${log.slice(-500)}`);
+    assert(log.includes('connect 192.168.0.77:40001') && !log.includes('connect 192.168.0.99'), 'conectou no aparelho errado');
     for (const k of ['devices -l', 'exec-out screencap -p', 'shell input tap ', 'shell input swipe', "shell input text 'oi'", 'shell input keyevent 4', "shell find '/sdcard'/", 'pull /sdcard/nota.txt', 'pm list packages -3', 'monkey -p com.whatsapp'])
       assert(log.includes(k), `o Elo não mandou ao celular: ${k}\n${log.slice(-600)}`);
     for (const x of wm.byApp('elo')) await wm.close(x.id, { force: true });
-    return 'tela 9×19 ao vivo; toque, arrasto, texto, Voltar; pasta lida e nota.txt baixada para Transferências/Elo; WhatsApp aberto pela lista de apps';
+    return 'tela 9×19 ao vivo; toque, arrasto, texto, Voltar; pasta lida e nota.txt baixada para Transferências/Elo; WhatsApp aberto pela lista de apps; arquivo solto do Finder enviado como “nota (2).txt”; pareado e conectado pelo QR sem fio (192.168.0.77:40001)';
   });
 
   await step('Rede: liga o módulo, varre a rede local de verdade, acha o roteador e este Mac, apelida, registra e lê o tráfego', async () => {

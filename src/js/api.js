@@ -1,7 +1,7 @@
 // Ponte fina para a API global do Tauri (withGlobalTauri = true).
 const T = window.__TAURI__;
 
-export const invoke = (cmd, args) => T.core.invoke(cmd, args);
+export const invoke = (cmd, args, opts) => T.core.invoke(cmd, args, opts); // opts: { headers } com corpo binário
 export const listen = (evt, cb) => T.event.listen(evt, cb);
 /** URL asset de um caminho JÁ liberado (cache do Excalibur, ou depois de `arquivoSrc`). */
 export const fileSrc = (path) => T.core.convertFileSrc(path);

@@ -12,5 +12,7 @@ case "$1" in
     find*) printf 'directory|4096|1700000000|/sdcard/DCIM\nregular file|12|1700000000|/sdcard/nota.txt\n' ;;
   esac ;;
   pull) printf 'do celular\n' > "$3" ;;
+  pair) echo "Successfully paired to $2 [guid=adb-FALSO123-xyz]" ;;
+  connect) echo "connected to $2" ;;
 esac
 exit 0

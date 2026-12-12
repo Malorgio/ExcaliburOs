@@ -106,3 +106,6 @@
 .elo-app-b { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border-radius: var(--radius-md, 10px); font-size: 12px; color: var(--text); text-align: center; }
 .elo-app-b:hover { background: var(--s2); } .elo-app-b:focus-visible { outline: 2px solid var(--ac-text); }
 .elo-app-b span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* decisão #214: QR do pareamento sem fio dentro do guia e arquivos soltos do Finder */
+.elo-esp-guia .elo-qr-caixa { align-self: flex-start; margin-top: 4px; }
+.elo-soltavel.soltando { outline: 2px dashed var(--ac-text); outline-offset: -6px; border-radius: var(--radius-md, 10px); background: color-mix(in srgb, var(--ac-fill) 8%, transparent); }

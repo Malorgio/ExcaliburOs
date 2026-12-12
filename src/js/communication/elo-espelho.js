@@ -31,6 +31,58 @@ export function montarEspelho(box, { voltar }) {
   const img = el('img', { class: 'elo-tela-img', alt: 'Tela do celular', draggable: 'false' });
 
   const avisar = (e) => toast(errMsg(e), true, { app: 'elo' });
+
+  // Pareamento sem fio por QR (decisão #214): o mesmo QR do Android Studio. Os nós ficam fora do render para o código
+  // continuar na tela se ela for redesenhada enquanto espera; o relógio pertence a esta tela e para em pararQr().
+  const qrCaixa = el('div', { class: 'elo-qr-caixa', hidden: true });
+  const qrSitu = el('p', { class: 'muted', role: 'status', 'aria-live': 'polite' });
+  const qrBotao = el('button', { class: 'btn primary', text: 'Mostrar código QR', onclick: () => iniciarQr() });
+  let qr = null, tQr = 0;
+  async function pararQr(cancelar = true) {
+    clearInterval(tQr); tQr = 0;
+    const tinha = qr; qr = null;
+    if (tinha && cancelar) await invoke('elo_android_qr_cancelar').catch(() => {});
+  }
+  async function iniciarQr() {
+    await pararQr();
+    let meu;
+    try { const r = await invoke('elo_android_qr'); meu = qr = { ...r, ate: Date.now() + r.segundos * 1000 }; } catch (e) { avisar(e); return; }
+    const q = el('div', { class: 'elo-qr', role: 'img', 'aria-label': 'Código QR de pareamento sem fio' });
+    q.innerHTML = meu.svg; // SVG gerado no Rust a partir do QR (só <rect>/<path>); a senha não vai em texto
+    clear(qrCaixa); qrCaixa.append(q); qrCaixa.hidden = false; qrBotao.textContent = 'Gerar outro código';
+    const pintar = () => {
+      const s = Math.max(0, Math.round((meu.ate - Date.now()) / 1000));
+      qrSitu.textContent = s ? `Esperando o celular ler o código… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : 'O código expirou.';
+      if (!s) { q.classList.add('expirado'); clearInterval(tQr); }
+    };
+    pintar(); tQr = setInterval(pintar, 1000);
+    try {
+      const end = await invoke('elo_android_qr_aguardar');
+      if (qr !== meu) return;
+      await pararQr(false); qrCaixa.hidden = true; qrSitu.textContent = '';
+      toast(`Conectado sem fio (${end}).`, false, { app: 'elo' }); carregar();
+    } catch (e) {
+      if (qr !== meu) return;
+      await pararQr(false); q.classList.add('expirado'); qrSitu.textContent = errMsg(e);
+    }
+  }
+
+  // Arquivos soltos do Finder na aba Arquivos vão para a pasta aberta no celular (decisão #214).
+  async function soltar(arqs) {
+    const pasta = S.caminho, serie = S.serie;
+    let ok = 0;
+    for (const f of arqs) {
+      if (f.size > 500 * 1024 * 1024) { avisar(`${f.name}: grande demais para arrastar (limite de 500 MB); use “Enviar do Mac para cá”.`); continue; }
+      let b;
+      try { b = new Uint8Array(await f.arrayBuffer()); } catch { avisar(`${f.name}: pastas não podem ser arrastadas; arraste os arquivos de dentro dela.`); continue; }
+      try {
+        toast(`Enviando ${f.name}…`, false, { app: 'elo' });
+        await invoke('elo_android_soltar', b, { headers: { serie: encodeURIComponent(serie), pasta: encodeURIComponent(pasta), nome: encodeURIComponent(f.name) } });
+        ok++;
+      } catch (e) { avisar(e); }
+    }
+    if (ok) { toast(ok === 1 ? 'Arquivo enviado ao celular.' : `${ok} arquivos enviados ao celular.`, false, { app: 'elo' }); if (S.caminho === pasta && S.serie === serie) abrirPasta(pasta); }
+  }
   const visivel = () => vivo && S.aba === 'tela' && S.serie && !document.hidden && img.isConnected;
 
   async function quadro() {
@@ -151,7 +203,15 @@ export function montarEspelho(box, { voltar }) {
       try { await invoke('elo_android_enviar', { serie: S.serie, arquivo: f, pasta: S.caminho }); toast('Arquivo enviado ao celular.', false, { app: 'elo' }); abrirPasta(S.caminho); } catch (e) { avisar(e); }
     } }, ico('enviar'), 'Enviar do Mac para cá');
     sec.append(el('div', { class: 'elo-arq-barra' }, trilha, enviar));
-    if (!S.itens.length) { sec.append(el('p', { class: 'muted elo-centro', text: 'Pasta vazia.' })); return; }
+    sec.classList.add('elo-soltavel');
+    sec.addEventListener('dragover', (e) => { if (![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; sec.classList.add('soltando'); });
+    sec.addEventListener('dragleave', (e) => { if (!sec.contains(e.relatedTarget)) sec.classList.remove('soltando'); });
+    sec.addEventListener('drop', (e) => {
+      sec.classList.remove('soltando');
+      if (!e.dataTransfer.files.length) return;
+      e.preventDefault(); e.stopPropagation(); soltar([...e.dataTransfer.files]);
+    });
+    if (!S.itens.length) { sec.append(el('p', { class: 'muted elo-centro', text: 'Pasta vazia. Arraste arquivos do Finder para cá.' })); return; }
     const ul = el('ul', { class: 'elo-lista elo-arqs' });
     for (const it of S.itens) {
       const c = `${S.caminho}/${it.nome}`;
@@ -164,7 +224,7 @@ export function montarEspelho(box, { voltar }) {
       }));
       ul.append(li);
     }
-    sec.append(ul);
+    sec.append(ul, el('p', { class: 'elo-nota elo-centro', text: 'Arraste arquivos do Finder para esta lista para mandá-los a esta pasta do celular.' }));
   }
 
   function telaApps(sec) {
@@ -220,8 +280,11 @@ export function montarEspelho(box, { voltar }) {
       pend.length ? el('p', { class: 'elo-alerta', role: 'status', text: pend[0].estado === 'unauthorized' ? 'Celular encontrado: desbloqueie-o e toque em “Permitir” no aviso de depuração USB.' : `Celular encontrado, mas ${pend[0].estado}. Desconecte e conecte de novo.` }) : null,
       el('h3', { text: 'Pelo cabo' }),
       el('ol', { class: 'elo-passos' }, ...['No celular: Configurações › Sobre o telefone › toque 7 vezes em “Número da versão”', 'Volte e abra Opções do desenvolvedor › ative “Depuração USB”', 'Ligue o cabo e toque em “Permitir” no aviso do celular'].map((t) => el('li', { text: t }))),
-      el('h3', { text: 'Pelo Wi‑Fi (Android 11 ou mais novo)' }),
-      el('p', { class: 'muted', text: 'Em Opções do desenvolvedor › Depuração por Wi‑Fi: na primeira vez, toque em “Parear com código” e digite aqui o endereço e o código; nas outras, só o endereço da tela principal.' }),
+      el('h3', { text: 'Pelo Wi‑Fi com código QR (Android 11 ou mais novo)' }),
+      el('ol', { class: 'elo-passos' }, ...['Celular e Mac no mesmo Wi‑Fi', 'No celular: Opções do desenvolvedor › Depuração por Wi‑Fi › ative e toque em “Parear dispositivo com código QR”', 'Aponte o celular para o código abaixo: o Elo pareia e conecta sozinho'].map((t) => el('li', { text: t }))),
+      qrBotao, qrCaixa, qrSitu,
+      el('h3', { text: 'Pelo Wi‑Fi com endereço e código' }),
+      el('p', { class: 'muted', text: 'Em Depuração por Wi‑Fi: na primeira vez, toque em “Parear com código” e digite aqui o endereço e o código; nas outras, só o endereço da tela principal.' }),
       el('div', { class: 'elo-arq-barra' }, end, cod, el('button', { class: 'btn primary', text: 'Conectar', onclick: ir })),
       el('div', { class: 'elo-linha' }, el('button', { class: 'btn', text: 'Procurar de novo', onclick: () => carregar() })),
       blocoIphone()));
@@ -235,6 +298,7 @@ export function montarEspelho(box, { voltar }) {
   }
 
   function parar() {
+    pararQr();
     vivo = false; clearTimeout(espera); clearTimeout(tBuffer); clearTimeout(tRoda);
     document.removeEventListener('visibilitychange', aoVer);
     if (url) URL.revokeObjectURL(url);

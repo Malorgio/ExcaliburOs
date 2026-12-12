@@ -395,6 +395,10 @@ pub fn run() {
             elo_android::elo_android_apps,
             elo_android::elo_android_abrir,
             elo_android::elo_android_fluido,
+            elo_android::elo_android_qr,
+            elo_android::elo_android_qr_cancelar,
+            elo_android::elo_android_qr_aguardar,
+            elo_android::elo_android_soltar,
             elo_android::elo_iphone_espelho,
             nova_script::nova_script,
             // Gambito (xadrez)

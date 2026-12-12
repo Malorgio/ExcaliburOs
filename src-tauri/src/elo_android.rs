@@ -442,9 +442,260 @@ pub fn elo_iphone_espelho() -> Result<(), String> {
     std::process::Command::new("/usr/bin/open").arg(ESPELHO_IPHONE).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
+// ------------------------------------------------------------------ pareamento sem fio por QR (decisão #214)
+//
+// É o mesmo QR que o Android Studio usa: o Mac mostra `WIFI:T:ADB;S:<nome>;P:<senha>;;`, o celular o lê em
+// Depuração por Wi‑Fi › Parear dispositivo com código QR e passa a anunciar `<nome>` como `_adb-tls-pairing._tcp`
+// na rede local. O Mac acha o anúncio pelo `dns-sd` do próprio macOS (um processo só, enquanto a tela espera),
+// roda `adb pair` com a senha e depois conecta no `_adb-tls-connect._tcp` do mesmo aparelho.
+// A senha nunca vai para a interface em texto (só dentro do SVG do QR) e vale para uma tentativa.
+
+pub fn qr_adb(nome: &str, senha: &str) -> String {
+    format!("WIFI:T:ADB;S:{nome};P:{senha};;")
+}
+
+/// Linha do `dns-sd -B`: a instância anunciada (só "Add") do serviço pedido.
+pub fn dnssd_instancia(linha: &str, servico: &str) -> Option<String> {
+    let v: Vec<&str> = linha.split_whitespace().collect();
+    (v.len() >= 7 && v[1] == "Add" && v[5].trim_end_matches('.').starts_with(servico)).then(|| v[6..].join(" "))
+}
+
+/// Linha do `dns-sd -L`: "… can be reached at nome.local.:porta (interface …)".
+pub fn dnssd_destino(linha: &str) -> Option<(String, u16)> {
+    let r = linha.split("can be reached at ").nth(1)?.split_whitespace().next()?;
+    let (h, p) = r.rsplit_once(':')?;
+    let h = h.trim_end_matches('.');
+    (!h.is_empty()).then_some(())?;
+    Some((h.to_string(), p.parse().ok().filter(|n: &u16| *n > 0)?))
+}
+
+/// Linha do `dns-sd -G v4`: o IPv4 do nome.
+pub fn dnssd_ipv4(linha: &str) -> Option<String> {
+    let v: Vec<&str> = linha.split_whitespace().collect();
+    if v.len() < 6 || v[1] != "Add" {
+        return None;
+    }
+    v[5].parse::<std::net::Ipv4Addr>().ok().map(|a| a.to_string())
+}
+
+/// Letras e números sem os que se confundem e sem `;:,"\` (que quebrariam o texto do QR).
+fn aleatorio(n: usize) -> String {
+    use rand::Rng;
+    const A: &[u8] = b"abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let mut r = rand::rngs::OsRng;
+    (0..n).map(|_| A[r.gen_range(0..A.len())] as char).collect()
+}
+
+struct ConviteAdb {
+    nome: String,
+    senha: String,
+    expira: std::time::Instant,
+}
+
+static CONVITE_ADB: std::sync::Mutex<Option<ConviteAdb>> = std::sync::Mutex::new(None);
+static CANCELAR_ADB: tokio::sync::Notify = tokio::sync::Notify::const_new();
+
+fn dnssd() -> PathBuf {
+    #[cfg(feature = "selftest")] // o autoteste usa um dns-sd de mentira (tools/dnssd-falso.sh)
+    if let Some(p) = std::env::var_os("EXC_DNSSD").map(PathBuf::from).filter(|p| p.is_file()) {
+        return p;
+    }
+    PathBuf::from("/usr/bin/dns-sd")
+}
+
+/// Roda o `dns-sd` até `f` achar o que procura numa linha (ou o tempo acabar). O processo morre ao sair.
+async fn dnssd_ate<T>(args: &[&str], segundos: u64, mut f: impl FnMut(&str) -> Option<T>) -> Result<Option<T>, String> {
+    use tokio::io::AsyncBufReadExt;
+    let mut c = tokio::process::Command::new(dnssd());
+    c.args(args).kill_on_drop(true).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null());
+    let mut filho = c.spawn().map_err(|_| "Este Mac não tem o dns-sd para achar o celular na rede.".to_string())?;
+    let saida = filho.stdout.take().ok_or("dns-sd sem saída")?;
+    let mut linhas = tokio::io::BufReader::new(saida).lines();
+    let achado = tokio::time::timeout(Duration::from_secs(segundos), async {
+        while let Ok(Some(l)) = linhas.next_line().await {
+            if let Some(v) = f(&l) {
+                return Some(v);
+            }
+        }
+        None
+    })
+    .await
+    .unwrap_or(None);
+    let _ = filho.kill().await;
+    Ok(achado)
+}
+
+/// Instância do dns-sd → `ip:porta` (ou `nome.local:porta` se o IPv4 não vier).
+async fn resolver(instancia: &str, servico: &str) -> Result<Option<(String, String)>, String> {
+    let Some((host, porta)) = dnssd_ate(&["-L", instancia, servico, "local."], 8, dnssd_destino).await? else { return Ok(None) };
+    let ip = dnssd_ate(&["-G", "v4", &host], 5, dnssd_ipv4).await?.unwrap_or_else(|| host.clone());
+    Ok(Some((host, format!("{ip}:{porta}"))))
+}
+
+#[derive(Serialize)]
+pub struct QrAdb {
+    /// SVG do código (a senha não vai em texto).
+    pub svg: String,
+    pub nome: String,
+    pub segundos: u64,
+}
+
+/// Novo QR de pareamento sem fio (vale 2 minutos e uma tentativa).
+#[tauri::command]
+pub fn elo_android_qr() -> Result<QrAdb, String> {
+    let nome = format!("excalibur-{}", aleatorio(6));
+    let senha = aleatorio(10);
+    let svg = crate::elo::qr_svg(&qr_adb(&nome, &senha))?;
+    *CONVITE_ADB.lock().map_err(|_| "estado do Elo")? = Some(ConviteAdb { nome: nome.clone(), senha, expira: std::time::Instant::now() + Duration::from_secs(120) });
+    Ok(QrAdb { svg, nome, segundos: 120 })
+}
+
+#[tauri::command]
+pub fn elo_android_qr_cancelar() {
+    if let Ok(mut g) = CONVITE_ADB.lock() {
+        *g = None;
+    }
+    CANCELAR_ADB.notify_waiters();
+}
+
+/// Espera o celular ler o QR, pareia e conecta. Devolve o endereço conectado.
+#[tauri::command]
+pub async fn elo_android_qr_aguardar() -> Result<String, String> {
+    let (nome, senha, falta) = {
+        let g = CONVITE_ADB.lock().map_err(|_| "estado do Elo")?;
+        let c = g.as_ref().ok_or("Gere um código novo.")?;
+        (c.nome.clone(), c.senha.clone(), c.expira.saturating_duration_since(std::time::Instant::now()).as_secs())
+    };
+    if falta == 0 {
+        return Err("O código expirou. Gere outro.".into());
+    }
+    let achar = dnssd_ate(&["-B", "_adb-tls-pairing._tcp", "local."], falta, |l| dnssd_instancia(l, "_adb-tls-pairing._tcp").filter(|i| *i == nome));
+    let achou = tokio::select! {
+        r = achar => r?,
+        _ = CANCELAR_ADB.notified() => return Err("Cancelado.".into()),
+    };
+    if achou.is_none() {
+        return Err("O celular não apareceu na rede. Confira se ele está no mesmo Wi‑Fi e se leu o código em Depuração por Wi‑Fi › Parear dispositivo com código QR.".into());
+    }
+    if let Ok(mut g) = CONVITE_ADB.lock() {
+        *g = None; // uma tentativa por código
+    }
+    let (host, par) = resolver(&nome, "_adb-tls-pairing._tcp").await?.ok_or("O celular apareceu, mas não respondeu com o endereço.")?;
+    let s = String::from_utf8_lossy(&rodar(&["pair", &par, &senha], 20).await?).into_owned();
+    if !s.to_lowercase().contains("success") {
+        return Err(format!("O celular recusou o pareamento: {}", s.lines().next().unwrap_or("sem resposta")));
+    }
+    // conecta no serviço de conexão do mesmo aparelho (o nome do anúncio é outro; o host é o mesmo)
+    let alvo = host.clone();
+    let mut tentadas: Vec<String> = vec![];
+    for _ in 0..4 {
+        let Some(inst) = dnssd_ate(&["-B", "_adb-tls-connect._tcp", "local."], 10, |l| dnssd_instancia(l, "_adb-tls-connect._tcp").filter(|i| !tentadas.contains(i))).await? else { break };
+        tentadas.push(inst.clone());
+        if let Some((h, end)) = resolver(&inst, "_adb-tls-connect._tcp").await? {
+            if h == alvo {
+                let s = String::from_utf8_lossy(&rodar(&["connect", &end], 15).await?).into_owned();
+                if s.contains("connected") {
+                    return Ok(end);
+                }
+                return Err(format!("Pareou, mas não conectou: {}", s.lines().next().unwrap_or("")));
+            }
+        }
+    }
+    Err("Pareou. Agora toque em Conectar com o endereço da tela Depuração por Wi‑Fi do celular.".into())
+}
+
+// ------------------------------------------------------------------ arrastar arquivos do Finder (decisão #214)
+
+/// Recebe o arquivo solto na aba Arquivos (corpo binário; cabeçalhos `serie`, `pasta`, `nome` codificados em URI),
+/// grava numa pasta temporária e envia ao celular sem sobrescrever (`nome (2).ext`). Devolve o nome usado.
+#[tauri::command]
+pub async fn elo_android_soltar(request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    const MAX: usize = 500 * 1024 * 1024;
+    let cab = |k: &str| request.headers().get(k).and_then(|v| v.to_str().ok()).map(crate::estudio::urldecode).transpose();
+    let (serie, pasta, nome) = (cab("serie")?.unwrap_or_default(), cab("pasta")?.unwrap_or_default(), cab("nome")?.unwrap_or_default());
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("Arquivo ausente.".into()) };
+    if bytes.len() > MAX {
+        return Err("Arquivo grande demais para arrastar (limite de 500 MB); use Enviar do Mac para cá.".into());
+    }
+    let nome_ok = !nome.is_empty() && nome.len() <= 255 && !nome.starts_with('.') && !nome.contains(['/', '\\', '\0', '\n']);
+    if !serie_ok(&serie) || !caminho_ok(&pasta) || !nome_ok {
+        return Err("Arquivo ou pasta inválidos.".into());
+    }
+    let base = pasta.trim_end_matches('/');
+    let existentes: Vec<String> = ler_pasta(&shell(&serie, &format!("find {}/ -mindepth 1 -maxdepth 1 -exec stat -c '%F|%s|%Y|%n' {{}} + 2>/dev/null; true", aspas(base)), 20).await?).into_iter().map(|i| i.nome).collect();
+    let final_ = nome_livre(&nome, &existentes);
+    let destino = format!("{base}/{final_}");
+    if !caminho_ok(&destino) {
+        return Err("Nome inválido.".into());
+    }
+    let tmp = std::env::temp_dir().join(format!("excalibur-elo-{}", aleatorio(12)));
+    tokio::fs::write(&tmp, bytes).await.map_err(|e| e.to_string())?;
+    let r = rodar(&["-s", &serie, "push", &tmp.to_string_lossy(), &destino], 600).await;
+    let _ = tokio::fs::remove_file(&tmp).await;
+    r.map(|_| final_)
+}
+
+/// `foto.jpg` → `foto (2).jpg` se já existir na pasta do celular.
+pub fn nome_livre(nome: &str, existentes: &[String]) -> String {
+    if !existentes.iter().any(|e| e == nome) {
+        return nome.to_string();
+    }
+    let (base, ext) = match nome.rsplit_once('.') {
+        Some((b, e)) if !b.is_empty() => (b.to_string(), format!(".{e}")),
+        _ => (nome.to_string(), String::new()),
+    };
+    (2..1000).map(|i| format!("{base} ({i}){ext}")).find(|n| !existentes.contains(n)).unwrap_or_else(|| format!("{base} ({}){ext}", aleatorio(4)))
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn qr_e_dnssd() {
+        assert_eq!(qr_adb("excalibur-ab12cd", "Xy23"), "WIFI:T:ADB;S:excalibur-ab12cd;P:Xy23;;");
+        let b = " 7:40:05.456  Add        2   6 local.               _adb-tls-pairing._tcp. excalibur-ab12cd";
+        assert_eq!(dnssd_instancia(b, "_adb-tls-pairing._tcp").as_deref(), Some("excalibur-ab12cd"));
+        assert_eq!(dnssd_instancia(b, "_adb-tls-connect._tcp"), None);
+        assert_eq!(dnssd_instancia(&b.replace("Add", "Rmv"), "_adb-tls-pairing._tcp"), None);
+        assert_eq!(dnssd_instancia(" 7:34:09.993  Add 3 1 local. _airplay._tcp. MacBook Air de Fulano", "_airplay._tcp").as_deref(), Some("MacBook Air de Fulano"));
+        assert_eq!(dnssd_instancia("Timestamp     A/R    Flags  if Domain               Service Type         Instance Name", "_adb-tls-pairing._tcp"), None);
+        let l = " 7:34:21.369  excalibur-ab12cd._adb-tls-pairing._tcp.local. can be reached at Android-3.local.:37123 (interface 11) Flags: 1";
+        assert_eq!(dnssd_destino(l), Some(("Android-3.local".into(), 37123)));
+        assert_eq!(dnssd_destino("can be reached at .:0"), None);
+        assert_eq!(dnssd_ipv4(" 7:34:24.393  Add  40000003      11  Android-3.local.          192.168.100.7       4500").as_deref(), Some("192.168.100.7"));
+        assert_eq!(dnssd_ipv4(" 7:34:24.393  Add  40000003      11  Android-3.local.          fe80::1       4500"), None);
+        let senha = aleatorio(10);
+        assert_eq!(senha.len(), 10);
+        assert!(senha.chars().all(|c| c.is_ascii_alphanumeric()));
+    }
+
+    /// Com o dns-sd de verdade: anuncia um "celular" neste Mac e confere que o Elo o acha e resolve o endereço.
+    /// `cargo test dnssd_real -- --ignored` (precisa da rede local; não roda na bateria normal).
+    #[test]
+    #[ignore]
+    fn dnssd_real() {
+        let nome = format!("excalibur-{}", aleatorio(6));
+        let mut anuncio = std::process::Command::new("/usr/bin/dns-sd").args(["-R", &nome, "_adb-tls-pairing._tcp", "local", "37099"]).stdout(std::process::Stdio::null()).spawn().expect("dns-sd");
+        let rt = tokio::runtime::Runtime::new().expect("rt");
+        let r = rt.block_on(async {
+            let achou = dnssd_ate(&["-B", "_adb-tls-pairing._tcp", "local."], 15, |l| dnssd_instancia(l, "_adb-tls-pairing._tcp").filter(|i| *i == nome)).await;
+            (achou, resolver(&nome, "_adb-tls-pairing._tcp").await)
+        });
+        let _ = anuncio.kill();
+        assert_eq!(r.0.expect("browse").as_deref(), Some(nome.as_str()));
+        let (host, end) = r.1.expect("resolve").expect("endereço");
+        assert!(host.ends_with(".local") && end.ends_with(":37099"), "{host} {end}");
+        assert!(end.split(':').next().unwrap_or("").parse::<std::net::Ipv4Addr>().is_ok(), "sem IPv4: {end}");
+    }
+
+    #[test]
+    fn nomes_livres() {
+        let v = vec!["foto.jpg".to_string(), "foto (2).jpg".to_string(), "leia".to_string()];
+        assert_eq!(nome_livre("nova.png", &v), "nova.png");
+        assert_eq!(nome_livre("foto.jpg", &v), "foto (3).jpg");
+        assert_eq!(nome_livre("leia", &v), "leia (2)");
+    }
 
     #[test]
     fn aspas_seguras() {
