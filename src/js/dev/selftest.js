@@ -1535,6 +1535,60 @@ export async function runUi() {
       }
     }
   });
+  await step('Estúdio › quinta leva: distorção de perspectiva, desfoque de demarcador, chama e reiluminar (Foto); painel OpenType e gráficos com projeto (Vetor); definir listas (Página)', async () => {
+    const antesDela = new Set(document.querySelectorAll('#windows .win')), espera = (ms) => new Promise((r) => setTimeout(r, ms));
+    try {
+      const wm = await import('../windows/wm.js'); wm.open('studio');
+      const w = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Foto"]') && focusedWin(), 6000, 'janela nova do Estúdio');
+      w.querySelector('[aria-label="Novo Foto"]').click();
+      const { A } = await waitFor(() => w.querySelector('.studio').excEditor, 6000, 'editor da Foto');
+      const { COMANDOS: K } = await import('../studio/foto/comandos.js'), { dePixels } = await import('../studio/foto/plano.js');
+      if (!A.s) { K['file.new'].run(A); await (await waitFor(() => A.host.querySelector('.es-dlg .btn.primary'), 3000, 'novo')).click(); } await waitFor(() => A.s, 3000, 'documento');
+      const W = 240, H = 160, px = new Uint8ClampedArray(W * H * 4); for (let i = 0; i < W * H; i++) { const x = i % W, y = (i / W) | 0, q = ((x >> 3) + (y >> 3)) & 1; px.set([q ? 220 : 30, 120, 60, 255], i * 4); }
+      A.c.px = dePixels(W, H, px, 4, 0, 0); A.mudou(); const lim = () => A.c.px.limites(), ult = () => A.s.hist.l.at(-1).nome;
+      // distorção de perspectiva: o canto de cima puxado para dentro estreita a camada no alto
+      const P = K['edit.perspectiveWarp'].run(A); assert(A.host.querySelector('.es-pw') && A.F.atual() === 'perspWarp', 'barra da distorção');
+      const l0 = P.lay.map((p) => [...p]); P.fase('deformar'); P.alvo = [[l0[0][0] + 40, l0[0][1]], [l0[1][0] - 40, l0[1][1]], l0[2], l0[3]]; P.fim(true);
+      assert(ult() === 'Distorção de perspectiva' && !A.host.querySelector('.es-pw') && A.F.atual() !== 'perspWarp', 'distorção aplicada');
+      const lin = (y) => { const l = lim(), d = A.c.px.ler(l.x, y, l.w, 1); let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 0; return n; }; assert(lin(lim().y + 2) < lin(lim().y + lim().h - 3), `topo mais estreito: ${lin(lim().y + 2)} × ${lin(lim().y + lim().h - 3)}`);
+      // filtros pelos diálogos; Desfoque de demarcador e Chama seguem o demarcador (aqui, uma linha sobre a camada)
+      const CF = await import('../studio/caminho.js'); A.d.caminhos = [...(A.d.caminhos || []), { id: 'st' + Date.now(), nome: 'Linha do autoteste', subs: CF.linha(20, 120, 220, 120) }];
+      const { FILTROS } = await import('../studio/foto/filtros.js'); assert(JSON.stringify(FILTROS['render.flame'].extra(A).linhas[0][0]) === '[20,120]', 'chama usa o demarcador');
+      const soma = () => { const l = lim(), d = A.c.px.ler(l.x, l.y, l.w, l.h); let s = 0; for (let i = 0; i < d.length; i += 13) s += d[i]; return s; };
+      for (const [id, nome] of [['blurGallery.pathBlur', 'Desfoque de demarcador'], ['render.flame', 'Chama'], ['render.relight', 'Reiluminar']]) { const s0 = soma(), r = K['filter.' + id].run(A); await (await waitFor(() => A.host.querySelector('.es-dlg .btn.primary'), 3000, nome)).click(); await r; assert(ult() === nome && soma() !== s0, `${nome} mudou os pixels`); }
+      // Vetor
+      wm.open('studio'); const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin() !== w && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
+      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      const B = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => B.s?.vista.pronta, 4000, 'prancheta');
+      const VD = await import('../studio/vetor/doc.js'), C = await import('../studio/caminho.js'), VI = await import('../studio/vetor/io.js'), G = await import('../studio/vetor/graficos.js'), { COMANDOS: KV } = await import('../studio/vetor/comandos.js');
+      const t = VD.obj({ ...VD.AP, ...VD.TXT, tipo: 'texto', t: 'Office 1234', fonte: 'Georgia', tam: 30, fill: '#000000', stroke: null, m: [1, 0, 0, 1, 40, 80] }); B.inserir(t, 't'); B.d.sel = [t.id]; B.mudou(); B.mudouSel();
+      B.casca.mostrarPainel('openType', false); const dl = await waitFor(() => [...B.host.querySelectorAll('.es-ot-b')].find((x) => x.title === 'Ligaduras discricionárias'), 3000, 'painel OpenType'); dl.click();
+      const nu = await waitFor(() => B.host.querySelector('select[aria-label="Numerais"]'), 2000, 'numerais'); nu.value = 'tabularOldstyle'; nu.dispatchEvent(new Event('change'));
+      const t2 = [...VD.todos(B.d.camadas)].find((o) => o.id === t.id); assert(t2.ot?.dlig === 1 && t2.ot.tnum === 1 && t2.ot.onum === 1, `recursos: ${JSON.stringify(t2.ot)}`);
+      await waitFor(() => VD.css(t2).includes('excot-'), 4000, 'variante da fonte com os recursos'); const sv = VI.paraSvg(B.d); assert(/font-feature-settings:[^"]*dlig/.test(sv), 'recursos no .svg');
+      const t3 = [...VD.todos(VI.deSvg(sv).camadas)].find((o) => o.tipo === 'texto'); assert(t3?.ot?.dlig === 1, 'recursos voltam ao reabrir');
+      const q = VD.obj({ ...VD.AP, tipo: 'cam', subs: C.retangulo(0, 0, 10, 10), fill: '#cc3300', stroke: null }); B.inserir(q, 'q'); B.d.sel = [q.id]; const pid = await KV['graph.design'].run(B, { nome: 'Tijolo' }); assert(B.d.projG?.length === 1 && pid, 'projeto guardado');
+      const g = G.desenharGrafico({ t: 'coluna', dados: 'a;10\nb;30', b: { x: 300, y: 300, w: 200, h: 150 } }); B.inserir(g, 'g'); B.d.sel = [g.id]; B.mudouSel();
+      await KV['graph.column'].run(B, { id: pid, modo: 'repetir', und: 10 }); const gg = [...VD.todos(B.d.camadas)].find((o) => o.graf); assert(gg.filhos.filter((o) => o.fill === '#cc3300').length === 4 && gg.graf.pc.modo === 'repetir', 'colunas com o projeto repetido');
+      const re = [...VD.todos(VI.deSvg(VI.paraSvg(B.d)).camadas)].find((o) => o.graf); assert(re?.graf.pc?.modo === 'repetir', 'projeto da coluna salvo');
+      const nv = G.desenharGrafico({ t: 'linha', dados: 'a;10\nb;30', b: { x: 300, y: 500, w: 200, h: 150 } }); B.inserir(nv, 'l'); B.d.sel = [nv.id]; B.mudouSel(); assert(KV['graph.marker'].on(B) && !KV['graph.column'].on(B), 'marcador só em gráfico de linha');
+      await KV['graph.marker'].run(B, { id: pid }); const gm = [...VD.todos(B.d.camadas)].filter((o) => o.graf?.t === 'linha').at(-1); assert(gm?.graf.pm && gm.filhos.filter((o) => o.fill === '#cc3300').length === 2, 'marcadores com o projeto');
+      // Página
+      wm.open('studio'); const w3 = await waitFor(() => !antesDela.has(focusedWin()) && ![w, w2].includes(focusedWin()) && focusedWin()?.querySelector('[aria-label="Novo Página"]') && focusedWin(), 6000, 'janela da Página');
+      w3.querySelector('[aria-label="Novo Página"]').click(); const Pg = (await waitFor(() => w3.querySelector('.studio').excEditor, 6000, 'editor da Página')).A; await waitFor(() => Pg.s?.vista.pronta, 4000, 'página');
+      const PC = await import('../studio/pagina/comandos.js'), PI = await import('../studio/pagina/io.js');
+      const lid = await PC.COMANDOS['type.list.define'].run(Pg, { nome: 'Etapas', fmt: 'I', sep: ')' }); assert(Pg.d.listas?.[0]?.id === lid && Pg.d.listas[0].fmt === 'I', 'lista definida');
+      const r = PC.COMANDOS['type.list.define'].run(Pg); const sel = await waitFor(() => Pg.host.querySelector('.es-dlg select'), 2000, 'diálogo das listas'); sel.value = lid; sel.dispatchEvent(new Event('change')); await espera(50);
+      assert(Pg.host.querySelector('.es-dlg input').value === 'Etapas', 'diálogo mostra a lista escolhida'); [...Pg.host.querySelectorAll('.es-dlg .btn')].find((x) => x.textContent === 'Excluir').click(); await r; assert(!Pg.d.listas.length, 'lista excluída');
+      await PC.COMANDOS['type.list.define'].run(Pg, { nome: 'Passos', fmt: 'a', pre: '(', sep: ')' }); const dj = PI.revive(JSON.parse(PI.paraJson(Pg.d))); assert(dj.listas?.[0]?.nome === 'Passos' && dj.listas[0].pre === '(', 'listas salvas no arquivo');
+      return 'perspectiva com barra e desfazer, desfoque de demarcador, chama, reiluminar; OpenType na tela, no .svg e ao reabrir; colunas repetidas e marcadores com projeto, salvos; listas definidas, editadas, excluídas e salvas';
+    } finally {
+      for (const x of [...document.querySelectorAll('#windows .win')].filter((x) => !antesDela.has(x))) {
+        x.querySelector('.win-ctl .c')?.click();
+        for (let k = 0; k < 20 && document.body.contains(x); k++) { const b = [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === 'Fechar sem salvar'); if (b) b.click(); await sleep(100); }
+      }
+    }
+  });
   await step('Estúdio › comum: corretor do macOS, ação gravada e repetida, texto encadeado salvo e reaberto', async () => {
     const r = await invoke('studio_ortografia', { texto: 'Uma frase com erroo de digitaçao.', idioma: 'pt_BR' }), erradas = r.erros.map(([a, b]) => 'Uma frase com erroo de digitaçao.'.slice(a, a + b));
     assert(erradas.includes('erroo') && !erradas.includes('frase'), `corretor: ${JSON.stringify(erradas)}`); const sug = await invoke('studio_sugestoes', { palavra: 'erroo', idioma: 'pt_BR' }); assert(sug.includes('erro'), `sugestões: ${sug.slice(0, 5)}`);

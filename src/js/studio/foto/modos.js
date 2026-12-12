@@ -183,3 +183,50 @@ export function mascarasFoco(lista, w, h, raio = 4) {
 export function mexer(l, i, op, ren, n) { const r = [...l]; if (op === 'cima' && i > 0) [r[i - 1], r[i]] = [r[i], r[i - 1]]; else if (op === 'baixo' && i < r.length - 1) [r[i + 1], r[i]] = [r[i], r[i + 1]]; else if (op === 'excluir') r.splice(i, 1); else if (op === 'renomear' && ren) r[i] = ren(r[i], n); return r; }
 /** Guias de colunas e linhas dentro de um retângulo w × h (mesma conta do Novo layout de guias). */
 export function layoutGuias(w, h, { c = 0, l = 0, g = 0, m = 0 }) { const o = [], faz = (n, t, v) => { if (!n) return; const u = (t - 2 * m - (n - 1) * g) / n; for (let i = 0; i < n; i++) { const a = m + i * (u + g); o.push({ v, p: Math.round(a) }, { v, p: Math.round(a + u) }); } }; faz(c, w, true); faz(l, h, false); return o; }
+
+/** Desfoque de demarcador: cada pixel borra ao longo da tangente do trecho de caminho mais perto. `linhas` são polilinhas
+ * [[x, y], …] em coordenadas da imagem; `vel` é o comprimento do rastro em px; `af` (0–1) afina o rastro nas pontas. */
+export function desfoqueDemarcador(d, w, h, linhas, vel = 50, af = 0) {
+  const segs = []; for (const l of linhas || []) for (let i = 1; i < l.length; i++) { const [x0, y0] = l[i - 1], [x1, y1] = l[i], L = Math.hypot(x1 - x0, y1 - y0); if (L > 1e-6) segs.push([x0, y0, x1, y1, (x1 - x0) / L, (y1 - y0) / L, L]); }
+  if (!segs.length || vel < 1) return d.slice();
+  const G = 8, gw = Math.ceil(w / G), gh = Math.ceil(h / G), dir = new Float32Array(gw * gh * 2);
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) { const px = gx * G + G / 2, py = gy * G + G / 2; let m = Infinity, tx = 1, ty = 0; for (const [x0, y0, , , ux, uy, L] of segs) { const t = Math.max(0, Math.min(L, (px - x0) * ux + (py - y0) * uy)), dx = x0 + ux * t - px, dy = y0 + uy * t - py, q = dx * dx + dy * dy; if (q < m) { m = q; tx = ux; ty = uy; } } dir[(gy * gw + gx) * 2] = tx; dir[(gy * gw + gx) * 2 + 1] = ty; }
+  const N = Math.min(32, Math.max(2, Math.ceil(vel / 2))), passo = vel / (2 * N), pesos = []; for (let k = -N; k <= N; k++) pesos.push(Math.max(0.05, 1 - af * (Math.abs(k) / N)));
+  const o = new Uint8ClampedArray(d.length);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = ((y / G | 0) * gw + (x / G | 0)) * 2, tx = dir[c] * passo, ty = dir[c + 1] * passo; let R = 0, Gs = 0, B = 0, Aa = 0, P = 0;
+    for (let k = -N; k <= N; k++) { const sx = Math.round(x + tx * k), sy = Math.round(y + ty * k); if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue; const j = (sy * w + sx) * 4, p = pesos[k + N], a = d[j + 3] * p; R += d[j] * a; Gs += d[j + 1] * a; B += d[j + 2] * a; Aa += a; P += p; }
+    const i = (y * w + x) * 4; if (Aa > 0) { o[i] = R / Aa; o[i + 1] = Gs / Aa; o[i + 2] = B / Aa; o[i + 3] = Aa / P; }
+  }
+  return o;
+}
+
+/** Reiluminar: uma luz direcional sobre o relevo tirado da luminância (sem estimar profundidade de verdade).
+ * ang/alt em graus, int/amb/rel em 0–1+; cor [r, g, b] da luz. Superfície plana com amb + int·sen(alt) ≈ 1 fica igual. */
+export function reiluminar(d, w, h, { ang = 135, alt = 45, int = 1, amb = 0.3, rel = 4, cor = [255, 255, 255] } = {}) {
+  const Y = new Float32Array(w * h); for (let i = 0; i < w * h; i++) Y[i] = (0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]) / 255;
+  const a = (ang * Math.PI) / 180, e = (alt * Math.PI) / 180, lx = Math.cos(e) * Math.cos(a), ly = -Math.cos(e) * Math.sin(a), lz = Math.sin(e), plano = amb + int * lz || 1, k = [cor[0] / 255, cor[1] / 255, cor[2] / 255], o = new Uint8ClampedArray(d.length);
+  const y0 = (x, y) => Y[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const gx = (y0(x + 1, y - 1) + 2 * y0(x + 1, y) + y0(x + 1, y + 1) - y0(x - 1, y - 1) - 2 * y0(x - 1, y) - y0(x - 1, y + 1)) * rel, gy = (y0(x - 1, y + 1) + 2 * y0(x, y + 1) + y0(x + 1, y + 1) - y0(x - 1, y - 1) - 2 * y0(x, y - 1) - y0(x + 1, y - 1)) * rel;
+    const n = Math.hypot(gx, gy, 1), s = (amb + int * Math.max(0, (-gx * lx - gy * ly + lz) / n)) / plano, i = (y * w + x) * 4;
+    o[i] = d[i] * s * k[0]; o[i + 1] = d[i + 1] * s * k[1]; o[i + 2] = d[i + 2] * s * k[2]; o[i + 3] = d[i + 3];
+  }
+  return o;
+}
+
+/** Chama ao longo das polilinhas: a base é o traço (largura `larg`), o fogo sobe `alt` px com tremor de ruído e
+ * é composto em modo Tela por cima da imagem. c1 = cor de fora, c2 = cor do miolo ([r, g, b]); `semente` muda o tremor. */
+export function chama(d, w, h, linhas, { larg = 12, alt = 80, tremor = 2, c1 = [255, 90, 0], c2 = [255, 242, 168], semente = 1 } = {}) {
+  const B = new Float32Array(w * h), r = Math.max(1, larg / 2);
+  for (const l of linhas || []) for (let i = 1; i < l.length; i++) { const [x0, y0] = l[i - 1], [x1, y1] = l[i], L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(L / Math.max(1, r / 2))); for (let k = 0; k <= n; k++) { const cx = x0 + ((x1 - x0) * k) / n, cy = y0 + ((y1 - y0) * k) / n; for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(h - 1, Math.ceil(cy + r)); y++) for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(w - 1, Math.ceil(cx + r)); x++) { const q = 1 - Math.hypot(x - cx, y - cy) / r; if (q > B[y * w + x]) B[y * w + x] = q; } } }
+  const hs = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7 + semente * 74.7) * 43758.5453; return s - Math.floor(s); }, ru = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, a = hs(xi, yi), b = hs(xi + 1, yi), c = hs(xi, yi + 1), e = hs(xi + 1, yi + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + e) * fx * fy; };
+  const F = new Float32Array(w * h), dec = Math.exp(Math.log(0.1) / Math.max(1, alt)); // ~10% da força na altura pedida
+  for (let y = h - 1; y >= 0; y--) for (let x = 0; x < w; x++) { let v = B[y * w + x]; if (y < h - 1) { const off = Math.round((ru(x * 0.06, y * 0.04) - 0.5) * 2 * tremor), xs = Math.min(w - 1, Math.max(0, x + off)), up = F[(y + 1) * w + xs] * dec * (0.85 + 0.3 * ru(x * 0.15, y * 0.1)); if (up > v) v = up; } F[y * w + x] = Math.min(1, v); }
+  const o = new Uint8ClampedArray(d);
+  for (let i = 0; i < w * h; i++) { const t = F[i]; if (t < 0.02) continue; const a = Math.min(1, t * 1.6), m = Math.min(1, Math.max(0, (t - 0.45) / 0.55)); for (let k = 0; k < 3; k++) { const c = (c1[k] + (c2[k] - c1[k]) * m) * a; o[i * 4 + k] = 255 - ((255 - d[i * 4 + k]) * (255 - c)) / 255; } o[i * 4 + 3] = Math.max(d[i * 4 + 3], a * 255); }
+  return o;
+}
+
+/** Endireitar: arestas esquerda/direita na vertical ('v') ou de cima/de baixo na horizontal ('h'), pela média. */
+export function endireitar(q, eixo) { const r = q.map((p) => [...p]); if (eixo === 'v') for (const [a, b] of [[0, 3], [1, 2]]) { const x = (r[a][0] + r[b][0]) / 2; r[a][0] = r[b][0] = x; } else for (const [a, b] of [[0, 1], [3, 2]]) { const y = (r[a][1] + r[b][1]) / 2; r[a][1] = r[b][1] = y; } return r; }

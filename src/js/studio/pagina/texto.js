@@ -47,6 +47,15 @@ export function palavra(ps, pos) { const { i, o } = achar(ps, pos), t = txtP(ps[
 export const ESTILOS = () => [{ id: 'basico', nome: '[Parágrafo básico]', base: null, prox: 'basico', p: {}, c: {} }];
 const cache = new WeakMap();
 function cadeia(l, id) { let m = cache.get(l); if (!m) cache.set(l, (m = new Map())); if (m.has(id)) return m.get(id); const o = { p: {}, c: {} }, v = new Set(), k = []; let e = l.find((x) => x.id === id) || l[0]; while (e && !v.has(e.id)) { v.add(e.id); k.unshift(e); e = l.find((x) => x.id === e.base); } for (const x of k) { Object.assign(o.p, x.p); Object.assign(o.c, x.c); } m.set(id, o); return o; }
+/** Numerais de lista: '1' arábicos, 'a'/'A' letras, 'i'/'I' romanos, '01' com zero à esquerda. */
+export function numeroLista(n, fmt = '1') {
+  if (fmt === '01') return String(n).padStart(2, '0');
+  if (fmt === 'a' || fmt === 'A') { let s = '', k = Math.max(1, n); while (k > 0) { k--; s = String.fromCharCode(97 + (k % 26)) + s; k = Math.floor(k / 26); } return fmt === 'A' ? s.toUpperCase() : s; }
+  if (fmt === 'i' || fmt === 'I') { let s = '', k = Math.max(1, Math.min(3999, n)); for (const [v, r] of [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']]) while (k >= v) { s += r; k -= v; } return fmt === 'I' ? s.toUpperCase() : s; }
+  return String(n);
+}
+/** Rótulo de um item de lista definida: prefixo + número no formato + separador. */
+export const rotuloLista = (li, n) => `${li.pre || ''}${numeroLista(n, li.fmt)}${li.sep ?? '.'}`;
 export const atrP = (d, p) => ({ ...PAR, ...cadeia(d.ep, p.e).p, ...p.a });
 export const atrC = (d, p, r) => ({ ...CAR, ...cadeia(d.ep, p.e).c, ...(r.e ? cadeia(d.ec, r.e).c : null), ...r.a });
 export const estP = (d, id) => cadeia(d.ep, id); export const estC = (d, id) => (id ? cadeia(d.ec, id).c : {});

@@ -47,7 +47,7 @@ function encher(env, l, i, W, at, ult) {
  * { x, y (linha de base), w, asc, desc, a, b, pi, pc: [{ t, x, w, st, pos, n }] } e as tabelas.
  */
 export function fluxo(d, ps, areas, env, ctx = {}) {
-  const vazia = () => ({ l: [], t: [], usado: 0, n: [], nh: 0 }), R = areas.map(vazia), opN = { ...ON, ...d.optN }, n0 = []; if (d.notas) { let k = 0; for (const p of ps) { n0.push(k); for (const r of p.r) if (r.x) k += r.t.split(X.nota).length - 1; } } let A = 0, y = null, ant = 0, num = 0, pos0 = 0; const puladas = new Set(), chk = [];
+  const vazia = () => ({ l: [], t: [], usado: 0, n: [], nh: 0 }), R = areas.map(vazia), opN = { ...ON, ...d.optN }, n0 = []; if (d.notas) { let k = 0; for (const p of ps) { n0.push(k); for (const r of p.r) if (r.x) k += r.t.split(X.nota).length - 1; } } let A = 0, y = null, ant = 0, num = 0, nl = {}, pos0 = 0; const puladas = new Set(), chk = [];
   const proxima = (tipo = 'coluna') => { const a = areas[A]; let k = A + 1; if (tipo !== 'coluna') while (k < areas.length && (areas[k].q === a.q || (tipo !== 'quadro' && areas[k].pag === a.pag) || (tipo === 'impar' && areas[k].pag % 2 === 1) || (tipo === 'par' && areas[k].pag % 2 === 0))) k++; A = k; y = null; };
   const sobra = (pi, pos) => { notas(); return { areas: R, sobra: true, pos, pi }; };
   /** Notas de rodapé: o bloco de cada uma é composto na largura da coluna; no fim, todos descem para o pé da área. */
@@ -55,9 +55,10 @@ export function fluxo(d, ps, areas, env, ctx = {}) {
   const notas = () => R.forEach((r, i) => { if (!r.n.length) return; const a = areas[i]; let Y = a.y + a.h - r.nh; r.regua = opN.regua ? { x: a.x, y: Y + opN.esp / 2, w: Math.min(a.w, opN.larg), e: opN.esq, c: opN.cor } : null; Y += opN.esp; for (const b of r.n) { b.x = a.x; b.y = Y; b.w = a.w; Y += b.h; } });
   for (let pi = 0; pi < ps.length; pi++) {
     const p = ps[pi], at = T.atrP(d, p), tp = T.tamP(p); if (A >= areas.length) return sobra(pi, pos0); if (at.quebra && y != null && !(chk[pi] && chk[pi].q)) { const t = at.quebra; chk[pi] = { q: true }; if (R[A].l.length || R[A].t.length) proxima(t); if (A >= areas.length) return sobra(pi, pos0); }
-    const ck = { A, y, ant, num, n: R[A].l.length, pos0, topo: y == null }; chk[pi] = { ...chk[pi], ...ck };
-    const volta = (i) => { const c = chk[i]; for (let k = c.A + 1; k < R.length; k++) R[k] = vazia(); R[c.A].n = R[c.A].n.filter((x) => x.pi < i); R[c.A].nh = R[c.A].n.reduce((s, x) => s + x.h, R[c.A].n.length ? opN.esp : 0); R[c.A].l.length = c.n; R[c.A].t = R[c.A].t.filter((x) => x.pi < i); num = c.num; ant = 0; pos0 = c.pos0; A = c.A; proxima(); puladas.add(i); };
-    if (at.lista === 'num') num = at.ini ? 1 : num + 1;
+    const ck = { A, y, ant, num, nl: { ...nl }, n: R[A].l.length, pos0, topo: y == null }; chk[pi] = { ...chk[pi], ...ck };
+    const volta = (i) => { const c = chk[i]; for (let k = c.A + 1; k < R.length; k++) R[k] = vazia(); R[c.A].n = R[c.A].n.filter((x) => x.pi < i); R[c.A].nh = R[c.A].n.reduce((s, x) => s + x.h, R[c.A].n.length ? opN.esp : 0); R[c.A].l.length = c.n; R[c.A].t = R[c.A].t.filter((x) => x.pi < i); num = c.num; nl = { ...c.nl }; ant = 0; pos0 = c.pos0; A = c.A; proxima(); puladas.add(i); };
+    const li = at.lista === 'num' && at.lid ? d.listas?.find((z) => z.id === at.lid) : null;
+    if (li) nl[li.id] = at.ini || nl[li.id] == null ? li.ini ?? 1 : nl[li.id] + 1; else if (at.lista === 'num') num = at.ini ? 1 : num + 1;
     if (p.tab) { const r = tabela(d, p, pi, pos0, areas, R, () => ({ A, y }), (a, b) => { A = a; y = b; }, env, ctx, at); if (!r) return sobra(pi, pos0); pos0 += tp + 1; ant = 0; continue; }
     if (tp && d.cond && p.r.every((r) => !r.t || (r.cond && d.cond.some((z) => z.id === r.cond && !z.vis)))) { pos0 += tp + 1; continue; }
     const l = pecas(d, p, env, { ...ctx, n0: n0[pi], marca: (f, id) => ctx.marca?.(f, areas[A], id) }), pre = ctx.pre && !pi ? ctx.pre : ''; let alto = 0, aqui = 0, i = 0, n = 0, hif = 0, refaz = null; if (!l.length) { const c = T.atrC(d, p, p.r[0]); l.push({ t: '', w: 0, st: { c, css: cssDe(c), k: 1, ent: c.ent || c.tam * 1.2, dy: 0 }, pos: 0, n: 0, tipo: 'p' }); }
@@ -76,10 +77,10 @@ export function fluxo(d, ps, areas, env, ctx = {}) {
       const pc = r.pc; let fimE = pc.length; while (fimE && pc[fimE - 1].tipo === 'e') fimE--; const wl = pc.slice(0, fimE).reduce((s, z) => s + z.w, 0), ultima = r.i >= l.length || !!r.forca, jst = at.al === 'justT' || (/^just/.test(at.al) && !ultima), tb = pc.map((z) => z.tipo).lastIndexOf('t'), esp = pc.slice(0, fimE).filter((z, k) => z.tipo === 'e' && k > tb).length, sob = W - wl, ex = jst && esp ? sob / esp : 0, al = jst && esp ? 'left' : { justify: 'left', justC: 'center', justD: 'right', justT: 'left' }[at.al] || at.al; let x = x0 + (al === 'center' ? sob / 2 : al === 'right' ? sob : 0);
       const out = pc.map((z, k) => { const q = { ...z, x }; if (z.tipo === 'e' && k < fimE && k > tb) q.w = z.w + ex; x += q.w; return q; }); if (pri && cap) { out.unshift({ ...cap, x: v[0] + at.re, dy: (at.cap - 1) * q0.st.ent }); }
       const zr = out.find((z) => z.recuo); if (zr) aqui = zr.x - v[0] - at.re; if (lp) out.unshift({ ...pc[0], t: pre, w: lp, x: x0 - lp, pos: 0, n: 0, tipo: 'm', mk: true, nota: null });
-      if (pri && at.lista) { const q = pc[0], t = at.lista === 'num' ? `${num}.` : at.marca || '•', w = larg(env, q, t); out.unshift({ ...q, t, w, x: x0 + Math.min(at.r1, -w - 3), pos: 0, n: 0, tipo: 'm' }); }
+      if (pri && at.lista) { const q = pc[0], t = at.lista === 'num' ? (li ? T.rotuloLista(li, nl[li.id]) : `${num}.`) : at.marca || '•', w = larg(env, q, t); out.unshift({ ...q, t, w, x: x0 + Math.min(at.r1, -w - 3), pos: 0, n: 0, tipo: 'm' }); }
       const L = linha(out, x0, yb, a, env, pos0, pi, W); L.hif = !!r.hif; R[A].l.push(L); i = r.i; n++; hif = r.hif ? hif + 1 : 0; vz.shift(); if (!vz.length || r.forca) { y = yb; vz = []; if (r.forca === 'q') proxima(pc[pc.length - 1].q); } R[Math.min(A, R.length - 1)].usado = yb + L.desc; void ult; if (!l.length) break;
     }
-    if (i === -1) { pi -= 1; if (at.lista === 'num') num = chk[pi + 1].num; continue; } if (i === -2) { pi -= 2; continue; }
+    if (i === -1) { pi -= 1; if (at.lista === 'num') { num = chk[pi + 1].num; nl = { ...chk[pi + 1].nl }; } continue; } if (i === -2) { pi -= 2; continue; }
     if (l.length && l[l.length - 1].tipo === 'n' && y != null) { const c = l[l.length - 1]; y += c.st.ent; R[A]?.l.push(linha([{ ...c, t: '', x: areas[A].x + at.re, pos: tp, n: 0, tipo: 'p' }], areas[A].x + at.re, y, areas[A], env, pos0, pi, 0)); }
     if (cap && n < at.cap && y != null) y += (at.cap - n) * l[0]?.st.ent || 0; pos0 += tp + 1; ant = at.ed;
   } notas(); return { areas: R, sobra: false, pos: pos0 - 1 };

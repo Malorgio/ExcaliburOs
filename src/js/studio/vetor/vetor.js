@@ -20,6 +20,7 @@ import { ligarAcoes } from '../acoes.js';
 import { achatar, menuContexto } from '../shell-core.js';
 import { COMANDOS, ATALHOS, DINAMICOS, UN, colar } from './comandos.js';
 import { criarPaineis, LAYOUT } from './paineis.js';
+import { aoCarregar } from '../foto/opentype.js';
 import { tela, lerBytes, gravarBytes, bytesDe, ext } from '../foto/foto.js';
 
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' }, base = (p) => p.split('/').pop(), MAXH = 200;
@@ -37,7 +38,8 @@ export function criarVetor(root, { path, titulo, novo } = {}, X = {}) {
   A.guardaAm = () => localStorage.setItem(`studio-${K}-amostras`, JSON.stringify(A.amostras)); A.amostrasPadrao = () => { A.amostras = AM; A.guardaAm(); A.casca.atualizar(); };
   px.pede = (pronto) => { import('./pixel.js').then(() => { pronto?.(); A.casca?.atualizar(); }, A.erro); };
   A.fator = () => UN[A.d?.unid] || 1; A.un = (v) => `${+(v / A.fator()).toFixed(2)} ${A.d.unid}`.replace('.', ','); A.tudoPr = () => A.d.pr.reduce((r, p) => D.uniao(r, p), null) && (({ x, y, w, h }) => ({ x, y, w, h }))(A.d.pr.reduce((r, p) => D.uniao(r, { x: p.x, y: p.y, w: p.w, h: p.h }), null));
-  A.mudou = () => { A.ger = (A.ger || 0) + 1; palco.pedir(); }; A.mudouSel = () => { A.casca.atualizar(); A.casca.pintarOpcoes(); A.rodape(); palco.sobrepor(); cursor(); };
+  A.mudou = () => { A.ger = (A.ger || 0) + 1; palco.pedir(); };
+  const semOt = aoCarregar(() => A.mudou()); A.mudouSel = () => { A.casca.atualizar(); A.casca.pintarOpcoes(); A.rodape(); palco.sobrepor(); cursor(); };
 
   // ---------- histórico
   A.registrar = (nome) => { const h = A.s.hist; h.l.length = h.i + 1; A.antesRegistrar?.(); h.l.push({ nome, doc: clonar(A.d) }); while (h.l.length > (A.pref.historico || MAXH)) h.l.shift(); h.i = h.l.length - 1; A.casca.pintarAbas(); A.casca.atualizar(); };
@@ -136,5 +138,5 @@ export function criarVetor(root, { path, titulo, novo } = {}, X = {}) {
 
   familias().then((l) => { A.fontes = l; D.fontesMudaram(); palco.pedir(); A.casca.atualizar(); A.casca.pintarOpcoes(); }).catch(() => { A.fontes = []; });
   aplicarPrefs(A); trocou(); if (path) A.abrir(path); else if (novo) A.abrirDoc((X.novoDoc || D.novoDoc)());
-  return { A, isDirty: () => A.docs.some((s) => A.sujo(s)), destruir: () => A.casca.destruir(), fecharAba: () => (A.s ? (A.fechar(), true) : false), getDoc: () => A.d };
+  return { A, isDirty: () => A.docs.some((s) => A.sujo(s)), destruir: () => { semOt(); A.casca.destruir(); }, fecharAba: () => (A.s ? (A.fechar(), true) : false), getDoc: () => A.d };
 }

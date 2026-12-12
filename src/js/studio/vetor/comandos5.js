@@ -8,6 +8,7 @@ import * as D from './doc.js';
 import { paraSvg, paraPdf, efeitosProntos } from './io.js';
 import { RAS0 } from './comandos3.js';
 import { faixaPranchetas, assarEscala } from './aocaminho.js';
+import { alternar, numerais, modoNumerais, NUMERAIS, PADRAO } from '../foto/opentype.js';
 
 const lerJ = (k, p) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? p; } catch { return p; } };
 const base = (n) => n.replace(/\.\w+$/, ''), u8 = (s) => new TextEncoder().encode(s);
@@ -81,4 +82,14 @@ const painelMesclar = vivo((A) => JSON.stringify([A.i, A.d?.sel, A.s?.hist?.i]),
     return [l.length ? el('div', { class: 'es-form' }, num({ rotulo: 'Etapas', valor: l[0].mist, min: 1, max: 1000, larg: 70, on: (n) => { for (const g of mist()) passos(g, Math.round(n)); marcar(A, mist()); fim(A, 'Opções de mesclagem'); } })) : el('p', { class: 'muted es-nota', text: 'Selecione dois caminhos para criar uma mistura, ou uma mistura para mudá-la.' }),
       el('div', { class: 'es-pe es-quebra' }, B('Criar', 'object.blend.make'), B('Liberar', 'object.blend.release'), B('Expandir', 'object.blend.expand'), B('Substituir coluna', 'object.blend.replaceSpine'), B('Inverter coluna', 'object.blend.reverseSpine'))];
 });
-export const PAINEIS5 = { blend: ['Mesclar', '<path d="M6 6h5v5H6zM13 13h5v5h-5"/><path d="M9 14l5-5" stroke-dasharray="2 2"/>', painelMesclar] };
+/** Painel OpenType: recursos por texto selecionado (o.ot), desenhados pela variante FontFace (foto/opentype.js). */
+const OT = [['liga', 'Ligaduras padrão', 'fi'], ['calt', 'Alternativas contextuais', 'ct'], ['dlig', 'Ligaduras discricionárias', 'st'], ['swsh', 'Floreio', 'A'], ['salt', 'Alternativas estilísticas', 'a'], ['titl', 'Alternativas de titulação', 'T'], ['ordn', 'Ordinais', '1º'], ['frac', 'Frações', '½'], ['ornm', 'Ornamentos', '❦']];
+const NUM_PT = { default: 'Padrão', lining: 'Alinhados', oldstyle: 'Estilo antigo', proportional: 'Proporcionais', tabular: 'Tabulares', proportionalLining: 'Alinhados proporcionais', tabularLining: 'Alinhados tabulares', proportionalOldstyle: 'Estilo antigo proporcionais', tabularOldstyle: 'Estilo antigo tabulares' };
+const painelOT = vivo((A) => JSON.stringify([A.i, A.d?.sel, A.s?.hist?.i]), (A) => {
+  const { ed, fim } = DEP, tx = A.s ? [...D.todos(ed(A))].filter((o) => o.tipo === 'texto') : []; if (!tx.length) return [el('p', { class: 'muted es-nota', text: 'Selecione um texto.' })];
+  const t0 = tx[0], muda = (f, n) => { for (const o of tx) { const r = f(o.ot || {}); if (Object.keys(r).length) o.ot = r; else delete o.ot; } fim(A, n); };
+  const on = (tag) => (t0.ot?.[tag] ?? PADRAO[tag] ?? 0) === 1, sel = el('select', { 'aria-label': 'Numerais', onchange: () => muda((ot) => numerais(ot, sel.value), 'Numerais') }, ...Object.keys(NUMERAIS).map((k) => el('option', { value: k, text: NUM_PT[k] || k })));
+  sel.value = modoNumerais(t0.ot);
+  return [el('div', { class: 'es-ot' }, ...OT.map(([tag, n, amostra]) => el('button', { type: 'button', class: 'es-ot-b', title: n, 'aria-label': n, 'aria-pressed': String(on(tag)), onclick: () => muda((ot) => alternar(ot, tag), n) }, el('span', { text: amostra })))), el('label', { class: 'es-campo' }, el('span', { class: 'es-lb', text: 'Numerais' }), sel), el('p', { class: 'muted es-nota', text: 'Na tela e no .svg. O PDF sai com os desenhos padrão da fonte.' })];
+});
+export const PAINEIS5 = { openType: ['OpenType', '<path d="M5 19L10 5l5 14M7 14h6M17 9v10M15 12h4"/>', painelOT], blend: ['Mesclar', '<path d="M6 6h5v5H6zM13 13h5v5h-5"/><path d="M9 14l5-5" stroke-dasharray="2 2"/>', painelMesclar] };

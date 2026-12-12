@@ -4,6 +4,7 @@ import * as C from '../caminho.js';
 import { aplicarEfeitos } from './efeitos.js';
 import { viva, visual } from './visual.js';
 import * as MA from './malha.js';
+import { familiaCss } from '../foto/opentype.js';
 let N = 1; export const novoId = () => 'o' + (N++).toString(36) + Math.random().toString(36).slice(2, 6);
 export const CORES = ['#4f80ff', '#ff4f4f', '#4fff4f', '#4f4fff', '#ffff4f', '#ff4fff', '#4fffff', '#808080'];
 export const AP = { fill: '#ffffff', stroke: '#000000', sw: 1, cap: 'butt', join: 'miter', mit: 10, dash: [], al: 'c' };
@@ -28,7 +29,8 @@ export function duplicar(o) { const c = clonaO(o); for (const x of todos([c])) x
 // ---------- geometria
 let vf = 0; /** Fontes novas no documento: as medidas em cache não valem mais. */ export const fontesMudaram = () => { vf++; };
 const med = { g: null }; const ctx = () => (med.g = med.g || document.createElement('canvas').getContext('2d'));
-export const css = (o) => `${o.it ? 'italic ' : ''}${o.peso} ${o.tam}px "${o.fonte}", sans-serif`;
+/** Fonte do canvas; com recursos OpenType fora do padrão (o.ot), a variante registrada quando pronta (foto/opentype.js). */
+export const css = (o) => `${o.it ? 'italic ' : ''}${o.peso} ${o.tam}px ${o.ot ? `"${familiaCss(o)}", ` : ''}"${o.fonte}", sans-serif`;
 export const ent = (o) => o.ent || o.tam * 1.2;
 const larg = (o, s) => (ctx().measureText(s).width * o.eh) / 100 + ([...s].length * o.trk * o.tam) / 1000;
 /** Texto vertical: cada caractere é uma "linha"; as colunas vão da direita para a esquerda. */

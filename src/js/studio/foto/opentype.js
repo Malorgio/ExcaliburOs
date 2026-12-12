@@ -2,8 +2,8 @@
 // O canvas não aceita font-feature-settings; então cada combinação (fonte, peso, itálico, recursos) vira uma variante
 // registrada com FontFace({ featureSettings }) — confirmado no WebKit do app (autoteste "Sondagem OpenType").
 // As partes puras (recursos, texto CSS, chave) são testadas com node --test.
-import { invoke } from '../../api.js';
-import { indiceFaces } from '../fontes.js';
+// api.js e fontes.js entram só ao carregar uma variante: o Vetor importa este módulo no doc.js, que roda no node.
+const invoke = async (...a) => (await import('../../api.js')).invoke(...a), indiceFaces = async () => (await import('../fontes.js')).indiceFaces();
 
 /** Recursos ligados por padrão nas fontes (como no Photoshop: Ligaduras padrão e Alternativas contextuais). */
 export const PADRAO = { liga: 1, calt: 1 };

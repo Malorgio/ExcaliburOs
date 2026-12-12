@@ -192,3 +192,9 @@
 .es-gerente .es-li.on { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 .es-gerente .es-li .es-cor { width: 14px; height: 14px; flex: none; }
 .es-quebra { flex-wrap: wrap; gap: 6px; }
+.es-ot { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; margin-bottom: 8px; }
+.es-ot-b { height: 28px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg-2); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.es-ot-b[aria-pressed="true"] { background: var(--accent-soft); color: var(--ac-text); border-color: var(--ac-text); }
+.es-pw { position: absolute; z-index: 30; left: 50%; top: 64px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); box-shadow: var(--shadow-menu); }
+.es-pw .btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--ac-text); border-color: var(--ac-text); }
+.es-pw-extra { display: inline-flex; gap: 6px; } .es-pw-extra[hidden] { display: none; }

@@ -146,3 +146,41 @@ test('quarta leva: gerenciador de predefinições, layout de guias na prancheta,
   const todos = K.arredondar(r, 10, null); assert.equal(todos[0].p.length, 8); assert.equal(K.cantosRetos(todos).length, 0);
   assert.ok(Math.abs(K.kDeT(0, Math.PI / 4)) < 1e-9); assert.ok(K.kDeT(5, Math.PI / 4) > 5, 'num canto reto o meio do arco fica mais perto que a tangente');
 });
+
+test('quinta leva: desfoque de demarcador, reiluminar, chama, endireitar, gráficos com projeto e listas definidas', async () => {
+  // desfoque de demarcador: linha horizontal borra só na horizontal
+  const lis = img(40, 20, (x) => (x % 8 < 4 ? [255, 255, 255] : [0, 0, 0])), hz = M.desfoqueDemarcador(lis, 40, 20, [[[0, 10], [40, 10]]], 16, 0);
+  assert.ok(Math.abs(hz[(10 * 40 + 20) * 4] - 128) < 40, 'listras verticais viram cinza ao longo da linha');
+  const lisH = img(40, 20, (_x, y) => (y % 8 < 4 ? [255, 255, 255] : [0, 0, 0])), hz2 = M.desfoqueDemarcador(lisH, 40, 20, [[[0, 10], [40, 10]]], 16, 0);
+  assert.equal(hz2[(9 * 40 + 20) * 4], lisH[(9 * 40 + 20) * 4], 'listras na direção da linha ficam iguais');
+  assert.deepEqual([...M.desfoqueDemarcador(lis, 40, 20, [], 16)], [...lis], 'sem demarcador nada muda');
+  // reiluminar: plano com luz padrão fica igual; luz colorida tinge
+  const cinza = img(8, 8, () => [100, 100, 100]); assert.equal(M.reiluminar(cinza, 8, 8)[0], 100);
+  assert.ok(M.reiluminar(cinza, 8, 8, { cor: [255, 0, 0] })[1] < 5, 'luz vermelha apaga o verde');
+  const rampa = img(16, 4, (x) => [x * 16, x * 16, x * 16]), dir = M.reiluminar(rampa, 16, 4, { ang: 0, alt: 30, rel: 8 }), esq = M.reiluminar(rampa, 16, 4, { ang: 180, alt: 30, rel: 8 });
+  assert.ok(dir[(1 * 16 + 8) * 4] < esq[(1 * 16 + 8) * 4], 'a encosta que sobe para a direita fica de costas para a luz da direita');
+  // chama: sobe a partir da linha, não desce
+  const preto = img(30, 60, () => [0, 0, 0]), ch = M.chama(preto, 30, 60, [[[5, 50], [25, 50]]], { larg: 6, alt: 30, tremor: 0 });
+  assert.ok(ch[(30 * 30 + 15) * 4] > 50, 'fogo acima da base'); assert.equal(ch[(58 * 30 + 15) * 4], 0, 'nada abaixo da base');
+  // endireitar
+  assert.deepEqual(M.endireitar([[0, 0], [10, 2], [12, 10], [2, 8]], 'v'), [[1, 0], [11, 2], [11, 10], [1, 8]]);
+  assert.deepEqual(M.endireitar([[0, 0], [10, 2], [12, 10], [2, 8]], 'h'), [[0, 1], [10, 1], [12, 9], [2, 9]]);
+  // gráficos: projeto repetido (uma cópia por unidade, a última cortada) e marcador
+  const G = await import('../../src/js/studio/vetor/graficos.js'), q = D.obj({ ...D.AP, tipo: 'cam', subs: C.retangulo(0, 0, 10, 10), fill: '#cc3300', stroke: null });
+  const rep = G.encaixar(q, { x: 0, y: 0, w: 20, h: 25 }, { modo: 'repetir', und: 10, valor: 25 }); assert.equal(rep.length, 3);
+  const cx = rep.map((o) => D.caixa(o)); assert.equal(Math.round(cx[0].y + cx[0].h), 25); assert.equal(Math.round(cx[2].h), 5);
+  const un = G.encaixar(q, { x: 0, y: 0, w: 40, h: 20 }, { modo: 'uniforme' }), bu = D.caixa(un[0]); assert.deepEqual([bu.x, bu.w, bu.h].map(Math.round), [10, 20, 20]);
+  assert.deepEqual(Object.values(D.caixa(G.marcador(q, 50, 50, 8)[0])).map(Math.round), [46, 46, 8, 8]);
+  const g = G.desenharGrafico({ t: 'coluna', dados: 'a;10\nb;30', b: { x: 0, y: 0, w: 100, h: 100 }, pc: { o: q, modo: 'repetir', und: 10 } });
+  assert.equal(g.filhos.filter((o) => o.fill === '#cc3300').length, 4); assert.equal(g.graf.pc.modo, 'repetir');
+  // Página: listas definidas
+  const T = await import('../../src/js/studio/pagina/texto.js'), { fluxo } = await import('../../src/js/studio/pagina/compor.js');
+  assert.deepEqual([1, 4, 9, 14, 27, 1999].map((n) => T.numeroLista(n, 'I')), ['I', 'IV', 'IX', 'XIV', 'XXVII', 'MCMXCIX']);
+  assert.deepEqual([1, 26, 27, 28].map((n) => T.numeroLista(n, 'a')), ['a', 'z', 'aa', 'ab']); assert.equal(T.numeroLista(7, '01'), '07');
+  assert.equal(T.rotuloLista({ fmt: 'A', pre: 'Passo ', sep: ')' }, 3), 'Passo C)');
+  const tam = (css) => +/([\d.]+)px/.exec(css)[1], env = { medir: (css, t) => t.length * tam(css) * 0.5, asc: (_c, t) => t * 0.8, desc: (_c, t) => t * 0.2 };
+  const dd = { ep: T.ESTILOS(), ec: [], grade: { ini: 0, inc: 14 }, listas: [{ id: 'L', nome: 'Passos', fmt: 'i', pre: '', sep: ')', ini: 3 }] };
+  const li = (t, a = {}) => ({ ...T.P(t), a: { lista: 'num', lid: 'L', ...a } }), ps = [li('a'), li('b'), { ...T.P('c'), a: { lista: 'num' } }, li('d'), li('e', { ini: true })];
+  const marcas = fluxo(dd, ps, [{ q: 'a', c: 0, x: 0, y: 0, w: 200, h: 400, pag: 1 }], env).areas[0].l.map((l) => l.pc.find((p) => p.tipo === 'm')?.t);
+  assert.deepEqual(marcas, ['iii)', 'iv)', '1.', 'v)', 'iii)']);
+});

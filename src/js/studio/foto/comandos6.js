@@ -9,6 +9,8 @@ import { gravarBytes } from './foto.js';
 import { pbAtiva } from './prancheta.js';
 import { PERS } from './ferramentas.js';
 import { FILTROS } from './filtros.js';
+import * as C from '../caminho.js';
+import { distorcaoPerspectiva } from './perspwarp.js';
 import { TAMANHOS_PREVIA, tamanhoPrevia, definirTamanhoPrevia } from '../seletor-fonte.js';
 import { mexer, layoutGuias } from './modos.js';
 
@@ -95,5 +97,13 @@ export function desenharPreviaPincel(A, g, p) {
   g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '10px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(`${Math.round(o.r * 2)} px · ${Math.round(o.dur * 100)}%`, cx, y0 + S - 6); g.restore();
 }
 X['view.show.brushPreview'] = { on: doc, ck: (A) => !!A.ver?.previaPincel, run: (A) => { A.ver.previaPincel = !A.ver.previaPincel; A.palco.pedir(); } };
+
+// ---------- Desfoque de demarcador: o filtro recebe as polilinhas do demarcador ativo
+/** Polilinhas (coordenadas da imagem) do demarcador ativo; sem demarcador, uma linha horizontal pelo meio. */
+export function linhasDemarcador(A) { const k = A.camAtivo?.() || A.d.caminhos?.[A.d.caminhos.length - 1], l = (k?.subs || []).filter((s) => s.p.length > 1).map((s) => { const q = C.achatar(s, 0.5).map((z) => [z[0], z[1]]); if (s.f && q.length) q.push([...q[0]]); return q; }); return l.length ? l : [[[0, A.d.h / 2], [A.d.w, A.d.h / 2]]]; }
+FILTROS['blurGallery.pathBlur'].extra = (A) => ({ linhas: linhasDemarcador(A) });
+FILTROS['render.flame'].extra = (A) => { const k = A.camAtivo?.() || A.d.caminhos?.[A.d.caminhos.length - 1]; return { linhas: k?.subs?.length ? linhasDemarcador(A) : [[[A.d.w * 0.1, A.d.h * 0.92], [A.d.w * 0.9, A.d.h * 0.92]]] }; };
+
+X['edit.perspectiveWarp'] = { on: (A) => !!A.c?.px && !A.c.filhos && !A.c.txt && !A.c.trava?.t, nota: 'Um plano por vez: encaixe os cantos em Layout e arraste em Deformar.', run: (A) => distorcaoPerspectiva(A) };
 
 export const COMANDOS6 = X;

@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 608 itens: 553 feitos, 40 parciais, 15 faltam; 70 fora do produto (não aparecem; decisão #163).
+- Menus: 608 itens: 553 feitos, 44 parciais, 11 faltam; 70 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 68 de 68.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -163,7 +163,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ◐ | Preenchimento sensível ao conteúdo… |  | Sem escolha manual da área de amostra. |
 | ◐ | Escala sensível ao conteúdo | ⌥⇧⌘C | Por medidas, em janela própria; sem arrastar as alças na tela. |
 | ✓ | Distorção de marionete |  |  |
-| · | Distorção de perspectiva |  |  |
+| ◐ | Distorção de perspectiva |  | Um plano por vez: encaixe os cantos em Layout e arraste em Deformar. |
 | ✓ | Transformação livre | ⌘T |  |
 | ✓ | Transformar › Novamente | ⇧⌘T |  |
 | ✓ | Transformar › Escala |  |  |
@@ -593,7 +593,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ◐ | Galeria de desfoque › Desfoque de campo… |  | Dois alfinetes, posicionados por números no diálogo, não arrastados na imagem. |
 | ◐ | Galeria de desfoque › Desfoque de íris… |  | Centro fixo no meio da imagem. |
 | ◐ | Galeria de desfoque › Tilt-shift… |  | Faixa horizontal, sem rotação. |
-| · | Galeria de desfoque › Desfoque de demarcador… |  |  |
+| ◐ | Galeria de desfoque › Desfoque de demarcador… |  | Uma velocidade para o rastro todo; sem estrobo nem ajuste por ponto. |
 | ◐ | Galeria de desfoque › Desfoque de giro… |  | Centro fixo no meio da imagem. |
 | ✓ | Distorcer › Deslocar… |  |  |
 | ✓ | Distorcer › Comprimir… |  |  |
@@ -616,7 +616,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Pixelização › Mezzotint… |  |  |
 | ✓ | Pixelização › Mosaico… |  |  |
 | ✓ | Pixelização › Pontilhar… |  |  |
-| · | Renderizar › Chama… |  |  |
+| ◐ | Renderizar › Chama… |  | Um tipo de chama, que sobe na vertical a partir do demarcador. |
 | ◐ | Renderizar › Moldura… |  | Três molduras. |
 | ✓ | Renderizar › Árvore… |  |  |
 | ✓ | Renderizar › Nuvens |  |  |
@@ -624,7 +624,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Renderizar › Fibras… |  |  |
 | ◐ | Renderizar › Reflexo de lente… |  | Um tipo de lente. |
 | ◐ | Renderizar › Efeitos de iluminação… |  | Uma luz pontual. |
-| · | Renderizar › Reiluminar… |  |  |
+| ◐ | Renderizar › Reiluminar… |  | Uma luz direcional; o relevo vem do brilho da imagem, sem mapa de profundidade. |
 | ✓ | Nitidez › Aplicar nitidez |  |  |
 | ✓ | Nitidez › Tornar as bordas nítidas |  |  |
 | ✓ | Nitidez › Mais nitidez |  |  |

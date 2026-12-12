@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 374 itens: 355 feitos, 6 parciais, 13 faltam; 26 fora do produto (não aparecem; decisão #163).
+- Menus: 374 itens: 356 feitos, 6 parciais, 12 faltam; 26 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 32 de 32.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -210,7 +210,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Listas com marcadores e numeradas › Aplicar/Remover marcadores |  |  |
 | ✓ | Listas com marcadores e numeradas › Aplicar/Remover números |  |  |
 | ✓ | Listas com marcadores e numeradas › Reiniciar/Continuar numeração |  |  |
-| · | Listas com marcadores e numeradas › Definir listas… |  |  |
+| ✓ | Listas com marcadores e numeradas › Definir listas… |  |  |
 | ✓ | Inserir caractere especial › Símbolos › Marcador | ⌥8 |  |
 | ✓ | Inserir caractere especial › Símbolos › Símbolo de copyright | ⌥G |  |
 | ✓ | Inserir caractere especial › Símbolos › Reticências | ⌥; |  |

@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 659 itens: 601 feitos, 18 parciais, 40 faltam; 60 fora do produto (não aparecem; decisão #163).
+- Menus: 659 itens: 605 feitos, 18 parciais, 36 faltam; 60 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 60 de 60.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -294,9 +294,9 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Pranchetas › Ajustar à Arte Selecionada |  |  |
 | ✓ | Gráfico › Tipo… |  |  |
 | ✓ | Gráfico › Dados… |  |  |
-| · | Gráfico › Projeto… |  |  |
-| · | Gráfico › Coluna… |  |  |
-| · | Gráfico › Marcador… |  |  |
+| ✓ | Gráfico › Projeto… |  |  |
+| ✓ | Gráfico › Coluna… |  |  |
+| ✓ | Gráfico › Marcador… |  |  |
 | ✓ | Coletar para Exportação › Como Um Único Ativo |  |  |
 | ✓ | Coletar para Exportação › Como Vários Ativos |  |  |
 
@@ -764,7 +764,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Texto › Estilos de Parágrafo |  |  |
 | ✓ | Texto › Glifos |  |  |
 | · | Texto › Guias | ⇧⌘T |  |
-| · | Texto › OpenType | ⌥⇧⌘T |  |
+| ✓ | Texto › OpenType | ⌥⇧⌘T |  |
 | ✓ | Texto › Parágrafo | ⌥⌘T |  |
 | ✓ | Traçado | ⌘F10 |  |
 | ✓ | Transformar | ⇧F8 |  |
