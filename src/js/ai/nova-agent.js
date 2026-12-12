@@ -52,7 +52,7 @@ export async function runAgent({ history = [], text, model, onStep = () => {}, c
     const r = await call(msgs, tools);
     const calls = r.tool_calls || [];
     if (!calls.length) return { reply: (r.content || '').trim() || 'Pronto.', steps };
-    msgs.push({ role: 'assistant', content: r.content || '', tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: c.arguments } })) });
+    msgs.push({ role: 'assistant', content: r.content || '', tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: c.arguments } })), ...(r.claude ? { claude: r.claude } : {}) }); // claude: blocos originais, que precisam voltar intactos
     for (const c of calls) {
       const t = byName.get(c.name);
       const step = { kind: 'tool', id: c.id, name: c.name, level: t?.level || 'read', args: {}, status: 'running' };

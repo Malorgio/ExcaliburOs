@@ -88,8 +88,9 @@ export async function montar(box, { aoMudar, abrirSite }) {
       ligar.disabled = true;
       tentar(async () => {
         const l = await invoke('ai_provedor', { endpoint: quem.value || url.value, chaveApi: chave.value, modelo: '' });
-        chave.value = ''; encher(l, ''); aoMudar();
-        toast('Conectado. Escolha o modelo.', false, { app: 'ai' });
+        const { model: ja } = await invoke('ai_status').catch(() => ({}));
+        chave.value = ''; encher(l, ja || ''); aoMudar();
+        toast(ja ? `Conectado. A Nova já está usando o ${ja}.` : 'Conectado. Escolha o modelo.', false, { app: 'ai' });
       }).finally(() => { ligar.disabled = false; });
     } },
     el('label', { class: 'nc-campo' }, el('span', { text: 'Provedor' }), quem), campoUrl, el('label', { class: 'nc-campo' }, el('span', { text: 'Chave' }), chave), ligar, campoModelo,

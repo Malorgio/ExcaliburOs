@@ -4,7 +4,7 @@
 //! exceto a chave de API opcional do próprio provedor.
 
 use crate::state::AppState;
-use crate::{db, settings};
+use crate::{claude, db, settings};
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -150,10 +150,9 @@ pub async fn ai_send(
         }
     }
     let messages = build_messages(&app, conv)?;
-    let mut body = json!({"model": model, "messages": messages, "stream": true});
-    sem_pensar(&mut body, &s.ai_endpoint);
-    let url = format!("{}/chat/completions", s.ai_endpoint.trim_end_matches('/'));
+    let (url, body) = pedido(&s.ai_endpoint, &model, &messages, None);
     let key = api_key(&state, &s.ai_endpoint);
+    precisa_de_chave(&s.ai_endpoint, &key)?;
     let cancel = Arc::new(AtomicBool::new(false));
     state.ai_jobs.lock().map_err(es)?.insert(conv.to_string(), cancel.clone());
     tauri::async_runtime::spawn(run(app, conv, url, body, key, cancel));
@@ -184,6 +183,51 @@ async fn run(app: AppHandle, conv: i64, url: String, body: Value, key: Option<St
     let _ = app.emit("ai-done", json!({"conv": conv, "id": id, "error": err, "cancelled": cancel.load(Ordering::Relaxed)}));
 }
 
+/// Endereço e corpo do pedido. O Claude tem API própria; os demais provedores (e o Ollama) usam o formato OpenAI.
+/// Com ferramentas é uma rodada do agente (resposta inteira); sem elas, conversa transmitida.
+fn pedido(endpoint: &str, model: &str, msgs: &[Value], tools: Option<&Value>) -> (String, Value) {
+    let base = endpoint.trim_end_matches('/');
+    if claude::e_claude(endpoint) {
+        return (format!("{base}/messages"), claude::corpo(model, msgs, tools.unwrap_or(&Value::Null), tools.is_none()));
+    }
+    let mut body = match tools {
+        Some(t) => json!({"model": model, "messages": msgs, "tools": t, "tool_choice": "auto", "stream": false, "temperature": 0.2}),
+        None => json!({"model": model, "messages": msgs, "stream": true}),
+    };
+    sem_pensar(&mut body, endpoint);
+    (format!("{base}/chat/completions"), body)
+}
+
+fn precisa_de_chave(endpoint: &str, key: &Option<String>) -> Result<(), String> {
+    if key.is_none() && claude::e_claude(endpoint) {
+        return Err("A chave do Claude está no Cofre. Abra o Cofre e tente de novo.".into());
+    }
+    Ok(())
+}
+
+fn com_chave(req: reqwest::RequestBuilder, url: &str, body: &Value, key: Option<String>) -> reqwest::RequestBuilder {
+    let req = match claude::beta(body).filter(|_| claude::e_claude(url)) {
+        Some(b) => req.header("anthropic-beta", b),
+        None => req,
+    };
+    match key {
+        Some(k) => crate::modelos::autenticar(req, url, &k),
+        None => req,
+    }
+}
+
+/// O mesmo que `drain_sse`, para os eventos do Claude.
+fn drain_claude(buf: &mut Vec<u8>) -> Vec<claude::Evento> {
+    let mut out = Vec::new();
+    while let Some(pos) = buf.iter().position(|&b| b == b'\n') {
+        let line: Vec<u8> = buf.drain(..=pos).collect();
+        if let Some(e) = String::from_utf8_lossy(&line).trim().strip_prefix("data:").and_then(|d| serde_json::from_str(d.trim()).ok()).and_then(|v| claude::evento(&v)) {
+            out.push(e);
+        }
+    }
+    out
+}
+
 /// Consome as linhas completas de `buf` (bytes SSE) e devolve os trechos de texto e se chegou `[DONE]`.
 /// Trabalha em bytes: um caractere UTF-8 partido entre dois pacotes de rede só é decodificado
 /// quando a linha inteira chegou (antes, "ç"/"ã" na fronteira viravam "�").
@@ -211,14 +255,14 @@ fn drain_sse(buf: &mut Vec<u8>) -> (Vec<String>, bool) {
 async fn stream(app: &AppHandle, conv: i64, url: &str, body: Value, key: Option<String>, cancel: &AtomicBool) -> Result<String, (String, String)> {
     let mut full = String::new();
     let c = client().map_err(|e| (String::new(), e))?;
-    let mut req = c.post(url).json(&body);
-    if let Some(k) = key {
-        req = req.bearer_auth(k);
-    }
-    let resp = req.send().await.map_err(|e| (String::new(), format!("Falha ao conectar: {e}")))?;
+    let e_claude = claude::e_claude(url);
+    let resp = com_chave(c.post(url).json(&body), url, &body, key).send().await.map_err(|e| (String::new(), format!("Falha ao conectar: {e}")))?;
     if !resp.status().is_success() {
         let code = resp.status();
         let text = resp.text().await.unwrap_or_default();
+        if e_claude {
+            return Err((String::new(), claude::erro(code.as_u16(), &serde_json::from_str(&text).unwrap_or(Value::Null))));
+        }
         return Err((String::new(), format!("O provedor respondeu HTTP {code}: {}", text.chars().take(300).collect::<String>())));
     }
     let mut bytes = resp.bytes_stream();
@@ -229,6 +273,19 @@ async fn stream(app: &AppHandle, conv: i64, url: &str, body: Value, key: Option<
         }
         let chunk = chunk.map_err(|e| (full.clone(), format!("Conexão interrompida: {e}")))?;
         buf.extend_from_slice(&chunk);
+        if e_claude {
+            for e in drain_claude(&mut buf) {
+                match e {
+                    claude::Evento::Texto(t) => {
+                        full.push_str(&t);
+                        let _ = app.emit("ai-chunk", json!({"conv": conv, "text": t}));
+                    }
+                    claude::Evento::Fim => return Ok(full),
+                    claude::Evento::Erro(m) => return Err((full, m)),
+                }
+            }
+            continue;
+        }
         let (parts, done) = drain_sse(&mut buf);
         for t in parts {
             full.push_str(&t);
@@ -255,16 +312,16 @@ pub async fn ai_complete(app: AppHandle, state: State<'_, AppState>, messages: V
     if !tools.is_array() || tools.as_array().map(|a| a.len()).unwrap_or(0) > 80 {
         return Err("Lista de ferramentas inválida.".into());
     }
-    let mut body = json!({"model": model, "messages": msgs, "tools": tools, "tool_choice": "auto", "stream": false, "temperature": 0.2});
-    sem_pensar(&mut body, &s.ai_endpoint);
-    let url = format!("{}/chat/completions", s.ai_endpoint.trim_end_matches('/'));
-    let mut req = client()?.post(url).json(&body).timeout(std::time::Duration::from_secs(180));
-    if let Some(k) = api_key(&state, &s.ai_endpoint) {
-        req = req.bearer_auth(k);
-    }
-    let resp = req.send().await.map_err(|e| format!("Sem conexão com o provedor de IA: {e}"))?;
+    let (url, body) = pedido(&s.ai_endpoint, &model, &msgs, Some(&tools));
+    let key = api_key(&state, &s.ai_endpoint);
+    precisa_de_chave(&s.ai_endpoint, &key)?;
+    let req = client()?.post(&url).json(&body).timeout(std::time::Duration::from_secs(180));
+    let resp = com_chave(req, &url, &body, key).send().await.map_err(|e| format!("Sem conexão com o provedor de IA: {e}"))?;
     let code = resp.status();
     let v: Value = resp.json().await.unwrap_or(Value::Null);
+    if claude::e_claude(&url) {
+        return if code.is_success() { claude::resposta(&v) } else { Err(claude::erro(code.as_u16(), &v)) };
+    }
     if !code.is_success() {
         let msg = v.pointer("/error/message").and_then(Value::as_str).unwrap_or("").to_string();
         if msg.contains("does not support tools") {

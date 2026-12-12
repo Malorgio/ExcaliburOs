@@ -46,8 +46,7 @@ pub fn chave(state: &AppState, endpoint: &str) -> Option<String> {
 
 /// Cabeçalhos da lista de modelos (a da Anthropic não aceita Bearer).
 pub fn autenticar(req: reqwest::RequestBuilder, endpoint: &str, k: &str) -> reqwest::RequestBuilder {
-    let anthropic = url::Url::parse(endpoint).is_ok_and(|u| u.host_str() == Some("api.anthropic.com"));
-    if anthropic { req.header("x-api-key", k).header("anthropic-version", "2023-06-01") } else { req.bearer_auth(k) }
+    if crate::claude::e_claude(endpoint) { crate::claude::autenticar(req, k) } else { req.bearer_auth(k) }
 }
 
 #[derive(Serialize)]
@@ -180,7 +179,10 @@ pub async fn ai_provedor(app: AppHandle, state: State<'_, AppState>, endpoint: S
     if !digitada.is_empty() {
         segredos::definir_segredo(&state, &nome_chave(&endpoint).ok_or("Endereço inválido.")?, &digitada).map_err(|e| format!("A chave fica guardada no Cofre: {e}"))?;
     }
-    settings::settings_set(app, json!({ "ai_endpoint": endpoint, "ai_model": modelo.trim() }))?;
+    // com o Claude, o modelo sugerido já fica escolhido: a Nova responde logo depois de conectar
+    let sugerido = if crate::claude::e_claude(&endpoint) { modelos.iter().find(|m| *m == crate::claude::PADRAO) } else { None };
+    let modelo = if modelo.trim().is_empty() { sugerido.cloned().unwrap_or_default() } else { modelo.trim().to_string() };
+    settings::settings_set(app, json!({ "ai_endpoint": endpoint, "ai_model": modelo }))?;
     Ok(modelos)
 }
 
