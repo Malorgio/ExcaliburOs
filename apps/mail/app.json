@@ -6,6 +6,7 @@
   "starter": true,
   "modulo": "js/communication/mail.js",
   "arquivos": [
+    "js/communication/mail-core.js",
     "js/communication/mail.js",
     "styles/apps/mail.css"
   ]

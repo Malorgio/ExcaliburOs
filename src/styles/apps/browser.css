@@ -9,6 +9,7 @@
 .bw-content { flex: 1; min-height: 0; position: relative; overflow: auto; } .bw-idle { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 20px; }
 .dl-badge { position: absolute; top: -3px; right: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--ac-fill); color: var(--ac-fill-ink); font-size: 9px; line-height: 14px; text-align: center; }
 .perm-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--warn-bg); border-bottom: 1px solid var(--warn-bd); color: var(--text); font-size: 12px; } .perm-bar[hidden] { display: none; }
+.perm-bar.cofre-bar { background: var(--s1); border-bottom-color: var(--border); } .cofre-bar .bw-ic { display: inline-grid; color: var(--ac-text); } .cofre-bar .bw-ic svg { width: 16px; height: 16px; } .bw-chave[hidden] { display: none; } .bw-chave.on svg { fill: none; }
 
 /* ---------- Avalon: favoritos, previsão do tempo, downloads */
 .hm-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-areas: "fav wx" "dl dl"; gap: 14px; width: min(980px, 94%); margin: 0 auto; }

@@ -8,3 +8,9 @@
 /* ícone de cada pasta (decisão #132) */
 .mail-pasta-ico { flex: none; display: inline-grid; color: var(--ac-text); } .mail-pasta-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .mail-folders .list-item > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* conectar a conta e estado de erro (#217): uma coluna, uma ação principal */
+.ml-conectar { display: flex; flex-direction: column; gap: 12px; width: min(380px, calc(100% - 40px)); margin: 0 auto; padding: 48px 0 32px; }
+.ml-conectar h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; text-align: center; } .ml-conectar [hidden] { display: none; }
+.ml-campo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; } .ml-campo > :is(input, select) { width: 100%; }
+.ml-ajuda { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; } .ml-erro { margin: 0; color: var(--danger); font-size: 12px; line-height: 1.45; } .ml-erro:empty { display: none; }

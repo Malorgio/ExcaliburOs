@@ -15,6 +15,7 @@ pub mod gen;
 pub mod migrar;
 pub mod model;
 pub mod palavras;
+pub mod preencher;
 pub mod sentinela;
 pub mod sha;
 pub mod totp;

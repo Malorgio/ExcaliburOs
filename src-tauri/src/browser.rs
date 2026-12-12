@@ -203,6 +203,7 @@ fn build_tab_webview(app: &AppHandle, tab_id: &str, url: &str) -> Result<(), Str
                     app_nav.state::<AppState>().blocked.fetch_add(1, Ordering::Relaxed);
                     false
                 } else {
+                    crate::bainha::preencher::ao_navegar(&app_nav, &id_nav); // login digitado na página que está saindo
                     true
                 }
             }
@@ -243,6 +244,7 @@ fn build_tab_webview(app: &AppHandle, tab_id: &str, url: &str) -> Result<(), Str
                 let _ = wv.eval(meta_script(&new_bridge(&format!("meta:{id_load}"))));
                 db::history_add(&app_load, &url, &host);
                 emit_tabs(&app_load);
+                let _ = app_load.emit_to("ui", "tab-carregada", &id_load); // o Cofre procura o formulário de login (#217)
             }
         });
 

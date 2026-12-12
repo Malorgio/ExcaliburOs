@@ -2222,6 +2222,65 @@ export async function runUi() {
     return `${v.videoWidth}×${v.videoHeight}, tocou ${tocou.toFixed(1)} s`;
   });
 
+  await step('Taliesin: vídeo longo e pesado toca sem travar e avança', async () => {
+    const home = (await invoke('fs_places'))[0].path, wm = await import('../windows/wm.js'), linhas = [];
+    for (const m of ['fim', 'inicio']) {
+      const path = `${home}/Documents/escopo/longo-${m}.mp4`;
+      const ok = await invoke('tl_info', { path }).catch((e) => String(e));
+      assert(typeof ok === 'object', `vídeo longo não foi gerado: ${ok}`);
+      await wm.open('player', { payload: { path } }).ready;
+      const v = await waitFor(() => { const x = document.querySelector('video.tl-video'); return x?.src.includes(`longo-${m}`) && x.readyState >= 2 && x; }, 10000, `vídeo ${m} carregado`);
+      v.muted = true;
+      if (v.paused) await v.play();
+      let maior = 0, ant = v.currentTime, parado = 0;
+      const t0 = performance.now(), medir = async (seg) => {
+        for (const fim = performance.now() + seg * 1000; performance.now() < fim;) {
+          await sleep(200);
+          if (v.currentTime === ant) { parado += 0.2; maior = Math.max(maior, parado); } else parado = 0;
+          ant = v.currentTime;
+        }
+      };
+      await medir(15);
+      const tocou = v.currentTime;
+      linhas.push(`${m}: ${tocou.toFixed(1)} s em ${((performance.now() - t0) / 1000).toFixed(1)} s, maior parada ${maior.toFixed(1)} s`);
+      assert(tocou > 13 && maior < 1, `travou (${linhas.at(-1)}; readyState=${v.readyState} rede=${v.networkState} carregado até ${v.buffered.length ? v.buffered.end(v.buffered.length - 1).toFixed(1) : 0})`);
+      v.currentTime = 30; maior = parado = 0; await medir(4);
+      assert(v.currentTime > 32.5, `depois de avançar para 30 s parou em ${v.currentTime.toFixed(1)} (readyState=${v.readyState})`);
+      v.pause();
+    }
+    return linhas.join('; ') + '; avanço para 30 s ok';
+  });
+
+  await step('Taliesin: voltar à biblioteca mantém o vídeo tocando em miniatura, e uma parada sozinha é retomada', async () => {
+    const home = (await invoke('fs_places'))[0].path, wm = await import('../windows/wm.js');
+    localStorage.removeItem('excalibur.taliesin.paradas');
+    const w = wm.open('player', { payload: { path: `${home}/Documents/escopo/longo-inicio.mp4` } }); await w.ready;
+    const tl = await waitFor(() => document.querySelector('.tl.video.tocando'), 8000, 'vídeo aberto no player');
+    const v = tl.querySelector('video.tl-video'); v.muted = true;
+    await waitFor(() => v.readyState >= 2, 8000, 'vídeo carregado');
+    if (v.paused) await v.play();
+    await sleep(800);
+    tl.querySelector('.tl-voltar').click(); await sleep(400);
+    const a = v.currentTime, q = v.getBoundingClientRect(), b = tl.getBoundingClientRect();
+    await sleep(900);
+    assert(!v.paused && v.currentTime > a + 0.4, `vídeo parou ao voltar (${a} → ${v.currentTime})`);
+    assert(q.width > 200 && q.width < 300 && q.right <= b.right && q.bottom < tl.querySelector('.tl-osc').getBoundingClientRect().top, `miniatura fora do lugar: ${JSON.stringify(q)}`);
+    assert(tl.querySelector('.tl-biblio').getBoundingClientRect().width > 300, 'a biblioteca não apareceu');
+    tl.querySelector('.tl-palco').click(); await sleep(200);
+    assert(tl.classList.contains('tocando') && !v.paused, 'clicar na miniatura deveria abrir o player sem pausar');
+    // simula o relógio do WebKit congelado: o vigia tem de recarregar o arquivo no mesmo ponto
+    await sleep(2200);
+    const ponto = v.currentTime;
+    Object.defineProperty(v, 'currentTime', { configurable: true, get: () => ponto, set: () => {} });
+    try { await waitFor(() => /\?r=1$/.test(v.src), 9000, 'o vigia recarregar o arquivo'); } finally { delete v.currentTime; }
+    await waitFor(() => !v.paused && v.readyState >= 3 && v.currentTime > ponto, 8000, `retomar em ${ponto.toFixed(1)} s`);
+    assert(v.currentTime < ponto + 8, `voltou no ponto errado: ${v.currentTime}`);
+    const anot = JSON.parse(localStorage.getItem('excalibur.taliesin.paradas') || '[]');
+    assert(anot.length === 1 && anot[0].motivo === 'relogio' && anot[0].tipo === 'mp4' && !JSON.stringify(anot).includes('longo'), `anotação: ${JSON.stringify(anot)}`);
+    v.pause(); await sleep(1300);
+    return `miniatura de ${Math.round(q.width)} px tocando; parada simulada em ${ponto.toFixed(1)} s retomada`;
+  });
+
   await step('Taliesin: biblioteca varre Música e Filmes, busca, editor grava etiquetas no arquivo e a fila recebe e reordena por arrastar', async () => {
     const home = (await invoke('fs_places'))[0].path;
     await invoke('fs_mkdir', { parent: home, name: 'Music' }).catch(() => {});
@@ -2243,7 +2302,7 @@ export async function runUi() {
     const win = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.querySelector('.tl .tl-biblio')), 4000, 'janela do Taliesin com a biblioteca');
     const mod = await import('../media/taliesin.js');
     mod.player().biblioteca();
-    [...win.querySelectorAll('.tl-lado-i')].find((b) => b.textContent === 'Todas as faixas').click();
+    [...win.querySelectorAll('.tl-lado-i')].find((b) => b.textContent === 'Músicas').click();
     await waitFor(() => win.querySelectorAll('.tl-faixa').length >= 3, 4000, 'linhas da lista de faixas');
     setInput(win.querySelector('.tl-busca'), 'gama');
     await waitFor(() => { const l = [...win.querySelectorAll('.tl-faixa')]; return l.length === 1 && l[0].textContent.includes('Gama'); }, 3000, 'busca ao vivo filtra para Gama');
@@ -2269,6 +2328,7 @@ export async function runUi() {
     await sleep(300);
     win.querySelector('video.tl-video').pause();
     const titulos = () => [...win.querySelectorAll('.tl-fila-lista li[data-k] .tx .t')].map((x) => x.textContent).join(',');
+    if (!win.querySelector('.tl.com-fila')) win.querySelector('.tl-osc [aria-label="Fila"]').click(); // a fila começa fechada
     await waitFor(() => titulos() === 'Alfa,Beta,Gama', 3000, `fila inicial (${titulos()})`);
     const fila = win.querySelector('.tl-fila'), primeiro = fila.querySelector('li[data-k="0"]').getBoundingClientRect();
     const dt = new DataTransfer();
@@ -2919,6 +2979,84 @@ export async function runUi() {
     const itens = await invoke('bainha_itens');
     assert(itens.some((i) => i.titulo === 'Login pela UI' && i.categoria === 'login'), JSON.stringify(itens));
     return 'salvo pela interface';
+  });
+
+  await step('Cofre na Avalon: oferece o login do site, preenche uma e duas telas, não mexe em cadastro, atualiza e guarda', async () => {
+    const mestra = 'senha-mestra-teste';
+    await invoke('bainha_itens').catch(() => invoke('bainha_desbloquear', { mestra, secretKey: null }));
+    const porta = await invoke('cofre_site_teste'), site = (h, c) => `http://${h}:${porta}${c}`;
+    const [cf] = await invoke('bainha_cofres');
+    const item = (titulo, usuario, senha, url) => invoke('bainha_item_salvar', { item: { id: '', cofre: cf.id, categoria: 'login', titulo, urls: [url], notas: '', tags: [],
+      campos: [{ id: 'usuario', rotulo: 'usuário', tipo: 'texto', valor: usuario, secao: '' }, { id: 'senha', rotulo: 'senha', tipo: 'oculto', valor: senha, secao: '' }] } });
+    const id = await item('Site de teste', 'ana@teste.com', 'Senha"1\\x', site('127.0.0.1', '')), outro = await item('Outro site', 'bia', 'dois', 'https://outro.com');
+    await invoke('bainha_bloquear');
+    document.querySelector('#dock button[aria-label="Avalon"]').click();
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Avalon' && focusedWin(), 4000, 'Avalon');
+    await sleep(1500); // a aba só ganha WebView com a Avalon já montada
+    const barra = (re, ms = 8000) => waitFor(() => { const b = w.querySelector('.cofre-bar'); return !b.hidden && re.test(b.textContent) && b; }, ms, `barra do Cofre ${re} (agora: “${w.querySelector('.cofre-bar').textContent}”)`);
+    const abas = [], abrir = async (url) => { const t = (await invoke('tab_new', { url })).active; abas.push(t); return t; };
+    const pag = (tab, js) => invoke('cofre_aba_teste', { tab, js });
+    const ate = async (tab, js, ok, oque) => { let r; for (let i = 0; i < 40; i++) { r = await pag(tab, js).catch(() => null); if (r && ok(r)) return r; await sleep(150); } throw new Error(`${oque}: ${JSON.stringify(r)}`); };
+    const VALORES = "({e:document.querySelector('[name=email]').value,s:document.querySelector('[type=password]').value,b:(document.querySelector('[name=busca]')||{}).value||''})";
+    const digitar = (u, s) => `(()=>{${u ? `document.querySelector('[name=email]').value=${JSON.stringify(u)};` : ''}document.querySelector('[name=senha]').value=${JSON.stringify(s)};document.querySelector('#b').click();return {ok:1};})()`;
+    try {
+      // 1. Cofre fechado: a barra pede para abrir, e abre ali mesmo
+      const t1 = await abrir(site('127.0.0.1', '/entrar'));
+      byText(await barra(/Desbloqueie o Cofre/), 'button', 'Desbloquear').click();
+      const campo = await waitFor(() => document.querySelector('.veu input[type="password"]'), 3000, 'pedido da senha mestra');
+      setInput(campo, mestra); campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      // 2. uma tela
+      byText(await barra(/Entrar em 127\.0\.0\.1 como ana@teste\.com/), 'button', 'Preencher').click();
+      const r1 = await ate(t1, VALORES, (r) => r.s, 'uma tela');
+      assert(r1.e === 'ana@teste.com' && r1.s === 'Senha"1\\x' && !r1.b, `preencheu errado: ${JSON.stringify(r1)}`);
+      await rejects(invoke('cofre_preencher', { tab: t1, id: outro }), /não é deste site/);
+      // 3. entrou com outra senha: oferece atualizar
+      await pag(t1, digitar('', 'trocada-2'));
+      byText(await barra(/Atualizar no Cofre a senha de ana@teste\.com/), 'button', 'Atualizar').click();
+      for (let i = 0; i < 30 && await invoke('bainha_revelar', { id, campo: 'senha' }) !== 'trocada-2'; i++) await sleep(100);
+      assert(await invoke('bainha_revelar', { id, campo: 'senha' }) === 'trocada-2', 'a senha não foi atualizada');
+      // 4. duas telas: a senha entra quando o campo aparece
+      const t2 = await abrir(site('127.0.0.1', '/duas'));
+      byText(await barra(/Entrar em/), 'button', 'Preencher').click();
+      await ate(t2, "({u:(document.querySelector('[name=identifier]')||{}).value||''})", (r) => r.u === 'ana@teste.com', 'usuário na primeira tela');
+      await pag(t2, "(()=>{document.querySelector('#b').click();return {ok:1};})()");
+      await ate(t2, "({s:(document.querySelector('#s')||{}).value||''})", (r) => r.s === 'trocada-2', 'senha na segunda tela');
+      // 5. cadastro: senha guardada nunca entra em campo de senha nova
+      const t3 = await abrir(site('127.0.0.1', '/cadastro'));
+      await ate(t3, '({t:document.title})', (r) => r.t === 'Cadastro', 'página de cadastro');
+      await invoke('cofre_preencher', { tab: t3, id }).catch(() => {});
+      await sleep(1500);
+      const r3 = await pag(t3, "({s:[].map.call(document.querySelectorAll('[type=password]'),function(x){return x.value}).join('')})");
+      assert(r3.s === '', 'preencheu a senha guardada num cadastro');
+      // 6. login novo: oferece guardar
+      const t4 = await abrir(site('localhost', '/entrar'));
+      await ate(t4, '({t:document.title})', (r) => r.t === 'Entrar', 'página em localhost');
+      await pag(t4, digitar('caio@teste.com', 'nova-3'));
+      byText(await barra(/Guardar no Cofre o login de caio@teste\.com em localhost/), 'button', 'Guardar').click();
+      let novo; for (let i = 0; i < 30 && !novo; i++) { await sleep(100); novo = (await invoke('bainha_itens')).find((x) => x.titulo === 'localhost'); }
+      assert(novo && await invoke('bainha_revelar', { id: novo.id, campo: 'senha' }) === 'nova-3', 'o login novo não foi guardado');
+      return 'fechado → abre ali; uma tela; site errado recusado; atualiza; duas telas; cadastro intocado; guarda o novo';
+    } catch (e) {
+      const t = abas.at(-1), pede = (c, x) => invoke(c, x).then(JSON.stringify, String);
+      throw new Error(`${e.message} | sugestões: ${t && await pede('cofre_sugestoes', { tab: t })} | preencher: ${t && await pede('cofre_preencher', { tab: t, id })} | página: ${t && await pede('cofre_aba_teste', { tab: t, js: '({h:document.documentElement.outerHTML.slice(0,200),u:location.href,n:[].map.call(document.querySelectorAll("input"),function(x){var r=x.getBoundingClientRect();return r.width+"x"+r.height})})' })}`);
+    } finally { for (const t of abas) await invoke('tab_close', { id: t }).catch(() => {}); }
+  });
+
+  await step('Courier: a tela de conexão reconhece o provedor, orienta a senha de app e diz a verdade sobre o Outlook', async () => {
+    const wm = await import('../windows/wm.js'), w = wm.open('mail'); await w.ready;
+    const f = await waitFor(() => w.el.querySelector('form.ml-conectar'), 5000, 'formulário de conexão');
+    const email = f.querySelector('input[type="email"]'), senha = f.querySelector('input[type="password"]'), prov = f.querySelector('select').closest('label'), ok = f.querySelector('[type="submit"]'), vis = (x) => x.getClientRects().length > 0;
+    setInput(email, 'ana@gmail.com');
+    assert(!vis(prov) && /Gmail pede uma senha só para o Courier.*duas etapas/.test(f.textContent), `Gmail: ${f.textContent}`);
+    ok.click(); await sleep(100);
+    assert(/Cole a senha de app/.test(f.querySelector('.ml-erro').textContent), 'sem senha deveria avisar');
+    setInput(email, 'ana@empresa.com.br'); assert(vis(prov), 'domínio próprio deveria perguntar o provedor');
+    setInput(email, 'ana@outlook.com'); assert(!vis(ok) && !vis(senha) && /não aceita mais senha/.test(f.textContent), `Outlook: ${f.textContent}`);
+    setInput(email, 'ana'); ok.click(); await sleep(100);
+    assert(/Confira o endereço/.test(f.querySelector('.ml-erro').textContent), 'e-mail inválido deveria avisar');
+    await rejects(invoke('mail_abrir_senha_de_app', { preset: 'https://mau.com' }), /./);
+    wm.close(w.id);
+    return 'Gmail, domínio próprio, Outlook e erros de digitação';
   });
 
   await step('UI: Notas — criar nota pela interface', async () => {

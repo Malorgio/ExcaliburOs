@@ -21,7 +21,6 @@ pub struct Preset {
 
 pub const PRESETS: &[Preset] = &[
     Preset { id: "gmail", name: "Gmail", imap_host: "imap.gmail.com", imap_port: 993, smtp_host: "smtp.gmail.com", smtp_port: 465 },
-    Preset { id: "outlook", name: "Outlook", imap_host: "outlook.office365.com", imap_port: 993, smtp_host: "smtp.office365.com", smtp_port: 587 },
     Preset { id: "icloud", name: "iCloud", imap_host: "imap.mail.me.com", imap_port: 993, smtp_host: "smtp.mail.me.com", smtp_port: 587 },
     Preset { id: "yahoo", name: "Yahoo", imap_host: "imap.mail.yahoo.com", imap_port: 993, smtp_host: "smtp.mail.yahoo.com", smtp_port: 465 },
 ];
@@ -123,10 +122,86 @@ pub fn mail_presets() -> &'static [Preset] {
     PRESETS
 }
 
-/// Salva a senha de aplicativo no Cofre (precisa estar desbloqueado).
+/// Senha de app como o servidor espera: Google e Apple mostram em blocos ("abcd efgh ijkl mnop"), que são só para ler.
+pub fn limpar_senha(preset: &str, senha: &str) -> String {
+    let s = senha.trim();
+    let so_letras: String = s.chars().filter(|c| !c.is_whitespace()).collect();
+    if preset == "gmail" && so_letras.len() == 16 && so_letras.chars().all(|c| c.is_ascii_alphabetic()) { so_letras } else { s.to_string() }
+}
+
+/// O erro do provedor numa frase que diz o que fazer.
+pub fn explicar(preset: &str, e: &str) -> String {
+    let l = e.to_lowercase();
+    let tem = |v: &[&str]| v.iter().any(|x| l.contains(x));
+    if tem(&["cofre bloqueado"]) {
+        return "Cofre bloqueado".into();
+    }
+    if tem(&["authenticationfailed", "invalid credentials", "application-specific password", "authentication failed", "login failed", "username and password not accepted", "web login required"]) {
+        return match preset {
+            "gmail" => "O Gmail recusou a senha. Ele só aceita uma senha de app (16 letras), não a senha da sua conta Google.",
+            "icloud" => "O iCloud recusou a senha. Ele só aceita uma senha específica de app, criada em account.apple.com.",
+            _ => "O provedor recusou a senha. Use uma senha de app, não a senha da sua conta.",
+        }
+        .into();
+    }
+    if tem(&["basic authentication is disabled", "logindisabled"]) {
+        return "Esse provedor não aceita mais entrar com senha em apps de e-mail.".into();
+    }
+    if tem(&["not enabled for imap", "imap access is disabled", "imap is disabled"]) {
+        return "O acesso IMAP está desligado nessa conta. Ligue-o nas configurações do seu e-mail.".into();
+    }
+    if tem(&["too many", "rate limit", "overquota", "throttl"]) {
+        return "O provedor bloqueou por excesso de tentativas. Espere alguns minutos e tente de novo.".into();
+    }
+    if tem(&["dns", "lookup", "nodename", "unreachable", "timed out", "timeout", "refused", "connection lost", "reset by peer", "network is down"]) {
+        return "Não consegui falar com o servidor de e-mail. Confira a internet e tente de novo.".into();
+    }
+    e.to_string()
+}
+
+/// Testa a conta no provedor e só então guarda a senha de app no Cofre: conta errada não fica salva.
 #[tauri::command]
-pub fn mail_save_credentials(state: State<'_, AppState>, email: String, password: String) -> Result<(), String> {
-    segredos::definir_segredo(&state, &format!("mail_{email}"), &password)
+pub async fn mail_conectar(state: State<'_, AppState>, email: String, preset: String, password: String) -> Result<(), String> {
+    #[cfg(feature = "mail")]
+    {
+        let email = email.trim().to_string();
+        if !email.contains('@') || email.contains(['"', '\\', '\r', '\n', ' ']) {
+            return Err("Confira o endereço de e-mail.".into());
+        }
+        let nome = format!("mail_{email}");
+        segredos::segredo(&state, &nome)?; // "Cofre bloqueado" antes de ir à rede
+        let senha = limpar_senha(&preset, &password);
+        if senha.is_empty() {
+            return Err("Digite a senha de app.".into());
+        }
+        let mut s = tokio::time::timeout(std::time::Duration::from_secs(25), imp::entrar(&email, &preset, &senha)).await.map_err(|_| explicar(&preset, "timeout"))??;
+        let _ = s.logout().await;
+        segredos::definir_segredo(&state, &nome, &senha)
+    }
+    #[cfg(not(feature = "mail"))]
+    {
+        let _ = (state, email, preset, password);
+        Err(OFF.into())
+    }
+}
+
+/// Abre no navegador do sistema (onde a pessoa já está conectada) a página do provedor que cria a senha de app.
+#[tauri::command]
+pub fn mail_abrir_senha_de_app(app: tauri::AppHandle, preset: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let url = match preset.as_str() {
+        "gmail" => "https://myaccount.google.com/apppasswords",
+        "icloud" => "https://account.apple.com/account/manage",
+        "yahoo" => "https://login.yahoo.com/myaccount/security/app-password",
+        _ => return Err("Provedor desconhecido".into()),
+    };
+    app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+}
+
+/// Sair da conta: a senha de app sai do Cofre.
+#[tauri::command]
+pub fn mail_esquecer(state: State<'_, AppState>, email: String) -> Result<(), String> {
+    segredos::definir_segredo(&state, &format!("mail_{email}"), "")
 }
 
 
@@ -380,12 +455,17 @@ mod imp {
     type Tls = async_native_tls::TlsStream<tokio::net::TcpStream>;
 
     async fn login(state: &AppState, email: &str, preset_id: &str) -> Result<Session<Tls>, String> {
+        let pass = segredos::segredo(state, &format!("mail_{email}"))?.ok_or("A senha desta conta não está no Cofre. Saia da conta e conecte de novo.")?;
+        tokio::time::timeout(std::time::Duration::from_secs(25), entrar(email, preset_id, &pass)).await.map_err(|_| explicar(preset_id, "timeout"))?
+    }
+
+    /// Conexão e login no provedor, com o erro já explicado.
+    pub async fn entrar(email: &str, preset_id: &str, pass: &str) -> Result<Session<Tls>, String> {
         let p = preset(preset_id)?;
-        let pass = segredos::segredo(state, &format!("mail_{email}"))?
-            .ok_or("Credenciais não encontradas no Cofre (desbloqueie e salve a senha de app)")?;
-        let tcp = tokio::net::TcpStream::connect((p.imap_host, p.imap_port)).await.map_err(es)?;
-        let tls = async_native_tls::TlsConnector::new().connect(p.imap_host, tcp).await.map_err(es)?;
-        Client::new(tls).login(email, pass).await.map_err(|(e, _)| es(e))
+        let erro = |e: String| explicar(preset_id, &e);
+        let tcp = tokio::net::TcpStream::connect((p.imap_host, p.imap_port)).await.map_err(|e| erro(e.to_string()))?;
+        let tls = async_native_tls::TlsConnector::new().connect(p.imap_host, tcp).await.map_err(|e| erro(e.to_string()))?;
+        Client::new(tls).login(email, pass).await.map_err(|(e, _)| erro(e.to_string()))
     }
 
     pub async fn folders<T: Conn>(s: &mut Session<T>) -> Result<Vec<Folder>, String> {
@@ -504,7 +584,7 @@ mod imp {
             AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(p.smtp_host)
         }
         .map_err(es)?;
-        relay.credentials(Credentials::new(email.to_string(), pass)).build().send(msg).await.map_err(es)?;
+        relay.credentials(Credentials::new(email.to_string(), pass)).build().send(msg).await.map_err(|e| explicar(preset_id, &e.to_string()))?;
         Ok(())
     }
 }
@@ -635,6 +715,32 @@ pub async fn mail_send(state: State<'_, AppState>, email: String, preset: String
 #[cfg(test)]
 mod tests {
     #[cfg(feature = "mail")]
+    #[test]
+    fn senha_de_app_e_erros_claros() {
+        assert_eq!(super::limpar_senha("gmail", " abcd efgh ijkl mnop "), "abcdefghijklmnop");
+        assert_eq!(super::limpar_senha("gmail", "minha senha 1"), "minha senha 1");
+        assert_eq!(super::limpar_senha("icloud", "abcd-efgh-ijkl-mnop"), "abcd-efgh-ijkl-mnop");
+        let e = super::explicar("gmail", "no response: code: None, info: Some(\"[AUTHENTICATIONFAILED] Invalid credentials (Failure)\")");
+        assert!(e.contains("senha de app"), "{e}");
+        assert!(super::explicar("gmail", "[ALERT] Application-specific password required: https://support.google.com/accounts/answer/185833 (Failure)").contains("senha de app"));
+        assert!(super::explicar("x", "failed to lookup address information: nodename nor servname provided").contains("internet"));
+        assert_eq!(super::explicar("x", "Cofre bloqueado"), "Cofre bloqueado");
+        assert_eq!(super::explicar("x", "algo novo"), "algo novo");
+    }
+
+    /// Servidores de verdade com uma conta que não existe: a conexão chega e o erro vem explicado.
+    /// `cargo test provedores_reais -- --ignored --nocapture`
+    #[cfg(feature = "mail")]
+    #[tokio::test]
+    #[ignore]
+    async fn provedores_reais() {
+        for p in super::PRESETS {
+            let e = super::imp::entrar("conta-inexistente-teste@example.com", p.id, "senhafalsa").await.err().expect("entrou?!");
+            println!("{}: {e}", p.name);
+            assert!(e.contains("recusou a senha"), "{}: {e}", p.name);
+        }
+    }
+
     #[test]
     fn remetente_com_nome_da_conta() {
         assert_eq!(super::from_header(Some("Felipe Teste"), "f@ex.com").unwrap(), "Felipe Teste <f@ex.com>");

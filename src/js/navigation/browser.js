@@ -8,6 +8,7 @@ import { el, clear, toast, errMsg, confirmBox, ask } from '../util.js';
 import { caminho } from '../icons.js';
 import * as wm from '../windows/wm.js';
 import { popMenu } from '../desktop/menu.js';
+import { destravarCofre, bloqueado } from '../cofre-ui.js';
 import { APPS } from '../windows/registry.js';
 
 let inst = null;
@@ -29,21 +30,28 @@ export async function mount(root, ctx) {
     aberto: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.6-1.6"/><path d="M12 14v2.5"/>',
     tor: '<path d="M12 3.5l7.5 3v5.5c0 4.7-3.2 7.6-7.5 8.5-4.3-.9-7.5-3.8-7.5-8.5V6.5z"/><path d="M9 12l2 2 4-4.5"/>',
     fechar: caminho('close'),
+    chave: '<circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5L19 4M16 7l2 2M13.5 9.5l1.5 1.5"/>',
     inicio: APPS.browser.icon, // o triângulo da Avalon, o mesmo da Dock
   };
   const svg = (k, cheio = false) => { const n = el('span', { class: 'bw-ic', 'aria-hidden': 'true' }); n.innerHTML = `<svg viewBox="0 0 24 24"${cheio ? ' class="cheio"' : ''}>${IC[k]}</svg>`; return n; };
   const btn = (icone, title, fn, cls = '') => el('button', { class: 'ib ' + cls, title, 'aria-label': title, onclick: fn }, svg(icone));
   const bBack = btn('voltar', 'Voltar (⌘[)', () => hist('back')), bFwd = btn('avancar', 'Avançar (⌘])', () => hist('forward')), bRel = btn('recarregar', 'Recarregar (⌘R)', () => hist('reload'));
   const bStar = el('button', { class: 'bw-star', title: 'Adicionar aos favoritos', 'aria-label': 'Adicionar aos favoritos', 'aria-pressed': 'false', onclick: () => toggleBookmark() }, svg('estrela'));
+  const bChave = el('button', { class: 'bw-star bw-chave', type: 'button', title: 'Senhas do Cofre', 'aria-label': 'Senhas do Cofre', hidden: true, onclick: () => menuCofre() }, svg('chave'));
   const seguro = el('span', { class: 'bw-seguro', 'aria-live': 'polite' });
   const bDl = btn('baixar', 'Downloads', (e) => downloadsMenu(e), 'bw-dl');
   const dlBadge = el('span', { class: 'dl-badge', hidden: true });
   bDl.append(dlBadge);
   const bMore = btn('mais', 'Mais opções', (e) => moreMenu(e));
-  const form = el('form', { class: 'bw-end', onsubmit: (e) => { e.preventDefault(); go(url.value); url.blur(); } }, seguro, url, bStar);
+  const form = el('form', { class: 'bw-end', onsubmit: (e) => { e.preventDefault(); go(url.value); url.blur(); } }, seguro, url, bChave, bStar);
   // Pedido de câmera/microfone de um site (ver src-tauri/src/permissions.rs). Fica fora da área da
   // página nativa, que cobriria qualquer coisa desenhada dentro de `content`.
   const permBar = el('div', { class: 'perm-bar', role: 'alert', hidden: true });
+  // estado do preenchimento pelo Cofre (fica aqui em cima porque a primeira lista de abas já passa por ele)
+  let cofre = null; // { tab, url, dados }
+  let proposta = null; // { tab, site, usuario, atualizar }
+  let dispensada = ''; // site em que a pessoa fechou a oferta
+  const cofreBar = el('div', { class: 'perm-bar cofre-bar', role: 'status', hidden: true });
 
   // Cromo em duas linhas, igual na janela normal e na maximizada (decisão #179; substitui a linha compacta das #117 e #133):
   //   faixa de abas:  [⌂ Início] [aba] [aba] … [+]
@@ -54,7 +62,7 @@ export async function mount(root, ctx) {
   const linhaAbas = el('div', { class: 'bw-tabs', role: 'toolbar', 'aria-label': 'Abas' }, bInicio, tabsBox, bNova);
   const gNav = el('div', { class: 'bw-grupo' }, bBack, bFwd, bRel), gUtil = el('div', { class: 'bw-grupo' }, bDl, bMore);
   const linhaTool = el('div', { class: 'bw-tool', role: 'toolbar', 'aria-label': 'Navegação' }, gNav, form, gUtil);
-  root.append(el('div', { class: 'bw' }, linhaAbas, linhaTool, permBar, content));
+  root.append(el('div', { class: 'bw' }, linhaAbas, linhaTool, permBar, cofreBar, content));
   content.append(idle);
   url.addEventListener('focus', () => url.select());
   url.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); url.blur(); } });
@@ -129,6 +137,7 @@ export async function mount(root, ctx) {
       { label: 'Leitura em tema escuro', disabled: !pagina, action: () => call('apply_dark_reader', { id: active().id }) },
       'sep',
       { label: 'Fixar imagens no Mosaico…', disabled: !pagina, action: () => pinMenu(r) },
+      { label: 'Senhas do Cofre…', disabled: !pagina, action: () => menuCofre() },
       { label: 'Enviar página à Nova', disabled: !pagina, action: sendToAi },
       'sep',
       { label: 'Limpar histórico e sessão…', action: async () => {
@@ -189,6 +198,7 @@ export async function mount(root, ctx) {
           } },
         ] },
         { label: 'Fixar imagens no Mosaico…', disabled: !pagina, action: () => pinMenu(bMore.getBoundingClientRect()) },
+        { label: 'Senhas do Cofre…', disabled: !pagina, action: () => menuCofre() },
         { label: 'Enviar página à Nova', disabled: !pagina, action: sendToAi },
       ] },
     ];
@@ -249,6 +259,7 @@ export async function mount(root, ctx) {
     renderTabs(); renderChrome(); sync();
     const t = active();
     if (t?.hibernated) call('tab_activate', { id: t.id }).catch(() => {});
+    verCofre();
     if (t) invoke('bookmarks_list').then((b) => { pintarEstrela(b.some((x) => x.url === t.url)); }).catch(() => {});
   }
 
@@ -337,6 +348,86 @@ export async function mount(root, ctx) {
     paintPerm();
   });
 
+  // ---------- senhas do Cofre (decisão #217; src-tauri/src/bainha/preencher.rs). A página nunca pergunta nada ao Cofre:
+  // a cada página nova a Avalon pergunta ao Rust quais logins são deste site e recebe só título e usuário.
+  const deQuem = (i) => i.usuario || i.titulo;
+  const pintarCofre = () => {
+    clear(cofreBar);
+    const t = active(), d = cofre && t && cofre.tab === t.id ? cofre.dados : null;
+    bChave.hidden = !t || t.hibernated || !d?.site;
+    bChave.classList.toggle('on', !!d?.itens.length);
+    const x = (fn) => el('button', { class: 'btn', text: 'Agora não', onclick: fn });
+    if (proposta) {
+      const p = proposta, quem = p.usuario ? ` de ${p.usuario}` : '';
+      cofreBar.append(svg('chave'), el('span', { class: 'grow', text: p.atualizar ? `Atualizar no Cofre a senha${quem} em ${p.site}?` : `Guardar no Cofre o login${quem} em ${p.site}?` }),
+        x(() => { proposta = null; invoke('cofre_proposta', { aceitar: false }).catch(() => {}); pintarCofre(); }),
+        el('button', { class: 'btn primary', text: p.atualizar ? 'Atualizar' : 'Guardar', onclick: async () => {
+          try {
+            if (!(await destravarCofre('Para guardar este login.'))) return;
+            await invoke('cofre_proposta', { aceitar: true });
+            proposta = null; toast(p.atualizar ? 'Senha atualizada no Cofre.' : 'Login guardado no Cofre.'); verCofre(true);
+          } catch (e) { proposta = null; toast(errMsg(e), true); pintarCofre(); }
+        } }));
+    } else if (d?.formulario && !cofre.feito && dispensada !== d.site && (d.itens.length || d.cofre === 'bloqueado')) {
+      const fechar = x(() => { dispensada = d.site; pintarCofre(); });
+      if (d.itens.length) {
+        const [a] = d.itens;
+        cofreBar.append(svg('chave'), el('span', { class: 'grow', text: `Entrar em ${d.site} como ${deQuem(a)}` }), fechar,
+          ...(d.itens.length > 1 ? [el('button', { class: 'btn', text: 'Outra conta…', onclick: () => menuCofre() })] : []),
+          el('button', { class: 'btn primary', text: 'Preencher', onclick: () => preencher(a.id) }));
+      } else cofreBar.append(svg('chave'), el('span', { class: 'grow', text: 'Desbloqueie o Cofre para ver se há um login deste site.' }), fechar,
+        el('button', { class: 'btn primary', text: 'Desbloquear', onclick: async () => { if (await destravarCofre(`Para procurar o login de ${d.site}.`)) verCofre(true); } }));
+    }
+    const some = !cofreBar.childElementCount;
+    if (cofreBar.hidden !== some) { cofreBar.hidden = some; sync(); }
+  };
+  async function verCofre(forcar = false) {
+    const t = active();
+    if (!t || t.hibernated) { cofre = null; return pintarCofre(); }
+    if (!forcar && cofre?.tab === t.id && cofre.url === t.url) return pintarCofre();
+    const pedido = cofre = { tab: t.id, url: t.url, dados: null };
+    // muitos sites montam o formulário depois de carregar: três olhadas e chega (nada fica rodando)
+    for (const espera of [0, 900, 2200]) {
+      if (espera) await new Promise((r) => setTimeout(r, espera));
+      if (cofre !== pedido || inst === null) return;
+      const d = await invoke('cofre_sugestoes', { tab: t.id }).catch(() => null);
+      if (cofre !== pedido) return;
+      if (d) pedido.dados = d;
+      pintarCofre();
+      if (!d?.site || d.formulario) return;
+    }
+  }
+  async function preencher(id) {
+    const t = active(); if (!t) return;
+    try {
+      const r = await invoke('cofre_preencher', { tab: t.id, id });
+      if (cofre) cofre.feito = true; // some só nesta página: se a senha estiver errada, a próxima oferece de novo
+      pintarCofre();
+      toast(r === 'senha' ? 'Login preenchido. Confira e entre.' : r === 'codigo' ? 'Código de uso único preenchido.' : 'Usuário preenchido. Continue: a senha entra na próxima tela.');
+    } catch (e) {
+      if (bloqueado(e)) { if (await destravarCofre('Para preencher este login.')) return preencher(id); return; }
+      toast(errMsg(e), true);
+    }
+  }
+  async function menuCofre() {
+    const t = active(); if (!t || t.hibernated) return;
+    if (!(await destravarCofre('Para usar suas senhas nesta página.'))) return;
+    const d = await invoke('cofre_sugestoes', { tab: t.id }).catch((e) => { toast(errMsg(e), true); return null; });
+    if (!d) return;
+    if (!d.site) return toast('O Cofre só preenche em páginas com conexão segura (https).', true);
+    cofre = { tab: t.id, url: t.url, dados: d }; pintarCofre();
+    const r = (bChave.hidden ? bMore : bChave).getBoundingClientRect();
+    popMenu(r.right - 260, r.bottom + 4, [
+      { label: d.itens.length ? `Logins de ${d.site}` : `Nenhum login de ${d.site} no Cofre`, disabled: true },
+      ...d.itens.map((i) => ({ label: deQuem(i).slice(0, 40) + (i.usuario && i.titulo && i.titulo !== d.site ? ` (${i.titulo.slice(0, 24)})` : ''), action: () => preencher(i.id) })),
+      'sep',
+      { label: 'Guardar o login digitado', action: () => invoke('cofre_capturar', { tab: t.id }).then((p) => { proposta = p; pintarCofre(); }).catch((e) => toast(errMsg(e), true)) },
+      { label: 'Abrir o Cofre', action: () => wm.open('vault') },
+    ]);
+  }
+  const un5 = await listen('cofre-proposta', (e) => { proposta = e.payload; pintarCofre(); });
+  const un6 = await listen('tab-carregada', (e) => { if (e.payload === active()?.id) verCofre(true); });
+
   // botões sobre a imagem (src-tauri/src/imagem.js): erro ou "Nova coleção…" no menu de coleções
   const un4 = await listen('avalon-imagem', async (e) => {
     if (e.payload.tipo === 'erro') return toast(e.payload.texto, true);
@@ -350,7 +441,7 @@ export async function mount(root, ctx) {
     dbg: () => S.dbg,
     closeActiveTab: () => { const t = active(); if (t) call('tab_close', { id: t.id }); else ctx.win.close(); },
     cleanup: async () => {
-      un1(); un2(); un3(); un4(); ro.disconnect(); clearTimeout(S.raf);
+      un1(); un2(); un3(); un4(); un5(); un6(); cofre = null; ro.disconnect(); clearTimeout(S.raf);
       wm.bus.removeEventListener('geometry', onGeo); wm.bus.removeEventListener('change', onGeo);
       if (S.home) await unmountHome();
       await invoke('browser_suspend').catch(() => {}); // fecha os WebViews; as abas ficam salvas como hibernadas

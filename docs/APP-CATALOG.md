@@ -16,7 +16,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | `files` | **Acervo** | Arquivos confinados à pasta pessoal, coluna de favoritos, abrir com o app certo | real | Etiquetas |
 | `trash` | **Lixeira** | Lixeira própria do Excalibur, restaurar e esvaziar com confirmação | real | — |
 | `cloud` | **Nuvem** | Pastas dos serviços de nuvem encontrados no computador | real | Conexão por OAuth além do token |
-| `vault` | **Cofre** | Senhas e segredos internos (chave dupla 2SKD, Argon2id, AES‑256‑GCM), TOTP, gerador, Sentinela | real | Preenchimento automático, passkeys, anexos |
+| `vault` | **Cofre** | Senhas e segredos internos (chave dupla 2SKD, Argon2id, AES‑256‑GCM), TOTP, gerador, Sentinela; reconhece o site aberto na Avalon, preenche o login e oferece guardar o novo (#217) | real | Preencher em apps do macOS, passkeys, anexos |
 | `privacy` | **Segurança** | Roteamento pela rede Tor, verificado antes de se declarar ativo; dados de navegação | parcial | Depende do `tor` instalado |
 | `usb` | **USB** | Aparelhos nas portas USB, unidades removíveis (formatar, apagar com sobrescrita, ejetar), homologação, vigilância, histórico e relatórios | parcial | Teste com pendrive de verdade; Linux e Windows não testados em máquina real; bloqueio de verdade (extensão do sistema) |
 | `help` | **Guia** | Ajuda pesquisável: primeiros passos conferidos (senha e Cofre), janelas e mesas, atalhos, privacidade, o que cada app faz e limites conhecidos; ⌘?, menu Sistema, Merlim | real | Conteúdo mantido à mão junto de `docs/STATUS.md` |
@@ -57,7 +57,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 
 | id | Nome | Função | Estado | O que falta |
 |---|---|---|---|---|
-| `mail` | **Courier** | E-mail IMAP/SMTP: pastas, rascunhos, anexos, HTML isolado | parcial | Teste com contas reais |
+| `mail` | **Courier** | E-mail IMAP/SMTP com senha de app (Gmail, iCloud, Yahoo…): testa o login antes de guardar, pastas, rascunhos, anexos, HTML isolado | parcial | Teste com contas reais; Outlook (exige OAuth) |
 | `chat` | **Arauto** (ex-Morse, #152) | Chat de equipe 100% local no estilo do Slack: servidores sem administrador, canais, DMs, fios, reações, menções, busca; agenda de contatos | parcial | Rede local escrita (#153: convites, sincronização assinada e cifrada, presença) mas não compilada nem testada entre duas máquinas; arquivos, notificações; migração das equipes da Távola |
 | `meet` | **Tavola** | Equipes, canais e chamadas de vídeo ponto a ponto | parcial | TURN, chamada com a Tavola fechada |
 | `elo` | **Elo** | O celular no computador | **congelado** (#216) | Fora do produto desde 2026-12-12; código na tag `elo-congelado` |

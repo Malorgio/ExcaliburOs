@@ -1,14 +1,18 @@
 // Courier: IMAP/SMTP reais (provedores predefinidos). Senha de app guardada no Cofre; HTML sanitizado, imagens remotas bloqueadas.
 // Pastas vêm do servidor (papéis especiais identificados); rascunhos ficam na pasta de Rascunhos do provedor.
-import { invoke, pickFile } from '../api.js';
+import { invoke as chamar, pickFile } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, fmtBytes, encolhivel } from '../util.js';
 import { getAccount } from '../desktop/lock.js';
 import { iconBtn } from '../icons.js';
+import { comCofre, destravarCofre, bloqueado } from '../cofre-ui.js';
+import { provedorDe, emailValido } from './mail-core.js';
 
 const KEY = 'excalibur.mail.account'; // só e-mail + provedor, nunca senha
+// todo comando do Courier usa a senha de app do Cofre: com ele fechado, pede a senha mestra ali mesmo e continua
+const invoke = (cmd, args) => (cmd.startsWith('mail_') ? comCofre('O Courier usa a senha de app que está guardada nele.', cmd, args) : chamar(cmd, args));
 
 export async function mount(root, ctx) {
-  const S = { acc: null, presets: [], folders: [], folder: 'INBOX', list: [], sel: null, body: null, busy: false, compose: null };
+  const S = { acc: null, presets: [], folders: [], folder: 'INBOX', list: [], sel: null, body: null, busy: false, compose: null, erro: null };
   try { S.acc = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* sem armazenamento */ }
   const box = el('div', { style: 'height:100%' });
   root.append(box);
@@ -18,7 +22,7 @@ export async function mount(root, ctx) {
   const inDrafts = () => current()?.role === 'drafts';
 
   async function loadFolders() {
-    try { S.folders = await invoke('mail_folders', { ...who() }); } catch (e) { toast(errMsg(e), true); S.folders = [{ name: 'INBOX', label: 'Caixa de entrada', role: 'inbox' }]; }
+    S.folders = await invoke('mail_folders', { ...who() });
     if (!S.folders.some((f) => f.name === S.folder)) S.folder = S.folders[0]?.name || 'INBOX';
   }
   async function loadList() {
@@ -26,7 +30,11 @@ export async function mount(root, ctx) {
     try { S.list = await invoke('mail_list', { ...who(), folder: S.folder, limit: 30 }); } catch (e) { return fail(e); }
     S.busy = false; paint();
   }
-  async function refresh() { S.busy = true; paint(); await loadFolders(); await loadList(); }
+  async function refresh() {
+    S.busy = true; S.erro = null; paint();
+    try { await loadFolders(); } catch (e) { S.busy = false; S.erro = e; return paint(); }
+    await loadList();
+  }
 
   async function open(h) {
     if (inDrafts()) {
@@ -41,22 +49,72 @@ export async function mount(root, ctx) {
     paint();
   }
 
-  function setup() {
-    const email = el('input', { type: 'email', placeholder: 'seu@email.com', style: 'width:100%', 'aria-label': 'E-mail', value: getAccount()?.email || '' }); // vem da Conta
-    const pw = el('input', { type: 'password', placeholder: 'Senha de app', style: 'width:100%', 'aria-label': 'Senha de app' });
-    const sel = el('select', { 'aria-label': 'Provedor' }, ...S.presets.map((p) => el('option', { value: p.id, text: p.name })));
-    const campo = (rotulo, c) => el('label', { class: 'col', style: 'gap:4px' }, el('span', { text: rotulo }), c);
-    return el('div', { class: 'page col', style: 'max-width:420px;margin-top:30px' }, el('h2', { text: 'Conectar seu e-mail' }),
-      campo('E-mail', email), campo('Provedor', sel), campo('Senha de app', pw),
-      el('button', { class: 'btn primary', text: 'Conectar', onclick: async () => {
-        try {
-          await invoke('mail_save_credentials', { email: email.value.trim(), password: pw.value });
-          S.acc = { email: email.value.trim(), preset: sel.value }; pw.value = '';
-          try { localStorage.setItem(KEY, JSON.stringify(S.acc)); } catch { /* ok */ }
-          refresh();
-        } catch (e) { toast(errMsg(e), true); }
-      } }),
-      el('div', { class: 'muted', text: 'Crie uma senha de app no site do seu e-mail — não use a senha de sempre. Ela fica guardada no Cofre, e a conexão vai direto ao seu provedor.' }));
+  // Conectar: a pessoa digita o e-mail, o Courier reconhece o provedor, leva à página certa da senha de app e só guarda
+  // a conta depois que o provedor aceitou o login.
+  function setup(inicial = {}) {
+    const email = el('input', { type: 'email', placeholder: 'voce@email.com', autocomplete: 'email', value: inicial.email || getAccount()?.email || '' }); // vem da Conta
+    const pw = el('input', { type: 'password', placeholder: 'Cole aqui a senha de app', autocomplete: 'off' });
+    const sel = el('select', null, ...S.presets.map((p) => el('option', { value: p.id, text: p.name })));
+    if (inicial.preset) sel.value = inicial.preset;
+    const campo = (rotulo, c) => el('label', { class: 'ml-campo' }, el('span', { text: rotulo }), c);
+    const cProv = campo('Provedor', sel), cSenha = campo('Senha de app', pw);
+    const ajuda = el('p', { class: 'ml-ajuda' });
+    const criar = el('button', { class: 'btn', type: 'button', onclick: () => chamar('mail_abrir_senha_de_app', { preset: sel.value }).catch((e) => toast(errMsg(e), true)) });
+    const ok = el('button', { class: 'btn primary lg', type: 'submit', text: 'Conectar' });
+    const msg = el('p', { class: 'ml-erro', role: 'alert' });
+    const atualizar = () => {
+      const p = provedorDe(email.value);
+      if (p && p !== 'microsoft') sel.value = p;
+      const ms = p === 'microsoft', nome = S.presets.find((x) => x.id === sel.value)?.name || '';
+      cProv.hidden = !!p || !emailValido(email.value); // só pergunta quando o endereço não diz
+      cSenha.hidden = criar.hidden = ok.hidden = ms;
+      criar.textContent = `Criar senha de app no ${nome}`;
+      ajuda.textContent = ms ? 'A Microsoft não aceita mais senha em apps de e-mail, só a entrada pelo site dela, que o Courier ainda não tem. Por enquanto, use o Outlook pela Avalon.'
+        : `O ${nome} pede uma senha só para o Courier, diferente da sua senha de sempre.${sel.value === 'gmail' ? ' A conta precisa ter a verificação em duas etapas ligada.' : ''}`;
+    };
+    email.addEventListener('input', () => { msg.textContent = ''; atualizar(); });
+    sel.addEventListener('change', atualizar);
+    const enviar = async (e) => {
+      e.preventDefault();
+      if (ok.disabled || ok.hidden) return;
+      msg.textContent = '';
+      if (!emailValido(email.value)) { msg.textContent = 'Confira o endereço de e-mail.'; return email.focus(); }
+      if (!pw.value.trim()) { msg.textContent = 'Cole a senha de app.'; return pw.focus(); }
+      ok.disabled = true; ok.textContent = 'Conectando…';
+      const acc = { email: email.value.trim(), preset: sel.value };
+      try {
+        await invoke('mail_conectar', { ...acc, password: pw.value });
+        pw.value = ''; S.acc = acc; S.folder = 'INBOX';
+        try { localStorage.setItem(KEY, JSON.stringify(acc)); } catch { /* ok */ }
+        refresh();
+      } catch (err) {
+        ok.disabled = false; ok.textContent = 'Conectar';
+        msg.textContent = bloqueado(err) ? 'O Cofre precisa estar aberto para guardar a senha de app.' : errMsg(err);
+      }
+    };
+    atualizar();
+    return el('form', { class: 'ml-conectar', novalidate: '', onsubmit: enviar },
+      el('h2', { text: 'Conectar seu e-mail' }), campo('E-mail', email), cProv, ajuda, criar, cSenha, msg, ok,
+      el('p', { class: 'ml-ajuda', text: 'A senha de app fica no Cofre, e a conexão vai direto ao seu provedor.' }));
+  }
+
+  // A conta existe, mas não abriu: diz por quê e oferece a saída certa, em vez de uma caixa de entrada vazia.
+  function falhou() {
+    const fechado = bloqueado(S.erro);
+    return el('div', { class: 'ml-conectar' }, el('h2', { text: fechado ? 'Cofre bloqueado' : 'Não foi possível abrir seu e-mail' }),
+      el('p', { class: 'ml-ajuda', text: fechado ? 'A senha de app desta conta está guardada nele.' : errMsg(S.erro) }),
+      el('button', { class: 'btn primary lg', text: fechado ? 'Desbloquear' : 'Tentar de novo', onclick: refresh }),
+      fechado ? null : el('button', { class: 'btn', text: 'Trocar a senha de app', onclick: () => { S.erro = null; S.trocar = S.acc; S.acc = null; paint(); } }));
+  }
+
+  async function sair() {
+    const { email } = S.acc;
+    if (!(await confirmBox(`Sair de ${email}?`, { ok: 'Sair', danger: false, texto: 'A senha de app desta conta sai do Cofre. Seus e-mails continuam no provedor.' }))) return;
+    if (!(await destravarCofre('Para apagar dele a senha de app desta conta.'))) return;
+    try { await invoke('mail_esquecer', { email }); } catch (e) { return toast(errMsg(e), true); }
+    S.acc = null; S.list = []; S.folders = []; S.erro = null; S.trocar = null;
+    try { localStorage.removeItem(KEY); } catch { /* ok */ }
+    paint();
   }
 
   // ---------- compositor (nova mensagem ou rascunho reaberto)
@@ -182,12 +240,13 @@ export async function mount(root, ctx) {
 
   function paint() {
     clear(box);
-    if (!S.acc) return box.append(setup());
+    if (!S.acc) return box.append(setup(S.trocar || {}));
+    if (S.erro) return box.append(falhou());
     if (S.compose) return box.append(composer());
     const barra = el('div', { class: 'ed-bar' }, el('span', { class: 'muted', text: S.acc.email }), el('div', { class: 'grow' }),
       iconBtn('refresh', 'Atualizar', refresh),
       iconBtn('edit', 'Escrever e-mail', () => { S.compose = { to: '', subject: '', body: '' }; paint(); }),
-      iconBtn('logout', 'Sair da conta', () => { S.acc = null; S.list = []; S.folders = []; try { localStorage.removeItem(KEY); } catch { /* ok */ } paint(); }));
+      iconBtn('logout', 'Sair da conta', sair));
     box.append(el('div', { style: 'display:flex;flex-direction:column;height:100%' }, barra,
       el('div', { class: 'mail-cols', style: 'flex:1;display:grid;min-height:0' },
         sidebar(),

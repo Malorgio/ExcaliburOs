@@ -68,14 +68,14 @@ impl Sorteio for Os {
     }
 }
 
-fn novo_id() -> String {
+pub(super) fn novo_id() -> String {
     let mut b = [0u8; 10];
     OsRng.fill_bytes(&mut b);
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
 /// Executa `f` com a sessão aberta; bloqueia antes se passou do tempo de inatividade.
-fn com_sessao<T>(b: &Bainha, f: impl FnOnce(&mut Sessao) -> Result<T, String>) -> Result<T, String> {
+pub(super) fn com_sessao<T>(b: &Bainha, f: impl FnOnce(&mut Sessao) -> Result<T, String>) -> Result<T, String> {
     let limite = prefs(b).bloqueio_min * 60;
     let mut g = b.sessao.lock().map_err(|_| "Estado interno indisponível.".to_string())?;
     let t = agora();
@@ -87,8 +87,19 @@ fn com_sessao<T>(b: &Bainha, f: impl FnOnce(&mut Sessao) -> Result<T, String>) -
     f(s)
 }
 
+/// Lê com o Cofre aberto sem contar como uso: consultas automáticas não adiam o bloqueio. `None` se estiver fechado.
+pub(super) fn espiar<T>(b: &Bainha, f: impl FnOnce(&Dados) -> T) -> Option<T> {
+    let limite = prefs(b).bloqueio_min * 60;
+    let g = b.sessao.lock().ok()?;
+    g.as_ref().filter(|s| agora().saturating_sub(s.ultimo_uso) <= limite).map(|s| f(&s.dados))
+}
+
+pub(super) fn existe() -> bool {
+    arquivos().conta.exists()
+}
+
 /// Igual a `com_sessao`, mas grava o arquivo depois de `f`.
-fn alterar<T>(b: &Bainha, f: impl FnOnce(&mut Dados) -> Result<T, String>) -> Result<T, String> {
+pub(super) fn alterar<T>(b: &Bainha, f: impl FnOnce(&mut Dados) -> Result<T, String>) -> Result<T, String> {
     com_sessao(b, |s| {
         let r = f(&mut s.dados)?;
         s.gravar(&arquivos().conta)?;

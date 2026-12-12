@@ -3,7 +3,7 @@
   "gerado": "2026-12-12",
   "shell": {
     "versao": "0.1.0",
-    "sha256": "6883a6b8d4069bfbdcd62383bdf7408a2904d12cd1e8522227fd6db2cf6af5d9"
+    "sha256": "580494af6c07cd26e5cf1b2cd9fab5e8267d990a1fd06ffc5692671a2e7b8ad2"
   },
   "apps": [
     {
@@ -69,7 +69,7 @@
       "starter": true,
       "tag": "browser@0.1.0",
       "arquivos": 5,
-      "sha256": "116d12c43c90aa80610a0d083b6a47b8be107fd2a913a4cf9f2cd6a17d4f5edf",
+      "sha256": "8ee337cdf902265b3f9c952811645141451bb79df3d23eabedcedab354c5eacf",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -138,8 +138,8 @@
       "versao": "0.1.0",
       "starter": true,
       "tag": "mail@0.1.0",
-      "arquivos": 2,
-      "sha256": "112091152517df29c0036cbef93d9910c1147e5b700b5ac26706171905c7d204",
+      "arquivos": 3,
+      "sha256": "76e1f98dffcc04ed6cf2baf3d9e8b07228221e775c26f185ab11d82003a4885f",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -391,7 +391,7 @@
       "starter": false,
       "tag": "player@0.1.0",
       "arquivos": 7,
-      "sha256": "baeed5ce5ee8084fba24d9c1dd1608933693be41cd2a17289693c210bef345a3",
+      "sha256": "0ba5e95072953fbd24f891ac1830d730047189310f064fe45e32b298b4c4a1c7",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
