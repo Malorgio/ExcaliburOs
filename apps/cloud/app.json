@@ -1,0 +1,12 @@
+{
+  "id": "cloud",
+  "nome": "Nuvem",
+  "icone": "cloud",
+  "versao": "0.1.0",
+  "starter": true,
+  "modulo": "js/files/nuvem.js",
+  "arquivos": [
+    "js/files/nuvem.js",
+    "styles/apps/cloud.css"
+  ]
+}

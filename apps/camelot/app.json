@@ -1,0 +1,31 @@
+{
+  "id": "camelot",
+  "nome": "Camelot",
+  "icone": "camelot",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/camelot/camelot.js",
+  "arquivos": [
+    "js/camelot/camelot-core.js",
+    "js/camelot/camelot.js",
+    "js/camelot/modulos/compras/compras.js",
+    "js/camelot/modulos/comum.js",
+    "js/camelot/modulos/contatos/contatos.js",
+    "js/camelot/modulos/crm/hub-core.js",
+    "js/camelot/modulos/crm/hub.js",
+    "js/camelot/modulos/crm/marketing-core.js",
+    "js/camelot/modulos/crm/marketing.js",
+    "js/camelot/modulos/estoque/estoque-core.js",
+    "js/camelot/modulos/estoque/estoque.js",
+    "js/camelot/modulos/faturamento/faturamento-core.js",
+    "js/camelot/modulos/faturamento/faturamento.js",
+    "js/camelot/modulos/gestao/operador-core.js",
+    "js/camelot/modulos/gestao/operador.js",
+    "js/camelot/modulos/pdv/pdv-core.js",
+    "js/camelot/modulos/pdv/pdv.js",
+    "styles/apps/camelot.css",
+    "styles/hub.css",
+    "styles/marketing.css",
+    "styles/operador.css"
+  ]
+}

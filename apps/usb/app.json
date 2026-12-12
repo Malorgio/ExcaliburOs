@@ -1,0 +1,12 @@
+{
+  "id": "usb",
+  "nome": "USB",
+  "icone": "usb",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/settings/usb.js",
+  "arquivos": [
+    "js/settings/usb.js",
+    "styles/apps/usb.css"
+  ]
+}

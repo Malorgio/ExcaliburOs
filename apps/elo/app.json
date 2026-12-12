@@ -1,0 +1,14 @@
+{
+  "id": "elo",
+  "nome": "Elo",
+  "icone": "elo",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/communication/elo.js",
+  "arquivos": [
+    "js/communication/elo-core.js",
+    "js/communication/elo-espelho-core.js",
+    "js/communication/elo-espelho.js",
+    "js/communication/elo.js"
+  ]
+}

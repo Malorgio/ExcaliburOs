@@ -1,0 +1,17 @@
+{
+  "id": "player",
+  "nome": "Taliesin",
+  "icone": "player",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/media/taliesin.js",
+  "arquivos": [
+    "js/media/taliesin-bib.js",
+    "js/media/taliesin-bib2.js",
+    "js/media/taliesin-editor.js",
+    "js/media/taliesin-fila.js",
+    "js/media/taliesin-virtual.js",
+    "js/media/taliesin.js",
+    "styles/taliesin.css"
+  ]
+}

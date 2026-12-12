@@ -1,0 +1,13 @@
+{
+  "id": "library",
+  "nome": "Livreiro",
+  "icone": "library",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/documents/livreiro.js",
+  "arquivos": [
+    "js/documents/livreiro-core.js",
+    "js/documents/livreiro.js",
+    "styles/apps/library.css"
+  ]
+}

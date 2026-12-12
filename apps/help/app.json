@@ -1,0 +1,13 @@
+{
+  "id": "help",
+  "nome": "Guia",
+  "icone": "help",
+  "versao": "0.1.0",
+  "starter": true,
+  "modulo": "js/help/guia.js",
+  "arquivos": [
+    "js/help/guia-core.js",
+    "js/help/guia.js",
+    "styles/apps/guia.css"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "ai",
+  "nome": "Nova",
+  "icone": "ai",
+  "versao": "0.1.0",
+  "starter": true,
+  "modulo": "js/ai/star.js",
+  "arquivos": [
+    "js/ai/agent.js",
+    "js/ai/nova-agent.js",
+    "js/ai/nova-config.js",
+    "js/ai/nova-core.js",
+    "js/ai/nova-criar.js",
+    "js/ai/nova-intent.js",
+    "js/ai/nova-modelos.js",
+    "js/ai/nova-nucleo.js",
+    "js/ai/nova-rosto-arte.js",
+    "js/ai/nova-rosto-core.js",
+    "js/ai/nova-rosto.js",
+    "js/ai/nova-tools.js",
+    "js/ai/nova-ui.js",
+    "js/ai/star.js",
+    "styles/apps/ai.css"
+  ]
+}

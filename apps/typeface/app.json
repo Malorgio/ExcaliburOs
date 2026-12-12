@@ -1,0 +1,11 @@
+{
+  "id": "typeface",
+  "nome": "Typo",
+  "icone": "typeface",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/fonts/fonte.js",
+  "arquivos": [
+    "js/fonts/fonte.js"
+  ]
+}

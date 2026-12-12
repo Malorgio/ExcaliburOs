@@ -1,0 +1,472 @@
+{
+  "formato": 1,
+  "gerado": "2026-12-11",
+  "shell": {
+    "versao": "0.1.0",
+    "sha256": "609f5f80bee5ef40090515af917a465ce53f9b01c1440a34e7a7252aae8586b4"
+  },
+  "apps": [
+    {
+      "id": "files",
+      "nome": "Acervo",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "files@0.1.0",
+      "arquivos": 4,
+      "sha256": "5887429aca9aabc5a8c0d2e4490a562bbc2be39611dd030da1d8c29ef3f1305d",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "agenda",
+      "nome": "Agenda",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "agenda@0.1.0",
+      "arquivos": 3,
+      "sha256": "ab24d8467d7a9fa61d5407ac8246f815b6638d1474f580df09d717986ead007d",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "settings",
+      "nome": "Ajustes",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "settings@0.1.0",
+      "arquivos": 3,
+      "sha256": "3aeec97dca5a6970a82a1e4b0f16af9b24294c94f6eccf10cbfa6b4aba66bbe8",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "chat",
+      "nome": "Arauto",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "chat@0.1.0",
+      "arquivos": 3,
+      "sha256": "169b3a150c314f0e67dd216596b5c42066e36f962f00c127c16e30364860a5ab",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "browser",
+      "nome": "Avalon",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "browser@0.1.0",
+      "arquivos": 5,
+      "sha256": "116d12c43c90aa80610a0d083b6a47b8be107fd2a913a4cf9f2cd6a17d4f5edf",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "camelot",
+      "nome": "Camelot",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "camelot@0.1.0",
+      "arquivos": 21,
+      "sha256": "0117abf51c7bfccc6836abfbc79c4f370ff53ca17039819a28630580172a1ef9",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "code",
+      "nome": "Código",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "code@0.1.0",
+      "arquivos": 2,
+      "sha256": "c7a4718f579cff157d97ba53f5a3a54af07ed961d6cb67e9a5c39077c456138e",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "vault",
+      "nome": "Cofre",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "vault@0.1.0",
+      "arquivos": 3,
+      "sha256": "4e33edf6ef43a3471bd9e1d1bcdd819d0124375295867d4322f0adb60d96c123",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "expenses",
+      "nome": "Controle",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "expenses@0.1.0",
+      "arquivos": 2,
+      "sha256": "ed5fa0306fec8793efa1160fe3d72e5cd98c82922f70b8e8454c7515830c113c",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "mail",
+      "nome": "Courier",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "mail@0.1.0",
+      "arquivos": 2,
+      "sha256": "112091152517df29c0036cbef93d9910c1147e5b700b5ac26706171905c7d204",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "editor",
+      "nome": "Editor de Texto",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "editor@0.1.0",
+      "arquivos": 1,
+      "sha256": "71bfc023e694a841fda91a19040152709a3d654e51812334a5cf8c6ac8bbb614",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "elo",
+      "nome": "Elo",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "elo@0.1.0",
+      "arquivos": 4,
+      "sha256": "48b7b8ca03e66ca1478ae569a2f49d665282f594ad6861782fbf060577aedf0b",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "office",
+      "nome": "Escritório",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "office@0.1.0",
+      "arquivos": 24,
+      "sha256": "111393fce1379cbc9f74c88df129f9fd9c9473f498b8d67dde379ad647afcdf5",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "studio",
+      "nome": "Estúdio",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "studio@0.1.0",
+      "arquivos": 100,
+      "sha256": "3252e47c1452781442a23d49e6c50f968ff40424a3e1c0c401c70c2199597123",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "fluxo",
+      "nome": "Fluxo",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "fluxo@0.1.0",
+      "arquivos": 4,
+      "sha256": "b36cfdf78d154da8098948124ae0242e9d5db39da9d8b6e69e9ab9effcb2aade",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "chess",
+      "nome": "Gambito",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "chess@0.1.0",
+      "arquivos": 3,
+      "sha256": "bd611e1422edd3dc990ba37e44061b75869995892f881445baaf9250f92781d4",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "help",
+      "nome": "Guia",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "help@0.1.0",
+      "arquivos": 3,
+      "sha256": "cc3b003acd466d6ce2c301bd66cbe77526c0aae54f1159479de34b61f98db65e",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "reader",
+      "nome": "Leitor",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "reader@0.1.0",
+      "arquivos": 2,
+      "sha256": "58ea4bd897c3497dd8ce36a778a245a4f6fe2ca66fff5f0f79d70e96422ed6c9",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "library",
+      "nome": "Livreiro",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "library@0.1.0",
+      "arquivos": 3,
+      "sha256": "b7de4637a839e588752fb94e5901d600b20e836398d0101a30dcb3d389790dd0",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "trash",
+      "nome": "Lixeira",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "trash@0.1.0",
+      "arquivos": 1,
+      "sha256": "1311326f7e98ca97030fe56f2786b91f2c29669d6e465d2b167230e56db69e77",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "apps",
+      "nome": "Merlim",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "apps@0.1.0",
+      "arquivos": 5,
+      "sha256": "5f1c176528394a75c5ed4181bc2fea34b59631db325a676a23dabcf497b3fdad",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "mosaic",
+      "nome": "Mosaico",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "mosaic@0.1.0",
+      "arquivos": 2,
+      "sha256": "2e373d9cce6c3eaa7a2b159a80ff026ae20c8d80a1fcd30d3fee78333f45d639",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "notes",
+      "nome": "Notas",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "notes@0.1.0",
+      "arquivos": 2,
+      "sha256": "3932012a3e0c7506177e165fb938b22f97b34a74cd6e1150cdca32d697c4d4e9",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "ai",
+      "nome": "Nova",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "ai@0.1.0",
+      "arquivos": 15,
+      "sha256": "a82e75aca8e2fbda70a585b88fbc5be03736fa25560713f83f374005e11af0c3",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "cloud",
+      "nome": "Nuvem",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "cloud@0.1.0",
+      "arquivos": 2,
+      "sha256": "d7bfc37b700f9bd9be53152466824eddd44e9908fc83bc7ba0aba89971e4d09f",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "rede",
+      "nome": "Rede",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "rede@0.1.0",
+      "arquivos": 2,
+      "sha256": "d6e35fd66c2ddffd0cd0afd9d39841ea62dbecc5430e3c1be04af6bb40705d8a",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "git",
+      "nome": "Repositórios",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "git@0.1.0",
+      "arquivos": 3,
+      "sha256": "919f00b7e00ec8643b6c0e296c97934d751c83924f76f7ea566dfc4c4c135dce",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "privacy",
+      "nome": "Segurança",
+      "versao": "0.1.0",
+      "starter": true,
+      "tag": "privacy@0.1.0",
+      "arquivos": 1,
+      "sha256": "ef00c3043a7044b5eef98d6948f99c06b4b90150bf190a8da6058d1c9862f63c",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "player",
+      "nome": "Taliesin",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "player@0.1.0",
+      "arquivos": 7,
+      "sha256": "baeed5ce5ee8084fba24d9c1dd1608933693be41cd2a17289693c210bef345a3",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "meet",
+      "nome": "Tavola",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "meet@0.1.0",
+      "arquivos": 4,
+      "sha256": "870b6bc4ca47b0fcbb16428edb149eee24bf907767c4cc82d54610cca7058fc2",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "torrents",
+      "nome": "Torrents",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "torrents@0.1.0",
+      "arquivos": 1,
+      "sha256": "40eda21c4969e587edbe2b242799886cabae74b7687c6ea0772d802ee5ba2af9",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "typeface",
+      "nome": "Typo",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "typeface@0.1.0",
+      "arquivos": 1,
+      "sha256": "5673735397e14acf859e3ccc659c0e891573d6d8b09ddd5887788438760b5084",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "usb",
+      "nome": "USB",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "usb@0.1.0",
+      "arquivos": 2,
+      "sha256": "ae441696499c94caf49485df3a1ca97c313c907578da89b053452b259f2e78ad",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    }
+  ]
+}

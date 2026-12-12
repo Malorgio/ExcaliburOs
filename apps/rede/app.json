@@ -1,0 +1,12 @@
+{
+  "id": "rede",
+  "nome": "Rede",
+  "icone": "rede",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/navigation/rede.js",
+  "arquivos": [
+    "js/navigation/rede.js",
+    "styles/apps/rede.css"
+  ]
+}

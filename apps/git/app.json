@@ -1,0 +1,13 @@
+{
+  "id": "git",
+  "nome": "Repositórios",
+  "icone": "git",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/workspace/repos.js",
+  "arquivos": [
+    "js/workspace/repos-core.js",
+    "js/workspace/repos.js",
+    "styles/apps/git.css"
+  ]
+}

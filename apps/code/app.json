@@ -1,0 +1,12 @@
+{
+  "id": "code",
+  "nome": "Código",
+  "icone": "code",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/code/code.js",
+  "arquivos": [
+    "js/code/code-core.js",
+    "js/code/code.js"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "mail",
+  "nome": "Courier",
+  "icone": "mail",
+  "versao": "0.1.0",
+  "starter": true,
+  "modulo": "js/communication/mail.js",
+  "arquivos": [
+    "js/communication/mail.js",
+    "styles/apps/mail.css"
+  ]
+}
