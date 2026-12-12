@@ -241,3 +241,16 @@ test('oitava leva: entrelaçar, inflar 3D e margem óptica', async () => {
   // margem óptica: só a pontuação do começo e do fim pendura
   assert.ok(D.PEND.test('“') && D.PEND.test(',') && !D.PEND.test('A'));
 });
+
+test('nona leva: envelope com malha e paradas de tabulação', async () => {
+  const M = await import('../../src/js/studio/vetor/envmalha.js');
+  // a superfície passa pelos pontos da grade; a grade regular é a identidade
+  const g = M.gradeRegular(3, 2); assert.equal(g.length, 12);
+  for (const [u, v] of [[0, 0], [0.4, 0.7], [1, 1], [0.5, 0.5]]) { const [x, y] = M.avaliar(g, 3, 2, u, v); assert.ok(Math.abs(x - u) < 1e-9 && Math.abs(y - v) < 1e-9); }
+  const p = g.map((q) => [...q]); p[1] = [1 / 3, -0.5]; const [, y] = M.avaliar(p, 3, 2, 1 / 3, 0); assert.ok(Math.abs(y + 0.5) < 1e-9);
+  const div = (s) => s, r = M.aplicarMalha([{ f: false, p: [C.pt(30, 0, 30, 0, 30, 0), C.pt(60, 60, 60, 60, 60, 60)] }], { nx: 3, ny: 2, p }, { x: 0, y: 0, w: 90, h: 60 }, div); assert.ok(Math.abs(C.limites(r).y + 30) < 1e-6, `topo puxado: ${C.limites(r).y}`);
+  assert.equal(M.malhaOk({ nx: 2, ny: 2, p: [[0, 0]] }).p.length, 9);
+  // tabulações: depois das paradas, de 36 em 36 pt
+  assert.deepEqual(D.proximaTab([], 0), { x: 36, al: 'left' }); assert.deepEqual(D.proximaTab([], 40), { x: 72, al: 'left' });
+  assert.deepEqual(D.proximaTab([{ x: 100, al: 'right' }], 10), { x: 100, al: 'right' }); assert.equal(D.proximaTab([{ x: 100, al: 'right' }], 120).x, 136);
+});

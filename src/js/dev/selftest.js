@@ -1726,6 +1726,38 @@ export async function runUi() {
       }
     }
   });
+  await step('Estúdio › nona leva: envelope com malha, opções do envelope, editar conteúdo e guias de tabulação (Vetor)', async () => {
+    const antesDela = new Set(document.querySelectorAll('#windows .win')), espera = (ms) => new Promise((r) => setTimeout(r, ms));
+    try {
+      const wm = await import('../windows/wm.js'); wm.open('studio');
+      const w2 = await waitFor(() => !antesDela.has(focusedWin()) && focusedWin()?.querySelector('.office-home') && focusedWin(), 6000, 'janela do Vetor');
+      (await waitFor(() => [...w2.querySelectorAll('.office-home .btn')].find((x) => x.textContent === 'Nova ilustração'), 6000, 'Nova ilustração')).click();
+      const B = (await waitFor(() => w2.querySelector('.studio').excEditor, 6000, 'editor do Vetor')).A; await waitFor(() => B.s?.vista.pronta, 4000, 'prancheta');
+      const VD = await import('../studio/vetor/doc.js'), VI = await import('../studio/vetor/io.js'), { COMANDOS: KV } = await import('../studio/vetor/comandos.js'), C = await import('../studio/caminho.js');
+      const o = VD.obj({ ...VD.AP, tipo: 'cam', subs: C.retangulo(100, 100, 200, 100), fill: '#3366cc', stroke: null }); B.inserir(o, 'o'); B.d.sel = [o.id]; B.mudouSel();
+      const rm = KV['object.envelope.makeWithMesh'].run(B); await (await waitFor(() => B.host.querySelector('.es-dlg .btn.primary'), 2000, 'malha')).click(); await rm;
+      const sel = () => VD.selecionados(B.d)[0]; assert(sel().ef.some((e) => e.id === 'envM' && e.v.p.length === 25) && B.casca.atual?.() !== 'x', 'malha 4×4');
+      const T = B.T.directSelection, p = (x, y) => ({ x, y, sx: 0, sy: 0, e: { shiftKey: false, altKey: false, metaKey: false } }); B.casca.usar('directSelection'); T.down(p(200, 100)); T.move(p(200, 60)); T.up(p(200, 60));
+      const g1 = C.limites(VD.geo(sel())); assert(Math.round(g1.y) === 60 && B.s.hist.l.at(-1).nome === 'Mover ponto da malha', `ponto da malha puxado: ${g1.y}`);
+      const ro = KV['object.envelope.options'].run(B); const fx = await waitFor(() => B.host.querySelector('.es-dlg input[type=range]'), 2000, 'opções'); fx.value = '5'; fx.dispatchEvent(new Event('input')); fx.dispatchEvent(new Event('change')); B.host.querySelector('.es-dlg .btn.primary').click(); await ro;
+      KV['object.envelope.editContents'].run(B); assert(KV['object.envelope.editContents'].ck(B) && Math.round(C.limites(VD.geo(sel())).y) === 100, 'conteúdo sem o envelope');
+      const re = [...VD.todos(VI.deSvg(VI.paraSvg(B.d)).camadas)].find((x) => x.ef?.some((e) => e.id === 'envM')); assert(re?.ef[0].v.p[2][1] === -0.4 && re.ef[0].v.fid === 5 && re.ef[0].cont, 'malha salva');
+      KV['object.envelope.editContents'].run(B); assert(!KV['object.envelope.editContents'].ck(B) && Math.round(C.limites(VD.geo(sel())).y) === 60, 'envelope de volta');
+      // tabulações
+      const t = VD.obj({ ...VD.AP, ...VD.TXT, tipo: 'texto', t: 'Item\tPreço\nCafé\t3,50\nPão\t12,00', fonte: 'Georgia', tam: 16, fill: '#000000', stroke: null, m: [1, 0, 0, 1, 60, 320] }); B.inserir(t, 't'); B.d.sel = [t.id]; B.mudouSel(); await espera(100);
+      assert(VD.linhas(t)[1].x === 36, 'parada padrão de meia polegada');
+      if (!KV['window.panel'].ck?.(B, { panel: 'tabs' })) KV['window.panel'].run(B, { panel: 'tabs' }); const x = await waitFor(() => B.host.querySelector('input[aria-label="Posição da nova parada (pt)"]'), 2000, 'painel Guias');
+      x.value = '200'; B.host.querySelector('select[aria-label="Alinhamento da nova parada"]').value = 'dec'; B.host.querySelector('button[aria-label="Adicionar parada de tabulação"]').click(); await espera(100);
+      const L = VD.linhas(sel()), cafe = L.find((l) => l.t === '3,50'); assert(sel().tabs?.[0].al === 'dec' && Math.abs(cafe.x + VD.linhas({ ...sel(), t: '3' })[0].w - 200) < 0.5, `vírgula na parada: ${cafe.x}`);
+      assert([...VD.todos(VI.deSvg(VI.paraSvg(B.d)).camadas)].some((q) => q.tabs?.[0]?.x === 200), 'tabulações salvas');
+      return 'malha 4×4 arrastada, fidelidade, conteúdo e envelope alternados e salvos; parada decimal alinha a vírgula';
+    } finally {
+      for (const x of [...document.querySelectorAll('#windows .win')].filter((x) => !antesDela.has(x))) {
+        x.querySelector('.win-ctl .c')?.click();
+        for (let k = 0; k < 20 && document.body.contains(x); k++) { const b = [...document.querySelectorAll('button')].find((y) => y.textContent.trim() === 'Fechar sem salvar'); if (b) b.click(); await sleep(100); }
+      }
+    }
+  });
   await step('Estúdio › comum: corretor do macOS, ação gravada e repetida, texto encadeado salvo e reaberto', async () => {
     const r = await invoke('studio_ortografia', { texto: 'Uma frase com erroo de digitaçao.', idioma: 'pt_BR' }), erradas = r.erros.map(([a, b]) => 'Uma frase com erroo de digitaçao.'.slice(a, a + b));
     assert(erradas.includes('erroo') && !erradas.includes('frase'), `corretor: ${JSON.stringify(erradas)}`); const sug = await invoke('studio_sugestoes', { palavra: 'erroo', idioma: 'pt_BR' }); assert(sug.includes('erro'), `sugestões: ${sug.slice(0, 5)}`);

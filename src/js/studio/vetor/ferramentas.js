@@ -11,6 +11,7 @@ import { ferramentas2 } from './ferramentas2.js';
 import { ferramentasMolde } from './ferramentas-molde.js';
 import { ferramentasPersp } from './ferramentas-persp.js';
 import { instalarCanto } from './canto.js';
+import { instalarMalhaEnv } from './envmalha.js';
 import { pixelSnap, curvar } from './comandos5.js';
 import { guiasGlifo } from './aocaminho.js';
 
@@ -173,7 +174,7 @@ export function criarFerramentas(A) {
   // ---------- texto
   function editar(o, p) {
     while (o.ant) { const a = D.achar(d(), o.ant)?.o; if (!a) break; o = a; }
-    fecharTexto(); sel([o]); const a = el('textarea', { class: 'es-editor-txt', 'data-editando': '1', spellcheck: 'false', 'aria-label': 'Texto' }); a.value = o.t; A.casca.palco.append(a); ed = { o, a, t0: o.t }; ligarCampo(a, A); a.addEventListener('input', () => { o.t = a.value; medir(); A.mudou(); }); medir(); a.focus(); if (!p) a.select(); void p;
+    fecharTexto(); sel([o]); const a = el('textarea', { class: 'es-editor-txt', 'data-editando': '1', spellcheck: 'false', 'aria-label': 'Texto' }); a.value = o.t; A.casca.palco.append(a); ed = { o, a, t0: o.t }; ligarCampo(a, A); a.addEventListener('input', () => { o.t = a.value; medir(); A.mudou(); }); a.addEventListener('keydown', (e) => { if (e.key === 'Tab' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); a.setRangeText('\t', a.selectionStart, a.selectionEnd, 'end'); a.dispatchEvent(new Event('input')); } }); medir(); a.focus(); if (!p) a.select(); void p;
   }
   function medir() { if (!ed) return; const { o, a } = ed, g0 = document.createElement('canvas').getContext('2d'); g0.font = D.css(o); const me = g0.measureText('Hg'), As = me.fontBoundingBoxAscent ?? o.tam * 0.95, De = me.fontBoundingBoxDescent ?? o.tam * 0.21, e = D.ent(o), l = D.linhas(o), b = D.caixaLocal(o), w = o.larg || b.w + o.tam, x = o.larg ? 0 : o.al === 'center' ? -w / 2 : o.al === 'right' ? -w : 0, y = (o.larg ? o.tam * 0.8 : 0) - ((e - As - De) / 2 + As), m = C.mult(A.palco.m(), C.mult(o.m || [1, 0, 0, 1, 0, 0], [1, 0, 0, 1, x, y])); Object.assign(a.style, { font: D.css(o), lineHeight: e + 'px', letterSpacing: (o.trk * o.tam) / 1000 + 'px', textAlign: o.al, width: w + 2 + 'px', height: Math.max(1, l.length) * e + 4 + 'px', transform: `matrix(${m.join(',')})`, writingMode: o.vert ? 'vertical-rl' : '', textOrientation: o.vert ? 'upright' : '', ...(o.vert ? { transform: `matrix(${C.mult(A.palco.m(), C.mult(o.m, [1, 0, 0, 1, b.x - (o.larg ? 0 : (e - b.w) / 2), b.y])).join(',')})`, width: Math.max(b.w, e) + 'px', height: b.h + o.tam * 2 + 'px' } : {}), color: 'transparent', caretColor: 'var(--accent)', whiteSpace: o.larg ? 'pre-wrap' : 'pre', left: 0, top: 0 }); }
   function fecharTexto() { if (!ed) return; const { o, a, t0 } = ed; ed = null; a.remove(); if (!o.t.trim()) { D.remover(d(), [o.id]); A.mudouSel(); A.mudou(); if (t0) A.registrar('Excluir texto'); } else if (o.t !== t0) { if (o.din) curvar(o, o.din.p, o.din.k); A.registrar('Texto'); } A.palco.pedir(); } A.editandoTexto = () => ed; A.medirEd = medir;
@@ -188,7 +189,7 @@ export function criarFerramentas(A) {
   A.mudarTexto = (x) => { Object.assign(A.tx, x); const l = folhas().filter((o) => o.tipo === 'texto'); for (const o of l) Object.assign(o, x); if (l.length) { medir(); A.mudou(); A.registrar('Texto'); } A.casca.atualizar(); };
 
   const P0 = { fill: 'Preenchimento', stroke: 'Traçado' };
-  instalarCanto(A, T, { camSel, chv });
+  instalarCanto(A, T, { camSel, chv }); instalarMalhaEnv(A, T, { camSel });
   return {
     atual: () => id(), cancelar() { fecharTexto(); A.aoCancelar?.(); if (g?.o && Array.isArray(g.o) && g.o[0]) { voltar(g.o); A.mudou(); } g = null; linhasS = []; A.dica = null; }, editar, pontos: () => camSel(),
     trocar(n, a) { fecharTexto(); A.aoCancelar?.(); at = n; tmp = null; g = null; A.reg = null; A.hov = null; if (n !== a && !['pen', 'curvature', 'hand', 'zoom'].includes(n)) A.pena = null; if (!TR[n]) A.ori = null; if (n !== 'measure') A.med = null; if (!['directSelection', 'pen', 'anchorPoint', 'addAnchor', 'deleteAnchor', 'lasso', 'hand', 'zoom'].includes(n)) A.pts = null; },

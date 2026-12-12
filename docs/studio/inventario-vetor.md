@@ -2,7 +2,7 @@
 
 Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à mão.
 
-- Menus: 659 itens: 618 feitos, 21 parciais, 20 faltam; 60 fora do produto (não aparecem; decisão #163).
+- Menus: 659 itens: 622 feitos, 22 parciais, 15 faltam; 60 fora do produto (não aparecem; decisão #163).
 - Ferramentas: 60 de 60.
 
 ✓ feito · ◐ parcial (a observação diz o que falta) · “·” falta (aparece no menu, desabilitado) · “–” fora do produto (não aparece no menu; a observação diz por quê)
@@ -259,13 +259,13 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Mesclar › Inverter da Frente para Trás |  |  |
 | ◐ | Distorção de Envelope › Criar com Distorção… | ⌥⇧⌘W | Cada caminho é distorcido na própria caixa. |
 | ✓ | Distorção de Envelope › Redefinir com Distorção… |  |  |
-| · | Distorção de Envelope › Criar com Malha… | ⌥⌘M |  |
-| · | Distorção de Envelope › Redefinir com Malha… |  |  |
+| ◐ | Distorção de Envelope › Criar com Malha… | ⌥⌘M | Cada caminho ganha a própria malha. |
+| ✓ | Distorção de Envelope › Redefinir com Malha… |  |  |
 | ✓ | Distorção de Envelope › Criar com Objeto Superior | ⌥⌘C |  |
 | ✓ | Distorção de Envelope › Liberar |  |  |
-| · | Distorção de Envelope › Opções do Envelope… |  |  |
+| ✓ | Distorção de Envelope › Opções do Envelope… |  |  |
 | ✓ | Distorção de Envelope › Expandir |  |  |
-| · | Distorção de Envelope › Editar Conteúdo |  |  |
+| ✓ | Distorção de Envelope › Editar Conteúdo |  |  |
 | ✓ | Perspectiva › Anexar ao Plano Ativo |  |  |
 | ✓ | Perspectiva › Liberar com Perspectiva |  |  |
 | · | Perspectiva › Mover Plano para Corresponder ao Objeto |  |  |
@@ -763,7 +763,7 @@ Gerado por `node tools/studio-inventario.mjs` a partir do código. Não edite à
 | ✓ | Texto › Estilos de Caractere |  |  |
 | ✓ | Texto › Estilos de Parágrafo |  |  |
 | ✓ | Texto › Glifos |  |  |
-| · | Texto › Guias | ⇧⌘T |  |
+| ✓ | Texto › Guias | ⇧⌘T |  |
 | ✓ | Texto › OpenType | ⌥⇧⌘T |  |
 | ✓ | Texto › Parágrafo | ⌥⌘T |  |
 | ✓ | Traçado | ⌘F10 |  |

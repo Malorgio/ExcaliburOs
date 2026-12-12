@@ -308,3 +308,6 @@ Auditoria e tokens em `docs/design/AUDITORIA-UI-2026-12.md` (aprovada pelo Felip
 
 **Estúdio mais fiel, oitava leva** (decisão #209, 2026-12-12): mais 7 itens do Vetor — Entrelaçar (criar, editar, liberar), Inflar 3D, painéis 3D e Materiais e Opções de padrão, Alinhamento de margem óptica. Faltam Foto 9, Vetor 20, Página 4. Autoteste: etapa "Estúdio › oitava leva".
 **Tor embutido** (decisão #210, 2026-12-12): o `tools/empacotar.sh` põe o Tor e as quatro bibliotecas dele dentro do Excalibur.app; o Escudo Tor usa o embutido primeiro e o do sistema só como reserva. A tela de Privacidade diz de onde vem o Tor. Só arm64; atualizar exige empacotar de novo.
+
+
+**Estúdio mais fiel, nona leva** (decisão #211, 2026-12-12): mais 5 itens do Vetor — envelope com malha (criar e redefinir, pontos arrastados com a Seleção direta), Opções do envelope, Editar conteúdo e o painel Guias de tabulação. Faltam Foto 9, Vetor 15, Página 4. Autoteste: etapa "Estúdio › nona leva".
