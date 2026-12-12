@@ -1,0 +1,43 @@
+# Publica o site de distribuição (site/) no GitHub Pages a cada push na main (decisão #199).
+# Monta o catálogo e o protótipo navegável antes, porque site/proto/ e site/catalogo.json vêm de src/ e apps/.
+# Para ativar uma vez: Settings → Pages → Source: GitHub Actions.
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'src/**', 'apps/**', 'shell/**', 'tools/apps-catalogo.mjs', 'tools/site-prototipo.mjs', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Conferir donos dos arquivos
+        run: node tools/apps-catalogo.mjs verificar
+      - name: Gerar catálogo e protótipo
+        run: |
+          node tools/apps-catalogo.mjs catalogo
+          node tools/site-prototipo.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
