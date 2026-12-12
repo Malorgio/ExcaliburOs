@@ -2,20 +2,18 @@
 // barra lateral com busca, Biblioteca e Coleções, cartão "continuar lendo"; grade ou lista de capas). Leitor de EPUB paginado
 // (tema, fonte, tamanho, margens), sumário, destaques e notas (exportáveis para as Notas). Os livros ficam onde estão.
 // O capítulo chega do Rust já limpo (src-tauri/src/livreiro.rs) e roda num iframe SEM scripts, com CSP sem rede.
-import { invoke, arquivoSrc, pdfBlobSrc } from '../api.js';
+import { invoke, arquivoSrc, pdfBlobSrc, pickFile, pickFiles, pickFolder } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox, ask, overlayHooks, encolhivel, ladoEncolhido } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import { share } from '../share.js';
 import { SECOES, STATUS, ORDENS, filtrar, ordenar, contagens, continuar, tituloSecao, concluido } from './livreiro-core.js';
 import { iconBtn } from '../icons.js';
 
-const T = window.__TAURI__;
 const PREFS = 'excalibur.livreiro.prefs'; // só preferências de leitura (conveniência)
 const THEMES = { branco: ['#ffffff', '#1b1b1b', '#6b6b6b'], sepia: ['#f4ecd8', '#5b4636', '#8a7660'], escuro: ['#121212', '#d6d6d6', '#8a8a8a'] };
 const FONTS = { serif: 'Iowan Old Style, Georgia, "Times New Roman", serif', sans: '-apple-system, "Helvetica Neue", Arial, sans-serif' };
 const HL = { amarelo: '#fde68a', azul: '#bfdbfe', rosa: '#fbcfe8', laranja: '#fed7aa' };
 const loadPrefs = () => { try { return { theme: 'branco', font: 'serif', size: 19, margin: 48, line: 1.55, ...JSON.parse(localStorage.getItem(PREFS) || '{}') }; } catch { return { theme: 'branco', font: 'serif', size: 19, margin: 48, line: 1.55 }; } };
-const hue = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 const ESTANTE = 'excalibur.livreiro.estante'; // só preferências de exibição (conveniência)
 const loadEstante = () => { try { return { view: 'grade', sort: 'recent', status: 'todos', bibAberta: true, colAberta: true, ...JSON.parse(localStorage.getItem(ESTANTE) || '{}') }; } catch { return { view: 'grade', sort: 'recent', status: 'todos', bibAberta: true, colAberta: true }; } };
 // ícones da estante (SVG estático, grade 24, traço 1.6)
@@ -53,6 +51,8 @@ export async function mount(root, ctx) {
     if (S.secao.startsWith('c:') && !S.colecoes.includes(S.secao.slice(2))) S.secao = 'todos';
     if (!S.book) paintShelf();
   }
+  /** Livros que entraram sem capa (PDF, ou EPUB que não a declara): procura uma vez cada um e mostra quando achar. */
+  const buscarCapas = () => invoke('lv_capas').then((n) => { if (n && box.isConnected) loadBooks(); }).catch(() => {});
   async function addPaths(paths) {
     if (!paths?.length) return;
     toast(`Adicionando ${paths.length} arquivo(s)…`);
@@ -63,8 +63,8 @@ export async function mount(root, ctx) {
   const importar = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
     popMenu(r.left, r.bottom + 4, [
-      { label: 'Livros e documentos (EPUB, PDF)…', action: async () => { const p = await T.dialog.open({ multiple: true, filters: [{ name: 'Livros', extensions: ['epub', 'pdf'] }] }).catch(() => null); addPaths(Array.isArray(p) ? p : p ? [p] : []); } },
-      { label: 'Todos de uma pasta…', action: async () => { const d = await T.dialog.open({ directory: true }).catch(() => null); if (d) addPaths(await call('lv_scan', { dir: d })); } },
+      { label: 'Livros e documentos (EPUB, PDF)…', action: async () => { const p = await pickFiles([{ name: 'Livros', extensions: ['epub', 'pdf'] }]).catch(() => null); addPaths(Array.isArray(p) ? p : p ? [p] : []); } },
+      { label: 'Todos de uma pasta…', action: async () => { const d = await pickFolder().catch(() => null); if (d) addPaths(await call('lv_scan', { dir: d })); } },
     ]);
   };
   const setColecao = async (b, nome) => { await call('lv_update', { id: b.id, patch: { collection: nome } }); loadBooks(); };
@@ -75,8 +75,8 @@ export async function mount(root, ctx) {
   };
 
   // ---------- estante
-  const capa = (b) => (b.cover ? el('img', { src: b.cover, alt: '', loading: 'lazy' })
-    : el('div', { class: 'lv-gen', style: `--h:${hue(b.title)}` }, el('strong', { text: b.title }), el('span', { text: b.author || '' })));
+  const capa = (b, mini = false) => (b.cover ? el('img', { src: b.cover, alt: '', loading: 'lazy' })
+    : mini ? el('div', { class: 'lv-gen mini' }, svgEl(LI.livro)) : el('div', { class: 'lv-gen' }, el('strong', { text: b.title }), el('span', { text: b.author || '' })));
   const abrir = (b) => (b.missing ? toast('O arquivo deste livro não está mais no lugar. Remova da biblioteca ou devolva o arquivo.', true) : openBook(b));
   const estado = (b) => (concluido(b) ? el('span', { class: 'lv-st ok', title: 'Concluído' }, svgEl(LI.ok), el('span', { text: 'Concluído' }))
     : b.progress > 0 ? el('span', { class: 'lv-st', title: `${Math.round(b.progress * 100)}% lido` }, el('span', { class: 'lv-prog' }, el('i', { style: `width:${Math.round(b.progress * 100)}%` })), el('span', { text: `${Math.round(b.progress * 100)}%` }))
@@ -91,7 +91,7 @@ export async function mount(root, ctx) {
   function bookRow(b) {
     return el('button', { class: 'lv-row' + (b.missing ? ' missing' : ''), role: 'row', draggable: 'true', onclick: () => abrir(b), oncontextmenu: (e) => { e.preventDefault(); bookMenu(e, b); },
       ondragstart: (e) => { e.dataTransfer.setData('text/x-lv-book', String(b.id)); e.dataTransfer.effectAllowed = 'move'; } },
-    el('span', { class: 'lv-row-capa' }, capa(b)),
+    el('span', { class: 'lv-row-capa' }, capa(b, true)),
     el('span', { class: 'lv-row-tit' }, el('strong', { text: b.title }), el('span', { class: 'muted', text: b.author || '—' })),
     el('span', { class: 'muted lv-row-col', text: b.collection || '' }),
     el('span', { class: 'muted lv-row-fmt', text: b.format.toUpperCase() }),
@@ -111,6 +111,10 @@ export async function mount(root, ctx) {
         const a = await ask('Autor', { value: b.author }); if (a == null) return;
         await call('lv_update', { id: b.id, patch: { title: t, author: a } }); loadBooks();
       } },
+      { label: 'Capa', items: [
+        { label: 'Escolher imagem…', action: async () => { const p = await pickFile([{ name: 'Imagens', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'] }]).catch(() => null); if (p) { await call('lv_capa', { id: b.id, path: p }); loadBooks(); } } },
+        { label: 'Usar a do arquivo', disabled: b.missing, action: async () => { await call('lv_capa', { id: b.id, path: null }); loadBooks(); } },
+      ] },
       { label: concluido(b) ? 'Marcar como não lido' : 'Marcar como concluído', action: async () => { await call('lv_update', { id: b.id, patch: { progress: concluido(b) ? 0 : 1 } }); loadBooks(); } },
       { label: 'Mostrar no Acervo', action: () => ctx.openApp('files', { payload: { path: b.path.replace(/\/[^/]+$/, '') } }) },
       'sep',
@@ -154,7 +158,7 @@ export async function mount(root, ctx) {
           el('button', { class: 'lv-nav nova', onclick: () => novaColecao() }, svgEl(LI.mais), el('span', { class: 't', text: 'Nova coleção' })),
           ...Object.keys(cont.colecoes).sort((a, b) => a.localeCompare(b, 'pt-BR')).map((c) => nav('c:' + c, LI.colecao, c, cont.colecoes[c], dropColecao(c))))),
       ultimo ? el('button', { class: 'lv-ultimo', title: 'Continuar lendo', onclick: () => abrir(ultimo) },
-        el('span', { class: 'lv-ultimo-capa' }, capa(ultimo)),
+        el('span', { class: 'lv-ultimo-capa' }, capa(ultimo, true)),
         el('span', { class: 'lv-ultimo-txt' }, el('strong', { text: ultimo.title }), el('span', { class: 'muted', text: ultimo.author || `${Math.round(ultimo.progress * 100)}% lido` }))) : null),
       'livreiro', 'a biblioteca', { icones: true, aoMudar: () => paintShelf() }); // decisão #132
 
@@ -378,6 +382,7 @@ export async function mount(root, ctx) {
 
   inst = { reload: loadBooks, openBook: (id) => { const b = S.books.find((x) => x.id === id); if (b) openBook(b); }, addPaths, soltarPdf };
   await loadBooks();
+  buscarCapas();
   const p = ctx.payload?.path;
   if (p && /\.(epub|pdf)$/i.test(p)) await addPaths([p]);
 }

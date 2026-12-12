@@ -157,6 +157,73 @@ fn dir_of(p: &str) -> String {
     p.rsplit_once('/').map(|(d, _)| d.to_string()).unwrap_or_default()
 }
 
+/// Imagem que o app sabe mostrar (o conteúdo manda, não o tipo declarado).
+fn e_imagem(b: &[u8]) -> bool {
+    image::guess_format(b).is_ok_and(|f| f.can_read())
+}
+
+/// Muitos EPUB não declaram a capa direito. Na ordem: imagem chamada "cover"/"capa", a página indicada como capa no guia,
+/// as três primeiras páginas do livro e, por fim, a maior imagem do arquivo. Enfeites pequenos (< 8 KB) não contam.
+fn capa_provavel<R: std::io::Read + std::io::Seek>(z: &mut zip::ZipArchive<R>, opf: &Node, items: &HashMap<String, (String, String, String)>, base: &str) -> Option<Vec<u8>> {
+    let mut imgs: Vec<&String> = items.iter().filter(|(_, v)| v.1.starts_with("image/")).map(|(_, v)| &v.0).collect();
+    imgs.sort();
+    let nomes = items.iter().filter(|(id, v)| {
+        let n = format!("{} {}", id, v.0.rsplit('/').next().unwrap_or("")).to_lowercase();
+        v.1.starts_with("image/") && (n.contains("cover") || n.contains("capa"))
+    });
+    let mut nomes: Vec<&String> = nomes.map(|(_, v)| &v.0).collect();
+    nomes.sort_by_key(|h| (h.len(), h.to_string()));
+    for h in nomes {
+        if let Some(b) = read_entry(z, h).filter(|b| e_imagem(b)) {
+            return Some(b);
+        }
+    }
+    let guia = opf.all("reference").into_iter().filter(|r| r.attrs.get("type").is_some_and(|t| t.eq_ignore_ascii_case("cover"))).filter_map(|r| r.attrs.get("href")).map(|h| join_zip(base, h));
+    let inicio = opf.all("itemref").into_iter().filter_map(|r| r.attrs.get("idref").and_then(|id| items.get(id))).map(|v| v.0.clone()).take(3);
+    for pag in guia.chain(inicio).collect::<Vec<_>>() {
+        let Some(raw) = read_entry(z, &pag) else { continue };
+        let n = parse_xml(&String::from_utf8_lossy(&raw));
+        let fontes = n.all("img").into_iter().filter_map(|i| i.attrs.get("src").cloned());
+        let svg = n.all("image").into_iter().filter_map(|i| i.attrs.get("href").or_else(|| i.attrs.get("xlink:href")).cloned());
+        for src in fontes.chain(svg).collect::<Vec<_>>() {
+            if let Some(b) = read_entry(z, &join_zip(&dir_of(&pag), &src)).filter(|b| b.len() >= 8 * 1024 && e_imagem(b)) {
+                return Some(b);
+            }
+        }
+    }
+    let maior = imgs.into_iter().filter_map(|h| z.by_name(h).ok().map(|f| (f.size(), h.clone()))).filter(|(t, _)| *t >= 8 * 1024).max()?;
+    read_entry(z, &maior.1).filter(|b| e_imagem(b))
+}
+
+/// Primeira página do PDF, desenhada pelo próprio macOS sobre papel branco. Nos outros sistemas ainda não há quem desenhe.
+#[cfg(target_os = "macos")]
+fn capa_do_pdf(p: &Path) -> Option<Vec<u8>> {
+    use objc2::AnyThread;
+    use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep, NSImage};
+    use objc2_foundation::{NSDictionary, NSString};
+    let png = objc2::rc::autoreleasepool(|_| {
+        let img = NSImage::initWithContentsOfFile(NSImage::alloc(), &NSString::from_str(&p.to_string_lossy()))?;
+        let rep = NSBitmapImageRep::imageRepWithData(&*img.TIFFRepresentation()?)?;
+        // SAFETY: dicionário de propriedades vazio é aceito para PNG.
+        unsafe { rep.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) }.map(|d| d.to_vec())
+    })?;
+    let mut im = image::load_from_memory(&png).ok()?.to_rgba8();
+    for px in im.pixels_mut() {
+        let a = px[3] as u16;
+        for c in 0..3 {
+            px[c] = ((px[c] as u16 * a + 255 * (255 - a)) / 255) as u8;
+        }
+        px[3] = 255;
+    }
+    let mut out = Vec::new();
+    image::DynamicImage::ImageRgba8(im).write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png).ok()?;
+    Some(out)
+}
+#[cfg(not(target_os = "macos"))]
+fn capa_do_pdf(_: &Path) -> Option<Vec<u8>> {
+    None
+}
+
 pub fn open_epub(bytes: &[u8]) -> Result<Epub, String> {
     let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|_| "Arquivo EPUB inválido.".to_string())?;
     let container = read_entry(&mut z, "META-INF/container.xml").ok_or("EPUB sem META-INF/container.xml.")?;
@@ -179,6 +246,7 @@ pub fn open_epub(bytes: &[u8]) -> Result<Epub, String> {
         opf.all("meta").into_iter().find(|m| m.attrs.get("name").map(String::as_str) == Some("cover")).and_then(|m| m.attrs.get("content").cloned())
     });
     let cover = cover_id.and_then(|id| items.get(&id).cloned()).filter(|(_, mt, _)| mt.starts_with("image/")).and_then(|(h, _, _)| read_entry(&mut z, &h));
+    let cover = cover.filter(|b| e_imagem(b)).or_else(|| capa_provavel(&mut z, &opf, &items, &base));
     // sumário (nav.xhtml do EPUB3 ou toc.ncx do EPUB2): href → título
     let mut toc: HashMap<String, String> = HashMap::new();
     if let Some((nav, _, _)) = items.values().find(|v| v.2.split_whitespace().any(|p| p == "nav")).cloned() {
@@ -383,7 +451,7 @@ pub(crate) fn describe(p: &Path) -> Result<Described, String> {
             if &head != b"%PDF-" {
                 return Err("O arquivo não parece ser um PDF.".into());
             }
-            Ok(("pdf".into(), stem.trim().to_string(), String::new(), None, 0))
+            Ok(("pdf".into(), stem.trim().to_string(), String::new(), capa_do_pdf(p).as_deref().and_then(thumb), 0))
         }
         _ => Err("O Livreiro abre EPUB e PDF.".into()),
     }
@@ -488,6 +556,41 @@ pub fn lv_update(app: AppHandle, id: i64, patch: BookPatch) -> Result<(), String
         }
         Ok(())
     })
+}
+
+/// Procura a capa dos livros que entraram sem ela (PDF, ou EPUB que não a declara). Cada livro é tentado uma vez: quem não
+/// tem imagem fica com a capa vazia (zero bytes) e não é lido de novo. Devolve quantas capas apareceram.
+#[tauri::command]
+pub async fn lv_capas(app: AppHandle) -> Result<usize, String> {
+    let faltam: Vec<(i64, String)> = with(&app, |c| c.prepare("SELECT id, path FROM lv_books WHERE cover IS NULL")?.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect())?;
+    let mut n = 0;
+    for (id, path) in faltam {
+        let Ok(p) = crate::files::scoped(&path) else { continue }; // fora do lugar agora: tenta de novo quando voltar
+        let capa = tauri::async_runtime::spawn_blocking(move || describe(&p).ok().and_then(|d| d.3)).await.map_err(|e| e.to_string())?;
+        n += usize::from(capa.is_some());
+        with(&app, |c| c.execute("UPDATE lv_books SET cover=?2 WHERE id=?1 AND cover IS NULL", params![id, capa.unwrap_or_default()]))?;
+    }
+    Ok(n)
+}
+
+/// Troca a capa por uma imagem escolhida; sem `path`, volta à do arquivo.
+#[tauri::command]
+pub async fn lv_capa(app: AppHandle, id: i64, path: Option<String>) -> Result<(), String> {
+    let capa = match path {
+        Some(i) => {
+            let i = crate::files::scoped(&i)?;
+            if std::fs::metadata(&i).map_err(|e| e.to_string())?.len() > 40 * 1024 * 1024 {
+                return Err("Imagem grande demais (limite de 40 MB).".into());
+            }
+            let b = std::fs::read(&i).map_err(|e| e.to_string())?;
+            Some(thumb(&b).ok_or("Não consegui ler esta imagem.")?)
+        }
+        None => {
+            let p = book_path(&app, id)?;
+            tauri::async_runtime::spawn_blocking(move || describe(&p)).await.map_err(|e| e.to_string())??.3
+        }
+    };
+    with(&app, |c| c.execute("UPDATE lv_books SET cover=?2 WHERE id=?1", params![id, capa.unwrap_or_default()]).map(|_| ()))
 }
 
 /// Tira da biblioteca (o arquivo não é apagado).
@@ -686,6 +789,53 @@ mod tests {
     }
 
     #[test]
+    fn capa_nao_declarada() {
+        let mut img = image::RgbImage::new(120, 180);
+        for (x, y, p) in img.enumerate_pixels_mut() {
+            *p = image::Rgb([((x * 7) ^ (y * 13)) as u8, (x * y) as u8, (x + y * 3) as u8]);
+        }
+        let mut png = Vec::new();
+        image::DynamicImage::ImageRgb8(img).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
+        assert!(png.len() > 8 * 1024);
+        // a capa só aparece como imagem da primeira página, por <img> ou por <svg><image xlink:href>
+        for cap in [&br#"<html><body><img src="img/a.png"/></body></html>"#[..], br#"<html><body><svg><image xlink:href="img/a.png"/></svg></body></html>"#] {
+            assert_eq!(open_epub(&epub_minimo(cap, &png)).unwrap().cover.as_deref(), Some(&png[..]));
+        }
+        assert!(open_epub(&epub_minimo(b"<html><body><p>a</p></body></html>", &png)).unwrap().cover.is_none());
+        // enfeite pequeno não vira capa
+        let mut pequena = Vec::new();
+        image::DynamicImage::ImageRgb8(image::RgbImage::new(8, 8)).write_to(&mut std::io::Cursor::new(&mut pequena), image::ImageFormat::Png).unwrap();
+        assert!(open_epub(&epub_minimo(br#"<html><body><img src="img/a.png"/></body></html>"#, &pequena)).unwrap().cover.is_none());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn capa_do_pdf_e_a_primeira_pagina() {
+        // página A5 com metade de cima preta
+        let corpo = "0 0 0 rg 0 298 420 297 re f";
+        let mut pdf = String::from("%PDF-1.4\n");
+        let mut pos = Vec::new();
+        for o in ["<</Type/Catalog/Pages 2 0 R>>".to_string(), "<</Type/Pages/Kids[3 0 R]/Count 1>>".into(), "<</Type/Page/Parent 2 0 R/MediaBox[0 0 420 595]/Contents 4 0 R>>".into(), format!("<</Length {}>>stream\n{corpo}\nendstream", corpo.len())] {
+            pos.push(pdf.len());
+            pdf += &format!("{} 0 obj{o}endobj\n", pos.len());
+        }
+        let x = pdf.len();
+        pdf += "xref\n0 5\n0000000000 65535 f \n";
+        for p in pos {
+            pdf += &format!("{p:010} 00000 n \n");
+        }
+        pdf += &format!("trailer<</Size 5/Root 1 0 R>>startxref\n{x}\n%%EOF");
+        let arq = std::env::temp_dir().join(format!("exc-capa-{}.pdf", std::process::id()));
+        std::fs::write(&arq, pdf).unwrap();
+        let capa = describe(&arq).unwrap().3.expect("capa do PDF");
+        let _ = std::fs::remove_file(&arq);
+        let im = image::load_from_memory(&capa).unwrap().to_rgb8();
+        let (w, h) = im.dimensions();
+        assert!(h > w, "{w}x{h}");
+        assert!(im.get_pixel(w / 2, h / 4)[0] < 40 && im.get_pixel(w / 2, h * 3 / 4)[0] > 220, "preto em cima, papel branco embaixo");
+    }
+
+    #[test]
     fn capitulo_seguro() {
         let b = sample_epub();
         let e = open_epub(&b).unwrap();
@@ -731,7 +881,7 @@ mod tests {
         // 2400x1800 com ruído: o PNG passa de alguns MB e precisa chegar à tela reduzido
         let mut img = image::RgbImage::new(2400, 1800);
         for (x, y, p) in img.enumerate_pixels_mut() {
-            *p = image::Rgb([(x * 7 ^ y * 13) as u8, (x * y) as u8, (x + y * 3) as u8]);
+            *p = image::Rgb([((x * 7) ^ (y * 13)) as u8, (x * y) as u8, (x + y * 3) as u8]);
         }
         let mut png = Vec::new();
         image::DynamicImage::ImageRgb8(img).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
