@@ -69,3 +69,5 @@
 .tv-btn:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 2px; }
 .tv-ring { position: absolute; right: 16px; top: 14px; z-index: 5; display: flex; align-items: center; gap: 10px; width: min(420px, calc(100% - 32px)); padding: 12px 14px; border-radius: 14px; background: var(--card, var(--s1)); border: 1px solid var(--border); box-shadow: var(--shadow-modal); animation: tvring 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .tv-ring { animation: none; } }
+/* vindo de components.css para sair do boot (decisão #206) */
+@keyframes tvring { 50% { box-shadow: 0 14px 40px rgba(0,0,0,.35), 0 0 0 4px color-mix(in srgb, var(--ac) 35%, transparent); } }

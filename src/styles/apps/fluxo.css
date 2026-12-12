@@ -128,3 +128,11 @@
 .fxq-opcao:hover { filter: brightness(.9); } .fxq-opcao.on { outline: 2px solid var(--ac-text); outline-offset: 1px; }
 .fxq-gaveta { position: absolute; top: 0; right: 0; bottom: 0; z-index: 35; width: 320px; max-width: 100%; background: var(--s1); border-left: 1px solid var(--border); box-shadow: -8px 0 24px rgba(0,0,0,.25); padding: 4px 14px 14px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
 @container (max-width: 640px) { .fxq-lado { display: none; } }
+/* vindo de components.css para sair do boot (decisão #206) */
+.fluxo { display: flex; height: 100%; }
+.fc-meta { display: flex; gap: 10px; font-size: 11px; margin-top: 4px; }
+.fluxo-modal { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.35); z-index: 5; }
+.fluxo { position: relative; } .fluxo:focus { outline: none; }
+.fx-c-verde { --fx: #4bce97; } .fx-c-amarelo { --fx: #f5cd47; } .fx-c-laranja { --fx: #fea362; } .fx-c-vermelho { --fx: #f87168; } .fx-c-roxo { --fx: #9f8fef; }
+.fx-c-azul { --fx: #579dff; } .fx-c-celeste { --fx: #6cc3e0; } .fx-c-lima { --fx: #94c748; } .fx-c-rosa { --fx: #e774bb; } .fx-c-preto { --fx: #8590a2; }
+.fx-bitem { display: flex !important; align-items: center; gap: 8px; } .fx-bdot { width: 14px; height: 14px; border-radius: 3px; background: var(--fx, var(--s2)); flex: none; } .fx-bdot.none { background: var(--s2); border: 1px solid var(--border); }

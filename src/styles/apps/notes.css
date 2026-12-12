@@ -10,3 +10,10 @@
 .nt-nova { width: 100%; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; } .nt-nova .nt-ico { color: inherit; }
 /* rótulos de seção da coluna (#184): metadado da escala, alinhados ao ícone dos itens (padding 10 do item) */
 .notas-secao { padding: 16px 10px 6px; }
+/* vindo de components.css para sair do boot (decisão #206) */
+.notes { display: grid; grid-template-columns: 200px 260px 1fr; height: 100%; }
+.notes > div { min-height: 0; overflow: auto; border-right: 1px solid var(--border); padding: 10px; }
+.notes .side { background: var(--panel); } .notes .editor { padding: 0; display: flex; flex-direction: column; border-right: 0; }
+/* Notas: três colunas viram duas e depois uma (a lista de pastas some primeiro, o editor fica) */
+@container (max-width: 760px) { .notes { grid-template-columns: 0 220px 1fr; } .notes > .side { padding: 0; overflow: hidden; border: 0; } }
+@container (max-width: 520px) { .notes { grid-template-columns: 0 0 1fr; } .notes > div:nth-child(2) { padding: 0; overflow: hidden; border: 0; } }

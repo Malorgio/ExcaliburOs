@@ -63,3 +63,5 @@
 .rp-ok { font-size: 12px; color: #2fa36b; }
 .rp-dlg .hm-tabs .chip { height: 28px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; }
 .rp-dlg .hm-tabs .chip.on { background: var(--ac-fill); border-color: var(--ac-fill); color: var(--ac-fill-ink); }
+/* vindo de components.css para sair do boot (decisão #206) */
+@keyframes rpspin { to { transform: rotate(360deg); } }

@@ -21,10 +21,12 @@ test('CSS por app: todo arquivo existe, todo id é um app do registro e nada dis
   }
 });
 
-test('CSS do boot abaixo de 40 KB (meta do Marco 1)', () => {
+// Meta do Marco 1 era 40 KB; a camada de componentes do padrão visual (#154) é compartilhada e precisa estar no boot.
+// O que era de um app só saiu na decisão #206; esta trava impede o boot de voltar a crescer.
+test('CSS do boot abaixo de 48 KB (decisão #206)', () => {
   const index = readFileSync(raiz + 'index.html', 'utf8');
   const total = [...index.matchAll(/href="(styles\/[\w-]+\.css)"/g)].reduce((s, [, f]) => s + readFileSync(raiz + f).length, 0);
-  assert.ok(total < 40 * 1024, `boot com ${(total / 1024).toFixed(1)} KB de CSS`);
+  assert.ok(total < 48 * 1024, `boot com ${(total / 1024).toFixed(1)} KB de CSS`);
 });
 
 test('todo usarCss() do código aponta para um arquivo que existe', async () => {

@@ -152,7 +152,8 @@ Sem teste unitário: `browser.rs`, `chat.rs`, `tor.rs` (só o teste ao vivo igno
    ou, no mínimo, intervalo de 60 s, pausar com a janela sem foco e tirar o `system_profiler` (o mais caro) do ciclo.
    Juntar `get_stats` e `tray_status` num só `tick`.
 3. **CSS por app.** Deixar no boot só `tokens`, `desktop`, `windows`, `dock` e o comum de `components`; cada app injeta a
-   própria folha no `mount` (como o Hub). Meta: < 40 KB de CSS no boot.
+   própria folha no `mount` (como o Hub). Meta: < 40 KB de CSS no boot. **Revista na decisão #206:** com a camada de
+   componentes do padrão visual (#154) no boot, o mínimo medido é 47,3 KB; a trava passou a 48 KB.
 4. **Escopo do asset protocol mínimo** (segurança §3.1) e capabilities `opener`/`dialog` específicas.
 5. **CI no GitHub** (não existe `.github/`): clippy, `cargo test`, `node --test`, `check-invokes` e o build `--no-default-features`
    a cada push, medindo o tamanho do binário (hoje 14,6 MB) para nenhuma mudança inflar a suíte sem ninguém ver.

@@ -1,7 +1,7 @@
 // "Exportar como": converte conteúdo local para formatos abertos, sem rede. Hoje parte de Markdown
 // (Notas e respostas da Nova); o .docx usa o mesmo motor do Escritório › Documento (doc-model + documento.rs).
 import { invoke, pickSave } from './api.js';
-import { toast, errMsg } from './util.js';
+import { toast, errMsg, usarCss } from './util.js';
 import { renderMarkdown } from './md.js';
 import { readDoc } from './office/doc-model.js';
 
@@ -43,6 +43,7 @@ async function savePath(name, ext, label) {
 
 /** Imprime HTML (já escapado) numa folha A4 do Documento; no diálogo do macOS: PDF › Salvar como PDF. */
 export async function printHtml(html) {
+  await usarCss('folha'); // a folha A4 só carrega quando alguém imprime (decisão #206)
   const paper = document.createElement('div');
   paper.className = 'doc-paper print-target export-print';
   paper.innerHTML = html; // saída do renderMarkdown (escapada) — exceção prevista no CLAUDE.md

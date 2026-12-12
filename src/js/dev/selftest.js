@@ -3612,7 +3612,7 @@ export async function runLeakScenarios() {
     const salvar = async (title, start, end) => criados.push(await invoke('agenda_event_save', { event: { id: 0, title, start, end, all_day: false, location: '', notes: '', color: '', remind: -1, freq: '', until: '' } }));
     for (let k = 1; k <= 4; k++) { // 4 segundas e 3 quartas para trás: "Planejamento núcleo" e "1:1 com Bruna Núcleo"
       const s2 = new Date(seg); s2.setDate(s2.getDate() - 7 * k);
-      await salvar('Planejamento núcleo', ymd(s2) + 'T09:00', ymd(s2) + 'T10:00');
+      await salvar('Planejamento núcleo', ymd(s2) + 'T10:30', ymd(s2) + 'T11:30'); // 9h já tem o "Daily do time" diário da etapa da Agenda
       if (k <= 3) { const q4 = new Date(s2); q4.setDate(q4.getDate() + 2); await salvar('1:1 com Bruna Núcleo', ymd(q4) + 'T15:00', ymd(q4) + 'T15:30'); }
     }
     const qua = new Date(seg); qua.setDate(qua.getDate() + 2);
@@ -3639,7 +3639,7 @@ export async function runLeakScenarios() {
     assert(pedidos.join() === 'criar_varios,executar_script', `confirmações: ${pedidos}`);
     const semana = await invoke('agenda_range', { from: ymd(seg) + 'T00:00', to: ymd(new Date(seg.getTime() + 7 * 864e5)) + 'T00:00' });
     const plan = semana.find((o) => o.title === 'Planejamento núcleo'), um = semana.find((o) => o.title === '1:1 com Bruna Núcleo');
-    assert(plan?.occ_start.endsWith('T09:00'), 'Planejamento não caiu na segunda às 9h');
+    assert(plan?.occ_start.endsWith('T10:30'), `Planejamento não caiu na segunda às 10h30: ${plan?.occ_start} · ${st.planejar_semana?.say}`);
     assert(um && !um.occ_start.endsWith('T15:00'), `1:1 deveria sair das 15h ocupadas: ${um?.occ_start}`);
     const confl = steps.find((x) => x.name === 'agenda_conflitos');
     assert(/conflito/.test(confl.say), 'conflito Cliente × Revisão não apareceu: ' + confl.say);
@@ -3655,7 +3655,7 @@ export async function runLeakScenarios() {
     assert(!(await invoke('agenda_range', { from: ymd(seg) + 'T00:00', to: ymd(new Date(seg.getTime() + 7 * 864e5)) + 'T00:00' })).some((o) => o.title === 'Planejamento núcleo'), 'Desfazer não apagou o plano');
     for (const id of criados) await invoke('agenda_event_delete', { id });
     await invoke('person_delete', { id: pessoa });
-    return `${steps.length} ferramentas em cadeia, 2 confirmações (criar o plano, rodar o script); plano: Planejamento seg 9h, 1:1 movido para ${um.occ_start.slice(11)}; conflito apontado; script sem rede e sem escrever fora; "${reply}"`;
+    return `${steps.length} ferramentas em cadeia, 2 confirmações (criar o plano, rodar o script); plano: Planejamento seg 10h30, 1:1 movido para ${um.occ_start.slice(11)}; conflito apontado; script sem rede e sem escrever fora; "${reply}"`;
   });
   await step('Merlim › Utilidades: área de transferência (sem senhas), trechos, endereço limpo, monitor, estante, acordado, desinstalador e caches', async () => {
     const home = (await invoke('fs_places'))[0].path;

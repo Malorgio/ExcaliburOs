@@ -90,3 +90,5 @@ body[data-icons="tiles"] .merlim-mini svg { width: 50%; height: 50%; stroke-widt
 @media (prefers-reduced-motion: reduce) { .merlim-cat-grade { transition: none; } }
 .merlim-avatar { overflow: hidden; }
 .merlim-avatar .av-robo { width: 100%; height: 100%; display: block; }
+/* vindo de components.css para sair do boot (decisão #206) */
+.merlim { display: flex; flex-direction: column; height: 100%; }

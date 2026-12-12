@@ -1,0 +1,13 @@
+/* Folha A4 do Documento, também usada para imprimir em PDF (export.js); fora do boot desde a decisão #206 */
+/* folha A4: 210 × 297 mm, margens de 25 mm (alto/baixo) e 20 mm (lados), as mesmas do @page de impressão */
+.doc-paper { width: 210mm; max-width: 100%; min-height: 297mm; margin: 0 auto; padding: 25mm 20mm; box-sizing: border-box; background: #fff; color: #111; box-shadow: var(--shadow-raise); outline: none;
+  font: 11pt/1.4 Calibri, Carlito, "Helvetica Neue", Arial, sans-serif; -webkit-user-select: text; user-select: text; word-wrap: break-word; }
+.doc-paper:focus-visible { box-shadow: 0 0 0 2px var(--accent), 0 6px 24px rgba(0,0,0,.08); }
+.doc-paper p { margin: 0 0 8pt; } .doc-paper h1 { font-size: 16pt; color: #1f3763; margin: 12pt 0 6pt; } .doc-paper h2 { font-size: 13pt; color: #2f5496; margin: 10pt 0 4pt; } .doc-paper h3 { font-size: 12pt; color: #1f3763; margin: 8pt 0 4pt; }
+.doc-paper blockquote { margin: 10pt 36pt; font-style: italic; color: #404040; }
+.doc-paper ul, .doc-paper ol { margin: 0 0 8pt; padding-left: 24pt; } .doc-paper a { color: #0563c1; text-decoration: underline; }
+.doc-paper table { border-collapse: collapse; width: 100%; margin: 0 0 8pt; } .doc-paper td { border: 1px solid #999; padding: 3pt 5pt; vertical-align: top; } .doc-paper td p { margin: 0; }
+.doc-paper .doc-img img { max-width: 100%; height: auto; }
+.doc-paper hr.page-break { border: 0; border-top: 1px dashed #bbb; margin: 16pt -20mm; position: relative; overflow: visible; }
+.doc-paper hr.page-break::after { content: "Quebra de página"; position: absolute; left: 50%; top: -8px; transform: translateX(-50%); background: #fff; color: #888; font: 10px system-ui; padding: 0 6px; }
+.export-print { position: fixed; left: -100000px; top: 0; }

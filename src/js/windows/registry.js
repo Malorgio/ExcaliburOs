@@ -110,7 +110,7 @@ export function retirar(ids) {
 
 /** CSS de cada app, carregado só quando o app abre (Leveza em Primeiro Lugar; decisão #60). Caminhos relativos a styles/. */
 export const APP_CSS = {
-  agenda: ['apps/agenda'], ai: ['apps/ai'], camelot: ['apps/camelot'], apps: ['apps/apps'], chat: ['apps/chat'], rede: ['apps/rede'], usb: ['apps/usb'], cloud: ['apps/cloud'], expenses: ['apps/expenses'], files: ['apps/files'], fluxo: ['apps/fluxo'], git: ['apps/git'], library: ['apps/library'], mail: ['apps/mail'], meet: ['apps/meet'], mosaic: ['apps/mosaic'], notes: ['apps/notes'], office: ['apps/office'], reader: ['apps/reader'], settings: ['apps/settings'], help: ['apps/guia'],
+  agenda: ['apps/agenda'], ai: ['apps/ai'], camelot: ['apps/camelot'], apps: ['apps/apps'], chat: ['apps/chat'], rede: ['apps/rede'], usb: ['apps/usb'], cloud: ['apps/cloud'], expenses: ['apps/expenses'], files: ['apps/files'], fluxo: ['apps/fluxo'], git: ['apps/git'], library: ['apps/library'], mail: ['apps/mail'], meet: ['apps/meet'], mosaic: ['apps/mosaic'], notes: ['apps/notes'], office: ['apps/office', 'folha'], reader: ['apps/reader'], settings: ['apps/settings'], help: ['apps/guia'],
   player: ['taliesin'], vault: ['bainha'], studio: ['studio'], browser: ['apps/browser'],
 };
 
