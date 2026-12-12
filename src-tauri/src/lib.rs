@@ -48,6 +48,7 @@ mod files;
 mod mesa;
 mod foto;
 mod fluxo;
+mod fluxo_rede;
 mod hub;
 mod fonte;
 mod fonte_local;
@@ -578,6 +579,10 @@ pub fn run() {
             controle::controle_import,
             // Fluxo (quadros)
             fluxo::fluxo_boards,
+            fluxo_rede::fluxo_share,
+            fluxo_rede::fluxo_unshare,
+            fluxo_rede::fluxo_share_people,
+            fluxo_rede::fluxo_share_view,
             fluxo::fluxo_board_create,
             fluxo::fluxo_board_from_template,
             fluxo::fluxo_galeria,

@@ -515,7 +515,7 @@ export async function mount(root, ctx) {
         } }),
         el('button', { class: 'btn danger', text: 'Apagar servidor deste computador…', onclick: async () => {
           fechar();
-          if (!(await confirmBox(`Apagar “${s.name}” deste computador? Todos os canais, mensagens e reações dele somem daqui e não dá para desfazer. Quem continua no servidor não perde nada.`, { ok: 'Apagar servidor' }))) return;
+          if (!(await confirmBox(`Apagar “${s.name}” deste computador? Todos os canais, mensagens e reações dele somem daqui e não dá para desfazer. Os quadros do Fluxo compartilhados nele viram cópias só deste computador. Quem continua no servidor não perde nada.`, { ok: 'Apagar servidor' }))) return;
           try {
             await invoke('ar_server_delete', { id: s.id });
             await carregarVisao();

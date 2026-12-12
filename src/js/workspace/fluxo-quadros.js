@@ -1,7 +1,8 @@
 // Fluxo › telas trazidas do trello-clone (knowankit/trello-clone, MIT; decisão #47), reescritas em JS puro:
 //   tela inicial "Quadros" (grade de quadros com fundo + "Criar novo quadro"), janela de criação com fundo e modelo,
 //   página "Modelos" e a gaveta "Alterar fundo". O Unsplash do original virou uma galeria local (nada sai da máquina);
-//   login/JWT, MongoDB e convites por e-mail não existem aqui: o Fluxo é local (SQLite, fluxo.rs).
+//   login/JWT, MongoDB e convites por e-mail não existem aqui: o Fluxo é local (SQLite, fluxo.rs) e a equipe entra por
+//   um servidor do Arauto na mesma rede (decisão #233).
 // DOM só por el(); fundo por classe ou imagem da lista fechada (fundo() em fluxo-core.js; o Rust valida de novo).
 import { usarCss, el, clear } from '../util.js';
 usarCss('sob-demanda/lateral'); // trilha lateral no padrão comum (decisão #192)
@@ -39,7 +40,8 @@ function seletorFundo(galeria, atual, escolher) {
 export function telaQuadros(main, ops) {
   const { boards, galeria } = ops;
   const tile = (b) => {
-    const t = el('button', { class: 'fxq-tile', 'aria-label': `Abrir o quadro ${b.title}`, onclick: () => ops.abrir(b.id) }, el('span', { class: 'fxq-tile-t', text: b.title }));
+    const t = el('button', { class: 'fxq-tile', 'aria-label': `Abrir o quadro ${b.title}`, onclick: () => ops.abrir(b.id) }, el('span', { class: 'fxq-tile-t', text: b.title }),
+      b.share ? el('span', { class: 'fxq-tile-s', title: b.share.mine ? 'Compartilhado por você' : `Compartilhado por ${b.share.owner_name}`, text: `Compartilhado · ${b.share.server_name}` }) : null);
     aplicarFundo(t, b.bg || 'azul', 'fxq-tile');
     return t;
   };
@@ -59,7 +61,7 @@ export function telaQuadros(main, ops) {
     : el('section', { class: 'fxq-sec' },
       el('h2', { text: 'Seus quadros' }),
       el('div', { class: 'fxq-grade' }, ...boards.map(tile), novo),
-      boards.length ? null : el('p', { class: 'muted', text: 'Organize tarefas em quadros com listas e cartões. Tudo fica neste computador.' }));
+      boards.length ? null : el('p', { class: 'muted', text: 'Organize tarefas em quadros com listas e cartões. Tudo fica neste computador até você compartilhar.' }));
   clear(main).append(el('div', { class: 'fxq' },
     el('nav', { class: 'fxq-lado', 'aria-label': 'Fluxo' }, aba('quadros', 'Quadros'), aba('modelos', 'Modelos')),
     conteudo));

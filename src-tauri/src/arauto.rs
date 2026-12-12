@@ -348,6 +348,7 @@ pub fn apagar_servidor(c: &Connection, id: &str) -> Result<(), String> {
     let tx = c.unchecked_transaction().map_err(es)?;
     tx.execute("DELETE FROM ar_servers WHERE id=?1", [id]).map_err(es)?;
     ev::esquecer_servidor(&tx, id)?;
+    crate::fluxo_rede::esquecer_servidor(&tx, id)?;
     tx.commit().map_err(es)
 }
 
@@ -884,6 +885,8 @@ mod tests {
         let c = Connection::open_in_memory().unwrap();
         c.execute_batch("PRAGMA foreign_keys=ON;").unwrap();
         c.execute_batch(SCHEMA).unwrap();
+        c.execute_batch(crate::fluxo::SCHEMA).unwrap();
+        c.execute_batch(crate::fluxo_rede::SCHEMA).unwrap();
         c
     }
 

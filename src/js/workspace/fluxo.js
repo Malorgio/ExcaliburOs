@@ -2,13 +2,14 @@
 // anexos, capa e arquivamento; filtro; atalhos de teclado do Trello. 100% local (SQLite; ver src-tauri/src/fluxo.rs).
 // Navegação e telas no modelo do trello-clone (decisão #47): tela inicial "Quadros" → quadro com barra própria
 // (‹ Quadros, título editável, Alterar fundo); modelos e galeria de fundos em fluxo-quadros.js.
-// Colaboração em tempo real ainda não existe: membros são nomes locais (ECOSSISTEMA.md §4.4).
-import { invoke, pickFile } from '../api.js';
+// Compartilhar (decisão #233): o quadro vai para os membros de um servidor do Arauto na mesma rede; o Rust registra cada
+// mudança (fluxo_rede.rs) e aqui só se mostra quem está vendo e se refaz a tela quando chega algo.
+import { invoke, listen, pickFile } from '../api.js';
 import { el, clear, toast, errMsg, ask, confirmBox } from '../util.js';
 import { renderMarkdown } from '../md.js';
 import { share } from '../share.js';
 import * as wm from '../windows/wm.js';
-import { dropIndex, dueState, fmtDue, initials, matchCard, filterActive, progress, since, fundo } from './fluxo-core.js';
+import { dropIndex, dueState, fmtDue, initials, matchCard, filterActive, progress, since, fundo, resumoPessoas, situacao, estadoSinc, chegaram, avisoFim } from './fluxo-core.js';
 import { telaQuadros, gavetaFundo, janelaCriar } from './fluxo-quadros.js';
 
 const COLOR_NAME = { verde: 'Verde', amarelo: 'Amarelo', laranja: 'Laranja', vermelho: 'Vermelho', roxo: 'Roxo', azul: 'Azul', celeste: 'Celeste', lima: 'Lima', rosa: 'Rosa', preto: 'Preto' };
@@ -24,12 +25,12 @@ const ICON = {
 const svg = (d, cls = 'fx-ico') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); s.innerHTML = d; return s; }; // SVG estático deste arquivo
 
 export async function mount(root, ctx) {
-  const S = { boards: [], board: null, galeria: null, aba: 'quadros', drag: null, composer: null, filter: { text: '', labels: [], members: [], due: '' }, hover: null, open: null, undo: [], redo: [], last: null, labelsExpanded: false };
+  const S = { boards: [], board: null, pessoas: [], rede: { active: false, erro: '' }, espera: false, galeria: null, aba: 'quadros', drag: null, composer: null, filter: { text: '', labels: [], members: [], due: '' }, hover: null, open: null, undo: [], redo: [], last: null, labelsExpanded: false };
   const main = el('div', { class: 'fluxo-main' });
   const shell = el('div', { class: 'fluxo', tabindex: '-1' }, main);
   root.append(shell);
   const call = (c, a) => invoke(c, a).catch((e) => { toast(errMsg(e), true); throw e; });
-  const me = () => S.board?.members[0]; // quem criou o quadro (Conta)
+  const me = () => S.board?.members.find((m) => m.me);
   const cardById = (id) => { for (const l of S.board?.lists || []) for (const c of l.cards) if (c.id === id) return { card: c, list: l }; return null; };
   const labelById = (id) => S.board.labels.find((l) => l.id === id);
   const memberById = (id) => S.board.members.find((m) => m.id === id);
@@ -41,19 +42,56 @@ export async function mount(root, ctx) {
     if (!S.galeria) S.galeria = await call('fluxo_galeria');
     const id = selectId === undefined ? S.board?.id : selectId;
     if (id != null && S.boards.some((b) => b.id === id)) await openBoard(id);
-    else { S.board = null; S.open = null; closePop(); ctx.win.setTitle(''); paintMain(); }
+    else { S.board = null; S.open = null; closePop(); ctx.win.setTitle(''); paintMain(); dizerQuadro(null); }
   }
   const irParaQuadros = () => { shell.querySelector('.fx-back-wrap')?.remove(); shell.querySelector('.fxq-gaveta')?.remove(); loadBoards(null); };
   const alterarFundo = () => gavetaFundo(shell, S.galeria, S.board.bg, async (bg) => { await call('fluxo_board_set', { id: S.board.id, patch: { bg } }); await reload(); });
   async function openBoard(id) {
     const changed = S.board?.id !== id;
+    S.espera = false;
     S.board = await call('fluxo_board_get', { id });
+    if (changed) S.pessoas = [];
     if (changed) { S.filter = { text: '', labels: [], members: [], due: '' }; S.undo = []; S.redo = []; }
     ctx.win.setTitle(S.board.title);
     paintMain();
     if (S.open) await paintCardBack();
+    dizerQuadro(id);
+    if (changed && S.board?.share) lerPessoas();
   }
   const reload = () => openBoard(S.board.id);
+
+  // ---------- equipe na rede local (decisão #233)
+  const dizerQuadro = (board) => { invoke('fluxo_share_view', { board }).catch(() => {}); };
+  async function ligarRede() {
+    try {
+      const { servers } = await invoke('ar_state');
+      // sem convite em nenhum servidor não há com quem falar: a rede nem liga
+      S.rede = servers.some((s) => s.shared) ? { ...(await invoke('ar_net_start', { owner: 'fluxo' })), erro: '' } : { active: false, erro: '' };
+    } catch (e) { S.rede = { active: false, erro: errMsg(e) }; }
+  }
+  async function lerPessoas() {
+    const id = S.board?.share ? S.board.id : null;
+    if (id == null) return;
+    try { const l = await invoke('fluxo_share_people', { board: id }); if (S.board?.id !== id) return; S.pessoas = l; } catch { S.pessoas = []; }
+    pintarPessoas();
+    S.pintarEquipe?.();
+  }
+  /** Refazer a tela agora atrapalharia: alguém digitando, arrastando ou com um menu aberto. */
+  const ocupado = () => !!(S.drag || pop || shell.querySelector('.fxq-veu, .fxq-gaveta') || (shell.contains(document.activeElement) && document.activeElement.matches('textarea, select, input:not([type=checkbox])') && document.activeElement.value));
+  async function chegouDaRede() {
+    if (ocupado()) { S.espera = true; return; }
+    S.espera = false;
+    const tinha = S.board?.share, aberto = S.open, antes = S.boards;
+    try { S.boards = await invoke('fluxo_boards'); } catch { return; }
+    for (const b of chegaram(antes, S.boards)) toast(`${b.share.owner_name} compartilhou “${b.title}” com ${b.share.server_name}.`);
+    if (!S.board) { paintMain(); return; }
+    if (!tinha) return;
+    await openBoard(S.board.id);
+    if (aberto && !S.open) toast('Este cartão foi excluído por outra pessoa.');
+    if (!S.board.share) toast(`${tinha.owner_name} parou de compartilhar este quadro. A cópia daqui continua só neste computador.`);
+    await lerPessoas();
+  }
+  const aguardando = () => { if (S.espera) agendar(); };
 
   // desfazer/refazer (z / ⇧z): mover, arquivar, título, etiquetas e membros
   async function act(doIt, undoIt) { await doIt(); S.undo.push({ doIt, undoIt }); if (S.undo.length > 50) S.undo.shift(); S.redo = []; await reload(); }
@@ -80,7 +118,7 @@ export async function mount(root, ctx) {
 
   // ---------- popovers (como os do Trello: título, ×, conteúdo)
   let pop = null;
-  function closePop() { pop?.remove(); pop = null; }
+  function closePop() { pop?.remove(); pop = null; S.pintarEquipe = null; aguardando(); }
   function popover(anchor, title, body) {
     closePop();
     const box = el('div', { class: 'fx-pop', role: 'dialog', 'aria-label': title },
@@ -225,7 +263,7 @@ export async function mount(root, ctx) {
     const n = el('div', { class: 'fluxo-card' + (S.hover === card.id ? ' kb' : ''), draggable: 'true', tabindex: '0', role: 'button', 'aria-label': `Cartão ${card.title}`,
       onclick: () => openCard(card.id), onmouseenter: () => { S.hover = card.id; }, onfocus: () => { S.hover = card.id; },
       ondragstart: (e) => { S.drag = { kind: 'card', id: card.id }; e.dataTransfer.effectAllowed = 'move'; n.classList.add('dragging'); },
-      ondragend: () => { n.classList.remove('dragging'); S.drag = null; } },
+      ondragend: () => { n.classList.remove('dragging'); S.drag = null; aguardando(); } },
     card.cover ? el('div', { class: 'fx-cover fx-c-' + card.cover }) : null,
     el('div', { class: 'fx-cbody' }, labelRow, el('div', { class: 'fc-title', text: card.title }),
       badges.length || card.members.length ? el('div', { class: 'fx-badges' }, ...badges, el('div', { class: 'grow' }),
@@ -309,7 +347,7 @@ export async function mount(root, ctx) {
       } },
     el('header', { class: 'fluxo-head', draggable: 'true',
       ondragstart: (e) => { if (e.target.closest('input')) { e.preventDefault(); return; } S.drag = { kind: 'list', id: list.id }; e.dataTransfer.effectAllowed = 'move'; },
-      ondragend: () => { S.drag = null; } },
+      ondragend: () => { S.drag = null; aguardando(); } },
     titleBtn, menuBtn),
     cards, add);
     return col;
@@ -394,7 +432,9 @@ export async function mount(root, ctx) {
     const attachments = c.attachments_list.length ? section(ICON.attach, 'Anexos', ...c.attachments_list.map((a) => el('div', { class: 'fx-attach' },
       el('div', { class: 'fx-attach-thumb', text: /^https?:/.test(a.target) ? 'LINK' : (a.name.split('.').pop() || '').slice(0, 4).toUpperCase() }),
       el('div', { class: 'grow col', style: 'gap:2px;min-width:0' },
-        el('button', { class: 'fx-link', text: a.name, title: a.target, onclick: () => (/^https?:/.test(a.target) ? ctx.navigate(a.target) : ctx.openFile(a.target)) }),
+        a.target ? el('button', { class: 'fx-link', text: a.name, title: a.target, onclick: () => (/^https?:/.test(a.target) ? ctx.navigate(a.target) : ctx.openFile(a.target)) })
+          : el('span', { text: a.name }), // de outra pessoa: o arquivo não viaja, só o nome
+        a.target ? null : el('span', { class: 'muted', style: 'font-size:12px', text: 'O arquivo está no computador de quem anexou.' }),
         el('span', { class: 'muted', style: 'font-size:11px', text: 'Adicionado ' + since(a.ts) })),
       el('button', { class: 'ib', text: '×', 'aria-label': `Remover anexo ${a.name}`, onclick: async () => { if (await confirmBox(`Remover o anexo “${a.name}” do cartão? O arquivo no disco não é apagado.`, { ok: 'Remover' })) { await call('fluxo_attach_delete', { id: a.id }); reload(); } } }))),
     el('button', { class: 'btn', text: 'Adicionar', 'data-pop-anchor': '1', onclick: (e) => attachPop(e.currentTarget, c.id) })) : null;
@@ -438,7 +478,7 @@ export async function mount(root, ctx) {
             ? el('div', { class: 'fx-col' }, sideBtn(ICON.archive, 'Enviar para o quadro', async () => { await call('fluxo_card_archive', { id: c.id, archived: false }); reload(); }),
               sideBtn(ICON.trash, 'Excluir', async () => { if (await confirmBox('Excluir o cartão? Todas as ações serão removidas do feed de atividades e não há como desfazer.', { ok: 'Excluir' })) { await call('fluxo_card_delete', { id: c.id }); closeCard(); } }))
             : sideBtn(ICON.archive, 'Arquivar', async () => { await archiveCard(c.id); }),
-          sideBtn(ICON.share, 'Compartilhar', () => share({ from: 'fluxo', title: c.title, text: c.notes || c.title })))));
+          sideBtn(ICON.share, 'Enviar para…', () => share({ from: 'fluxo', title: c.title, text: c.notes || c.title })))));
     const wrap = el('div', { class: 'fx-back-wrap', onpointerdown: (e) => { if (e.target === wrap) closeCard(); } }, back);
     if (old) old.replaceWith(wrap); else shell.append(wrap);
     back.scrollTop = scroll;
@@ -471,17 +511,89 @@ export async function mount(root, ctx) {
     const name = el('input', { placeholder: 'Nome', 'aria-label': 'Nome do membro' });
     const npub = el('input', { placeholder: 'npub1… (opcional)', 'aria-label': 'Chave pública Nostr' });
     popover(anchor, 'Membros do quadro', el('div', { class: 'fx-col' },
-      ...S.board.members.map((m, i) => el('div', { class: 'fx-mrow' }, el('span', { class: 'fx-avatar', text: initials(m.name) }), el('span', { class: 'grow', text: m.name + (i === 0 ? ' (você)' : '') }),
-        i ? el('button', { class: 'ib', text: '×', 'aria-label': `Remover ${m.name}`, onclick: async () => { if (await confirmBox(`Remover ${m.name} do quadro e dos cartões?`, { ok: 'Remover' })) { await call('fluxo_member_remove', { id: m.id }); await reload(); membersBoardPop(anchor); } } }) : null)),
+      ...S.board.members.map((m) => el('div', { class: 'fx-mrow' }, el('span', { class: 'fx-avatar', text: initials(m.name) }), el('span', { class: 'grow', text: m.name + (m.me ? ' (você)' : '') }),
+        !m.me && !m.team ? el('button', { class: 'ib', text: '×', 'aria-label': `Remover ${m.name}`, onclick: async () => { if (await confirmBox(`Remover ${m.name} do quadro e dos cartões?`, { ok: 'Remover' })) { await call('fluxo_member_remove', { id: m.id }); await reload(); membersBoardPop(anchor); } } }) : null)),
       el('div', { class: 'fx-sub', text: 'Adicionar membro' }), name, npub,
       el('button', { class: 'btn primary', text: 'Adicionar', onclick: async () => { if (!name.value.trim()) return; await call('fluxo_member_add', { board: S.board.id, name: name.value, npub: npub.value || null }); await reload(); membersBoardPop(anchor); } }),
-      el('p', { class: 'muted', style: 'font-size:11px', text: 'Por enquanto os membros são nomes neste computador, para atribuir cartões. Convites e edição em conjunto pela rede (Nostr, cifrado) ainda não existem.' })));
+      el('p', { class: 'muted', style: 'font-size:11px', text: S.board.share ? `Quem está em ${S.board.share.server_name} já é membro do quadro. Os nomes adicionados aqui servem só para atribuir cartões.` : 'Estes nomes servem para atribuir cartões. Para a equipe ver e editar o quadro, use Compartilhar.' })));
+  }
+
+  // ---------- compartilhar o quadro
+  const enviarCopia = async () => { closePop(); const { text } = await boardMarkdown(); share({ from: 'fluxo', title: S.board.title, text }); };
+  const linhaCopia = () => el('button', { class: 'fx-menu-item', text: 'Enviar uma cópia em texto…', title: 'Para Arauto, Courier, Nova, Notas…', onclick: enviarCopia });
+  const compartilharPop = (anchor) => (S.board.share ? equipePop(anchor) : escolherServidorPop(anchor));
+
+  async function escolherServidorPop(anchor) {
+    let servidores = [];
+    try {
+      const v = await invoke('ar_state');
+      servidores = await Promise.all(v.servers.map(async (s) => ({ ...s, outros: (await invoke('ar_server', { id: s.id })).members.filter((m) => !m.me).length })));
+    } catch (e) { return toast(errMsg(e), true); }
+    if (!servidores.length) {
+      popover(anchor, 'Compartilhar quadro', el('div', { class: 'fx-col' },
+        el('p', { class: 'fx-nota', text: 'Para compartilhar, crie um servidor no Arauto e convide sua equipe. Vocês precisam estar na mesma rede local.' }),
+        el('button', { class: 'btn primary wide', text: 'Abrir o Arauto', onclick: () => { closePop(); ctx.openApp('chat'); } }),
+        el('hr', { class: 'fx-sep' }), linhaCopia()));
+      return;
+    }
+    let escolha = servidores.length === 1 ? servidores[0].id : null;
+    const ok = el('button', { class: 'btn primary wide', text: 'Compartilhar', disabled: !escolha, onclick: async () => {
+      ok.disabled = true;
+      try { await call('fluxo_share', { board: S.board.id, server: escolha }); } catch { ok.disabled = false; return; }
+      closePop();
+      await ligarRede(); await loadBoards(); await lerPessoas();
+      equipePop(shell.querySelector('.fx-compartilhar') || shell);
+    } });
+    popover(anchor, 'Compartilhar quadro', el('div', { class: 'fx-col' },
+      el('p', { class: 'fx-nota', text: 'Todos os membros do servidor poderão ver e editar este quadro pela rede local.' }),
+      el('div', { class: 'fx-col tight', role: 'radiogroup', 'aria-label': 'Servidor do Arauto' }, ...servidores.map((s) => el('label', { class: 'fx-mrow fx-servidor' },
+        el('input', { type: 'radio', name: 'fx-servidor', value: s.id, checked: s.id === escolha, onchange: () => { escolha = s.id; ok.disabled = false; } }),
+        el('span', { class: 'grow' }, el('span', { class: 'fx-servidor-n', text: s.name }),
+          el('span', { class: 'fx-nota', text: s.outros ? `Você e mais ${s.outros} ${s.outros > 1 ? 'pessoas' : 'pessoa'}` : 'Só você por enquanto: convide a equipe no Arauto' }))))),
+      ok, el('hr', { class: 'fx-sep' }), linhaCopia()));
+  }
+
+  function equipePop(anchor) {
+    const s = S.board.share;
+    const corpo = el('div', { class: 'fx-col' });
+    const pintar = () => {
+      const r = estadoSinc(S.rede);
+      clear(corpo).append(...[
+        el('p', { class: 'fx-nota', text: `Com ${s.server_name}, ${s.mine ? 'compartilhado por você' : `compartilhado por ${s.owner_name}`}. ${resumoPessoas(S.pessoas)}` }),
+        el('div', { class: 'fx-col tight', role: 'list', 'aria-label': 'Pessoas com este quadro' }, ...S.pessoas.map((p) => el('div', { class: 'fx-mrow', role: 'listitem' },
+          el('span', { class: 'fx-avatar' + (p.viewing ? ' vendo' : ''), text: initials(p.name) }), el('span', { class: 'grow', text: p.name }), el('span', { class: 'fx-nota', text: situacao(p) })))),
+        el('p', { class: 'fx-nota', role: 'status', text: r.texto }),
+        r.tipo === 'cofre' ? el('button', { class: 'btn wide', text: 'Abrir o Cofre', onclick: () => { closePop(); ctx.openApp('vault'); } }) : null,
+        el('button', { class: 'btn wide', text: 'Convidar pessoas no Arauto', onclick: () => { closePop(); ctx.openApp('chat', { payload: { server: s.server } }); } }),
+        el('hr', { class: 'fx-sep' }), linhaCopia(),
+        el('button', { class: 'fx-menu-item danger', text: s.mine ? 'Parar de compartilhar…' : 'Sair do quadro…', onclick: async () => {
+          if (!(await confirmBox(s.mine ? `Parar de compartilhar “${S.board.title}”?` : `Sair do quadro “${S.board.title}”?`, { ok: s.mine ? 'Parar de compartilhar' : 'Sair do quadro', texto: avisoFim(s) }))) return;
+          await call('fluxo_unshare', { board: S.board.id });
+          closePop(); await loadBoards();
+          toast(s.mine ? 'O quadro não é mais compartilhado.' : 'Você saiu. A cópia daqui continua só neste computador.');
+        } }),
+      ].filter(Boolean));
+    };
+    pintar();
+    popover(anchor, 'Quadro compartilhado', corpo);
+    S.pintarEquipe = pintar;
+    if (!S.rede.active) ligarRede().then(() => S.pintarEquipe?.()); // o Cofre pode ter sido desbloqueado depois
+    lerPessoas();
+  }
+
+  /** Iniciais na barra: compartilhado, quem está com o quadro aberto vem primeiro e com o ponto verde. */
+  function pintarPessoas() {
+    const box = main.querySelector('.fx-avatars');
+    if (!box || !S.board) return;
+    const l = S.board.share && S.pessoas.length ? S.pessoas.map((p) => ({ name: p.name, vendo: p.viewing, dica: [p.name, situacao(p)].filter(Boolean).join(', ') })) : S.board.members.map((m) => ({ name: m.name, dica: m.name }));
+    clear(box).append(...l.slice(0, 5).map((p) => el('span', { class: 'fx-avatar sm' + (p.vendo ? ' vendo' : ''), text: initials(p.name), title: p.dica, role: 'img', 'aria-label': p.dica })));
   }
 
   function boardMenu(anchor) {
     const b = S.board;
     const view = (title, body) => popover(anchor, title, el('div', { class: 'fx-col' }, el('button', { class: 'fx-menu-item', text: '← Menu', onclick: () => boardMenu(anchor) }), body));
     popover(anchor, 'Menu', el('div', { class: 'fx-col tight' },
+      el('button', { class: 'fx-menu-item', text: b.share ? 'Quadro compartilhado…' : 'Compartilhar…', onclick: () => compartilharPop(anchor) }),
       el('button', { class: 'fx-menu-item', text: 'Alterar fundo', onclick: () => { closePop(); alterarFundo(); } }),
       el('button', { class: 'fx-menu-item', text: 'Etiquetas', onclick: () => view('Etiquetas', el('div', { class: 'fx-col' }, ...b.labels.map((l) => el('button', { class: 'fx-label wide fx-c-' + l.color, text: l.name, title: 'Editar', onclick: () => labelEditPop(anchor, l, () => boardMenu(anchor)) })),
         el('button', { class: 'btn', text: 'Criar uma nova etiqueta', onclick: () => labelEditPop(anchor, null, () => boardMenu(anchor)) }))) }),
@@ -499,7 +611,7 @@ export async function mount(root, ctx) {
       el('button', { class: 'fx-menu-item', text: 'Renomear quadro', onclick: async () => { const t = await ask('Nome do quadro', { value: b.title }); if (t?.trim()) { await call('fluxo_board_set', { id: b.id, patch: { title: t } }); loadBoards(b.id); } } }),
       el('button', { class: 'fx-menu-item danger', text: 'Excluir quadro…', onclick: async () => {
         const n = b.lists.reduce((s, l) => s + l.cards.length, 0);
-        if (!(await confirmBox(`Excluir o quadro “${b.title}”${n ? ` com ${n} cartões` : ''}? Isso não pode ser desfeito.`, { ok: 'Excluir' }))) return;
+        if (!(await confirmBox(`Excluir o quadro “${b.title}”${n ? ` com ${n} cartões` : ''}? Isso não pode ser desfeito.`, { ok: 'Excluir', texto: avisoFim(b.share, true) }))) return;
         closePop(); await call('fluxo_board_delete', { id: b.id }); S.board = null; loadBoards(null);
       } })));
   }
@@ -539,9 +651,9 @@ export async function mount(root, ctx) {
         el('div', { class: 'grow' }),
         el('button', { class: 'fx-tbtn' + (fOn ? ' on' : ''), 'data-pop-anchor': '1', 'aria-label': 'Filtro (f)', title: 'Filtro (f)', onclick: (e) => filterPop(e.currentTarget) }, svg(ICON.filter), el('span', { text: fOn ? `${shown}/${total} cartões` : 'Filtro' })),
         fOn ? el('button', { class: 'fx-tbtn', text: 'Limpar tudo', title: 'Limpar filtros (x)', onclick: clearFilter }) : null,
-        el('div', { class: 'fx-avatars' }, ...b.members.slice(0, 5).map((m) => el('span', { class: 'fx-avatar sm', text: initials(m.name), title: m.name }))),
+        el('div', { class: 'fx-avatars' }),
         el('button', { class: 'fx-tbtn', 'data-pop-anchor': '1', onclick: (e) => membersBoardPop(e.currentTarget) }, svg(ICON.user), el('span', { text: 'Membros' })),
-        el('button', { class: 'fx-tbtn', title: 'Enviar o quadro para Arauto, Courier, Nova, Notas…', onclick: async () => { const { text } = await boardMarkdown(); share({ from: 'fluxo', title: b.title, text }); } }, svg(ICON.share), el('span', { text: 'Compartilhar' })),
+        el('button', { class: 'fx-tbtn fx-compartilhar' + (b.share ? ' on' : ''), 'data-pop-anchor': '1', title: b.share ? `Compartilhado com ${b.share.server_name}` : 'Ver e editar com a equipe, pelo Arauto', onclick: (e) => compartilharPop(e.currentTarget) }, svg(ICON.share), el('span', { text: b.share ? 'Compartilhado' : 'Compartilhar' })),
         el('button', { class: 'ib fx-menu-btn', 'data-pop-anchor': '1', 'aria-label': 'Menu do quadro (w)', title: 'Menu (w)', onclick: (e) => boardMenu(e.currentTarget) }, svg(ICON.dots))),
       el('div', { class: 'fluxo-board' + (fundo(b.bg).cls.startsWith('fx-c-') ? ' fx-bg ' + fundo(b.bg).cls : fundo(b.bg).url ? ' fx-img' : ''), style: fundo(b.bg).url ? `background-image:url("${fundo(b.bg).url}")` : null },
         ...b.lists.map(listEl),
@@ -554,6 +666,7 @@ export async function mount(root, ctx) {
         })() : el('button', { class: 'fluxo-addlist', text: '+ Adicionar outra lista', onclick: () => { S.addingList = true; paintMain(); } })));
     const board = main.querySelector('.fluxo-board');
     board.scrollLeft = keepScroll;
+    pintarPessoas();
   }
 
   // ---------- atalhos (Trello). Verificados na página oficial: b f x t j/k ↑/↓ n c r z ⇧z; ⇧+roda rola na horizontal.
@@ -641,6 +754,7 @@ export async function mount(root, ctx) {
       { label: 'Exportar quadro em Markdown', disabled: !S.board, action: async () => { const p = await call('fluxo_export', { id: S.board.id }); toast('Exportado para Downloads/Excalibur.'); ctx.openFile?.(p); } },
     ] },
     { label: 'Quadro', items: [
+      { label: S.board?.share ? 'Quadro compartilhado…' : 'Compartilhar…', disabled: !S.board, action: () => compartilharPop(shell.querySelector('.fx-compartilhar') || shell) },
       { label: 'Filtro', kbd: 'F', disabled: !S.board, action: () => filterPop(shell.querySelector('.fx-tbtn') || shell) },
       { label: 'Alterar fundo', disabled: !S.board, action: alterarFundo },
       { label: 'Menu do quadro', kbd: 'W', disabled: !S.board, action: () => boardMenu(shell.querySelector('.fx-menu-btn') || shell) },
@@ -658,14 +772,35 @@ export async function mount(root, ctx) {
   const onChange = () => {
     const now = wm.focusedWin()?.ctx === ctx;
     if (now && !wasFocused && !S.open) loadBoards().catch(() => {});
+    if (now && !wasFocused && !S.rede.active) ligarRede(); // voltou do Arauto (entrou num servidor) ou do Cofre (desbloqueou)
     wasFocused = now;
   };
   wm.bus.addEventListener('change', onChange);
-  offFocus = () => wm.bus.removeEventListener('change', onChange);
+  // avisos do Rust: agrupados em 300 ms, um redesenho por leva
+  let vivo = true, tRede = 0, unl = null;
+  function agendar() { clearTimeout(tRede); tRede = setTimeout(() => { if (vivo) chegouDaRede().catch(() => {}); }, 300); }
+  shell.addEventListener('focusout', () => setTimeout(aguardando, 0));
+  const aoAviso = (e) => {
+    const p = e?.payload || {};
+    if (p.tipo === 'mudou' || p.tipo === 'entrada') agendar();
+    else if (p.tipo === 'presenca') lerPessoas();
+    else if (p.tipo === 'rede') invoke('ar_net_status').then((r) => { if (vivo) { S.rede = { ...r, erro: r.active ? '' : S.rede.erro }; S.pintarEquipe?.(); } }).catch(() => {});
+  };
+  parar = () => {
+    vivo = false; clearTimeout(tRede); unl?.();
+    wm.bus.removeEventListener('change', onChange);
+    dizerQuadro(null);
+    invoke('ar_net_stop', { owner: 'fluxo' }).catch(() => {}); // a rede continua se o Arauto estiver aberto
+  };
+  dono = ctx;
+  try { unl = await listen('arauto', aoAviso); } catch { /* sem eventos (prévia) */ }
   await loadBoards();
+  await ligarRede();
+  if (!vivo) invoke('ar_net_stop', { owner: 'fluxo' }).catch(() => {}); // fechou enquanto ligava
 }
 
-let reloadFn = null, offFocus = null;
+let reloadFn = null, parar = null, dono = null;
 // voltar ao Fluxo pelo Dock/Merlim recarrega os quadros (podem ter mudado por outro caminho)
 export function onOpen() { reloadFn?.(); }
-export function unmount() { reloadFn = null; offFocus?.(); offFocus = null; }
+// `ctx` evita que o unmount atrasado de uma janela já fechada desmonte uma nova
+export function unmount(ctx) { if (dono && ctx && dono !== ctx) return; reloadFn = null; parar?.(); parar = null; dono = null; }

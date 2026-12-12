@@ -2099,6 +2099,55 @@ export async function runUi() {
     return 'servidor criado (sem admin), #geral, negrito e bloco de código renderizados, fio, 👍, busca sem acento, #diretoria-geral privado, DM de anotações única' + rede;
   });
 
+  await step('Fluxo compartilhado: escolher o servidor do Arauto, editar, quem está vendo, sair e parar', async () => {
+    const id = await invoke('fluxo_board_create', { title: 'Quadro da equipe' });
+    const rede0 = (await invoke('ar_net_status')).active;
+    document.querySelectorAll('#windows .win[aria-label="Fluxo"] .win-ctl .c').forEach((b) => b.click());
+    await sleep(300);
+    const w = await focusApp('Fluxo');
+    (await waitFor(() => w.querySelector('.fxq-tile[aria-label="Abrir o quadro Quadro da equipe"]'), 4000, 'quadro na tela')).click();
+    const botao = () => w.querySelector('.fx-compartilhar');
+    (await waitFor(botao, 3000, 'botão Compartilhar')).click();
+    // sem servidor no Arauto: explica e leva até lá, sem compartilhar nada
+    const vazio = (await invoke('ar_state')).servers.length === 0;
+    const p0 = await waitFor(() => w.querySelector('.fx-pop'), 3000, 'painel Compartilhar quadro');
+    if (vazio) assert(/crie um servidor no Arauto/.test(p0.textContent) && byText(p0, 'button', 'Abrir o Arauto'), p0.textContent);
+    p0.querySelector('.ib').click();
+    const srv = await invoke('ar_server_create', { name: 'Equipe do Fluxo' });
+    assert((await invoke('fluxo_board_get', { id })).share === null, 'compartilhou sem ninguém pedir');
+    botao().click();
+    const p = await waitFor(() => w.querySelector('.fx-pop .fx-servidor') && w.querySelector('.fx-pop'), 4000, 'lista de servidores');
+    const linha = [...p.querySelectorAll('.fx-servidor')].find((l) => l.textContent.includes('Equipe do Fluxo'));
+    assert(/Só você por enquanto/.test(linha.textContent), linha.textContent);
+    if (!linha.querySelector('input').checked) linha.querySelector('input').click();
+    byText(p, 'button', 'Compartilhar').click();
+    await waitFor(() => botao()?.textContent.trim() === 'Compartilhado', 5000, 'barra com Compartilhado');
+    const eq = await waitFor(() => /compartilhado por você/.test(w.querySelector('.fx-pop')?.textContent || '') && w.querySelector('.fx-pop'), 4000, 'painel do quadro compartilhado');
+    await waitFor(() => /Só você está no servidor/.test(eq.textContent) && /você/.test(eq.querySelector('[role=listitem]')?.textContent || ''), 4000, 'pessoas');
+    eq.querySelector('.ib').click();
+    const b = await invoke('fluxo_board_get', { id });
+    assert(b.share.server === srv && b.share.mine && b.share.server_name === 'Equipe do Fluxo', JSON.stringify(b.share));
+    await invoke('fluxo_card_create', { list: b.lists[0].id, title: 'Cartão compartilhado' });
+    const gente = await invoke('fluxo_share_people', { board: id });
+    // ninguém foi convidado para servidor nenhum: o Fluxo não liga a rede à toa, e sem rede não há presença
+    const rede = (await invoke('ar_net_status')).active;
+    assert(gente.length === 1 && gente[0].me && gente[0].viewing === rede, JSON.stringify({ gente, rede }));
+    await rejects(invoke('fluxo_share', { board: id, server: srv }), /já/);
+    botao().click();
+    (await waitFor(() => w.querySelector('.fx-pop') && byText(w.querySelector('.fx-pop'), 'button', 'Parar de compartilhar…'), 4000, 'Parar de compartilhar…')).click();
+    (await waitFor(() => byText(document, '.alerta button, .card button', 'Parar de compartilhar'), 3000, 'confirmação')).click();
+    await waitFor(() => botao()?.textContent.trim() === 'Compartilhar', 5000, 'barra de volta');
+    const fim = await invoke('fluxo_board_get', { id });
+    assert(fim.share === null && fim.lists[0].cards[0]?.title === 'Cartão compartilhado', JSON.stringify(fim));
+    // apagar o servidor no Arauto também solta o quadro, que continua aqui
+    await invoke('fluxo_share', { board: id, server: srv });
+    await invoke('ar_server_delete', { id: srv });
+    assert((await invoke('fluxo_board_get', { id })).share === null, 'quadro preso a um servidor apagado');
+    await invoke('fluxo_board_delete', { id });
+    w.querySelector('.win-ctl .c').click();
+    await waitFor(async () => (await invoke('ar_net_status')).active === rede0, 3000, 'rede como estava');
+    return `compartilhado e parado pela interface, cartões intactos${vazio ? '; sem servidor, explica o caminho' : ''}; duas instâncias de verdade em tools/fluxo-duas-instancias.sh`;
+  });
   await step('Código: abre pasta, edita no Monaco, salva com ⌘S, ⌘P, ⇧⌘P e Localizar nos arquivos', async () => {
     const home = (await invoke('fs_places'))[0].path;
     assert(/\/(tmp|var\/folders|private)/.test(home), `HOME parece real: ${home}`);
@@ -4173,5 +4222,9 @@ function finish() {
   invoke('selftest_report', { results: results.filter((r) => r && r.name) });
 }
 
+// usados por fluxo-duas.js (duas instâncias; EXC_DUAS, tools/fluxo-duas-instancias.sh)
+export { step, assert, sleep, waitFor, focusApp, byText, finish };
+
 await sleep(800); // deixa o boot do desktop terminar
-run();
+if (window.__EXC_DUAS__) import('./fluxo-duas.js').then((m) => m.run());
+else run();
