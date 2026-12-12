@@ -43,6 +43,7 @@
     "js/desktop/spotlight.js",
     "js/desktop/tema-core.js",
     "js/desktop/wallpapers.js",
+    "js/dev/fluxo-duas.js",
     "js/dev/perf-apps.js",
     "js/dev/selftest.js",
     "js/dock/dock-core.js",
