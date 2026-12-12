@@ -96,19 +96,27 @@ fn herdado(doc: &Document, page: ObjectId, chave: &[u8]) -> Option<Object> {
     None
 }
 
-fn caixa(doc: &Document, page: ObjectId) -> [f32; 4] {
-    let o = herdado(doc, page, b"MediaBox");
-    let arr = match &o {
-        Some(Object::Reference(r)) => doc.get_object(*r).ok().and_then(|x| x.as_array().ok()).cloned(),
-        Some(Object::Array(a)) => Some(a.clone()),
-        _ => None,
+fn retangulo_de(doc: &Document, page: ObjectId, chave: &[u8]) -> Option<[f32; 4]> {
+    let arr = match herdado(doc, page, chave)? {
+        Object::Reference(r) => doc.get_object(r).ok()?.as_array().ok()?.clone(),
+        Object::Array(a) => a,
+        _ => return None,
     };
-    match arr.as_deref() {
-        Some([a, b, c, d]) => match (num(a), num(b), num(c), num(d)) {
-            (Some(x0), Some(y0), Some(x1), Some(y1)) => [x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1)],
-            _ => [0.0, 0.0, 612.0, 792.0],
-        },
-        _ => [0.0, 0.0, 612.0, 792.0], // Carta, o padrão da especificação
+    let [a, b, c, d] = arr.as_slice() else { return None };
+    let (x0, y0, x1, y1) = (num(a)?, num(b)?, num(c)?, num(d)?);
+    Some([x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1)])
+}
+
+/// A parte da página que se vê (CropBox dentro da MediaBox), como nos leitores de PDF e em `pdf_ver.rs`. É sobre ela que
+/// valem as frações vindas da interface.
+fn caixa(doc: &Document, page: ObjectId) -> [f32; 4] {
+    let m = retangulo_de(doc, page, b"MediaBox").unwrap_or([0.0, 0.0, 612.0, 792.0]); // Carta, o padrão da especificação
+    match retangulo_de(doc, page, b"CropBox") {
+        Some(c) => {
+            let i = [c[0].max(m[0]), c[1].max(m[1]), c[2].min(m[2]), c[3].min(m[3])];
+            if i[2] - i[0] > 1.0 && i[3] - i[1] > 1.0 { i } else { m }
+        }
+        None => m,
     }
 }
 
@@ -292,6 +300,18 @@ pub struct Giro {
     pub graus: i64,
 }
 
+fn girar(doc: &mut Document, giros: &[Giro]) -> Result<(), String> {
+    for g in giros {
+        if g.graus % 90 != 0 {
+            return Err("Gire em múltiplos de 90 graus.".into());
+        }
+        let id = pagina_id(doc, g.pagina)?;
+        let atual = rotacao(doc, id);
+        doc.get_dictionary_mut(id).map_err(es)?.set("Rotate", Object::Integer((atual + g.graus).rem_euclid(360)));
+    }
+    Ok(())
+}
+
 /// `ordem`: números das páginas (1..n) na ordem nova; as que ficarem de fora são excluídas.
 /// `giros`: graus somados ao giro atual (múltiplos de 90), pela numeração original.
 pub fn reorganizar(doc: &mut Document, ordem: &[u32], giros: &[Giro]) -> Result<(), String> {
@@ -308,14 +328,7 @@ pub fn reorganizar(doc: &mut Document, ordem: &[u32], giros: &[Giro]) -> Result<
             return Err(format!("A página {n} aparece duas vezes."));
         }
     }
-    for g in giros {
-        if g.graus % 90 != 0 {
-            return Err("Gire em múltiplos de 90 graus.".into());
-        }
-        let id = pagina_id(doc, g.pagina)?;
-        let atual = rotacao(doc, id);
-        doc.get_dictionary_mut(id).map_err(es)?.set("Rotate", Object::Integer((atual + g.graus).rem_euclid(360)));
-    }
+    girar(doc, giros)?;
     let ids: Vec<ObjectId> = ordem.iter().map(|&n| pagina_id(doc, n)).collect::<Result<_, _>>()?;
     reconstruir(doc, &ids)?;
     doc.prune_objects();
@@ -411,9 +424,21 @@ fn fonte_padrao(doc: &mut Document) -> ObjectId {
     doc.add_object(dictionary! { "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica", "Encoding" => "WinAnsiEncoding" })
 }
 
-fn forma(doc: &mut Document, w: f32, h: f32, recursos: Dictionary, conteudo: Vec<u8>) -> ObjectId {
+/// Matriz de giro que deixa o desenho em pé numa página com /Rotate: só a parte linear [a b c d].
+fn em_pe(graus: i64) -> [f32; 4] {
+    match graus.rem_euclid(360) {
+        90 => [0.0, 1.0, -1.0, 0.0],
+        180 => [-1.0, 0.0, 0.0, -1.0],
+        270 => [0.0, -1.0, 1.0, 0.0],
+        _ => [1.0, 0.0, 0.0, 1.0],
+    }
+}
+
+fn forma(doc: &mut Document, w: f32, h: f32, giro: i64, recursos: Dictionary, conteudo: Vec<u8>) -> ObjectId {
+    let m = em_pe(giro);
     let d = dictionary! {
         "Type" => "XObject", "Subtype" => "Form",
+        "Matrix" => vec![real(m[0]), real(m[1]), real(m[2]), real(m[3]), real(0.0), real(0.0)],
         "BBox" => vec![real(0.0), real(0.0), real(w), real(h)],
         "Resources" => recursos,
     };
@@ -472,7 +497,9 @@ pub fn anotar(doc: &mut Document, notas: &[Nota]) -> Result<usize, String> {
         }
         let page = pagina_id(doc, n.pagina)?;
         let r = retangulo(doc, page, n.area)?;
-        let (w, h) = (r[2] - r[0], r[3] - r[1]);
+        let giro = rotacao(doc, page);
+        // medidas como a pessoa vê: numa página deitada, largura e altura trocam
+        let (w, h) = if giro.rem_euclid(180) == 90 { (r[3] - r[1], r[2] - r[0]) } else { (r[2] - r[0], r[3] - r[1]) };
         let rect = Object::Array(r.iter().map(|&v| real(v)).collect());
         let annot = match n.tipo.as_str() {
             "nota" => {
@@ -505,7 +532,7 @@ pub fn anotar(doc: &mut Document, notas: &[Nota]) -> Result<usize, String> {
                     s.extend_from_slice(b") Tj\n");
                 }
                 s.extend_from_slice(b"ET\n");
-                let ap = forma(doc, w, h, dictionary! { "Font" => dictionary! { "Helv" => Object::Reference(f) } }, s);
+                let ap = forma(doc, w, h, giro, dictionary! { "Font" => dictionary! { "Helv" => Object::Reference(f) } }, s);
                 dictionary! {
                     "Type" => "Annot", "Subtype" => "FreeText", "Rect" => rect, "Contents" => texto_pdf(&n.texto),
                     "DA" => Object::string_literal(format!("/Helv {corpo} Tf {} {} {} rg", c[0], c[1], c[2])),
@@ -517,7 +544,7 @@ pub fn anotar(doc: &mut Document, notas: &[Nota]) -> Result<usize, String> {
                 let c = cor(n.cor.as_deref(), [1.0, 0.92, 0.23]);
                 let gs = dictionary! { "Type" => "ExtGState", "ca" => real(0.4), "BM" => "Multiply" };
                 let s = format!("q /GS0 gs {} {} {} rg 0 0 {w} {h} re f Q\n", c[0], c[1], c[2]).into_bytes();
-                let ap = forma(doc, w, h, dictionary! { "ExtGState" => dictionary! { "GS0" => gs } }, s);
+                let ap = forma(doc, w, h, giro, dictionary! { "ExtGState" => dictionary! { "GS0" => gs } }, s);
                 let quad: Vec<Object> = [r[0], r[3], r[2], r[3], r[0], r[1], r[2], r[1]].iter().map(|&v| real(v)).collect();
                 let mut d = dictionary! {
                     "Type" => "Annot", "Subtype" => "Highlight", "Rect" => rect, "QuadPoints" => quad,
@@ -602,10 +629,15 @@ pub fn assinar(doc: &mut Document, pagina: u32, area: Area, png: &[u8]) -> Resul
     let r = retangulo(doc, page, area)?;
     let (img, iw, ih) = imagem_xobject(doc, png)?;
     // mantém a proporção da imagem dentro da área, centralizada
-    let (aw, ah) = (r[2] - r[0], r[3] - r[1]);
+    let giro = rotacao(doc, page);
+    let (lw, lh) = (r[2] - r[0], r[3] - r[1]);
+    let (aw, ah) = if giro.rem_euclid(180) == 90 { (lh, lw) } else { (lw, lh) };
     let escala = (aw / iw as f32).min(ah / ih as f32);
     let (w, h) = (iw as f32 * escala, ih as f32 * escala);
-    let (x, y) = (r[0] + (aw - w) / 2.0, r[1] + (ah - h) / 2.0);
+    // a imagem fica em pé para quem lê a página: eixos girados e o conjunto centralizado na área
+    let m = em_pe(giro);
+    let (a, b, c, d) = (m[0] * w, m[1] * w, m[2] * h, m[3] * h);
+    let (x, y) = (r[0] + (lw - a - c) / 2.0, r[1] + (lh - b - d) / 2.0);
 
     let mut recursos = dicionario_proprio(doc, page, b"Resources")?;
     let mut xobjs = sub_dicionario(doc, &recursos, b"XObject");
@@ -620,7 +652,7 @@ pub fn assinar(doc: &mut Document, pagina: u32, area: Area, png: &[u8]) -> Resul
 
     // o conteúdo antigo vai entre q/Q, para um estado gráfico deixado aberto não deslocar a assinatura
     let antes = doc.add_object(Stream::new(Dictionary::new(), b"q\n".to_vec()));
-    let depois = doc.add_object(Stream::new(Dictionary::new(), format!("\nQ\nq {w} 0 0 {h} {x} {y} cm /{nome} Do Q\n").into_bytes()));
+    let depois = doc.add_object(Stream::new(Dictionary::new(), format!("\nQ\nq {a} {b} {c} {d} {x} {y} cm /{nome} Do Q\n").into_bytes()));
     let antigos: Vec<Object> = match doc.get_dictionary(page).map_err(es)?.get(b"Contents").ok().cloned() {
         Some(Object::Reference(r)) => match doc.get_object(r) {
             Ok(Object::Array(a)) => a.clone(),
@@ -638,14 +670,56 @@ pub fn assinar(doc: &mut Document, pagina: u32, area: Area, png: &[u8]) -> Resul
     Ok(())
 }
 
+fn bytes_do_png(png: &str) -> Result<Vec<u8>, String> {
+    let dados = png.strip_prefix("data:image/png;base64,").unwrap_or(png);
+    if dados.len() > MAX_PNG * 4 / 3 + 4 {
+        return Err("Imagem da assinatura grande demais.".into());
+    }
+    base64::engine::general_purpose::STANDARD.decode(dados).map_err(|_| "Imagem da assinatura inválida.".into())
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct Assinatura {
+    pub pagina: u32,
+    pub area: Area,
+    pub png: String,
+}
+
+/// Tudo o que mudou na tela num arquivo só (decisão #229): anotações e assinaturas, pela numeração original, e depois a
+/// ordem, os giros e as páginas que saíram.
+#[tauri::command]
+pub async fn pdf_gravar(path: String, saida: String, notas: Vec<Nota>, assinaturas: Vec<Assinatura>, ordem: Vec<u32>, giros: Vec<Giro>) -> Result<Resultado, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (origem, mut doc) = ler(&path)?;
+        let s = destino(&saida, &[origem.as_path()])?;
+        gravar_tudo(&mut doc, &notas, &assinaturas, &ordem, &giros)?;
+        let n = doc.get_pages().len();
+        gravar(&mut doc, &s)?;
+        Ok(Resultado { path: s.to_string_lossy().into(), paginas: n })
+    })
+    .await
+    .map_err(es)?
+}
+
+pub fn gravar_tudo(doc: &mut Document, notas: &[Nota], assinaturas: &[Assinatura], ordem: &[u32], giros: &[Giro]) -> Result<(), String> {
+    // os giros primeiro: o texto e a assinatura saem em pé na posição em que a pessoa os viu
+    girar(doc, giros)?;
+    if !notas.is_empty() {
+        anotar(doc, notas)?;
+    }
+    if assinaturas.len() > 50 {
+        return Err("No máximo 50 assinaturas de uma vez.".into());
+    }
+    for a in assinaturas {
+        assinar(doc, a.pagina, a.area, &bytes_do_png(&a.png)?)?;
+    }
+    reorganizar(doc, ordem, &[])
+}
+
 #[tauri::command]
 pub async fn pdf_assinar(path: String, saida: String, pagina: u32, area: Area, png: String) -> Result<Resultado, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let dados = png.strip_prefix("data:image/png;base64,").unwrap_or(&png);
-        if dados.len() > MAX_PNG * 4 / 3 + 4 {
-            return Err("Imagem da assinatura grande demais.".to_string());
-        }
-        let bytes = base64::engine::general_purpose::STANDARD.decode(dados).map_err(|_| "Imagem da assinatura inválida.".to_string())?;
+        let bytes = bytes_do_png(&png)?;
         let (origem, mut doc) = ler(&path)?;
         let s = destino(&saida, &[origem.as_path()])?;
         assinar(&mut doc, pagina, area, &bytes)?;
@@ -802,6 +876,30 @@ mod tests {
         let p1 = *d.get_pages().get(&1).unwrap();
         assert!(d.get_dictionary(p1).unwrap().get(b"Contents").unwrap().as_reference().is_ok());
         assert!(d.extract_text(&[2]).unwrap().contains("Pagina 2"));
+    }
+
+    #[test]
+    fn grava_tudo_num_arquivo_e_deixa_em_pe_na_pagina_girada() {
+        let mut doc = pdf_minimo(3);
+        let png = format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(png_ponto()));
+        let area = Area { x: 0.1, y: 0.1, w: 0.1, h: 0.3 };
+        let nota = Nota { pagina: 2, tipo: "texto".into(), area, texto: "Em pé".into(), cor: None };
+        gravar_tudo(&mut doc, &[nota], &[Assinatura { pagina: 2, area, png }], &[2, 1], &[Giro { pagina: 2, graus: 90 }]).unwrap();
+        let d = ida_e_volta(&mut doc);
+        assert_eq!(d.get_pages().len(), 2);
+        let p = *d.get_pages().get(&1).unwrap();
+        assert_eq!(rotacao(&d, p), 90);
+        let pd = d.get_dictionary(p).unwrap();
+        let fim = pd.get(b"Contents").unwrap().as_array().unwrap().last().unwrap().as_reference().unwrap();
+        let s = String::from_utf8_lossy(&d.get_object(fim).unwrap().as_stream().unwrap().content).to_string();
+        let m: Vec<f32> = s.split("q ").nth(1).unwrap().split(' ').take(6).map(|v| v.parse().unwrap()).collect();
+        assert!(m[0].abs() < 1e-3 && m[3].abs() < 1e-3 && m[1] > 0.0 && m[2] < 0.0, "girada 90°: {m:?}");
+        // cabe na área: x entre 10% e 20% da largura, mesmo com o eixo invertido
+        assert!(m[4] + m[2] >= 59.4 && m[4] <= 119.2, "{m:?}");
+        let an = pd.get(b"Annots").unwrap().as_array().unwrap()[0].as_reference().unwrap();
+        let ap = d.get_dictionary(an).unwrap().get(b"AP").unwrap().as_dict().unwrap().get(b"N").unwrap().as_reference().unwrap();
+        let bb = d.get_object(ap).unwrap().as_stream().unwrap().dict.get(b"BBox").unwrap().as_array().unwrap().clone();
+        assert!(bb[2].as_float().unwrap() > bb[3].as_float().unwrap(), "o texto corre no lado comprido");
     }
 
     #[test]
