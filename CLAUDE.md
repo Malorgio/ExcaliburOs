@@ -79,6 +79,7 @@ node tools/check-tokens.mjs          # trava de tokens: nenhum CSS piora em cor/
 node tools/check-append-null.mjs     # nenhum append nativo recebendo null (escreveria "null" na tela)
 tools/selftest.sh                    # autoteste no app real, HOME temporário (Ollama para os passos da Nova)
 EXC_SELFTEST_SO="OpenType" tools/selftest.sh  # só as etapas cujo nome contém o trecho (iterar rápido; a rodada completa é a que vale)
+tools/fluxo-duas-instancias.sh       # quadro do Fluxo compartilhado entre duas instâncias do app, HOMEs separados (decisão #233)
 tools/elo-android.sh [--testar|--instalar]  # app do Elo para Android (JDK 17 + Android SDK; decisão #212)
 tools/elo-android-teste.sh           # o app no emulador (ou celular por cabo) contra o Excalibur do autoteste
 node tools/studio-inventario.mjs     # regenera docs/studio/inventario-*.md (o que cada menu do Estúdio já faz)

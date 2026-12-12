@@ -1,8 +1,8 @@
 //! Arauto, Etapa 3 (decisão #153): a rede local. Sem servidor central e sem nada na internet: cada membro guarda a
 //! cópia inteira e sincroniza com quem estiver online na mesma rede.
 //!
-//! - Liga só com a janela do Arauto aberta (`ar_net_start` no mount, `ar_net_stop` no unmount): fechado, não escuta nem
-//!   anuncia nada (Leveza em Primeiro Lugar). Online = Arauto aberto.
+//! - Liga só com a janela do Arauto ou do Fluxo aberta (`ar_net_start` no mount, `ar_net_stop` no unmount; cada app é um
+//!   dono): com os dois fechados, não escuta nem anuncia nada (Leveza em Primeiro Lugar). Online = um dos dois aberto.
 //! - Chaves no Cofre: a de assinatura deste computador (`arauto.identidade`, Ed25519) e uma de 256 bits por servidor
 //!   (`arauto.servidor.<id>`). Enquanto a rede está ligada elas ficam na memória (Zeroizing); desligar apaga.
 //! - Farol UDP (porta 47851, a cada 15 s ou logo depois de uma mudança): "ARAU1" + etiqueta do servidor (8 bytes do
@@ -23,7 +23,7 @@ use rusqlite::Connection;
 use serde::Serialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -41,6 +41,8 @@ const MAGICO: &[u8; 5] = b"ARAU1";
 const MAX_QUADRO: usize = 8 * 1024 * 1024;
 const LOTE: usize = 1000;
 const ONLINE_MS: i64 = 45_000;
+/// Espera mínima entre duas sessões com o mesmo par.
+const INTERVALO_MS: i64 = 3_000;
 const FAROL_MS: u64 = 15_000;
 const COFRE_ID: &str = "arauto.identidade";
 
@@ -135,6 +137,16 @@ struct Par {
     minha_sinc: i64,
     tentativa: i64,
     ocupado: bool,
+    /// já há uma nova tentativa marcada para quando o intervalo mínimo passar
+    adiado: bool,
+    /// quadro do Fluxo aberto no computador dele (id do compartilhamento)
+    vendo: Option<String>,
+}
+
+impl Par {
+    fn novo(addr: SocketAddr) -> Par {
+        Par { addr, visto: 0, online: false, marca: 0, marca_sinc: -1, minha_sinc: -1, tentativa: 0, ocupado: false, adiado: false, vendo: None }
+    }
 }
 
 struct Rede {
@@ -149,6 +161,55 @@ struct Rede {
 }
 
 static REDE: Lazy<Mutex<Option<Rede>>> = Lazy::new(|| Mutex::new(None));
+/// Apps que pediram a rede ("arauto", "fluxo"): ela só desliga quando o último solta.
+static DONOS: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+/// Quadro do Fluxo aberto aqui: (servidor, compartilhamento).
+static VENDO: Mutex<Option<(String, String)>> = Mutex::new(None);
+
+fn dono(owner: Option<String>) -> Result<String, String> {
+    let d = owner.unwrap_or_else(|| "arauto".into());
+    if d == "arauto" || d == "fluxo" {
+        Ok(d)
+    } else {
+        Err("App desconhecido.".into())
+    }
+}
+
+/// O quadro que digo aos outros que estou vendo, se for deste servidor.
+fn meu_quadro(server: &str) -> Option<String> {
+    VENDO.lock().ok()?.as_ref().filter(|(s, _)| s == server).map(|(_, q)| q.clone())
+}
+
+/// Muda o quadro aberto aqui e avisa na hora.
+pub fn ver(quadro: Option<(String, String)>) {
+    let mudou = VENDO.lock().map(|mut g| std::mem::replace(&mut *g, quadro.clone()) != quadro).unwrap_or(false);
+    if mudou {
+        com(|r| r.sinal.notify_one());
+    }
+}
+
+/// Membros online com este quadro aberto (eu não entro).
+pub fn vendo(server: &str, share: &str) -> Vec<String> {
+    let t = agora();
+    com(|r| r.pares.iter().filter(|((s, _), p)| s == server && t - p.visto < ONLINE_MS && p.vendo.as_deref() == Some(share)).map(|((_, m), _)| m.clone()).collect()).unwrap_or_default()
+}
+
+/// Um membro provou quem é numa sessão TCP: está online neste endereço. Vale onde o broadcast do farol não chega.
+fn encontrei(app: &AppHandle, server: &str, membro: &str, addr: SocketAddr, quadro: &Value) {
+    let quadro = quadro.as_str().filter(|q| crate::arauto::id_ok(q)).map(String::from);
+    let mudou = com(|r| {
+        let p = r.pares.entry((server.to_string(), membro.to_string())).or_insert_with(|| Par::novo(addr));
+        let mudou = !p.online || p.vendo != quadro;
+        p.addr = addr;
+        p.visto = agora();
+        p.online = true;
+        p.vendo = quadro;
+        mudou
+    });
+    if mudou == Some(true) {
+        emitir(app, "presenca", Some(server), None);
+    }
+}
 
 /// Mexe no estado da rede ligada (nunca segure isto enquanto acessa o banco ou espera algo).
 fn com<T>(f: impl FnOnce(&mut Rede) -> T) -> Option<T> {
@@ -203,9 +264,32 @@ pub(crate) fn cofre_gravar(app: &AppHandle, nome: &str, k: &[u8; 32]) -> Result<
 
 // ---------------------------------------------------------------- ligar e desligar
 
-/// Liga a rede (idempotente). Precisa do Cofre desbloqueado.
+/// Liga a rede para um app (`owner`: "arauto", o padrão, ou "fluxo"; idempotente). Precisa do Cofre desbloqueado.
 #[tauri::command]
-pub async fn ar_net_start(app: AppHandle) -> Result<EstadoRede, String> {
+pub async fn ar_net_start(app: AppHandle, owner: Option<String>) -> Result<EstadoRede, String> {
+    let d = dono(owner)?;
+    DONOS.lock().map_err(es)?.insert(d.clone());
+    let r = ligar(&app).await;
+    if r.is_err() {
+        DONOS.lock().map_err(es)?.remove(&d);
+        return r;
+    }
+    if !DONOS.lock().map_err(es)?.contains(&d) {
+        // a janela fechou enquanto ligava
+        ar_net_stop(app, Some(d))?;
+        return Ok(ar_net_status());
+    }
+    // Arauto pelo navegador (arauto_web.rs): só com o Arauto aberto; sem porta livre, o resto da rede funciona igual
+    if d == "arauto" {
+        if let Err(e) = crate::arauto_web::ligar(&app).await {
+            emitir(&app, "rede", None, Some(e));
+        }
+    }
+    r
+}
+
+async fn ligar(app: &AppHandle) -> Result<EstadoRede, String> {
+    let app = app.clone();
     if let Some(e) = com(|r| estado(r)) {
         return Ok(e);
     }
@@ -281,18 +365,24 @@ pub async fn ar_net_start(app: AppHandle) -> Result<EstadoRede, String> {
     }
     preparar(&app)?;
     sinal.notify_one();
-    // Arauto pelo navegador (arauto_web.rs): mesmo ciclo da rede; sem porta livre, o resto da rede funciona igual
-    if let Err(e) = crate::arauto_web::ligar(&app).await {
-        emitir(&app, "rede", None, Some(e));
-    }
     emitir(&app, "rede", None, None);
     com(|r| estado(r)).ok_or_else(|| "A rede foi desligada.".into())
 }
 
-/// Desliga: para de escutar e de anunciar; as chaves saem da memória.
+/// Solta a rede para um app. Sem mais nenhum, desliga: para de escutar e de anunciar; as chaves saem da memória.
 #[tauri::command]
-pub fn ar_net_stop(app: AppHandle) -> Result<(), String> {
-    crate::arauto_web::desligar();
+pub fn ar_net_stop(app: AppHandle, owner: Option<String>) -> Result<(), String> {
+    let d = dono(owner)?;
+    if d == "arauto" {
+        crate::arauto_web::desligar();
+    }
+    {
+        let mut g = DONOS.lock().map_err(es)?;
+        g.remove(&d);
+        if !g.is_empty() {
+            return Ok(());
+        }
+    }
     let r = REDE.lock().map_err(es)?.take();
     if let Some(r) = r {
         for t in &r.tarefas {
@@ -367,7 +457,7 @@ pub struct ConviteTela {
 pub async fn ar_invite(app: AppHandle, server: String) -> Result<ConviteTela, String> {
     db(&app, |c| crate::arauto::servidor_existe(c, &server))?;
     if com(|_| ()).is_none() {
-        ar_net_start(app.clone()).await?;
+        ar_net_start(app.clone(), None).await?;
     }
     let k = match com(|r| r.servidores.get(&server).cloned()).flatten() {
         Some(k) => k,
@@ -407,7 +497,7 @@ pub async fn ar_invite(app: AppHandle, server: String) -> Result<ConviteTela, St
 pub async fn ar_join(app: AppHandle, code: String) -> Result<String, String> {
     let cv = convite_decodificar(&code)?;
     if com(|_| ()).is_none() {
-        ar_net_start(app.clone()).await?;
+        ar_net_start(app.clone(), None).await?;
     }
     cofre_gravar(&app, &nome_cofre(&cv.server), &cv.chave)?;
     let nome = crate::arauto::nome_da_conta(&app);
@@ -454,7 +544,7 @@ async fn enviar_farois(app: &AppHandle, udp: &UdpSocket) {
     for (s, k) in servs {
         let marca = db(app, |c| ev::marca(c, &s)).unwrap_or(0);
         let tag = etiqueta(&k);
-        let corpo = json!({ "m": me, "p": porta, "k": marca, "t": agora() }).to_string();
+        let corpo = json!({ "m": me, "p": porta, "k": marca, "t": agora(), "q": meu_quadro(&s) }).to_string();
         let Ok(ct) = cifrar(&k, &aad(&tag, b'f'), corpo.as_bytes()) else { continue };
         let mut pacote = Vec::with_capacity(13 + ct.len());
         pacote.extend_from_slice(MAGICO);
@@ -499,9 +589,11 @@ fn receber_farol(app: &AppHandle, d: &[u8], de: SocketAddr) {
     }
     let marca = v["k"].as_i64().unwrap_or(0);
     let addr = SocketAddr::new(de.ip(), porta);
+    let quadro = v["q"].as_str().filter(|q| crate::arauto::id_ok(q)).map(String::from);
     let apareceu = com(|r| {
-        let p = r.pares.entry((server.clone(), m.clone())).or_insert(Par { addr, visto: 0, online: false, marca: 0, marca_sinc: -1, minha_sinc: -1, tentativa: 0, ocupado: false });
-        let novo = !p.online;
+        let p = r.pares.entry((server.clone(), m.clone())).or_insert_with(|| Par::novo(addr));
+        let novo = !p.online || p.vendo != quadro;
+        p.vendo = quadro;
         p.addr = addr;
         p.visto = t;
         p.online = true;
@@ -538,10 +630,16 @@ fn talvez_sincronizar(app: &AppHandle, server: &str, membro: &str) {
     let Ok(minha) = db(app, |c| ev::marca(c, server)) else { return };
     let t = agora();
     let chave = (server.to_string(), membro.to_string());
+    let mut adiar = false;
     let alvo = com(|r| {
         let p = r.pares.get_mut(&chave)?;
         let precisa = p.marca != p.marca_sinc || minha != p.minha_sinc;
-        if !precisa || p.ocupado || t - p.tentativa < 3_000 {
+        if !precisa {
+            return None;
+        }
+        if p.ocupado || t - p.tentativa < INTERVALO_MS {
+            // mudanças em seguida: sem marcar de novo, a segunda esperaria o próximo farol
+            adiar = !std::mem::replace(&mut p.adiado, true);
             return None;
         }
         p.ocupado = true;
@@ -549,8 +647,16 @@ fn talvez_sincronizar(app: &AppHandle, server: &str, membro: &str) {
         Some(p.addr)
     })
     .flatten();
-    let Some(addr) = alvo else { return };
     let a = app.clone();
+    if adiar {
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(INTERVALO_MS as u64)).await;
+            com(|r| r.pares.get_mut(&chave).map(|p| p.adiado = false));
+            talvez_sincronizar(&a, &chave.0, &chave.1);
+        });
+        return;
+    }
+    let Some(addr) = alvo else { return };
     tauri::async_runtime::spawn(async move {
         let r = tokio::time::timeout(Duration::from_secs(120), sincronizar(&a, &chave.0, addr)).await;
         com(|rd| {
@@ -604,20 +710,19 @@ fn vetor_de(v: &Value) -> HashMap<String, i64> {
 
 /// Lado que liga. Devolve (marca dele, minha marca) no fim, para o farol saber que estamos em dia.
 async fn sincronizar(app: &AppHandle, server: &str, addr: SocketAddr) -> Result<(i64, i64), String> {
-    let (me, id, k) = com(|r| Some((r.me.clone(), r.id.clone(), r.servidores.get(server)?.clone()))).flatten().ok_or("Rede desligada.")?;
+    let (me, id, k, porta) = com(|r| Some((r.me.clone(), r.id.clone(), r.servidores.get(server)?.clone(), r.porta))).flatten().ok_or("Rede desligada.")?;
     let tag = etiqueta(&k);
     let mut t = tokio::time::timeout(Duration::from_secs(5), TcpStream::connect(addr)).await.map_err(|_| "tempo esgotado".to_string())?.map_err(es)?;
     t.write_all(MAGICO).await.map_err(es)?;
     t.write_all(&tag).await.map_err(es)?;
     let (ac, asv) = (aad(&tag, b'c'), aad(&tag, b's'));
     let n_c = nonce_novo();
-    escrever(&mut t, &k, &ac, &json!({ "m": me, "n": n_c })).await?;
+    escrever(&mut t, &k, &ac, &json!({ "m": me, "n": n_c, "p": porta, "q": meu_quadro(server) })).await?;
     let oi = ler(&mut t, &k, &asv).await?;
     let ele = oi["m"].as_str().filter(|m| crate::arauto::id_ok(m)).ok_or("Resposta inválida.")?.to_string();
     let n_s = oi["n"].as_str().filter(|n| n.len() <= 64).unwrap_or("").to_string();
-    let ele_ok = db(app, |c| ev::confere_sessao(c, server, &ele, &n_c, oi["a"].as_str().unwrap_or("")))?;
     escrever(&mut t, &k, &ac, &json!({ "a": ev::assinar_sessao(&id, server, &n_s) })).await?;
-    let membro = ele_ok.then_some(ele);
+    let mut membro = None;
     for _ in 0..50 {
         let v = db(app, |c| ev::vetor(c, server))?;
         escrever(&mut t, &k, &ac, &json!({ "v": v })).await?;
@@ -626,6 +731,11 @@ async fn sincronizar(app: &AppHandle, server: &str, addr: SocketAddr) -> Result<
         let n = db(app, |c| ev::receber(c, server, &lista_de(&r)))?;
         if n > 0 {
             emitir(app, "mudou", Some(server), None);
+        }
+        // a chave dele pode ter chegado agora (primeiro encontro): a prova é conferida depois de receber
+        if membro.is_none() && db(app, |c| ev::confere_sessao(c, server, &ele, &n_c, oi["a"].as_str().unwrap_or("")))? {
+            encontrei(app, server, &ele, addr, &oi["q"]);
+            membro = Some(ele.clone());
         }
         let (meus, mais_meu) = db(app, |c| ev::para_enviar(c, server, &vetor_de(&r), membro.as_deref(), LOTE))?;
         escrever(&mut t, &k, &ac, &json!({ "e": meus, "mais": mais_meu })).await?;
@@ -640,6 +750,7 @@ async fn sincronizar(app: &AppHandle, server: &str, addr: SocketAddr) -> Result<
 
 /// Lado que recebe a conexão.
 async fn atender(app: AppHandle, mut t: TcpStream) -> Result<(), String> {
+    let de = t.peer_addr().map_err(es)?.ip();
     let mut cab = [0u8; 13];
     t.read_exact(&mut cab).await.map_err(es)?;
     if &cab[..5] != MAGICO {
@@ -656,13 +767,20 @@ async fn atender(app: AppHandle, mut t: TcpStream) -> Result<(), String> {
     let ele = oi["m"].as_str().filter(|m| crate::arauto::id_ok(m)).ok_or("Pedido inválido.")?.to_string();
     let n_c = oi["n"].as_str().filter(|n| n.len() <= 64).unwrap_or("").to_string();
     let n_s = nonce_novo();
-    escrever(&mut t, &k, &asv, &json!({ "m": me, "n": n_s, "a": ev::assinar_sessao(&id, &server, &n_c) })).await?;
+    escrever(&mut t, &k, &asv, &json!({ "m": me, "n": n_s, "a": ev::assinar_sessao(&id, &server, &n_c), "q": meu_quadro(&server) })).await?;
     let prova = ler(&mut t, &k, &ac).await?;
-    let ele_ok = db(&app, |c| ev::confere_sessao(c, &server, &ele, &n_s, prova["a"].as_str().unwrap_or("")))?;
-    let membro = ele_ok.then_some(ele);
-    for _ in 0..50 {
+    let mut membro = None;
+    for rodada in 0..50 {
         let r = ler(&mut t, &k, &ac).await?;
+        if membro.is_none() && db(&app, |c| ev::confere_sessao(c, &server, &ele, &n_s, prova["a"].as_str().unwrap_or("")))? {
+            if let Some(p) = oi["p"].as_u64().and_then(|p| u16::try_from(p).ok()).filter(|p| *p > 0) {
+                encontrei(&app, &server, &ele, SocketAddr::new(de, p), &oi["q"]);
+            }
+            membro = Some(ele.clone());
+        }
         let (meus, mais_meu) = db(&app, |c| ev::para_enviar(c, &server, &vetor_de(&r), membro.as_deref(), LOTE))?;
+        // quem acabou de entrar manda a chave nesta rodada; pede outra para receber o que só vai a membro conhecido
+        let mais_meu = mais_meu || (membro.is_none() && rodada == 0);
         let v = db(&app, |c| ev::vetor(c, &server))?;
         escrever(&mut t, &k, &asv, &json!({ "v": v, "e": meus, "mais": mais_meu })).await?;
         let r = ler(&mut t, &k, &ac).await?;

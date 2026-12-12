@@ -73,6 +73,7 @@ Análise pedida por Felipe (2026-11-29). Descreve **como os apps conversam**, o 
 ### 4.4 Fluxo completo + colaboração
 - Funções completas de quadro: cartão abre em modal com descrição, checklist, etiquetas coloridas com nome, membros, datas de início/entrega,
   anexos, capa, comentários e atividade; arquivar; filtros; menu do quadro; fundo do quadro; modelos.
+- **Feito na rede local (decisão #233):** o quadro é compartilhado com os membros de um servidor do Arauto, sem relay nem servidor externo. O que segue, pela internet via Nostr, continua só desenhado.
 - **Colaboração:** convidar participantes pelo npub (ou link de convite); o quadro é sincronizado como eventos Nostr cifrados (NIP-44) entre os
   membros, via relays escolhidos. **Limite honesto:** depende de relays de terceiros (o conteúdo vai cifrado); sem servidor próprio, edição
   simultânea do mesmo campo resolve "último a salvar vence".

@@ -13,11 +13,13 @@ use tauri::Manager;
 pub const FLAG_SCRIPT: &str = "window.__EXC_SELFTEST__ = true;";
 
 /// Script de inicialização do autoteste. `EXC_SELFTEST_SO=<trecho>` no ambiente roda só as etapas cujo nome contém o
-/// trecho (para iterar rápido numa parte; a rodada completa continua sendo a que vale).
+/// trecho (para iterar rápido numa parte; a rodada completa continua sendo a que vale). `EXC_DUAS=a|b` roda, no lugar
+/// dele, um dos dois papéis do teste do Fluxo em duas instâncias (tools/fluxo-duas-instancias.sh).
 #[cfg(feature = "selftest")]
 pub fn script() -> String {
     let so = std::env::var("EXC_SELFTEST_SO").unwrap_or_default();
-    format!("{FLAG_SCRIPT} window.__EXC_SELFTEST_SO__ = {};", serde_json::Value::String(so))
+    let duas = std::env::var("EXC_DUAS").ok().filter(|p| p == "a" || p == "b").unwrap_or_default();
+    format!("{FLAG_SCRIPT} window.__EXC_SELFTEST_SO__ = {}; window.__EXC_DUAS__ = \"{duas}\";", serde_json::Value::String(so))
 }
 
 /// O autoteste roda enquanto a pessoa usa o Mac: com a janela dele coberta, o WebKit pausaria vídeo, timers e desenho.

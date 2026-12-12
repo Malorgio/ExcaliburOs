@@ -2,9 +2,11 @@
 //! Etiquetas do quadro (cor + nome), membros, datas de início/entrega com "concluída", descrição, checklists,
 //! comentários, anexos (arquivo local ou link), capa, arquivamento e atividade.
 //! A lógica fica em funções sobre `&Connection` (testadas com banco em memória); os comandos só abrem o banco.
-//! Colaboração (convites e sincronização) ainda não existe: os membros são nomes locais (ECOSSISTEMA.md §4.4).
+//! O quadro é local até o usuário compartilhar com um servidor do Arauto (decisão #233): isso fica em `fluxo_rede.rs`,
+//! que registra o que cada comando mudou (`cmd_quadro!`).
 
 use crate::db;
+use crate::fluxo_rede::{self as rede, Compartilhado};
 use crate::state::now_secs;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -84,6 +86,11 @@ pub fn migrate(c: &Connection) -> rusqlite::Result<()> {
             c.execute_batch(ddl)?;
         }
     }
+    for table in crate::fluxo_rede::COM_UID {
+        if !has(table, "uid")? {
+            c.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN uid TEXT NOT NULL DEFAULT ''"))?;
+        }
+    }
     // quadros antigos ganham as etiquetas-padrão; a etiqueta única antiga vira etiqueta do quadro
     let boards: Vec<i64> = c.prepare("SELECT id FROM fluxo_boards WHERE id NOT IN (SELECT DISTINCT board FROM fluxo_labels)")?
         .query_map([], |r| r.get(0))?
@@ -113,6 +120,7 @@ pub struct Board {
     pub id: i64,
     pub title: String,
     pub bg: String,
+    pub share: Option<Compartilhado>,
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq)]
@@ -127,6 +135,9 @@ pub struct Member {
     pub id: i64,
     pub name: String,
     pub npub: String,
+    pub me: bool,
+    /// vem do servidor do Arauto com que o quadro está compartilhado
+    pub team: bool,
 }
 
 /// Frente do cartão (o que aparece na lista).
@@ -160,6 +171,7 @@ pub struct BoardFull {
     pub id: i64,
     pub title: String,
     pub bg: String,
+    pub share: Option<Compartilhado>,
     pub labels: Vec<Label>,
     pub members: Vec<Member>,
     pub lists: Vec<List>,
@@ -315,8 +327,12 @@ fn board_of_checklist(c: &Connection, cl: i64) -> Result<(i64, i64), String> {
 
 pub fn boards(c: &Connection) -> Result<Vec<Board>, String> {
     let mut st = c.prepare("SELECT id, title, bg FROM fluxo_boards ORDER BY ts DESC").map_err(e)?;
-    let rows = st.query_map([], |r| Ok(Board { id: r.get(0)?, title: r.get(1)?, bg: r.get(2)? })).map_err(e)?;
-    rows.collect::<Result<_, _>>().map_err(e)
+    let rows = st.query_map([], |r| Ok(Board { id: r.get(0)?, title: r.get(1)?, bg: r.get(2)?, share: None })).map_err(e)?;
+    let mut v: Vec<Board> = rows.collect::<Result<_, _>>().map_err(e)?;
+    for b in &mut v {
+        b.share = rede::info(c, b.id)?;
+    }
+    Ok(v)
 }
 
 /// Cria um quadro com as três listas de costume, as etiquetas-padrão e você como membro.
@@ -351,8 +367,29 @@ fn labels(c: &Connection, board: i64) -> Result<Vec<Label>, String> {
 }
 
 fn members(c: &Connection, board: i64) -> Result<Vec<Member>, String> {
-    let mut st = c.prepare("SELECT id, name, npub FROM fluxo_members WHERE board=?1 ORDER BY ts, id").map_err(e)?;
-    let v = st.query_map([board], |r| Ok(Member { id: r.get(0)?, name: r.get(1)?, npub: r.get(2)? })).map_err(e)?.collect::<Result<_, _>>().map_err(e)?;
+    let meu = rede::meu_uid(c, board)?;
+    let team = match rede::info(c, board)? {
+        Some(s) => rede::equipe(c, &s.server)?,
+        None => Default::default(),
+    };
+    let mut st = c.prepare("SELECT id, name, npub, uid FROM fluxo_members WHERE board=?1 ORDER BY ts, id").map_err(e)?;
+    let mut v: Vec<Member> = st
+        .query_map([board], |r| {
+            let uid: String = r.get(3)?;
+            Ok(Member { id: r.get(0)?, name: r.get(1)?, npub: r.get(2)?, me: meu.as_ref() == Some(&uid), team: team.contains(&uid) })
+        })
+        .map_err(e)?
+        .collect::<Result<_, _>>()
+        .map_err(e)?;
+    match &meu {
+        Some(_) => v.sort_by_key(|m| !m.me),
+        // só neste computador: quem criou o quadro (o primeiro) sou eu
+        None => {
+            if let Some(m) = v.first_mut() {
+                m.me = true;
+            }
+        }
+    }
     Ok(v)
 }
 
@@ -402,7 +439,7 @@ pub fn board_get(c: &Connection, id: i64) -> Result<BoardFull, String> {
         let cards = ids(c, "SELECT id FROM fluxo_cards WHERE list=?1 AND archived=0 ORDER BY pos", lid)?.into_iter().map(|cid| card_front(c, cid)).collect::<Result<_, _>>()?;
         lists.push(List { id: lid, title: ltitle, cards });
     }
-    Ok(BoardFull { id, title, bg, labels: labels(c, id)?, members: members(c, id)?, lists })
+    Ok(BoardFull { id, title, bg, share: rede::info(c, id)?, labels: labels(c, id)?, members: members(c, id)?, lists })
 }
 
 #[derive(Deserialize, Default)]
@@ -519,6 +556,7 @@ pub fn list_rename(c: &Connection, id: i64, title: &str) -> Result<(), String> {
 
 pub fn list_delete(c: &Connection, id: i64) -> Result<(), String> {
     let board = board_of_list(c, id)?;
+    c.execute("DELETE FROM fluxo_activity WHERE card IN (SELECT id FROM fluxo_cards WHERE list=?1)", [id]).map_err(e)?;
     c.execute("DELETE FROM fluxo_lists WHERE id=?1", [id]).map_err(e)?;
     let rest = ids(c, "SELECT id FROM fluxo_lists WHERE board=?1 ORDER BY pos", board)?;
     renumber(c, "fluxo_lists", &rest)
@@ -677,6 +715,8 @@ pub fn card_archive(c: &Connection, id: i64, archived: bool) -> Result<(), Strin
 
 pub fn card_delete(c: &Connection, id: i64) -> Result<(), String> {
     let list: Option<i64> = c.query_row("SELECT list FROM fluxo_cards WHERE id=?1", [id], |r| r.get(0)).optional().map_err(e)?;
+    // sem isto a atividade ficava órfã e reaparecia no próximo cartão que reusasse o id
+    c.execute("DELETE FROM fluxo_activity WHERE card=?1", [id]).map_err(e)?;
     c.execute("DELETE FROM fluxo_cards WHERE id=?1", [id]).map_err(e)?;
     if let Some(l) = list {
         let rest = ids(c, "SELECT id FROM fluxo_cards WHERE list=?1 ORDER BY archived, pos", l)?;
@@ -695,11 +735,11 @@ pub fn card_get(c: &Connection, id: i64) -> Result<CardFull, String> {
         let items = st.query_map([cl], |r| Ok(CheckItem { id: r.get(0)?, text: r.get(1)?, done: r.get::<_, i64>(2)? != 0 })).map_err(e)?.collect::<Result<_, _>>().map_err(e)?;
         checklists.push(Checklist { id: cl, title, items });
     }
-    let mut st = c.prepare("SELECT id, author, text, ts FROM fluxo_comments WHERE card=?1 ORDER BY ts DESC, id DESC").map_err(e)?;
+    let mut st = c.prepare("SELECT id, author, text, ts FROM fluxo_comments WHERE card=?1 ORDER BY ts DESC, uid DESC, id DESC").map_err(e)?;
     let comments_list = st.query_map([id], |r| Ok(Comment { id: r.get(0)?, author: r.get(1)?, text: r.get(2)?, ts: r.get(3)? })).map_err(e)?.collect::<Result<_, _>>().map_err(e)?;
-    let mut st = c.prepare("SELECT id, name, target, ts FROM fluxo_attachments WHERE card=?1 ORDER BY ts DESC, id DESC").map_err(e)?;
+    let mut st = c.prepare("SELECT id, name, target, ts FROM fluxo_attachments WHERE card=?1 ORDER BY ts DESC, uid DESC, id DESC").map_err(e)?;
     let attachments_list = st.query_map([id], |r| Ok(Attachment { id: r.get(0)?, name: r.get(1)?, target: r.get(2)?, ts: r.get(3)? })).map_err(e)?.collect::<Result<_, _>>().map_err(e)?;
-    let mut st = c.prepare("SELECT author, text, ts FROM fluxo_activity WHERE card=?1 ORDER BY ts DESC, id DESC LIMIT 100").map_err(e)?;
+    let mut st = c.prepare("SELECT author, text, ts FROM fluxo_activity WHERE card=?1 ORDER BY ts DESC, uid DESC, id DESC LIMIT 100").map_err(e)?;
     let activity = st.query_map([id], |r| Ok(Activity { author: r.get(0)?, text: r.get(1)?, ts: r.get(2)? })).map_err(e)?.collect::<Result<_, _>>().map_err(e)?;
     Ok(CardFull { card: card_front(c, id)?, board, list, list_title, archived, checklists, comments_list, attachments_list, activity })
 }
@@ -787,7 +827,7 @@ pub fn archived(c: &Connection, board: i64) -> Result<Archived, String> {
     let mut st = c.prepare("SELECT id, title FROM fluxo_lists WHERE board=?1 AND archived=1 ORDER BY pos").map_err(e)?;
     let lists = st.query_map([board], |r| Ok((r.get(0)?, r.get(1)?))).map_err(e)?.collect::<Result<_, _>>().map_err(e)?;
     let mut st = c
-        .prepare("SELECT fc.id, fc.title, l.title FROM fluxo_cards fc JOIN fluxo_lists l ON l.id = fc.list WHERE l.board=?1 AND fc.archived=1 ORDER BY fc.ts DESC")
+        .prepare("SELECT fc.id, fc.title, l.title FROM fluxo_cards fc JOIN fluxo_lists l ON l.id = fc.list WHERE l.board=?1 AND fc.archived=1 ORDER BY fc.ts DESC, l.pos, fc.pos")
         .map_err(e)?;
     let cards = st.query_map([board], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).map_err(e)?.collect::<Result<_, _>>().map_err(e)?;
     Ok(Archived { lists, cards })
@@ -837,6 +877,55 @@ macro_rules! cmd {
             out
         }
     };
+    // mudança num quadro: passa por `mudando`
+    ($name:ident($($a:ident: $t:ty),*) -> $r:ty, $alvo:expr => |$c:ident| $body:expr) => {
+        #[tauri::command]
+        pub fn $name(app: AppHandle, $($a: $t),*) -> Result<$r, String> {
+            mudando(&app, $alvo, |$c| $body)
+        }
+    };
+}
+
+/// De que quadro é a linha que o comando vai mexer.
+#[derive(Clone, Copy)]
+enum Alvo {
+    Quadro(i64),
+    Lista(i64),
+    Cartao(i64),
+    Checklist(i64),
+    Item(i64),
+    Etiqueta(i64),
+    Membro(i64),
+    Comentario(i64),
+    Anexo(i64),
+}
+
+impl Alvo {
+    fn quadro(self, c: &Connection) -> Result<Option<i64>, String> {
+        const DO_CARTAO: &str = "JOIN fluxo_cards fc ON fc.id = x.card JOIN fluxo_lists l ON l.id = fc.list WHERE x.id = ?1";
+        let (sql, id) = match self {
+            Alvo::Quadro(id) => return Ok(Some(id)),
+            Alvo::Lista(id) => ("SELECT board FROM fluxo_lists WHERE id = ?1".to_string(), id),
+            Alvo::Etiqueta(id) => ("SELECT board FROM fluxo_labels WHERE id = ?1".to_string(), id),
+            Alvo::Membro(id) => ("SELECT board FROM fluxo_members WHERE id = ?1".to_string(), id),
+            Alvo::Cartao(id) => ("SELECT l.board FROM fluxo_cards fc JOIN fluxo_lists l ON l.id = fc.list WHERE fc.id = ?1".to_string(), id),
+            Alvo::Checklist(id) => (format!("SELECT l.board FROM fluxo_checklists x {DO_CARTAO}"), id),
+            Alvo::Comentario(id) => (format!("SELECT l.board FROM fluxo_comments x {DO_CARTAO}"), id),
+            Alvo::Anexo(id) => (format!("SELECT l.board FROM fluxo_attachments x {DO_CARTAO}"), id),
+            Alvo::Item(id) => ("SELECT l.board FROM fluxo_check_items i JOIN fluxo_checklists k ON k.id = i.checklist JOIN fluxo_cards fc ON fc.id = k.card
+                JOIN fluxo_lists l ON l.id = fc.list WHERE i.id = ?1".to_string(), id),
+        };
+        c.query_row(&sql, [id], |r| r.get(0)).optional().map_err(e)
+    }
+}
+
+/// Roda uma mudança num quadro; se ele está compartilhado, registra o que mudou e avisa a rede (decisão #233).
+fn mudando<T>(app: &AppHandle, alvo: Alvo, f: impl FnOnce(&Connection) -> Result<T, String>) -> Result<T, String> {
+    let (r, avisar) = db::with(app, |c| Ok(alvo.quadro(c).and_then(|b| rede::mutando(c, b, f))))??;
+    if avisar {
+        crate::arauto_rede::mudou(app);
+    }
+    Ok(r)
 }
 
 cmd!(fluxo_boards() -> Vec<Board> => |c| boards(c));
@@ -859,41 +948,50 @@ pub fn fluxo_galeria() -> Galeria {
 }
 
 cmd!(fluxo_board_from_template(title: String, modelo: String, bg: String) -> i64 => |c| board_from_template(c, &title, &modelo, &bg));
-cmd!(fluxo_board_get(id: i64) -> BoardFull => |c| board_get(c, id));
-cmd!(fluxo_board_rename(id: i64, title: String) -> () => |c| board_rename(c, id, &title));
-cmd!(fluxo_board_set(id: i64, patch: BoardPatch) -> () => |c| board_set(c, id, &patch));
-cmd!(fluxo_board_delete(id: i64) -> () => |c| board_delete(c, id));
+cmd!(fluxo_board_get(id: i64) -> BoardFull => |c| rede::atualizar_equipe(c, id).and_then(|_| board_get(c, id)));
+cmd!(fluxo_board_rename(id: i64, title: String) -> (), Alvo::Quadro(id) => |c| board_rename(c, id, &title));
+cmd!(fluxo_board_set(id: i64, patch: BoardPatch) -> (), Alvo::Quadro(id) => |c| board_set(c, id, &patch));
+
+/// Exclui o quadro daqui. Compartilhado por mim: encerra para todos antes; por outra pessoa: só saio.
+#[tauri::command]
+pub fn fluxo_board_delete(app: AppHandle, id: i64) -> Result<(), String> {
+    if db::with(&app, |c| Ok(rede::excluir(c, id)))?? {
+        crate::arauto_rede::mudou(&app);
+    }
+    Ok(())
+}
+
 cmd!(fluxo_archived(board: i64) -> Archived => |c| archived(c, board));
-cmd!(fluxo_label_save(board: i64, id: Option<i64>, color: String, name: String) -> i64 => |c| label_save(c, board, id, &color, &name));
-cmd!(fluxo_label_delete(id: i64) -> () => |c| label_delete(c, id));
-cmd!(fluxo_card_toggle_label(card: i64, label: i64) -> bool => |c| card_toggle_label(c, card, label));
-cmd!(fluxo_member_add(board: i64, name: String, npub: Option<String>) -> i64 => |c| member_add(c, board, &name, npub.as_deref().unwrap_or("")));
-cmd!(fluxo_member_remove(id: i64) -> () => |c| member_remove(c, id));
-cmd!(fluxo_card_toggle_member(card: i64, member: i64) -> bool => |c| card_toggle_member(c, card, member));
-cmd!(fluxo_list_create(board: i64, title: String) -> i64 => |c| list_create(c, board, &title));
-cmd!(fluxo_list_rename(id: i64, title: String) -> () => |c| list_rename(c, id, &title));
-cmd!(fluxo_list_delete(id: i64) -> () => |c| list_delete(c, id));
-cmd!(fluxo_list_move(id: i64, index: usize) -> () => |c| list_move(c, id, index));
-cmd!(fluxo_list_archive(id: i64, archived: bool) -> () => |c| list_archive(c, id, archived));
-cmd!(fluxo_list_archive_cards(id: i64) -> usize => |c| list_archive_cards(c, id));
-cmd!(fluxo_list_copy(id: i64, title: String) -> i64 => |c| list_copy(c, id, &title));
-cmd!(fluxo_list_sort(id: i64, by: String) -> () => |c| list_sort(c, id, &by));
-cmd!(fluxo_card_create(list: i64, title: String) -> i64 => |c| card_create(c, list, &title));
+cmd!(fluxo_label_save(board: i64, id: Option<i64>, color: String, name: String) -> i64, Alvo::Quadro(board) => |c| label_save(c, board, id, &color, &name));
+cmd!(fluxo_label_delete(id: i64) -> (), Alvo::Etiqueta(id) => |c| label_delete(c, id));
+cmd!(fluxo_card_toggle_label(card: i64, label: i64) -> bool, Alvo::Cartao(card) => |c| card_toggle_label(c, card, label));
+cmd!(fluxo_member_add(board: i64, name: String, npub: Option<String>) -> i64, Alvo::Quadro(board) => |c| member_add(c, board, &name, npub.as_deref().unwrap_or("")));
+cmd!(fluxo_member_remove(id: i64) -> (), Alvo::Membro(id) => |c| rede::pode_tirar(c, id).and_then(|_| member_remove(c, id)));
+cmd!(fluxo_card_toggle_member(card: i64, member: i64) -> bool, Alvo::Cartao(card) => |c| card_toggle_member(c, card, member));
+cmd!(fluxo_list_create(board: i64, title: String) -> i64, Alvo::Quadro(board) => |c| list_create(c, board, &title));
+cmd!(fluxo_list_rename(id: i64, title: String) -> (), Alvo::Lista(id) => |c| list_rename(c, id, &title));
+cmd!(fluxo_list_delete(id: i64) -> (), Alvo::Lista(id) => |c| list_delete(c, id));
+cmd!(fluxo_list_move(id: i64, index: usize) -> (), Alvo::Lista(id) => |c| list_move(c, id, index));
+cmd!(fluxo_list_archive(id: i64, archived: bool) -> (), Alvo::Lista(id) => |c| list_archive(c, id, archived));
+cmd!(fluxo_list_archive_cards(id: i64) -> usize, Alvo::Lista(id) => |c| list_archive_cards(c, id));
+cmd!(fluxo_list_copy(id: i64, title: String) -> i64, Alvo::Lista(id) => |c| list_copy(c, id, &title));
+cmd!(fluxo_list_sort(id: i64, by: String) -> (), Alvo::Lista(id) => |c| list_sort(c, id, &by));
+cmd!(fluxo_card_create(list: i64, title: String) -> i64, Alvo::Lista(list) => |c| card_create(c, list, &title));
 cmd!(fluxo_card_get(id: i64) -> CardFull => |c| card_get(c, id));
-cmd!(fluxo_card_update(id: i64, patch: CardPatch) -> () => |c| card_update(c, id, &patch));
-cmd!(fluxo_card_move(id: i64, to_list: i64, index: usize) -> () => |c| card_move(c, id, to_list, index));
-cmd!(fluxo_card_copy(id: i64, to_list: i64, index: usize, title: String, keep: bool) -> i64 => |c| card_copy(c, id, to_list, index, &title, keep));
-cmd!(fluxo_card_archive(id: i64, archived: bool) -> () => |c| card_archive(c, id, archived));
-cmd!(fluxo_card_delete(id: i64) -> () => |c| card_delete(c, id));
-cmd!(fluxo_checklist_add(card: i64, title: String) -> i64 => |c| checklist_add(c, card, &title));
-cmd!(fluxo_checklist_rename(id: i64, title: String) -> () => |c| checklist_rename(c, id, &title));
-cmd!(fluxo_checklist_delete(id: i64) -> () => |c| checklist_delete(c, id));
-cmd!(fluxo_item_add(checklist: i64, text: String) -> i64 => |c| item_add(c, checklist, &text));
-cmd!(fluxo_item_update(id: i64, text: Option<String>, done: Option<bool>) -> () => |c| item_update(c, id, text.as_deref(), done));
-cmd!(fluxo_item_delete(id: i64) -> () => |c| item_delete(c, id));
-cmd!(fluxo_comment_add(card: i64, text: String) -> i64 => |c| comment_add(c, card, &text));
-cmd!(fluxo_comment_delete(id: i64) -> () => |c| comment_delete(c, id));
-cmd!(fluxo_attach_delete(id: i64) -> () => |c| attach_delete(c, id));
+cmd!(fluxo_card_update(id: i64, patch: CardPatch) -> (), Alvo::Cartao(id) => |c| card_update(c, id, &patch));
+cmd!(fluxo_card_move(id: i64, to_list: i64, index: usize) -> (), Alvo::Cartao(id) => |c| card_move(c, id, to_list, index));
+cmd!(fluxo_card_copy(id: i64, to_list: i64, index: usize, title: String, keep: bool) -> i64, Alvo::Cartao(id) => |c| card_copy(c, id, to_list, index, &title, keep));
+cmd!(fluxo_card_archive(id: i64, archived: bool) -> (), Alvo::Cartao(id) => |c| card_archive(c, id, archived));
+cmd!(fluxo_card_delete(id: i64) -> (), Alvo::Cartao(id) => |c| card_delete(c, id));
+cmd!(fluxo_checklist_add(card: i64, title: String) -> i64, Alvo::Cartao(card) => |c| checklist_add(c, card, &title));
+cmd!(fluxo_checklist_rename(id: i64, title: String) -> (), Alvo::Checklist(id) => |c| checklist_rename(c, id, &title));
+cmd!(fluxo_checklist_delete(id: i64) -> (), Alvo::Checklist(id) => |c| checklist_delete(c, id));
+cmd!(fluxo_item_add(checklist: i64, text: String) -> i64, Alvo::Checklist(checklist) => |c| item_add(c, checklist, &text));
+cmd!(fluxo_item_update(id: i64, text: Option<String>, done: Option<bool>) -> (), Alvo::Item(id) => |c| item_update(c, id, text.as_deref(), done));
+cmd!(fluxo_item_delete(id: i64) -> (), Alvo::Item(id) => |c| item_delete(c, id));
+cmd!(fluxo_comment_add(card: i64, text: String) -> i64, Alvo::Cartao(card) => |c| comment_add(c, card, &text));
+cmd!(fluxo_comment_delete(id: i64) -> (), Alvo::Comentario(id) => |c| comment_delete(c, id));
+cmd!(fluxo_attach_delete(id: i64) -> (), Alvo::Anexo(id) => |c| attach_delete(c, id));
 
 /// Anexa um link (http/https) ou um arquivo local (caminho validado por `files::scoped`).
 #[tauri::command]
@@ -911,12 +1009,7 @@ pub fn fluxo_attach_add(app: AppHandle, card: i64, target: String) -> Result<i64
         }
         (p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), p.to_string_lossy().into_owned())
     };
-    let mut out = Err(String::new());
-    db::with(&app, |c| {
-        out = attach_add(c, card, &name, &target);
-        Ok(())
-    })?;
-    out
+    mudando(&app, Alvo::Cartao(card), |c| attach_add(c, card, &name, &target))
 }
 
 /// Exporta o quadro em Markdown para ~/Downloads/Excalibur. Devolve o caminho.
@@ -946,6 +1039,8 @@ mod tests {
         c.execute_batch("PRAGMA foreign_keys=ON;").unwrap();
         c.execute_batch(SCHEMA).unwrap();
         migrate(&c).unwrap();
+        c.execute_batch(crate::arauto::SCHEMA).unwrap();
+        c.execute_batch(rede::SCHEMA).unwrap();
         c
     }
     #[test]
@@ -1099,6 +1194,8 @@ mod tests {
         c.execute_batch(SCHEMA).unwrap();
         migrate(&c).unwrap();
         migrate(&c).unwrap(); // idempotente
+        c.execute_batch(crate::arauto::SCHEMA).unwrap();
+        c.execute_batch(rede::SCHEMA).unwrap();
         let f = board_get(&c, 1).unwrap();
         let red = f.labels.iter().find(|l| l.color == "vermelho").unwrap().id;
         assert_eq!(f.lists[0].cards[0].labels, vec![red]);

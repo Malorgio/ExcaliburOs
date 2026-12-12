@@ -57,3 +57,42 @@ test('fundo do quadro: cor, imagem da galeria e nada de caminho arbitrário', ()
   assert.equal(fundo('img:a.svg').url, '');
   assert.equal(fundo('img:x)"').url, '');
 });
+
+import { resumoPessoas, situacao, estadoSinc, chegaram, avisoFim } from '../../src/js/workspace/fluxo-core.js';
+const eu = { name: 'Ana', me: true, online: true, viewing: true };
+const p = (name, online, viewing) => ({ name, me: false, online, viewing });
+test('quadro compartilhado: quem está vendo, em uma frase', () => {
+  assert.equal(resumoPessoas([eu]), 'Só você está no servidor por enquanto.');
+  assert.equal(resumoPessoas(undefined), 'Só você está no servidor por enquanto.');
+  assert.equal(resumoPessoas([eu, p('Bruno', true, true)]), 'Bruno está vendo agora.');
+  assert.equal(resumoPessoas([eu, p('Bruno', true, true), p('Caio', true, true), p('Duda', true, true)]), 'Bruno, Caio e Duda estão vendo agora.');
+  assert.equal(resumoPessoas([eu, ...['A', 'B', 'C', 'D'].map((n) => p(n, true, true))]), '4 pessoas estão vendo agora.');
+  assert.equal(resumoPessoas([eu, p('Bruno', true, false)]), '1 pessoa online, ninguém mais vendo este quadro.');
+  assert.equal(resumoPessoas([eu, p('Bruno', false, false)]), 'Ninguém mais online agora.');
+  assert.deepEqual([eu, p('B', true, true), p('C', true, false), p('D', false, false)].map(situacao), ['você', 'vendo agora', 'online', '']);
+});
+
+test('quadro compartilhado: estado da rede sem prometer o que não há', () => {
+  assert.equal(estadoSinc({ active: true, erro: '' }).tipo, 'ligada');
+  assert.equal(estadoSinc({ active: false, erro: 'Para conversar pela rede local, desbloqueie o Cofre: as chaves do Arauto ficam lá.' }).tipo, 'cofre');
+  assert.equal(estadoSinc({ active: false, erro: '' }).tipo, 'parada');
+  assert.equal(estadoSinc(null).tipo, 'parada');
+});
+
+test('quadro compartilhado: só avisa dos quadros de outras pessoas que acabaram de chegar', () => {
+  const q = (id, share) => ({ id, share });
+  const antes = [q(1, null), q(2, { id: 'a', mine: false })];
+  const depois = [...antes, q(3, { id: 'b', mine: false }), q(4, { id: 'c', mine: true }), q(5, null)];
+  assert.deepEqual(chegaram(antes, depois).map((b) => b.id), [3]);
+  assert.deepEqual(chegaram(null, antes).map((b) => b.id), [2]);
+  assert.deepEqual(chegaram(depois, antes), []);
+});
+
+test('quadro compartilhado: a confirmação diz o que acontece com a cópia dos outros', () => {
+  const meu = { mine: true, server_name: 'Equipe', owner_name: 'Ana' }, dele = { ...meu, mine: false };
+  assert.equal(avisoFim(null, true), '');
+  assert.match(avisoFim(meu), /Quem já recebeu fica com uma cópia/);
+  assert.match(avisoFim(meu, true), /Quem já recebeu fica com uma cópia/);
+  assert.match(avisoFim(dele), /cópia fica neste computador/);
+  assert.match(avisoFim(dele, true), /sai do quadro de Ana.*outras pessoas ele continua/);
+});

@@ -4,6 +4,8 @@
 //! de sequência e assinatura Ed25519 do autor. As mudanças locais e as que chegam pela rede passam pela mesma
 //! `aplicar`, então os dois caminhos não divergem. Conflitos: o último a escrever vence (`ar_lww`, por horário e autor).
 //!
+//! Um quadro compartilhado do Fluxo (decisão #233, `fluxo_rede.rs`) também é um escopo: o tipo `fluxo`.
+//!
 //! Sequências por (autor, escopo): o escopo é "" para o que todos os membros veem e o id do canal para canais privados
 //! e mensagens diretas. Quem não participa de um canal privado nunca recebe o escopo dele, então não fica com buraco na
 //! sequência. Nada aqui fala com a rede (isso é `arauto_rede.rs`).
@@ -16,7 +18,9 @@ use std::collections::HashMap;
 
 // As tabelas (ar_events, ar_keys, ar_lww) estão no SCHEMA de arauto.rs, aplicado na abertura do banco.
 
-const TIPOS: [&str; 8] = ["server", "member", "channel", "channel_update", "msg", "edit", "delete", "react"];
+const TIPOS: [&str; 9] = ["server", "member", "channel", "channel_update", "msg", "edit", "delete", "react", "fluxo"];
+/// Horário máximo aceito num evento do Fluxo (o próximo evento é sempre maior que os já vistos).
+const MAX_TS: i64 = 1 << 52;
 const MAX_CORPO: usize = 200_000;
 const MAX_LOTE_BYTES: usize = 4 * 1024 * 1024;
 
@@ -123,7 +127,12 @@ pub fn registrar(c: &Connection, server: &str, kind: &str, channel: Option<&str>
     let me = eu(c).map_err(es)?;
     let seq: i64 = c.query_row("SELECT COALESCE(MAX(seq), 0) + 1 FROM ar_events WHERE server=?1 AND author=?2 AND scope=?3", params![server, me, scope], |r| r.get(0)).map_err(es)?;
     // horário estritamente crescente nos meus eventos: duas edições no mesmo milissegundo não empatam no "último vence"
-    let ultimo: i64 = c.query_row("SELECT COALESCE(MAX(ts), 0) FROM ar_events WHERE author=?1", [&me], |r| r.get(0)).map_err(es)?;
+    let mut ultimo: i64 = c.query_row("SELECT COALESCE(MAX(ts), 0) FROM ar_events WHERE author=?1", [&me], |r| r.get(0)).map_err(es)?;
+    if kind == "fluxo" {
+        // quem edita depois de ver a mudança do outro vence, mesmo com o relógio daqui atrasado
+        let visto: i64 = c.query_row("SELECT COALESCE(MAX(ts), 0) FROM ar_events WHERE server=?1 AND scope=?2", params![server, scope], |r| r.get(0)).map_err(es)?;
+        ultimo = ultimo.max(visto);
+    }
     let e = Evento {
         id: novo_id(),
         server: server.to_string(),
@@ -412,6 +421,7 @@ pub fn aplicar(c: &Connection, e: &Evento) -> Result<Estado, String> {
                 }
             }
         }
+        "fluxo" => return crate::fluxo_rede::aplicar(c, e, &b),
         _ => return Ok(Recusado),
     }
     Ok(Feito)
@@ -434,6 +444,7 @@ fn forma_ok(e: &Evento, server: &str) -> bool {
         && e.seq < (1 << 40)
         && TIPOS.contains(&e.kind.as_str())
         && e.body.len() <= MAX_CORPO
+        && (e.kind != "fluxo" || e.ts < MAX_TS)
         && (e.scope.is_empty() || id_ok(&e.scope))
         && e.channel.as_deref().map_or(true, id_ok)
         && e.sig.as_deref().is_some_and(|s| s.len() == 128)
@@ -492,6 +503,7 @@ pub fn receber(c: &Connection, server: &str, lista: &[Evento]) -> Result<usize, 
         inserir(&tx, e, 0)?;
     }
     let n = processar_pendentes(&tx, server)?;
+    crate::fluxo_rede::projetar_mudados(&tx)?;
     tx.commit().map_err(es)?;
     Ok(n)
 }
@@ -572,10 +584,16 @@ pub fn para_enviar(c: &Connection, server: &str, dele: &HashMap<String, i64>, me
             continue;
         }
         let (autor, escopo) = k.split_once('\t').unwrap_or((k.as_str(), ""));
+        let mut so = String::new();
         if !escopo.is_empty() {
-            match membro {
-                Some(m) if membro_de(c, escopo, m)? => {}
-                _ => continue,
+            let Some(m) = membro else { continue };
+            if !membro_de(c, escopo, m)? {
+                // quadro do Fluxo: qualquer membro do servidor; encerrado, só o aviso de fim
+                match crate::fluxo_rede::envio(c, server, escopo)? {
+                    crate::fluxo_rede::Envio::Nada => continue,
+                    crate::fluxo_rede::Envio::Tudo => {}
+                    crate::fluxo_rede::Envio::SoFim(id) => so = id,
+                }
             }
         }
         if out.len() >= limite || bytes >= MAX_LOTE_BYTES {
@@ -585,8 +603,8 @@ pub fn para_enviar(c: &Connection, server: &str, dele: &HashMap<String, i64>, me
         let lista = eventos(
             c,
             "SELECT id, server, author, scope, seq, ts, kind, body, channel, sig FROM ar_events
-             WHERE server=?1 AND author=?2 AND scope=?3 AND seq>?4 AND sig IS NOT NULL ORDER BY seq",
-            &[&server, &autor, &escopo, &tem],
+             WHERE server=?1 AND author=?2 AND scope=?3 AND seq>?4 AND sig IS NOT NULL AND (?5='' OR id=?5) ORDER BY seq",
+            &[&server, &autor, &escopo, &tem, &so],
         )?;
         for e in lista {
             if out.len() >= limite || bytes >= MAX_LOTE_BYTES {
@@ -654,6 +672,8 @@ mod tests {
         let c = Connection::open_in_memory().unwrap();
         c.execute_batch("PRAGMA foreign_keys=ON;").unwrap();
         c.execute_batch(BASE).unwrap();
+        c.execute_batch(crate::fluxo::SCHEMA).unwrap();
+        c.execute_batch(crate::fluxo_rede::SCHEMA).unwrap();
         c
     }
 
