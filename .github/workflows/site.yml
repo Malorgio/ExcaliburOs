@@ -1,4 +1,4 @@
-# Publica o site de distribuição (site/) no GitHub Pages a cada push na main (decisão #199).
+# Publica o site de distribuição (site/) no GitHub Pages a cada push na main (decisão #201).
 # Monta o catálogo e o protótipo navegável antes, porque site/proto/ e site/catalogo.json vêm de src/ e apps/.
 # Para ativar uma vez: Settings → Pages → Source: GitHub Actions.
 name: Site
