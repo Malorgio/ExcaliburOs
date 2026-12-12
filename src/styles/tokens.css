@@ -26,6 +26,8 @@
   --shadow-modal: 0 1px 2px rgba(0, 0, 0, .3), 0 24px 56px rgba(0, 0, 0, .5);
   --scrim: rgba(5, 6, 8, .48); --scrim-leve: rgba(5, 6, 8, .22);
   --shadow-raise: 0 1px 2px rgba(0, 0, 0, .28), 0 2px 8px rgba(0, 0, 0, .18); /* conteúdo levantado: página, capa, cartão, segmento ativo */
+  /* texto sobre imagem (nomes da Mesa no papel de parede, #220): igual nos dois temas */
+  --sobre-img: #ffffff; --sobre-img-marca: rgba(255, 255, 255, .38); --sobre-img-fundo: rgba(15, 17, 21, .6); --sobre-claro: #101418;
   --menubar-h: 28px; --dock-h: 60px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

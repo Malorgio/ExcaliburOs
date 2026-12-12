@@ -931,7 +931,7 @@ mod tests {
         assert!(criar_canal(&c, &s, "#vendas", false, "", &[]).is_err(), "nome repetido");
         let bruno = outro(&c, &s, "Bruno");
         let carla = outro(&c, &s, "Carla");
-        let priv_ = criar_canal(&c, &s, "diretoria", true, "", &[bruno.clone()]).unwrap();
+        let priv_ = criar_canal(&c, &s, "diretoria", true, "", std::slice::from_ref(&bruno)).unwrap();
         assert!(criar_canal(&c, &s, "x", true, "", &["ffffffffffffffffffffffffffffffff".into()]).is_err(), "só membros do servidor");
         let dm = abrir_dm(&c, &s, &[bruno.clone(), carla.clone()]).unwrap();
         assert_eq!(abrir_dm(&c, &s, &[carla.clone(), bruno.clone()]).unwrap(), dm, "mesma DM reaproveitada");

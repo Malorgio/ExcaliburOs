@@ -20,6 +20,23 @@ pub fn script() -> String {
     format!("{FLAG_SCRIPT} window.__EXC_SELFTEST_SO__ = {};", serde_json::Value::String(so))
 }
 
+/// O autoteste roda enquanto a pessoa usa o Mac: com a janela dele coberta, o WebKit pausaria vídeo, timers e desenho.
+/// Desliga a detecção de janela coberta só aqui (seletor interno do WebKit, conferido antes de chamar; nunca no produto).
+#[cfg(all(feature = "selftest", target_os = "macos"))]
+pub fn ignorar_janela_coberta(ui: &tauri::Webview) {
+    use objc2::{msg_send, runtime::AnyObject, sel};
+    let _ = ui.with_webview(|pw| {
+        let wk = pw.inner() as *mut AnyObject;
+        if let Some(w) = unsafe { wk.as_ref() } {
+            let s = sel!(_setWindowOcclusionDetectionEnabled:);
+            let tem: bool = unsafe { msg_send![w, respondsToSelector: s] };
+            if tem {
+                let _: () = unsafe { msg_send![w, _setWindowOcclusionDetectionEnabled: false] };
+            }
+        }
+    });
+}
+
 #[derive(serde::Deserialize, serde::Serialize)]
 pub struct CaseResult {
     pub name: String,

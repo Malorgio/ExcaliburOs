@@ -52,6 +52,7 @@ export function atalho(e, mac = true) {
   if (!mac || !e.ctrlKey || !e.altKey || e.metaKey) return null;
   if (e.key === 'ArrowUp') return { acao: 'visao' };
   if (e.key === 'ArrowDown') return { acao: 'sair' };
+  if (e.code === 'KeyD' && !e.shiftKey) return { acao: 'mesa' };
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return { acao: e.shiftKey ? 'mover' : 'ir', passo: e.key === 'ArrowLeft' ? -1 : 1 };
   const d = /^Digit([1-9])$/.exec(e.code || '');
   if (d) return { acao: 'numero', n: Number(d[1]) };

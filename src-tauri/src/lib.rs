@@ -44,6 +44,7 @@ mod parceiros;
 mod pdv;
 mod utils;
 mod files;
+mod mesa;
 mod foto;
 mod fluxo;
 mod hub;
@@ -143,6 +144,10 @@ pub fn run() {
                 LogicalPosition::new(0.0, 0.0),
                 LogicalSize::new(size.width as f64 / f, size.height as f64 / f),
             )?;
+            #[cfg(all(feature = "selftest", target_os = "macos"))]
+            if let Some(ui) = app.get_webview("ui") {
+                selftest::ignorar_janela_coberta(&ui);
+            }
 
             // Menu nativo: edição (Cmd+C/V/X/Z) e atalhos globais que funcionam com o foco numa aba web.
             let h = app.handle();
@@ -176,14 +181,15 @@ pub fn run() {
                     &MenuItem::with_id(h, "search", "Busca universal", true, Some("CmdOrCtrl+K"))?,
                 ],
             )?;
-            // mesas e visão geral: no menu nativo para valer também com o foco numa página da Avalon (decisão #57); os ⌃⌥ só no
+            // espaços e visão geral: no menu nativo para valer também com o foco numa página da Avalon (decisão #57); os ⌃⌥ só no
             // Mac: no Windows Ctrl+Alt é o AltGr e no Linux o GNOME troca de área de trabalho com eles (decisão #131)
             let janela_menu = Submenu::with_items(
                 h, "Janela", true,
                 &[
                     &MenuItem::with_id(h, "visao", "Visão geral das janelas", true, cfg!(target_os = "macos").then_some("Ctrl+Alt+Up"))?,
-                    &MenuItem::with_id(h, "mesa-esq", "Mesa à esquerda", true, cfg!(target_os = "macos").then_some("Ctrl+Alt+Left"))?,
-                    &MenuItem::with_id(h, "mesa-dir", "Mesa à direita", true, cfg!(target_os = "macos").then_some("Ctrl+Alt+Right"))?,
+                    &MenuItem::with_id(h, "mostrar-mesa", "Mostrar a Mesa", true, cfg!(target_os = "macos").then_some("Ctrl+Alt+D"))?,
+                    &MenuItem::with_id(h, "mesa-esq", "Espaço à esquerda", true, cfg!(target_os = "macos").then_some("Ctrl+Alt+Left"))?,
+                    &MenuItem::with_id(h, "mesa-dir", "Espaço à direita", true, cfg!(target_os = "macos").then_some("Ctrl+Alt+Right"))?,
                     // janela em foco do Excalibur (decisão #117); no menu nativo para valer com o foco numa página da Avalon
                     &PredefinedMenuItem::separator(h)?,
                     &MenuItem::with_id(h, "janela-max", "Maximizar ou restaurar a janela", true, Some("Ctrl+Cmd+Up"))?,
@@ -258,6 +264,11 @@ pub fn run() {
             files::fs_write_text,
             files::fs_trash,
             files::trash_list,
+            mesa::mesa_vigiar,
+            mesa::fs_receber,
+            mesa::fs_info,
+            mesa::fs_compactar,
+            mesa::fs_extrair,
             files::trash_restore,
             files::trash_delete,
             files::trash_empty,

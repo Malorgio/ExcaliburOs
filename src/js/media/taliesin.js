@@ -249,6 +249,14 @@ export async function mount(root, ctx) {
   if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(contarQuadros); else V.boa = -Infinity;
   video.addEventListener('playing', V.ligar);
   for (const e of ['pause', 'ended', 'emptied']) video.addEventListener(e, V.parar);
+  // Com a janela coberta, o macOS pausa sozinho vídeo sem som (medido em 2026-12-12). Ao voltar, continua de onde parou.
+  // Com som ele não pausa; se pausou, foi a tecla de mídia do teclado, e aí fica pausado.
+  let pausaDoSistema = false;
+  const semSom = () => video.muted || video.volume === 0 || video.audioTracks?.length === 0;
+  video.addEventListener('pause', () => { pausaDoSistema = document.hidden && !video.ended && semSom(); });
+  for (const e of ['play', 'emptied']) video.addEventListener(e, () => { pausaDoSistema = false; });
+  const aoVoltar = () => { if (!document.hidden && pausaDoSistema) { pausaDoSistema = false; video.play().catch(() => {}); } };
+  document.addEventListener('visibilitychange', aoVoltar);
 
   // tempo ouvido/assistido para as estatísticas (só com mídia tocando de fato)
   let tAnt = null, acumulado = 0;
@@ -548,7 +556,7 @@ export async function mount(root, ctx) {
     enfileirar: (itens, seguir = false) => { F.adicionar(itens.map((x) => (typeof x === 'string' ? itemFila(x) : x)), seguir); if (!S.filaAberta) alternarFila(); },
     estado: () => ({ tocando: S.fila[S.i] || null, fila: S.fila.length, pausado: video.paused }),
     biblioteca: () => voltarBiblioteca(),
-    desmontar: async () => { await guardar(); registrarTempo(); V.parar(); video.pause(); video.removeAttribute('src'); video.load(); espiao.removeAttribute('src'); espiao.load(); B.destruir(); invoke('tl_watch', { on: false }).catch(() => {}); if (S.remux) invoke('tl_remux_cancel').catch(() => {}); },
+    desmontar: async () => { await guardar(); registrarTempo(); V.parar(); document.removeEventListener('visibilitychange', aoVoltar); video.pause(); video.removeAttribute('src'); video.load(); espiao.removeAttribute('src'); espiao.load(); B.destruir(); invoke('tl_watch', { on: false }).catch(() => {}); if (S.remux) invoke('tl_remux_cancel').catch(() => {}); },
   };
   B.ir('inicio');
   pintarSom(); pintarFila(); pintarMini();

@@ -122,4 +122,6 @@ da mesma janela sem maximizar, que era o que a janela maximizada empilhava até 
 | Avalon em modo foco (⌃⌘F) | — | 0 px (o cromo volta ao encostar o ponteiro na borda de cima) |
 
 ## Ainda não medido
+A Mesa (#220) entra no boot depois da Avalon (módulo, CSS, um `fs_list` e um observador da pasta, sem timer): o custo em RAM e tempo não foi medido.
+
 Abrir apps com muitos dados na tela (Livreiro com centenas de livros, desenho de quadros grandes do Fluxo), RAM com dados reais, boot e RAM do build leve.

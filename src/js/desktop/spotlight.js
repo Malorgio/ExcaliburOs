@@ -51,6 +51,7 @@ async function run() {
   const apps = Object.entries(APPS).filter(([, a]) => !ql || a.title.toLowerCase().includes(ql))
     .map(([id, a]) => ({ label: a.title, app: id, go: () => actions.openApp(id) }));
   if (ql && 'calculadora'.startsWith(ql)) apps.unshift({ label: 'Calculadora', sub: 'Albion', ico: 'grid', go: () => document.dispatchEvent(new CustomEvent('albion', { detail: 'calculadora' })) });
+  if (ql && ('mesa'.startsWith(ql) || 'mostrar a mesa'.startsWith(ql))) apps.unshift({ label: 'Mostrar a Mesa', sub: 'Minimiza as janelas', ico: 'grid', go: () => import('./mesa.js').then((m) => m.mostrarMesa()) });
   if (ehConta(q)) { const r = formatar(calcular(q)); groups.push(['CONTA', [{ label: `${q} = ${r}`, sub: 'Copiar', ico: 'copy', go: () => navigator.clipboard?.writeText(r).then(() => toast('Resultado copiado.')) }]]); }
   if (apps.length) groups.push(['APLICATIVOS', apps.slice(0, 6)]);
   if (q) {

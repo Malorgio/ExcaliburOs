@@ -36,7 +36,7 @@ comunicação.
 
 | Área | Estado |
 |---|---|
-| Casca: barra, Dock, janelas, busca ⌘K, tela de bloqueio com senha e várias contas, mesas | Estável |
+| Casca: barra, Dock, janelas, busca ⌘K, tela de bloqueio com senha e várias contas, Mesa, espaços | Estável |
 | Produtividade: Escritório, Notas, Agenda, Fluxo, Controle, Operador | Estável |
 | Criação: Estúdio (Foto, Vetor, Página), Typo, Mosaico | Estável, com itens de menu ainda desabilitados |
 | Desenvolvimento: Código, Repositórios | Estável localmente; publicação remota em teste |
@@ -47,8 +47,10 @@ O detalhe de cada app, com limitações conhecidas, está em [`docs/STATUS.md`](
 
 ## A área de trabalho
 
-- **Visão geral das janelas e mesas**: Shift duas vezes, o primeiro botão da Dock ou rolar para cima sobre ela; dentro dela,
-  ← → trocam de mesa, 1–9 vão direto, Tab escolhe a janela. No Mac, também ⌃⌥ e o gesto de pinça no trackpad.
+- **Mesa**: as pastas e os arquivos da sua pasta Mesa no fundo da tela, com arrastar, renomear, organizar, desfazer e
+  visualização rápida; solte um arquivo num app da Dock ou numa janela para usá-lo ali. ⌃⌥D mostra a Mesa.
+- **Visão geral das janelas e espaços**: Shift duas vezes, o primeiro botão da Dock ou rolar para cima sobre ela; dentro dela,
+  ← → trocam de espaço, 1–9 vão direto, Tab escolhe a janela. No Mac, também ⌃⌥ e o gesto de pinça no trackpad.
 - **Modo Excalibur**: tela cheia como sistema principal. No Mac, a barra de menus e a Dock do macOS somem de vez e ⌘Tab abre o
   alternador das janelas do Excalibur; para sair, segure Esc por 2 segundos, use o menu Sistema ou ⌃⌘E. ⌥⌘Esc continua valendo.
 - **Janelas** com magnetismo, maximizar que vira a faixa do topo (⌃⌘↑), modo foco (⌃⌘F) e encaixe lado a lado (⌃⌘← ⌃⌘→).
@@ -69,7 +71,7 @@ O detalhe de cada app, com limitações conhecidas, está em [`docs/STATUS.md`](
 | **Cofre** | Senhas e segredos dos outros apps: Argon2id + chave secreta + AES‑256‑GCM, TOTP, auditoria de senhas | 🟢 |
 | **Segurança** | Roteamento pela rede Tor (só se declara protegido depois de confirmar) e dados de navegação | 🟡 |
 | **Ajustes** | Aparência, Dock, contas do computador, senha, atalhos, Modo Excalibur e privacidade | 🟢 |
-| **Guia** | Ajuda pesquisável: primeiros passos conferidos no sistema, janelas e mesas, atalhos, privacidade e limites conhecidos | 🟢 |
+| **Guia** | Ajuda pesquisável: primeiros passos conferidos no sistema, Mesa, janelas e espaços, atalhos, privacidade e limites conhecidos | 🟢 |
 | **Rede** | Aparelhos da rede local (IP, MAC, fabricante, presença) e tráfego deste computador | 🟡 varredura no app instalado |
 | **USB** | Aparelhos e unidades USB: ejetar, formatar, apagar com sobrescrita, homologar e histórico | 🟡 falta pendrive de verdade |
 

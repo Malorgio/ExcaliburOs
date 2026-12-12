@@ -104,7 +104,27 @@ const M = {
   notes_create: (a) => { const name = a?.name || 'Nova nota', path = (a?.folder ? a.folder + '/' : '') + name + '.md'; notes.push({ path, name, folder: a?.folder || '', tags: [], modified: Math.floor(Date.now() / 1000), body: `# ${name}\n\n` }); return path; },
   // Acervo
   fs_places: () => [['Mesa', 'Desktop', 'mesa'], ['Documentos', 'Documents', 'documentos'], ['Downloads', 'Downloads', 'downloads'], ['Imagens', 'Pictures', 'imagens'], ['Músicas', 'Music', 'musicas']].map((p) => ({ name: p[0], path: `${HOME}/${p[1]}`, id: p[2], exists: true })),
-  fs_list: (a) => files.map((r, i) => ({ name: r[0], path: (a?.path || HOME + '/Documents') + '/' + r[0], is_dir: !!r[1], size: r[2], modified: now - i * 7 * H, kind: r[3] })),
+  ...(() => { // disco de exemplo em memória: a Mesa e o Acervo criam, movem, renomeiam e apagam de verdade aqui
+    const E = (dir, r, i) => ({ name: r[0], path: `${dir}/${r[0]}`, is_dir: !!r[1], size: r[2], modified: now - i * 7 * H, kind: r[3] });
+    const D = { [HOME + '/Desktop']: [['Campanha de verão', 1, 0, 'pasta'], ['Clientes', 1, 0, 'pasta'], ['Proposta Atlas.docx', 0, 86000, 'arquivo'], ['Orçamento 2027.xlsx', 0, 32000, 'arquivo'], ['Praia.jpg', 0, 420000, 'imagem'], ['Roteiro.md', 0, 1800, 'markdown']].map((r, i) => E(HOME + '/Desktop', r, i)) };
+    const dir = (p) => (D[p] ||= p.startsWith(HOME + '/Desktop/') ? [] : files.map((r, i) => E(p, r, i)));
+    const pai = (p) => p.replace(/\/[^/]+$/, ''), nome = (p) => p.split('/').pop();
+    const tira = (p) => { const l = dir(pai(p)), i = l.findIndex((e) => e.path === p); if (i < 0) throw 'Arquivo não encontrado.'; return l.splice(i, 1)[0]; };
+    const poe = (d, e) => { const l = dir(d); let n = e.name, k = 1; while (l.some((x) => x.name === n)) n = e.name.replace(/(\.[^.]+)?$/, ` cópia ${k++}$1`); l.push({ ...e, name: n, path: `${d}/${n}`, modified: Math.floor(Date.now() / 1000) }); return `${d}/${n}`; };
+    const lixo = {};
+    return {
+      fs_list: (a) => dir(a?.path || HOME + '/Documents'),
+      fs_mkdir: (a) => { if (dir(a.parent).some((e) => e.name === a.name) || (a.parent === HOME && a.name === 'Desktop')) throw 'Já existe um item com esse nome.'; return poe(a.parent, { name: a.name, is_dir: true, size: 0, kind: 'pasta' }); },
+      fs_rename: (a) => { const d = pai(a.path); if (dir(d).some((e) => e.name === a.newName)) throw 'Já existe um item com esse nome.'; const e = tira(a.path), r = poe(d, { ...e, name: a.newName }); if (D[a.path]) { D[r] = D[a.path].map((x) => ({ ...x, path: `${r}/${x.name}` })); delete D[a.path]; } return r; },
+      fs_move: (a) => poe(a.toDir, tira(a.path)), fs_copy: (a) => poe(a.toDir, dir(pai(a.path)).find((e) => e.path === a.path) || { name: nome(a.path), size: 0, kind: 'arquivo' }),
+      fs_write_text: (a) => { if (!dir(pai(a.path)).some((e) => e.path === a.path)) poe(pai(a.path), { name: nome(a.path), size: (a.content || '').length, kind: 'texto' }); return null; },
+      fs_trash: (a) => { const id = 'l' + Math.random(); lixo[id] = [pai(a.path), tira(a.path)]; return id; }, trash_restore: (a) => { const x = lixo[a.id]; if (!x) return ''; delete lixo[a.id]; return poe(x[0], x[1]); },
+      fs_info: (a) => ({ itens: (D[a.path] || []).length, tamanho: dir(pai(a.path)).find((e) => e.path === a.path)?.size || 0, criado: now - 9 * 86400, modificado: now - H }),
+      fs_compactar: (a) => poe(pai(a.paths[0]), { name: (a.paths.length > 1 ? 'Arquivos' : nome(a.paths[0]).replace(/\.[^.]+$/, '')) + '.zip', size: 64000, kind: 'arquivo' }),
+      fs_extrair: (a) => poe(pai(a.path), { name: nome(a.path).replace(/\.zip$/i, ''), is_dir: true, size: 0, kind: 'pasta' }),
+      asset_liberar: (a) => (/\.(jpe?g|png)$/i.test(a.path) ? 'praia.jpg' : a.path), mesa_vigiar: () => null,
+    };
+  })(),
   fs_home: () => HOME, dropbox_connected: () => false, cloud_providers: () => [],
   trash_list: () => [{ id: '1', name: 'Rascunho antigo.docx', original: HOME + '/Documents/Rascunho antigo.docx', deleted_at: now - D, is_dir: false }, { id: '2', name: 'Fotos repetidas', original: HOME + '/Pictures/Fotos repetidas', deleted_at: now - 3 * D, is_dir: true }],
   // Nova

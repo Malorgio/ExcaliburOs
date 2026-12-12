@@ -118,6 +118,7 @@ async function boot() {
     if (id === 'search') spotlight.show();
     else if (id === 'visao') missao.executar({ acao: 'visao' });
     else if (id === 'mesa-esq' || id === 'mesa-dir') missao.executar({ acao: 'ir', passo: id === 'mesa-esq' ? -1 : 1 });
+    else if (id === 'mostrar-mesa') deskMenu.mostrarMesa();
     else if (id === 'modo-excalibur') modo.alternar();
     else if (id === 'janela-max' || id === 'janela-foco') { const f = wm.focusedWin(); if (f) (id === 'janela-max' ? wm.toggleMax : wm.alternarFoco)(f.id); }
     else if (id === 'new-tab') wm.open('browser', { payload: { newTab: true } });
@@ -132,6 +133,8 @@ async function boot() {
   });
 
   wm.open('browser'); // Avalon
+  // Mesa: depois da Dock e da Avalon na tela (decisão #220)
+  requestAnimationFrame(() => setTimeout(() => import('./desktop/mesa.js').then((m) => m.iniciar()).catch((e) => toast(errMsg(e), true)), 0));
   // Autoteste de ponta a ponta: o flag só existe em builds com a feature `selftest`.
   if (window.__EXC_SELFTEST__) import('./dev/selftest.js');
 }

@@ -75,6 +75,7 @@ function menuFor(appId, e) {
     ...(doApp.length ? ['sep', ...doApp] : []),
     'sep',
     { label: isPinned ? 'Remover da Dock' : 'Manter na Dock', action: () => togglePin(appId) },
+    { label: 'Pôr ou tirar da Mesa', action: () => import('../desktop/mesa.js').then((m) => m.alternarApp(appId)) },
     { label: 'Mover para a esquerda', disabled: !isPinned || pinned.indexOf(appId) === 0, action: () => move(appId, -1) },
     { label: 'Mover para a direita', disabled: !isPinned || pinned.indexOf(appId) === pinned.length - 1, action: () => move(appId, 1) },
     'sep',

@@ -63,12 +63,27 @@ pub(crate) fn scoped_in(input: &str, home: &Path, denied: &[PathBuf]) -> Result<
     Ok(resolved)
 }
 
-fn valid_name(name: &str) -> Result<&str, String> {
+pub(crate) fn valid_name(name: &str) -> Result<&str, String> {
     let n = name.trim();
     if n.is_empty() || n == "." || n == ".." || n.contains('/') || n.contains('\\') || n.contains('\0') {
         return Err("Nome inválido.".into());
     }
     Ok(n)
+}
+
+/// Como `scoped`, mas um atalho (symlink) continua sendo o atalho: apagar, mover ou renomear não pode atingir o arquivo
+/// para onde ele aponta (decisão #220).
+fn scoped_item(input: &str) -> Result<PathBuf, String> {
+    scoped_item_in(input, &home(), &denied())
+}
+
+fn scoped_item_in(input: &str, home: &Path, denied: &[PathBuf]) -> Result<PathBuf, String> {
+    let raw = Path::new(input);
+    if raw.is_absolute() && raw.is_symlink() {
+        let pai = scoped_in(&raw.parent().ok_or("Caminho inválido")?.to_string_lossy(), home, denied)?;
+        return Ok(pai.join(raw.file_name().ok_or("Nome inválido")?));
+    }
+    scoped_in(input, home, denied)
 }
 
 #[derive(Serialize)]
@@ -204,17 +219,19 @@ pub fn fs_search(root: String, query: String, limit: Option<usize>) -> Result<Ve
 }
 
 #[tauri::command]
-pub fn fs_mkdir(parent: String, name: String) -> Result<(), String> {
+pub fn fs_mkdir(parent: String, name: String) -> Result<String, String> {
     let p = scoped(&parent)?.join(valid_name(&name)?);
-    std::fs::create_dir(p).map_err(es)
+    std::fs::create_dir(&p).map_err(|e| if e.kind() == std::io::ErrorKind::AlreadyExists { "Já existe um item com esse nome.".into() } else { es(e) })?;
+    Ok(p.to_string_lossy().into())
 }
 
 #[tauri::command]
 pub fn fs_rename(path: String, new_name: String) -> Result<String, String> {
-    let from = scoped(&path)?;
+    let from = scoped_item(&path)?;
     let to = from.parent().ok_or("Sem pasta pai")?.join(valid_name(&new_name)?);
     scoped(&to.to_string_lossy())?;
-    if to.exists() {
+    // trocar só maiúsculas: no disco do Mac "Fotos" e "fotos" são o mesmo item, e ele não pode barrar a si mesmo
+    if to.exists() && to.canonicalize().ok() != from.canonicalize().ok() {
         return Err("Já existe um item com esse nome.".into());
     }
     std::fs::rename(&from, &to).map_err(es)?;
@@ -234,7 +251,7 @@ fn copy_recursive(from: &Path, to: &Path) -> std::io::Result<()> {
     }
 }
 
-fn unique_target(dir: &Path, name: &std::ffi::OsStr) -> PathBuf {
+pub(crate) fn unique_target(dir: &Path, name: &std::ffi::OsStr) -> PathBuf {
     let mut t = dir.join(name);
     let mut n = 1;
     while t.exists() {
@@ -247,7 +264,7 @@ fn unique_target(dir: &Path, name: &std::ffi::OsStr) -> PathBuf {
     t
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fs_copy(path: String, to_dir: String) -> Result<String, String> {
     let from = scoped(&path)?;
     let dir = scoped(&to_dir)?;
@@ -259,12 +276,15 @@ pub fn fs_copy(path: String, to_dir: String) -> Result<String, String> {
     Ok(target.to_string_lossy().into())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn fs_move(path: String, to_dir: String) -> Result<String, String> {
-    let from = scoped(&path)?;
+    let from = scoped_item(&path)?;
     let dir = scoped(&to_dir)?;
     if from.is_dir() && dir.starts_with(&from) {
         return Err("Não é possível mover uma pasta para dentro dela mesma.".into());
+    }
+    if from.parent() == Some(dir.as_path()) {
+        return Ok(from.to_string_lossy().into()); // já está lá: mover não pode virar "cópia 1"
     }
     let target = unique_target(&dir, from.file_name().ok_or("Nome inválido")?);
     if std::fs::rename(&from, &target).is_err() {
@@ -327,10 +347,10 @@ pub fn para_lixeira(p: &Path, lixo: &Path, nome: &str) -> Result<(), String> {
     move_to_trash(p, lixo, &home(), Some(nome)).map(|_| ())
 }
 
-#[tauri::command]
-pub fn fs_trash(path: String) -> Result<(), String> {
-    let from = scoped(&path)?;
-    move_to_trash(&from, &trash_dir(), &home(), None).map(|_| ())
+/// Devolve o id na Lixeira, para desfazer com `trash_restore`.
+#[tauri::command(async)]
+pub fn fs_trash(path: String) -> Result<String, String> {
+    move_to_trash(&scoped_item(&path)?, &trash_dir(), &home(), None)
 }
 
 /// Move `from` para `tdir` com um id único e grava o `.meta.json` para restaurar. Devolve o id.
@@ -617,6 +637,25 @@ mod tests {
         assert_ne!(r1, r2, "local ocupado recebe nome único");
         assert_eq!(std::fs::read_to_string(&r2).unwrap(), "segunda");
         assert!(std::fs::read_dir(&tdir).unwrap().next().is_none(), "lixeira vazia após restaurar");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn atalho_apagado_nao_leva_o_original() {
+        let root = sandbox("atalho");
+        let home = root.join("home");
+        let tdir = home.join(".excalibur-trash");
+        std::fs::create_dir_all(home.join("docs")).unwrap();
+        std::fs::create_dir_all(&tdir).unwrap();
+        std::fs::write(home.join("docs/real.txt"), "fica").unwrap();
+        let link = home.join("atalho.txt");
+        std::os::unix::fs::symlink(home.join("docs/real.txt"), &link).unwrap();
+        let p = scoped_item_in(&link.to_string_lossy(), &home, &[]).unwrap();
+        assert_eq!(p, link);
+        move_to_trash(&p, &tdir, &home, None).unwrap();
+        assert!(!link.is_symlink(), "o atalho saiu");
+        assert_eq!(std::fs::read_to_string(home.join("docs/real.txt")).unwrap(), "fica");
+        assert!(scoped_item_in("/etc/hosts", &home, &[]).is_err());
     }
 
     #[test]

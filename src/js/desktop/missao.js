@@ -28,7 +28,7 @@ function hud(texto) {
   h.classList.add('on');
   clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 900);
 }
-const nomeMesa = (n) => `Mesa ${wm.espacos().lista.indexOf(n) + 1}`;
+const nomeMesa = (n) => `Espaço ${wm.espacos().lista.indexOf(n) + 1}`;
 
 function desenharFaixa() {
   const { lista, atual } = wm.espacos();
@@ -40,12 +40,12 @@ function desenharFaixa() {
     for (const w of ws.slice(0, 6)) { const s = el('span'); s.innerHTML = iconSvg(w.appId); icones.append(s); } // SVG estático do registro
     const card = el('button', { class: 'mesa' + (n === atual ? ' atual' : ''), 'data-mesa': String(n), 'aria-label': `${nomeMesa(n)}, ${ws.length} janela(s)`, 'aria-current': n === atual ? 'true' : false,
       onclick: () => { wm.irParaEspaco(n); layout(); desenharFaixa(); } },
-    el('div', { class: 'mesa-mini' }, ws.length ? icones : el('span', { class: 'mesa-vazia', text: 'vazia' })), el('span', { class: 'mesa-nome', text: nomeMesa(n) }));
+    el('div', { class: 'mesa-mini' }, ws.length ? icones : el('span', { class: 'mesa-vazia', text: 'vazio' })), el('span', { class: 'mesa-nome', text: nomeMesa(n) }));
     const item = el('div', { class: 'mesa-item' }, card);
-    if (lista.length > 1) item.append(el('button', { class: 'mesa-x', 'aria-label': `Remover ${nomeMesa(n)} (as janelas vão para a mesa ao lado)`, title: 'Remover mesa', text: '×', onclick: () => { wm.removerEspaco(n); layout(); desenharFaixa(); } }));
+    if (lista.length > 1) item.append(el('button', { class: 'mesa-x', 'aria-label': `Remover ${nomeMesa(n)} (as janelas vão para o espaço ao lado)`, title: 'Remover espaço', text: '×', onclick: () => { wm.removerEspaco(n); layout(); desenharFaixa(); } }));
     f.append(item);
   }
-  if (lista.length < 9) f.append(el('button', { class: 'mesa-nova', 'aria-label': 'Nova mesa', title: 'Nova mesa', text: '+', onclick: () => { wm.novoEspaco(); desenharFaixa(); } }));
+  if (lista.length < 9) f.append(el('button', { class: 'mesa-nova', 'aria-label': 'Novo espaço', title: 'Novo espaço', text: '+', onclick: () => { wm.novoEspaco(); desenharFaixa(); } }));
 }
 
 function layout() {
@@ -117,10 +117,10 @@ export async function abrir() {
   await usarCss('sob-demanda/visao');
   if (aberto) return;
   wm.pushOverlay(); // esconde as páginas nativas (Avalon, Tavola), que ficariam por cima
-  const faixa = el('div', { class: 'mesas', role: 'toolbar', 'aria-label': 'Mesas' });
-  const vazio = el('p', { class: 'visao-vazia', text: 'Nenhuma janela nesta mesa.', hidden: true });
+  const faixa = el('div', { class: 'mesas', role: 'toolbar', 'aria-label': 'Espaços' });
+  const vazio = el('p', { class: 'visao-vazia', text: 'Nenhuma janela neste espaço.', hidden: true });
   const raiz = el('div', { id: 'visao', role: 'dialog', 'aria-label': 'Visão geral das janelas', tabindex: '-1' }, faixa, vazio,
-    el('p', { class: 'visao-dica', text: '← → trocam de mesa · 1–9 vão à mesa · ⇧← ⇧→ levam a janela · Tab escolhe, Enter abre · arraste uma janela até uma mesa ou ao + · Esc ou Shift duas vezes fecha' }));
+    el('p', { class: 'visao-dica', text: '← → trocam de espaço · 1–9 vão ao espaço · ⇧← ⇧→ levam a janela · Tab escolhe, Enter abre · arraste uma janela até um espaço ou ao + · Esc ou Shift duas vezes fecha' }));
   raiz.addEventListener('pointerdown', (e) => { if (e.target === raiz || e.target === vazio) fechar(); });
   document.body.append(raiz);
   layer.classList.add('visao');
@@ -160,6 +160,7 @@ export function executar(a) {
   ultimo = { acao: chave, t: agora };
   const { lista, atual } = wm.espacos();
   if (a.acao === 'visao') alternar();
+  else if (a.acao === 'mesa') { fechar(); import('./mesa.js').then((m) => m.mostrarMesa()); }
   else if (a.acao === 'abrir') abrir();
   else if (a.acao === 'sair') fechar();
   else if (a.acao === 'ir') irPara(vizinha(lista, atual, a.passo));
@@ -197,10 +198,11 @@ export function itensMenu() {
   const w = wm.focusedWin();
   return [
     { label: 'Visão geral das janelas', kbd: '⇧⇧', action: abrir },
-    { label: 'Nova mesa', disabled: lista.length >= 9, action: () => { const n = wm.novoEspaco(); if (n) irPara(n); } },
-    { label: 'Mesa à esquerda', kbd: MAC ? '⌃⌥←' : null, disabled: lista[0] === atual, action: () => executar({ acao: 'ir', passo: -1 }) },
-    { label: 'Mesa à direita', kbd: MAC ? '⌃⌥→' : null, disabled: lista.at(-1) === atual, action: () => executar({ acao: 'ir', passo: 1 }) },
-    { label: 'Mover janela para a mesa à direita', kbd: MAC ? '⌃⌥⇧→' : null, disabled: !w || lista.at(-1) === atual, action: () => executar({ acao: 'mover', passo: 1 }) },
+    { label: 'Mostrar a Mesa', kbd: MAC ? '⌃⌥D' : null, action: () => executar({ acao: 'mesa' }) },
+    { label: 'Novo espaço', disabled: lista.length >= 9, action: () => { const n = wm.novoEspaco(); if (n) irPara(n); } },
+    { label: 'Espaço à esquerda', kbd: MAC ? '⌃⌥←' : null, disabled: lista[0] === atual, action: () => executar({ acao: 'ir', passo: -1 }) },
+    { label: 'Espaço à direita', kbd: MAC ? '⌃⌥→' : null, disabled: lista.at(-1) === atual, action: () => executar({ acao: 'ir', passo: 1 }) },
+    { label: 'Mover janela para o espaço à direita', kbd: MAC ? '⌃⌥⇧→' : null, disabled: !w || lista.at(-1) === atual, action: () => executar({ acao: 'mover', passo: 1 }) },
     ...(lista.length > 1 ? [{ label: `Remover ${nomeMesa(atual)}`, action: () => wm.removerEspaco(atual) }] : []),
   ];
 }

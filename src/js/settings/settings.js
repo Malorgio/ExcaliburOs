@@ -1,4 +1,5 @@
 // Configurações: valores validados no Rust (settings_set). Segredos (chave de API) NÃO ficam aqui.
+import * as MC from '../desktop/mesa-core.js';
 import { invoke } from '../api.js';
 import { el, clear, toast, errMsg, fmtBytes, ask, confirmBox, encolhivel } from '../util.js';
 import { APPS } from '../windows/registry.js';
@@ -13,7 +14,7 @@ const MAC = /Mac/.test(navigator.platform || navigator.userAgent);
 
 /** Grade de miniaturas de papel de parede; `lock_wallpaper` ganha "Igual à mesa". */
 function wpPicker(label, key, cur, save) {
-  const opts = [...(key === 'lock_wallpaper' ? [{ id: '', name: 'Igual à mesa' }] : []), ...WALLPAPERS];
+  const opts = [...(key === 'lock_wallpaper' ? [{ id: '', name: 'Igual à Mesa' }] : []), ...WALLPAPERS];
   const grid = el('div', { class: 'wp-pick', role: 'radiogroup', 'aria-label': label },
     ...opts.map((w) => el('button', {
       type: 'button', role: 'radio', 'aria-checked': String(cur === w.id), class: 'wp-opt' + (cur === w.id ? ' on' : ''),
@@ -37,7 +38,7 @@ const SECTIONS = [
 const PALAVRAS = {
   geral: 'modo excalibur tela cheia navegador hibernar abas atalho global modo limpo rastreio uso de recursos memória',
   aparencia: 'tema claro escuro híbrido cor de destaque papel de parede cor do fundo tela de bloqueio dock escura albion',
-  mesa: 'dock posição ocultar automaticamente ícones caixas coloridas contorno barra translúcida sólida tamanho mesa papel de parede',
+  mesa: 'dock posição ocultar automaticamente ícones caixas coloridas contorno barra translúcida sólida tamanho mesa papel de parede itens arquivos organizar grade',
   albion: 'painel hora data abrir aba hoje controles arquivos copiados calculadora',
   notificacoes: 'notificações avisos teste centro de notificações agenda',
   privacidade: 'telemetria histórico downloads apagar limpar escudo cofre tor proteções',
@@ -91,6 +92,15 @@ export async function mount(root, ctx) {
   const choice = (label, key, def, opts) => el('label', { class: 'st-row' }, el('span', { style: 'flex:1', text: label }),
     el('select', { 'aria-label': label, 'data-key': key, onchange: (e) => save({ [key]: e.target.value }) },
       ...opts.map(([v, n]) => el('option', { value: v, text: n, selected: (s[key] || def) === v }))));
+  // Mesa (#220): as preferências ficam com ela, no armazenamento local da conta
+  const mesaPrefs = () => {
+    let p = MC.lerPrefs(null);
+    try { p = MC.lerPrefs(localStorage.getItem(MC.CHAVE)); } catch { /* sem armazenamento */ }
+    const por = (patch) => import('../desktop/mesa.js').then((m) => m.preferir(patch));
+    const liga = (t, k) => el('label', { class: 'st-row' }, el('span', { style: 'flex:1', text: t }), el('input', { type: 'checkbox', class: 'sw', role: 'switch', checked: p[k] || null, 'aria-label': t, 'data-mesa': k, onchange: (e) => por({ [k]: e.target.checked }) }));
+    const lista = (t, k, ops) => el('label', { class: 'st-row' }, el('span', { style: 'flex:1', text: t }), el('select', { 'aria-label': t, 'data-mesa': k, onchange: (e) => por({ [k]: e.target.value }) }, ...ops.map(([v, n]) => el('option', { value: v, text: n, selected: p[k] === v }))));
+    return [liga('Mostrar itens na Mesa', 'mostrar'), lista('Organizar por', 'ordem', MC.ORDENS), lista('Tamanho dos ícones', 'tamanho', [['pequeno', 'Pequeno'], ['medio', 'Médio'], ['grande', 'Grande']]), liga('Alinhar à grade', 'grade')];
+  };
   const note = (t) => el('span', { class: 'muted st-ajuda', text: t });
   const group = (...kids) => el('div', { class: 'st-group' }, ...kids.filter(Boolean));
 
@@ -239,7 +249,7 @@ export async function mount(root, ctx) {
             el('input', { type: 'color', value: /^#[0-9a-fA-F]{6}$/.test(s.accent) ? s.accent : (getComputedStyle(document.documentElement).getPropertyValue('--ac').trim() || '#30BEBF'), 'aria-label': 'Cor de destaque', onchange: (e) => save({ accent: e.target.value }) }),
             el('button', { class: 'btn', text: 'Usar a cor do tema', disabled: !s.accent, onclick: () => save({ accent: '' }) }))),
         s.theme === 'hybrid' ? note('No Híbrido, a Dock, a Albion e as colunas da esquerda das janelas já ficam escuras.') : toggle('Dock e Albion escuras no tema claro', 'bars_dark', 'Com o tema claro (ou o automático durante o dia), a Dock e a Albion continuam escuras.')),
-      group(wpPicker('Papel de parede da mesa', 'wallpaper', s.wallpaper || 'grid', save),
+      group(wpPicker('Papel de parede da Mesa', 'wallpaper', s.wallpaper || 'grid', save),
         el('div', { class: 'col' }, el('span', { text: 'Cor do fundo' }),
           el('div', { class: 'row' },
             el('input', { type: 'color', value: /^#[0-9a-fA-F]{6}$/.test(s.desktop_color) ? s.desktop_color : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0f1115', 'aria-label': 'Cor do fundo', onchange: (e) => save({ desktop_color: e.target.value }) }),
@@ -260,7 +270,8 @@ export async function mount(root, ctx) {
         choice('Tamanho dos ícones', 'dock_size', 'medium', [['small', 'Pequeno'], ['medium', 'Médio'], ['large', 'Grande']]),
         note('As mudanças aparecem no Dock na hora. Com “Reduzir transparência” ligado no macOS, a barra fica sólida.')),
       group(el('h3', { text: 'Mesa' }),
-        note('Clique com o botão direito na mesa para abrir apps, trocar o papel de parede ou mostrar a mesa.'),
+        note('Os arquivos da sua pasta Mesa aparecem no fundo da tela. Clique com o botão direito nela para criar pastas, organizar e pôr apps.'),
+        ...mesaPrefs(),
         el('button', { class: 'btn', text: 'Escolher o papel de parede…', onclick: () => current.go('aparencia') })),
     ],
     albion: () => [

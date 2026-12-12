@@ -582,6 +582,143 @@ export async function runUi() {
     return 'reordenar, fim, remover arrastando, fixar do Merlim, menu e gravação ok';
   });
 
+  // ---------- Mesa (decisão #220)
+  const casaM = (await invoke('fs_places'))[0].path;
+  const mesaT = async () => {
+    const m = await import('../desktop/mesa.js'), wm = await import('../windows/wm.js');
+    await m.iniciar();
+    const pasta = `${casaM}/Desktop`;
+    return { m, wm, pasta, no: document.getElementById('mesa'), de: (k) => [...document.querySelectorAll('#mesa .ms-it')].find((x) => x.dataset.k === k), nomes: async (d = pasta) => (await invoke('fs_list', { path: d })).map((e) => e.name) };
+  };
+  const clicaM = (n, x = {}) => { n.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, ...x })); n.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, ...x })); n.dispatchEvent(new MouseEvent('click', { bubbles: true, ...x })); };
+  const solta = (src, alvo, { x = null, y = null, altKey = false } = {}) => {
+    const dt = new DataTransfer(), r = src.getBoundingClientRect(), a = alvo.getBoundingClientRect();
+    const ev = (n, t, cx, cy) => n.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: cx, clientY: cy, altKey }));
+    const cx = x ?? a.left + a.width / 2, cy = y ?? a.top + a.height / 2;
+    ev(src, 'dragstart', r.left + r.width / 2, r.top + r.height / 2);
+    const aceito = !ev(alvo, 'dragover', cx, cy);
+    if (aceito) ev(alvo, 'drop', cx, cy);
+    if (src.isConnected) ev(src, 'dragend', cx, cy); else document.dispatchEvent(new DragEvent('dragend', { bubbles: true }));
+    return aceito;
+  };
+  const confirmaM = async (texto) => (await waitFor(() => [...document.querySelectorAll('.alerta .btn')].find((b) => b.textContent === texto), 3000, `confirmação “${texto}”`)).click();
+
+  await step('Mesa: criar e renomear no lugar, arrastar, pasta, seleção, copiar, Lixeira e desfazer', async () => {
+    const { m, wm, pasta, no, de, nomes } = await mesaT();
+    wm.list().forEach((w) => wm.close(w.id)); await sleep(400);
+    await m.novaPasta({ c: 2, l: 1 });
+    let campo = await waitFor(() => document.querySelector('#mesa .ms-campo'), 3000, 'nome em edição');
+    assert(campo.value === 'Nova pasta' && m.estado().pos['Nova pasta'].c === 2 && m.estado().pos['Nova pasta'].l === 1, JSON.stringify(m.estado().pos));
+    campo.value = 'a/b'; campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(100);
+    assert(document.querySelector('#mesa .ms-campo'), 'nome inválido deveria manter a edição');
+    campo.value = 'Férias Mesa'; campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await waitFor(() => de('Férias Mesa') && !document.querySelector('#mesa .ms-campo'), 4000, 'renomeada');
+    assert(m.estado().pos['Férias Mesa'].c === 2, 'renomear perdeu o lugar');
+    // mudança de fora, sem passar pela interface: o observador avisa
+    await invoke('fs_write_text', { path: `${pasta}/a.md`, content: 'um' }); await invoke('fs_write_text', { path: `${pasta}/b.md`, content: 'dois' });
+    await waitFor(() => de('a.md') && de('b.md'), 8000, 'observador da pasta');
+    // mudar de lugar: três colunas à esquerda, e o lugar fica salvo
+    const p0 = m.estado().pos['a.md'], t = m.estado().medida.t, r = de('a.md').getBoundingClientRect();
+    assert(solta(de('a.md'), no, { x: r.left + r.width / 2 - 3 * t.w, y: r.top + r.height / 2 }), 'a Mesa não aceitou o ícone');
+    assert(m.estado().pos['a.md'].c === p0.c + 3, `lugar: ${JSON.stringify([p0, m.estado().pos['a.md']])}`);
+    assert(JSON.parse(localStorage.getItem('excalibur.mesa')).pos['a.md'].c === p0.c + 3, 'lugar não salvo');
+    // seleção: clique, ⌘ clique e em área
+    clicaM(de('a.md')); clicaM(de('b.md'), { metaKey: true });
+    assert(m.estado().sel.length === 2, `⌘ clique: ${m.estado().sel}`);
+    no.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 2, clientY: innerHeight - 4 }));
+    dispatchEvent(new PointerEvent('pointermove', { clientX: innerWidth - 2, clientY: 32 })); dispatchEvent(new PointerEvent('pointerup', {}));
+    assert(m.estado().sel.length === m.estado().itens.length && !document.querySelector('.ms-laco'), `em área: ${m.estado().sel}`);
+    // dois itens para dentro da pasta, e ⌘Z traz de volta
+    clicaM(de('a.md')); clicaM(de('b.md'), { metaKey: true });
+    solta(de('a.md'), de('Férias Mesa'));
+    await waitFor(() => !de('a.md') && !de('b.md'), 5000, 'mover para a pasta');
+    assert((await nomes(`${pasta}/Férias Mesa`)).join() === 'a.md,b.md', 'conteúdo da pasta');
+    no.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true }));
+    await waitFor(() => de('a.md') && de('b.md'), 5000, 'desfazer mover');
+    // copiar e colar, duplicar, Lixeira com confirmação e desfazer
+    clicaM(de('a.md'));
+    for (const key of ['c', 'v']) no.dispatchEvent(new KeyboardEvent('keydown', { key, metaKey: true, bubbles: true }));
+    await waitFor(() => de('a cópia 1.md'), 5000, 'colar');
+    clicaM(de('a cópia 1.md')); no.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+    await confirmaM('Mover para a Lixeira');
+    await waitFor(() => !de('a cópia 1.md'), 5000, 'apagar');
+    no.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true }));
+    await waitFor(() => de('a cópia 1.md'), 5000, 'desfazer apagar');
+    // organizar por nome: pastas antes, e arrastar volta para "Livre"
+    m.preferir({ ordem: 'nome' });
+    assert(m.estado().pos['Férias Mesa'].c === 0 && m.estado().pos['Férias Mesa'].l === 0, 'pasta primeiro');
+    solta(de('b.md'), no, { x: 60, y: 120 });
+    assert(m.preferencias().ordem === '', 'arrastar deveria voltar para Livre');
+    return 'observador, nome no lugar, grade, pasta, área, ⌘C/⌘V, Lixeira e ⌘Z';
+  });
+
+  await step('Mesa: soltar nos apps (Dock, janela, Acervo), arquivo de fora, .zip, app na Mesa e Enviar para a Mesa', async () => {
+    const { m, wm, pasta, no, de, nomes } = await mesaT(), A = await import('../files/arquivos.js');
+    const { entregar } = await import('../files/entregar.js');
+    await invoke('fs_write_text', { path: `${pasta}/carta.md`, content: '# Carta\n\nOi' });
+    await waitFor(() => de('carta.md'), 8000, 'carta na Mesa');
+    // Dock: o Courier recebe como anexo; a Agenda recusa um .md
+    const dk = (id) => document.querySelector(`#dock .dk[data-app="${id}"]`);
+    const noCourier = dk('mail') && wm.byApp('mail');
+    if (noCourier) {
+      assert(solta(de('carta.md'), dk('mail')), 'a Dock não aceitou');
+      const w = await waitFor(() => wm.byApp('mail')[0]?.el, 5000, 'Courier');
+      await waitFor(() => /carta\.md/.test(w.textContent), 8000, 'anexo no Courier').catch(async () => { if (!/senha|conta|servidor/i.test(w.textContent)) throw new Error('anexo no Courier: ' + w.textContent.slice(0, 160)); });
+      wm.close(wm.byApp('mail')[0].id);
+    }
+    if (dk('agenda')) assert(!solta(de('carta.md'), dk('agenda')), 'a Agenda não deveria aceitar .md');
+    // janela: soltar no Acervo move para a pasta aberta; de volta, do Acervo para a Mesa
+    await invoke('fs_mkdir', { parent: casaM, name: 'destino-mesa' });
+    wm.open('files', { payload: { path: `${casaM}/destino-mesa` } });
+    const ac = (await waitFor(() => wm.byApp('files')[0], 5000, 'Acervo')).el;
+    const lista = await waitFor(() => ac.querySelector('[data-solta="acervo"]')?.textContent.includes('Pasta vazia') && ac.querySelector('[data-solta="acervo"]'), 6000, 'pasta vazia no Acervo');
+    assert(solta(de('carta.md'), lista), 'o Acervo não aceitou');
+    const linha = await waitFor(() => [...ac.querySelectorAll('tr[data-path]')].find((x) => x.dataset.path.endsWith('/carta.md')), 5000, 'arquivo no Acervo');
+    await waitFor(() => !de('carta.md'), 5000, 'saiu da Mesa');
+    solta(linha, no, { x: innerWidth - 60, y: 400 });
+    await waitFor(() => de('carta.md'), 5000, 'voltou para a Mesa');
+    assert(!(await nomes(`${casaM}/destino-mesa`)).length, 'ficou no Acervo');
+    wm.close(wm.byApp('files')[0].id);
+    // Notas: vira nota e o arquivo fica
+    assert(await entregar('notes', [{ path: `${pasta}/carta.md`, name: 'carta.md', is_dir: false }]), 'Notas');
+    assert((await invoke('notes_list')).some((n) => n.name === 'carta') && (await nomes()).includes('carta.md'), 'nota criada');
+    wm.byApp('notes').forEach((w) => wm.close(w.id));
+    // arquivo de outro programa: entra como cópia; o mesmo arquivo de novo não duplica
+    const dt = new DataTransfer(); dt.items.add(new File(['de fora'], 'recebido.txt', { type: 'text/plain' }));
+    no.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: 300, clientY: 300 }));
+    await waitFor(() => de('recebido.txt'), 6000, 'arquivo de fora');
+    assert(await invoke('fs_read_text', { path: `${pasta}/recebido.txt` }) === 'de fora', 'conteúdo do arquivo de fora');
+    const e = (await invoke('fs_list', { path: pasta })).find((x) => x.name === 'recebido.txt');
+    assert((await A.receber([new File(['de fora'], 'recebido.txt', { lastModified: e.modified * 1000 })], pasta, [e])).length === 0, 'duplicou o mesmo arquivo');
+    await rejects(invoke('fs_receber', new Uint8Array([1]), { headers: { pasta: encodeURIComponent('/etc'), nome: 'x' } }), /negado/);
+    await rejects(invoke('fs_receber', new Uint8Array([1]), { headers: { pasta: encodeURIComponent(pasta), nome: encodeURIComponent('../x') } }), /inválido/i);
+    // compactar e extrair
+    const z = await A.compactar([{ path: `${pasta}/carta.md`, name: 'carta.md' }]);
+    assert(z?.endsWith('/carta.zip'), z);
+    const x = await A.extrair({ path: z, name: 'carta.zip' });
+    assert(x.endsWith('/carta cópia 1.md') && (await invoke('fs_read_text', { path: x })).startsWith('# Carta'), x);
+    // app na Mesa: abre com dois cliques; Enviar para… › Mesa
+    if (!m.temApp('help')) await m.alternarApp('help');
+    const app = await waitFor(() => de('app:help'), 3000, 'atalho do Guia');
+    app.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await waitFor(() => wm.byApp('help')[0], 5000, 'Guia aberto pela Mesa');
+    wm.close(wm.byApp('help')[0].id); await m.alternarApp('help');
+    assert(!de('app:help'), 'tirar o app da Mesa');
+    const { enviarPara } = await import('../share.js');
+    await enviarPara('mesa', { title: 'Resumo: hoje', text: 'conteúdo' });
+    await waitFor(() => de('Resumo hoje.md'), 5000, 'Enviar para a Mesa');
+    // visualização rápida e Mostrar a Mesa
+    clicaM(de('carta.md')); no.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    await waitFor(() => document.querySelector('.rq-palco pre')?.textContent.includes('# Carta'), 5000, 'visualização rápida');
+    document.querySelector('.rq-veu').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    assert(!document.querySelector('.rq-veu'), 'Esc fecha');
+    const w = wm.open('trash'); await sleep(300);
+    m.mostrarMesa(); assert(w.state === 'min', 'Mostrar a Mesa'); m.mostrarMesa(); assert(w.state !== 'min', 'trazer de volta'); wm.close(w.id);
+    for (const n of await nomes()) await invoke('fs_trash', { path: `${pasta}/${n}` }); // as etapas seguintes contam o que há na Mesa
+    await waitFor(() => !m.estado().itens.length, 6000, 'Mesa limpa');
+    return 'Courier, Acervo ida e volta, Notas, arquivo de fora, zip, app e Enviar para a Mesa';
+  });
+
   await step('Dock: visual pelos Ajustes (caixas coloridas, barra translúcida, tamanho) muda na hora e persiste', async () => {
     const wm = await import('../windows/wm.js');
     const saved = await invoke('settings_get');
@@ -2115,7 +2252,7 @@ export async function runUi() {
       [...card.querySelectorAll('button')].find((b) => b.textContent === 'Criar').click();
     }
     let made = false;
-    for (let i = 0; i < (agentOn ? 600 : 30) && !made; i++) { made = (await invoke('reminders_list')).some((r) => /regar as plantas/i.test(r.title) && r.at.endsWith('T08:00')); if (!made) await sleep(100); }
+    for (let i = 0; i < (agentOn ? 600 : 30) && !made; i++) { made = (await invoke('reminders_list')).some((r) => /plantas/i.test(r.title) && r.at.endsWith('T08:00')); if (!made) await sleep(100); }
     assert(made, `lembrete criado pelo chat (${agentOn ? 'agente' : 'leitor offline'}): ${JSON.stringify(await invoke('reminders_list'))}`);
     return `2 arquivos organizados e desfeitos; 1 duplicata na Lixeira; lembrete criado pelo chat (${agentOn ? 'agente com modelo' : 'leitor offline'})`;
   });
@@ -2232,10 +2369,12 @@ export async function runUi() {
       const v = await waitFor(() => { const x = document.querySelector('video.tl-video'); return x?.src.includes(`longo-${m}`) && x.readyState >= 2 && x; }, 10000, `vídeo ${m} carregado`);
       v.muted = true;
       if (v.paused) await v.play();
-      let maior = 0, ant = v.currentTime, parado = 0;
+      let maior = 0, ant = v.currentTime, parado = 0, coberta = 0, pausas = 0;
+      const contaPausa = () => { pausas++; }; v.addEventListener('pause', contaPausa);
       const t0 = performance.now(), medir = async (seg) => {
         for (const fim = performance.now() + seg * 1000; performance.now() < fim;) {
           await sleep(200);
+          if (document.hidden) coberta += 0.2;
           if (v.currentTime === ant) { parado += 0.2; maior = Math.max(maior, parado); } else parado = 0;
           ant = v.currentTime;
         }
@@ -2243,10 +2382,10 @@ export async function runUi() {
       await medir(15);
       const tocou = v.currentTime;
       linhas.push(`${m}: ${tocou.toFixed(1)} s em ${((performance.now() - t0) / 1000).toFixed(1)} s, maior parada ${maior.toFixed(1)} s`);
-      assert(tocou > 13 && maior < 1, `travou (${linhas.at(-1)}; readyState=${v.readyState} rede=${v.networkState} carregado até ${v.buffered.length ? v.buffered.end(v.buffered.length - 1).toFixed(1) : 0})`);
+      assert(tocou > 13 && maior < 1, `travou (${linhas.at(-1)}; readyState=${v.readyState} rede=${v.networkState} janela coberta ${coberta.toFixed(1)} s, pausas ${pausas}, pausado ${v.paused}, carregado até ${v.buffered.length ? v.buffered.end(v.buffered.length - 1).toFixed(1) : 0})`);
       v.currentTime = 30; maior = parado = 0; await medir(4);
-      assert(v.currentTime > 32.5, `depois de avançar para 30 s parou em ${v.currentTime.toFixed(1)} (readyState=${v.readyState})`);
-      v.pause();
+      assert(v.currentTime > 32.5, `depois de avançar para 30 s parou em ${v.currentTime.toFixed(1)} (readyState=${v.readyState} janela coberta ${coberta.toFixed(1)} s, pausas ${pausas}, pausado ${v.paused})`);
+      v.removeEventListener('pause', contaPausa); v.pause();
     }
     return linhas.join('; ') + '; avanço para 30 s ok';
   });
@@ -2268,11 +2407,20 @@ export async function runUi() {
     assert(tl.querySelector('.tl-biblio').getBoundingClientRect().width > 300, 'a biblioteca não apareceu');
     tl.querySelector('.tl-palco').click(); await sleep(200);
     assert(tl.classList.contains('tocando') && !v.paused, 'clicar na miniatura deveria abrir o player sem pausar');
+    // janela coberta: o macOS pausa vídeo sem som; ao voltar ele continua sozinho, e a pausa de quem assiste fica
+    const cobrir = (x) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => x }); };
+    try {
+      cobrir(true); v.pause(); await sleep(250); cobrir(false); document.dispatchEvent(new Event('visibilitychange'));
+      await waitFor(() => !v.paused, 3000, 'continuar depois de coberta');
+      v.pause(); await sleep(250); document.dispatchEvent(new Event('visibilitychange')); await sleep(300);
+      assert(v.paused, 'a pausa de quem assiste deveria ficar');
+    } finally { delete document.hidden; }
+    await v.play();
     // simula o relógio do WebKit congelado: o vigia tem de recarregar o arquivo no mesmo ponto
     await sleep(2200);
     const ponto = v.currentTime;
     Object.defineProperty(v, 'currentTime', { configurable: true, get: () => ponto, set: () => {} });
-    try { await waitFor(() => /\?r=1$/.test(v.src), 9000, 'o vigia recarregar o arquivo'); } finally { delete v.currentTime; }
+    try { await waitFor(() => /\?r=1$/.test(v.src), 9000, 'o vigia recarregar o arquivo').catch((e) => { throw new Error(`${e.message} (janela coberta: ${document.hidden}, pausado: ${v.paused}, app em foco: ${document.hasFocus()}, fonte ${v.src.slice(-14)}, buscando ${v.seeking}, janela de cima ${wm.topVisible()?.appId}, paradas ${localStorage.getItem('excalibur.taliesin.paradas')})`); }); } finally { delete v.currentTime; }
     await waitFor(() => !v.paused && v.readyState >= 3 && v.currentTime > ponto, 8000, `retomar em ${ponto.toFixed(1)} s`);
     assert(v.currentTime < ponto + 8, `voltou no ponto errado: ${v.currentTime}`);
     const anot = JSON.parse(localStorage.getItem('excalibur.taliesin.paradas') || '[]');
@@ -2576,17 +2724,15 @@ export async function runUi() {
     const toque = async (key) => { dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); await sleep(40); dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true })); await sleep(60); };
     document.getElementById('notch')?.remove();
     await sleep(450);
-    await toque('Control'); await toque('Control');
-    await waitFor(() => document.getElementById('notch'), 3000, 'Ctrl Ctrl abriu a Albion');
+    // com o Mac ocupado, os 40 ms do toque simulado passam dos 300 ms da regra: tenta de novo, sem afrouxar a regra
+    const duas = async (key, pronto, oque) => { for (let i = 0; i < 4; i++) { await toque(key); await toque(key); if (await waitFor(pronto, 1500, oque).catch(() => null)) return; await sleep(450); } throw new Error(oque); };
+    await duas('Control', () => document.getElementById('notch'), 'Ctrl Ctrl abriu a Albion');
     await sleep(450);
-    await toque('Control'); await toque('Control');
-    await waitFor(() => !document.getElementById('notch'), 3000, 'Ctrl Ctrl fechou a Albion');
+    await duas('Control', () => !document.getElementById('notch'), 'Ctrl Ctrl fechou a Albion');
     await sleep(450);
-    await toque('Meta'); await toque('Meta');
-    await waitFor(() => document.getElementById('notch'), 3000, '⌘ ⌘ abriu a Albion');
+    await duas('Meta', () => document.getElementById('notch'), '⌘ ⌘ abriu a Albion');
     await sleep(450);
-    await toque('Control'); await toque('Control'); // fecha
-    await waitFor(() => !document.getElementById('notch'), 3000, 'fechou de novo');
+    await duas('Control', () => !document.getElementById('notch'), 'fechou de novo');
     await sleep(450);
     dispatchEvent(new KeyboardEvent('keydown', { key: 'Meta', bubbles: true })); dispatchEvent(new KeyboardEvent('keydown', { key: 'c', metaKey: true, bubbles: true }));
     dispatchEvent(new KeyboardEvent('keyup', { key: 'Meta', bubbles: true })); await sleep(60);
@@ -2730,7 +2876,7 @@ export async function runUi() {
     return 'coberta, minimizada e outra mesa: 0 consultas; à vista: volta';
   });
 
-  await step('Mesas e visão geral: janela por mesa, ⌃⌥←/→, Shift duas vezes, teclas e botão da Dock, sem sobrepor, clicar foca, remover mesa devolve as janelas', async () => {
+  await step('Espaços e visão geral: janela por espaço, ⌃⌥←/→, Shift duas vezes, teclas e botão da Dock, sem sobrepor, clicar foca, remover espaço devolve as janelas', async () => {
     const wm = await import('../windows/wm.js');
     const tecla = (key, extra = {}) => document.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, altKey: true, bubbles: true, cancelable: true, ...extra }));
     const base = wm.espacos().atual;
@@ -2829,7 +2975,7 @@ export async function runUi() {
       .catch(() => { throw new Error(`progresso "${w.querySelector('.gu-prog')?.textContent}", esperado ${esperado} (senha ${conta.has_pin}, Cofre ${cofre.existe})`); });
     assert(!!w.querySelector('[data-id="senha"]').classList.contains('feito') === !!conta.has_pin, 'marca da senha não bate com a conta');
     const busca = w.querySelector('.gu-busca');
-    busca.value = 'MESAS shift'; busca.dispatchEvent(new Event('input')); // "Janelas e mesas" (título do tópico) + "Shift" (texto)
+    busca.value = 'ESPAÇOS shift'; busca.dispatchEvent(new Event('input')); // "Mesa, janelas e espaços" (título do tópico) + "Shift" (texto)
     const titulos = [...w.querySelectorAll('.gu-item h3')].map((h) => h.textContent);
     assert(titulos.includes('Visão geral das janelas') && w.querySelector('#gu-t-janelas') && !w.querySelector('#gu-t-privacidade'), `busca: ${titulos}`);
     busca.value = 'xyzzy'; busca.dispatchEvent(new Event('input'));

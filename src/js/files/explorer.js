@@ -1,6 +1,6 @@
 // Explorer de Arquivos: pastas locais (restritas à pasta pessoal) e Dropbox como localização integrada.
 import { invoke, arquivoSrc, fileSrc } from '../api.js';
-import { el, clear, debounce, toast, errMsg, ask, confirmBox, fmtBytes, fmtDate, usarCss, encolhivel } from '../util.js';
+import { el, clear, debounce, toast, errMsg, ask, fmtBytes, fmtDate, usarCss, encolhivel } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import * as wm from '../windows/wm.js';
 import { APPS } from '../windows/registry.js';
@@ -8,6 +8,8 @@ import { APPS } from '../windows/registry.js';
 let inst = null;
 import { fileIconSvg, fileTypeLabel, iconeGrande } from './icons.js';
 import { iconBtn } from '../icons.js';
+import * as A from './arquivos.js';
+import * as E from './entregar.js';
 
 // ícone SVG estático do registro de formatos (src/js/files/icons.js)
 const icon = (e, cls) => { const s = el('span', { class: cls }); s.innerHTML = fileIconSvg(e); return s; };
@@ -30,7 +32,9 @@ const lugarIco = (id) => { const s = el('span', { class: 'ac-lico', 'aria-hidden
 
 export async function mount(root, ctx) {
   usarCss('sob-demanda/icones-grandes'); // ícones grandes da grade, os mesmos da Albion
-  const S = { loc: null, path: null, entries: [], sel: null, view: 'list', sort: ['name', 1], hidden: false, hist: [], fwd: [], clip: null, places: [], dbx: false, clouds: [], query: '', results: null };
+  usarCss('sob-demanda/mesa'); // marca de quem recebe um arraste
+  E.instalar();
+  const S = { loc: null, path: null, entries: [], sel: null, view: 'list', sort: ['name', 1], hidden: false, hist: [], fwd: [], places: [], dbx: false, clouds: [], query: '', results: null };
   const isDbx = () => S.loc === 'dropbox';
 
   const side = el('nav', { class: 'ac-lado', 'aria-label': 'Lugares' });
@@ -41,7 +45,7 @@ export async function mount(root, ctx) {
   try { comCaminho = localStorage.getItem(CHAVE) !== '0'; } catch { /* sem armazenamento */ }
   const caminho = el('nav', { class: 'ac-caminho', 'aria-label': 'Caminho da pasta' });
   const search = el('input', { placeholder: 'Buscar…', style: 'width:150px', 'aria-label': 'Buscar arquivos' });
-  const listBox = el('div', { style: 'flex:1;overflow:auto;min-height:0' });
+  const listBox = el('div', { style: 'flex:1;overflow:auto;min-height:0', 'data-solta': 'acervo' });
   const preview = el('div', { style: 'width:230px;flex:none;border-left:1px solid var(--border);padding:12px;overflow:auto;display:none' });
   const status = el('span', { class: 'ac-status-t' });
   const bCaminho = el('button', { class: 'ac-status-b', type: 'button', title: 'Exibir ou ocultar o caminho (⌥⌘P)', onclick: () => alternarCaminho() });
@@ -180,11 +184,15 @@ export async function mount(root, ctx) {
   function paint() {
     clear(listBox);
     const rows = sorted();
-    status.textContent = `${rows.length} itens${S.results ? ' (resultado da busca)' : ''}${S.clip ? ` · área de transferência: ${S.clip.op === 'copy' ? 'copiar' : 'mover'} “${S.clip.path.split('/').pop()}”` : ''}`;
+    status.textContent = `${rows.length} itens${S.results ? ' (resultado da busca)' : ''}${A.naArea() ? ` · área de transferência: ${A.naArea().op} ${A.contar(A.naArea().itens)}` : ''}`;
     if (!rows.length) return listBox.append(el('div', { class: 'empty', style: 'padding:20px', text: S.results ? 'Nada encontrado.' : 'Pasta vazia.' }));
     const bind = (n, e) => {
       n.onclick = () => { S.sel = e; paint(); showPreview(); };
       n.ondblclick = () => open(e);
+      if (!e.cloud) {
+        n.draggable = true; n.dataset.path = e.path;
+        n.ondragstart = (ev) => { S.sel = e; A.iniciarArraste(ev, [e], 'acervo'); };
+      }
       n.oncontextmenu = (ev) => { ev.preventDefault(); S.sel = e; paint(); showPreview(); popMenu(ev.clientX, ev.clientY, menu(e)); };
       return n;
     };
@@ -232,44 +240,66 @@ export async function mount(root, ctx) {
     const local = !e.cloud;
     return [
       { label: 'Abrir', action: () => open(e) },
-      { label: 'Enviar à Nova', disabled: e.is_dir, action: () => toAi(e) },
+      ...(local ? E.menusDeApps([e]) : []),
+      { label: 'Visualização rápida', kbd: 'Espaço', disabled: !local, action: () => A.rapida([e], 0, { abrir: open }) },
+      { label: 'Enviar para…', disabled: !local, action: () => enviar(e) },
       'sep',
-      { label: 'Copiar', disabled: !local, action: () => { S.clip = { op: 'copy', path: e.path }; paint(); } },
-      { label: 'Mover (recortar)', disabled: !local, action: () => { S.clip = { op: 'move', path: e.path }; paint(); } },
-      { label: 'Colar aqui', disabled: !S.clip || isDbx(), action: paste },
+      { label: 'Copiar', disabled: !local, action: () => A.porNaArea('copiar', [e]) },
+      { label: 'Mover (recortar)', disabled: !local, action: () => A.porNaArea('mover', [e]) },
+      { label: 'Colar aqui', disabled: !A.naArea() || isDbx(), action: paste },
       { label: 'Renomear…', disabled: !local, action: () => rename(e) },
+      { label: 'Duplicar', disabled: !local, action: () => A.copiar([e], A.pai(e.path)) },
+      /\.zip$/i.test(e.name) && !e.is_dir ? { label: 'Extrair', disabled: !local, action: () => A.extrair(e) } : { label: 'Compactar', disabled: !local, action: () => A.compactar([e]) },
+      { label: 'Obter informações', disabled: !local, action: () => A.informacoes(e) },
+      { label: A.desfazivel() ? `Desfazer ${A.desfazivel()}` : 'Desfazer', disabled: !A.desfazivel(), action: A.desfazer },
       'sep',
       { label: 'Enviar ao Dropbox', disabled: !local || e.is_dir || !S.dbx, action: () => upload(e) },
       { label: 'Mover para a Lixeira…', disabled: !local, action: () => trash(e) },
     ];
   }
 
-  async function paste() {
-    if (!S.clip) return;
-    try { await invoke(S.clip.op === 'copy' ? 'fs_copy' : 'fs_move', { path: S.clip.path, toDir: S.path }); toast(S.clip.op === 'copy' ? 'Copiado.' : 'Movido.'); if (S.clip.op === 'move') S.clip = null; await load(); } catch (e) { toast(errMsg(e), true); }
-  }
+  async function paste() { if (A.naArea()) await A.colar(S.path); }
   async function rename(e) {
     const n = await ask('Novo nome', { value: e.name }); if (!n || n === e.name) return;
-    try { await invoke('fs_rename', { path: e.path, newName: n }); await load(); toast('Renomeado.'); } catch (er) { toast(errMsg(er), true); }
+    try { await A.renomear(e, n); toast('Renomeado.'); } catch (er) { toast(errMsg(er), true); }
   }
-  async function trash(e) {
-    if (!(await confirmBox(`Mover “${e.name}” para a Lixeira do Excalibur? Você poderá restaurar depois.`, { ok: 'Mover para a Lixeira' }))) return;
-    try { await invoke('fs_trash', { path: e.path }); S.sel = null; await load(); toast('Movido para a Lixeira.'); } catch (er) { toast(errMsg(er), true); }
+  async function trash(e) { if (await A.paraLixeira([e])) { S.sel = null; toast('Movido para a Lixeira.'); } }
+  async function enviar(e) {
+    const { share } = await import('../share.js');
+    share({ from: 'acervo', title: e.name, path: e.path, text: e.is_dir ? null : await A.textoDe(e).catch(() => null) });
   }
   async function newFolder() {
     if (isDbx()) return toast('Criar pastas no Dropbox ainda não é suportado.', true);
     const n = await ask('Nome da nova pasta'); if (!n) return;
-    try { await invoke('fs_mkdir', { parent: S.path, name: n }); await load(); } catch (e) { toast(errMsg(e), true); }
+    try { await A.criarPasta(S.path, n); } catch (e) { toast(errMsg(e), true); }
   }
   async function upload(e) {
     try { toast('Enviando ao Dropbox…'); await invoke('dropbox_upload', { local: e.path, remoteDir: '/' }); toast('Enviado ao Dropbox (pasta raiz).'); } catch (er) { toast(errMsg(er), true); }
   }
-  async function toAi(e) {
-    try {
-      const text = e.kind === 'pdf' ? await invoke('pdf_text', { path: (await invoke('pdf_prepare', { source: e.path, tor: false })).path }) : await invoke('fs_read_text', { path: e.path, maxBytes: 400000 });
-      ctx.openApp('ai', { payload: { context: { label: 'Arquivo: ' + e.name, text } } });
-    } catch (er) { toast(errMsg(er), true); }
-  }
+  // ---------- soltar: sobre uma pasta da lista ou na pasta aberta; do Finder, o arquivo entra como cópia
+  let alvo = null;
+  const marcar = (n) => { if (alvo === n) return; alvo?.classList.remove('ac-solta'); alvo = n; n?.classList.add('ac-solta'); };
+  const destino = (ev) => {
+    if (isDbx() || S.results) return null;
+    const n = ev.target.closest('[data-path]'), e = n && S.entries.find((x) => x.path === n.dataset.path), a = A.arrastando();
+    if (e?.is_dir && !a?.itens.some((i) => i.path === e.path)) return { n, dir: e.path };
+    return a && a.itens.every((i) => A.pai(i.path) === S.path) ? null : { n: listBox, dir: S.path };
+  };
+  listBox.addEventListener('dragover', (ev) => {
+    if (!A.arrastando()?.itens.length && !A.deFora(ev)) return;
+    const d = destino(ev); marcar(d?.n || null);
+    if (!d) return;
+    ev.preventDefault(); ev.dataTransfer.dropEffect = A.arrastando() && !ev.altKey ? 'move' : 'copy';
+  });
+  listBox.addEventListener('dragleave', (ev) => { if (!listBox.contains(ev.relatedTarget)) marcar(null); });
+  listBox.addEventListener('dragend', () => marcar(null));
+  listBox.addEventListener('drop', async (ev) => {
+    const a = A.arrastando(), fora = A.deFora(ev), d = destino(ev); marcar(null);
+    if (!d || (!a?.itens.length && !fora)) return;
+    ev.preventDefault(); ev.stopPropagation(); A.fimArraste();
+    if (fora) await A.receber([...ev.dataTransfer.files], d.dir, d.dir === S.path ? S.entries : []);
+    else await (ev.altKey ? A.copiar : A.mover)(a.itens, d.dir);
+  });
 
   // ---------- preview
   async function showPreview() {
@@ -298,15 +328,19 @@ export async function mount(root, ctx) {
   ctx.getText = async () => (S.sel && !S.sel.is_dir && !S.sel.cloud && ['markdown', 'texto', 'html'].includes(S.sel.kind) ? invoke('fs_read_text', { path: S.sel.path, maxBytes: 400000 }) : S.entries.map((e) => e.name).join('\n'));
 
   const teclas = (e) => {
-    if (!(e.metaKey && e.altKey && e.code === 'KeyP') || wm.focusedWin()?.id !== ctx.win.id) return;
-    e.preventDefault(); alternarCaminho();
+    if (wm.focusedWin()?.id !== ctx.win.id) return;
+    if (e.metaKey && e.altKey && e.code === 'KeyP') { e.preventDefault(); alternarCaminho(); } else if (e.key === ' ' && S.sel && !S.sel.cloud && !e.metaKey && !e.ctrlKey && !e.altKey && !document.querySelector('.veu') && !e.target.closest?.('input, textarea, select, button')) { e.preventDefault(); A.rapida([S.sel], 0, { abrir: open }); }
   };
+  // mudou algo na Mesa, na Lixeira ou aqui: relê a pasta (a seleção some se o item sumiu)
+  const mudou = () => { if (S.path == null || isDbx()) return; load().then(() => { if (S.sel && !S.entries.some((x) => x.path === S.sel.path)) { S.sel = null; paint(); showPreview(); } }); };
+  const areaMudou = () => { if (S.path != null) paint(); };
+  document.addEventListener('exc-arquivos', mudou); document.addEventListener('exc-area', areaMudou);
   addEventListener('keydown', teclas);
   ctx.menus = () => [{ label: 'Visualizar', somar: true, items: () => [
     { label: comCaminho ? 'Ocultar caminho' : 'Exibir caminho', kbd: '⌥⌘P', action: alternarCaminho },
   ] }];
 
-  inst = { go, fim: () => removeEventListener('keydown', teclas) };
+  inst = { go, fim: () => { removeEventListener('keydown', teclas); document.removeEventListener('exc-arquivos', mudou); document.removeEventListener('exc-area', areaMudou); } };
   S.places = await invoke('fs_places').catch(() => []);
   S.dbx = await invoke('dropbox_connected').catch(() => false);
   S.clouds = await invoke('cloud_providers').catch(() => []);

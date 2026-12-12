@@ -64,7 +64,7 @@ Ele é um arquivo único, com ~24 blocos `<script>` e ~24 `<style>` acumulados e
 
 ```bash
 cd src-tauri
-cargo check && cargo clippy -- -D warnings && cargo test
+cargo check && cargo clippy --all-targets -- -D warnings && cargo test   # --all-targets: igual ao CI, inclui os testes
 cargo clippy --no-default-features -- -D warnings      # build leve (sem torrent, Nostr, e-mail)
 cargo clippy --features selftest -- -D warnings
 cargo tauri dev        # precisa do tauri-cli v2: cargo install tauri-cli --version "^2"
@@ -83,8 +83,8 @@ tools/elo-android.sh [--testar|--instalar]  # app do Elo para Android (JDK 17 + 
 tools/elo-android-teste.sh           # o app no emulador (ou celular por cabo) contra o Excalibur do autoteste
 node tools/studio-inventario.mjs     # regenera docs/studio/inventario-*.md (o que cada menu do Estúdio já faz)
 # Autoteste: ele lê a interface (src/) do disco enquanto roda — não edite src/ durante uma rodada (o resultado mistura
-# versões). E deixe a janela do teste visível: o Estúdio desenha com requestAnimationFrame, que o macOS pausa em janela
-# escondida ou coberta (as etapas do Estúdio e "Consultas periódicas" falham por isso, não por defeito).
+# versões). Coberta por outra janela ela continua valendo: a compilação de teste desliga a detecção de
+# janela coberta do WebKit (decisão #221). Não minimize a janela do teste.
 node --input-type=module --check < src/js/app.js   # sintaxe de um módulo
 ```
 

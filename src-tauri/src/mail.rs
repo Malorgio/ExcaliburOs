@@ -735,7 +735,7 @@ mod tests {
     #[ignore]
     async fn provedores_reais() {
         for p in super::PRESETS {
-            let e = super::imp::entrar("conta-inexistente-teste@example.com", p.id, "senhafalsa").await.err().expect("entrou?!");
+            let Err(e) = super::imp::entrar("conta-inexistente-teste@example.com", p.id, "senhafalsa").await else { panic!("entrou?!") };
             println!("{}: {e}", p.name);
             assert!(e.contains("recusou a senha"), "{}: {e}", p.name);
         }

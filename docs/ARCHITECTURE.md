@@ -101,7 +101,9 @@ flowchart LR
    Registre `mod <app>;` e cada comando no `generate_handler!` de `lib.rs`.
 5. **Registro**: ícone (SVG de traço, grade 24) e entrada em `src/js/windows/registry.js`; categoria em
    `workspace/merlim-categorias.js`; cor da caixa em `dock/dock-core.js` (`TILE_COLORS`, contraste ≥ 3:1 — há teste);
-   extensões de arquivo em `openFile` (`app.js`) se o app abrir arquivos.
+   extensões de arquivo em `openFile` (`app.js`) se o app abrir arquivos. Se ele recebe arquivos (soltar na Dock ou na
+   janela, "Abrir com", "Usar em"), uma linha em `files/entregar-core.js` (o que aceita) e a ação em `files/entregar.js`;
+   um elemento com `data-solta` trata o próprio soltar.
 6. **Autoteste**: um `step(...)` em `src/js/dev/selftest.js` que usa a interface de verdade (o app já ganha de graça o passo
    "abrir pelo Dock sem erro").
 7. **Verifique**: `cargo clippy -- -D warnings && cargo test`, `node --test tests/js`, `node tools/check-invokes.mjs`,

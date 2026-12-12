@@ -1,0 +1,28 @@
+/* Mesa (decisão #220): ícones da pasta Mesa no fundo da tela. Sobre imagem, nome em branco com fundo escuro (contraste AA em
+   qualquer papel de parede); sobre cor lisa ou pontos, na cor do texto do tema. */
+#mesa { position: absolute; inset: 0; outline: none; } #mesa[hidden] { display: none; }
+.ms-it { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px 0; border: 0; border-radius: var(--radius-sm); outline: none; text-align: center; cursor: default; color: var(--text); }
+#mesa[data-tamanho="pequeno"] .ig { --ig: 48px; } #mesa[data-tamanho="medio"] .ig { --ig: 62px; } #mesa[data-tamanho="grande"] .ig { --ig: 84px; }
+#mesa .ig, .ms-app { flex: none; } #mesa .ig { border-radius: var(--radius-sm); }
+.ms-app { display: grid; place-items: center; width: 48px; height: 48px; margin: 3px 0; border-radius: var(--radius-md); background: var(--tile); color: var(--sobre-img); box-shadow: var(--shadow-raise); }
+#mesa[data-tamanho="pequeno"] .ms-app { width: 38px; height: 38px; margin: 2px 0; } #mesa[data-tamanho="grande"] .ms-app { width: 64px; height: 64px; margin: 5px 0; }
+.ms-app svg { width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#mesa .ig.com-mini canvas { max-width: var(--ig); max-height: calc(var(--ig) * .875); border-radius: 4px; box-shadow: var(--shadow-raise); }
+.ms-nome { max-width: 100%; padding: 1px 6px; border-radius: 5px; font-size: 12px; line-height: 15px; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+#desktop.wp-img .ms-it { color: var(--sobre-img); } #desktop.wp-img .ms-it:not(.on) .ms-nome { background: var(--sobre-img-fundo); }
+#desktop[data-tinta="clara"] .ms-it { color: var(--sobre-img); } #desktop[data-tinta="escura"] .ms-it { color: var(--sobre-claro); }
+/* escolhido: fundo atrás do ícone e nome no destaque, como no Finder */
+.ms-it.on > .ig, .ms-it.on > .ms-app { outline: 3px solid color-mix(in srgb, var(--fg) 16%, transparent); outline-offset: 2px; } #desktop.wp-img .ms-it.on > .ig, #desktop.wp-img .ms-it.on > .ms-app { outline-color: var(--sobre-img-marca); }
+#desktop .ms-it.on .ms-nome { background: var(--ac-fill); color: var(--ac-fill-ink); }
+.ms-it:focus-visible .ms-nome { box-shadow: 0 0 0 2px var(--s1), 0 0 0 4px var(--ac-text); }
+.ms-it.cortado, .ms-it.arrastado { opacity: .5; }
+.ms-campo { width: 100%; min-height: 19px; padding: 1px 4px; border: 1px solid var(--ac-text); border-radius: 5px; background: var(--s1); color: var(--text); font-size: 12px; line-height: 15px; text-align: center; resize: none; overflow: hidden; }
+.ms-mais { cursor: pointer; } .ms-mais b { display: grid; place-items: center; width: 48px; height: 48px; margin: 3px 0; border-radius: var(--radius-md); background: var(--glass); color: var(--text); font-size: 14px; }
+.ms-laco { position: absolute; border: 1px solid var(--ac-text); border-radius: 2px; background: color-mix(in srgb, var(--ac) 16%, transparent); pointer-events: none; }
+.ms-fantasma { position: fixed; left: -200px; top: 0; display: flex; gap: 5px; padding: 6px 12px; border-radius: 999px; background: var(--ac-fill); color: var(--ac-fill-ink); font-size: 13px; }
+.ms-erro { position: absolute; right: 16px; top: calc(var(--menubar-h) + 16px); width: min(320px, calc(100% - 32px)); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 16px; border: 1px solid var(--bd); border-radius: var(--radius-md); background: var(--s1); color: var(--text); font-size: 13px; line-height: 1.45; }
+/* quem vai receber o que está sendo arrastado: pasta da Mesa, app na Dock, janela */
+.recebe-arq.ms-it > .ig, .recebe-arq.ms-it > .ms-app { outline: 3px solid var(--ac); outline-offset: 2px; }
+.dk.recebe-arq { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--ac); }
+.win.recebe-arq::after { content: ''; position: absolute; inset: 0; z-index: 50; border: 3px solid var(--ac); border-radius: inherit; pointer-events: none; }
+.ac-solta { box-shadow: inset 0 0 0 2px var(--ac); border-radius: var(--radius-sm); }

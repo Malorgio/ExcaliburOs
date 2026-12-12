@@ -31,6 +31,13 @@ export async function mount(root, ctx) {
     n.innerHTML = iconSvg(id); // SVG estático do registro
     return n;
   };
+  const menuApp = async (e, id) => {
+    e.preventDefault();
+    const { clientX: x, clientY: y } = e, mesa = await import('../desktop/mesa.js');
+    popMenu(x, y, [{ label: 'Abrir', action: () => ctx.openApp(id) }, 'sep',
+      { label: dock.isPinned(id) ? 'Remover da Dock' : 'Fixar na Dock', action: () => { dock.togglePin(id); paint(); } },
+      { label: mesa.temApp(id) ? 'Tirar da Mesa' : 'Pôr na Mesa', action: () => mesa.alternarApp(id) }]);
+  };
   const cartao = (id, running) => {
     const pinned = dock.isPinned(id);
     const icon = el('div', { class: 'merlim-ico' });
@@ -39,8 +46,8 @@ export async function mount(root, ctx) {
     // Só o ícone/nome é arrastável: no WebKit, um botão dentro de um elemento `draggable` pode perder o
     // clique real do mouse (era o "Remover da Dock" que não respondia).
     return el('div', { class: 'merlim-app', role: 'listitem' },
-      el('button', { class: 'merlim-open', 'aria-label': 'Abrir ' + APPS[id].title, title: 'Abrir, ou arraste para a Dock para fixar', draggable: 'true',
-        onclick: () => ctx.openApp(id),
+      el('button', { class: 'merlim-open', 'aria-label': 'Abrir ' + APPS[id].title, title: 'Abrir, ou arraste para a Dock ou para a Mesa', draggable: 'true',
+        onclick: () => ctx.openApp(id), oncontextmenu: (e) => menuApp(e, id),
         ondragstart: (e) => { e.dataTransfer.setData(dock.DRAG_TYPE, id); e.dataTransfer.effectAllowed = 'copy'; } },
       icon, el('span', { class: 'merlim-name', text: APPS[id].title })),
       el('span', { class: 'merlim-run', text: running.has(id) ? 'Aberto' : '' }),
@@ -78,7 +85,7 @@ export async function mount(root, ctx) {
     if (exib === 'lista') {
       for (const { letra, apps } of porLetra(APPS, term)) {
         grid.append(el('div', { class: 'merlim-letra', role: 'presentation', text: letra }),
-          ...apps.map((id) => el('button', { class: 'merlim-linha', role: 'listitem', draggable: 'true', onclick: () => ctx.openApp(id),
+          ...apps.map((id) => el('button', { class: 'merlim-linha', role: 'listitem', draggable: 'true', onclick: () => ctx.openApp(id), oncontextmenu: (e) => menuApp(e, id),
             ondragstart: (e) => { e.dataTransfer.setData(dock.DRAG_TYPE, id); e.dataTransfer.effectAllowed = 'copy'; } },
           ladrilho(id), el('span', { class: 'merlim-name', text: APPS[id].title }), running.has(id) ? el('span', { class: 'merlim-run', text: 'Aberto' }) : null)));
       }

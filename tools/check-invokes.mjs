@@ -17,7 +17,7 @@ const INJECTED = /^(AppHandle|tauri::AppHandle|State<|tauri::State|Window|tauri:
 const cmds = new Map();
 for (const f of walk(join(root, 'src-tauri/src'), '.rs')) {
   const src = readFileSync(f, 'utf8');
-  const re = /#\[tauri::command\]\s*pub (?:async )?fn (\w+)\s*(?:<[^>]*>)?\(([^)]*)\)/g;
+  const re = /#\[tauri::command(?:\(async\))?\]\s*pub (?:async )?fn (\w+)\s*(?:<[^>]*>)?\(([^)]*)\)/g;
   for (const m of src.matchAll(re)) {
     const required = new Set(), optional = new Set();
     for (const raw of m[2].split(/,(?![^<]*>)/)) {

@@ -751,7 +751,7 @@ mod tests {
         sinc(&a, &ka, &b, &kb, &s);
         assert!(mensagens(&a, &geral, None).unwrap().into_iter().find(|x| x.id == m.id).unwrap().reactions.is_empty());
         // DM entre os dois chega; canal privado só da Ana não vai para o Bruno
-        let dm = abrir_dm(&a, &s, &[mb.clone()]).unwrap();
+        let dm = abrir_dm(&a, &s, std::slice::from_ref(&mb)).unwrap();
         enviar(&a, &dm, "só para você", None).unwrap();
         let so_ana = criar_canal(&a, &s, "diretoria", true, "", &[]).unwrap();
         enviar(&a, &so_ana, "segredo", None).unwrap();

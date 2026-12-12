@@ -28,7 +28,8 @@ const I = {
   chat: '<path d="M20 11.5c0 3.9-3.6 7-8 7-1.1 0-2.1-.2-3-.5l-4.5 1.5 1.3-3.4C4.7 14.8 4 13.2 4 11.5c0-3.9 3.6-7 8-7s8 3.1 8 7z"/>',
   meet: '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/>',
   // Taliesin (player): reproduzir
-  player: '<circle cx="12" cy="12" r="8.5"/><path d="M10 8.5v7l5.5-3.5z"/>',
+  // Taliesin: reproduzir com as cordas da harpa do bardo
+  player: '<path d="M5.5 5.7a1.8 1.8 0 0 1 2.7-1.55l11 6.3a1.8 1.8 0 0 1 0 3.1l-11 6.3a1.8 1.8 0 0 1-2.7-1.55z"/><path d="M9.3 8.4v7.2M12.6 10.1v3.8"/>',
   // Cofre (código `bainha`): porta com fechadura. Id `vault` mantido.
   vault: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="10.5" r="2"/><path d="M12 12.5V16"/>',
   privacy: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',

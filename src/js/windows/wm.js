@@ -284,6 +284,14 @@ export function focus(id) {
   emit('change');
 }
 
+/** Clique na Mesa: nenhuma janela fica em foco (os atalhos passam a valer para a Mesa, como no Finder). */
+export function desfocar() {
+  if (focusedId == null) return;
+  focusedId = null;
+  wins.forEach((x) => x.el.classList.remove('focused'));
+  emit('change');
+}
+
 export function minimize(id) {
   const w = wins.get(id);
   if (!w) return;

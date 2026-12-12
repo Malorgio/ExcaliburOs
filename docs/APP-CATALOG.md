@@ -13,13 +13,13 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 |---|---|---|---|---|
 | `browser` | **Avalon** | Navegador e tela inicial: abas nativas com hibernação, bloqueio de rastreadores, downloads, permissões por site | real | — |
 | `apps` | **Merlim** | Catálogo de apps por categoria; Utilidades (área de transferência, trechos, monitor, OCR, desinstalador) | real | — |
-| `files` | **Acervo** | Arquivos confinados à pasta pessoal, coluna de favoritos, abrir com o app certo | real | Etiquetas |
+| `files` | **Acervo** | Arquivos confinados à pasta pessoal, coluna de favoritos, abrir com o app certo, arrastar entre pastas, a Mesa e os apps, .zip, visualização rápida (#220) | real | Etiquetas |
 | `trash` | **Lixeira** | Lixeira própria do Excalibur, restaurar e esvaziar com confirmação | real | — |
 | `cloud` | **Nuvem** | Pastas dos serviços de nuvem encontrados no computador | real | Conexão por OAuth além do token |
 | `vault` | **Cofre** | Senhas e segredos internos (chave dupla 2SKD, Argon2id, AES‑256‑GCM), TOTP, gerador, Sentinela; reconhece o site aberto na Avalon, preenche o login e oferece guardar o novo (#217) | real | Preencher em apps do macOS, passkeys, anexos |
 | `privacy` | **Segurança** | Roteamento pela rede Tor, verificado antes de se declarar ativo; dados de navegação | parcial | Depende do `tor` instalado |
 | `usb` | **USB** | Aparelhos nas portas USB, unidades removíveis (formatar, apagar com sobrescrita, ejetar), homologação, vigilância, histórico e relatórios | parcial | Teste com pendrive de verdade; Linux e Windows não testados em máquina real; bloqueio de verdade (extensão do sistema) |
-| `help` | **Guia** | Ajuda pesquisável: primeiros passos conferidos (senha e Cofre), janelas e mesas, atalhos, privacidade, o que cada app faz e limites conhecidos; ⌘?, menu Sistema, Merlim | real | Conteúdo mantido à mão junto de `docs/STATUS.md` |
+| `help` | **Guia** | Ajuda pesquisável: primeiros passos conferidos (senha e Cofre), Mesa, janelas e espaços, atalhos, privacidade, o que cada app faz e limites conhecidos; ⌘?, menu Sistema, Merlim | real | Conteúdo mantido à mão junto de `docs/STATUS.md` |
 | `settings` | **Ajustes** | Aparência, Dock, conta e senha, contas do computador, atalhos, privacidade | real | — |
 
 ## Produtividade
