@@ -2,10 +2,10 @@
 // Dock do macOS somem de vez, e ⌘Tab, ⌘H e o menu Apple ficam desligados (o Rust cuida disso); ⌥⌘Esc e o desligar
 // continuam valendo. Nos outros sistemas é a tela cheia (F11).
 // Entrar: Ajustes › Geral, menu Sistema da Albion, ⌃⌘E (F11 fora do Mac) ou ao abrir, se a preferência estiver ligada.
-// Sair: segurar Esc por 2 s (com um anel de progresso), o menu Sistema, o mesmo atalho ou o Ajustes.
+// Sair: segurar Esc por 2 s (um disco enche no centro da tela), o menu Sistema, o mesmo atalho ou o Ajustes.
 // Dentro do modo, ⌘Tab (Alt+Tab fora do Mac; no Mac o ⌥Tab também vale) abre o alternador de janelas do Excalibur
 // (decisão #135): segure o modificador, Tab avança, ⇧Tab volta, soltar traz a janela escolhida, Esc cancela.
-import { invoke } from '../api.js';
+import { invoke, listen } from '../api.js';
 import { el, toast, errMsg, usarCss } from '../util.js';
 import * as wm from '../windows/wm.js';
 import { iconSvg, APPS } from '../windows/registry.js';
@@ -30,7 +30,7 @@ export async function ligar(on) {
     ativo = on;
     usarCss('sob-demanda/modo');
     document.documentElement.classList.toggle('modo-excalibur', on);
-    if (on) { ouvir(); primeiraVez(); } else { calar(); fecharAlternador(false); cancelarEsc(); }
+    if (on) { ouvir(); primeiraVez(); } else { calar(); fecharAlternador(false); escInicio = null; }
     document.dispatchEvent(new CustomEvent('exc-modo', { detail: on }));
   } catch (e) { toast(errMsg(e), true); }
   finally { ocupado = false; }
@@ -67,21 +67,44 @@ function primeiraVez() {
 }
 
 // ---------------------------------------------------------------- teclas enquanto o modo está ligado
-let escInicio = null, escRaf = 0, anel = null;
-function cancelarEsc() { escInicio = null; cancelAnimationFrame(escRaf); escRaf = 0; anel?.remove(); anel = null; }
-function desenharAnel() {
-  if (escInicio == null) return;
-  const decorrido = performance.now() - escInicio, f = fracaoSegurada(escInicio, performance.now(), SEGURAR);
-  if (decorrido >= ATRASO_ANEL && !anel) {
-    anel = el('div', { class: 'modo-anel', role: 'status', 'aria-live': 'polite' });
-    anel.innerHTML = '<svg viewBox="0 0 36 36" width="28" height="28" aria-hidden="true"><circle cx="18" cy="18" r="15" class="fundo"/><circle cx="18" cy="18" r="15" class="prog" pathLength="100"/></svg>'; // SVG estático
-    anel.append(el('span', { text: MAC ? 'Segure Esc para voltar ao Mac' : 'Segure Esc para sair da tela cheia' }));
-    document.body.append(anel);
-  }
-  anel?.querySelector('.prog')?.setAttribute('stroke-dashoffset', String(100 - f * 100));
-  if (f >= 1) { cancelarEsc(); ligar(false); return; }
-  escRaf = requestAnimationFrame(desenharAnel);
+// Segurar Esc (decisão #227): um disco grande no centro enche enquanto a tecla está apertada; cheio, sai. Soltar antes
+// esvazia o disco e diz que faltou segurar. Enquanto ele está na tela as páginas nativas saem da frente, senão o cobririam.
+let escInicio = null, escRaf = 0, disco = null, discoFim = 0;
+function tirarDisco() { clearTimeout(discoFim); discoFim = 0; if (!disco) return; disco.raiz.remove(); disco = null; wm.popOverlay(); }
+function porDisco() {
+  tirarDisco();
+  const raiz = el('div', { class: 'modo-disco' });
+  raiz.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="fundo"/><circle cx="60" cy="60" r="52" class="prog" pathLength="100"/></svg><kbd aria-hidden="true">esc</kbd>'; // SVG estático
+  const texto = el('p', { role: 'status', text: MAC ? 'Continue segurando para voltar ao Mac' : 'Continue segurando para sair' });
+  raiz.append(texto);
+  document.body.append(raiz);
+  wm.pushOverlay();
+  disco = { raiz, texto, prog: raiz.querySelector('.prog') };
 }
+// por estilo, não por atributo: o CSS ganhava do atributo e o anel nunca andava
+const encher = (f) => disco?.prog.style.setProperty('stroke-dashoffset', String(100 - f * 100));
+function cancelarEsc({ soltou = false } = {}) {
+  const tinha = escInicio != null;
+  escInicio = null; cancelAnimationFrame(escRaf); escRaf = 0;
+  if (!disco || (soltou && !tinha)) return;
+  if (!soltou) return tirarDisco();
+  disco.raiz.classList.add('soltou'); encher(0);
+  disco.texto.textContent = 'Segure até o disco completar';
+  discoFim = setTimeout(tirarDisco, 900);
+}
+function desenharDisco() {
+  if (escInicio == null) return;
+  const agora = performance.now(), f = fracaoSegurada(escInicio, agora, SEGURAR);
+  if (agora - escInicio >= ATRASO_ANEL && (!disco || discoFim)) porDisco();
+  encher(f);
+  if (f >= 1) { escInicio = null; escRaf = 0; sairPeloEsc(); return; }
+  escRaf = requestAnimationFrame(desenharDisco);
+}
+async function sairPeloEsc() {
+  if (disco) { disco.raiz.classList.add('cheio'); disco.texto.textContent = 'Saindo…'; }
+  try { await ligar(false); } finally { tirarDisco(); }
+}
+const apertarEsc = () => { if (ativo && !ocupado && escInicio == null && !travado() && !alt) { escInicio = performance.now(); cancelAnimationFrame(escRaf); escRaf = requestAnimationFrame(desenharDisco); } };
 
 function aoTeclar(e) {
   if (travado()) return;
@@ -94,15 +117,16 @@ function aoTeclar(e) {
     else if (a === 'cancela') fecharAlternador(false);
     return;
   }
-  if (e.key === 'Escape' && !e.repeat && escInicio == null) { escInicio = performance.now(); escRaf = requestAnimationFrame(desenharAnel); }
+  if (e.key === 'Escape') apertarEsc(); // a repetição também vale: se algo interrompeu a contagem, ela recomeça sem soltar a tecla
 }
 function aoSoltar(e) {
-  if (e.key === 'Escape') cancelarEsc();
+  if (e.key === 'Escape') cancelarEsc({ soltou: true });
   if (alt && soltouModificador(e, MAC)) fecharAlternador(true);
 }
 function aoSair() { cancelarEsc(); fecharAlternador(false); } // trocar de app no meio cancela tudo
-function ouvir() { addEventListener('keydown', aoTeclar, true); addEventListener('keyup', aoSoltar, true); addEventListener('blur', aoSair); }
-function calar() { removeEventListener('keydown', aoTeclar, true); removeEventListener('keyup', aoSoltar, true); removeEventListener('blur', aoSair); }
+let pararNativo = null; // Esc visto pelo macOS, com o foco em qualquer página (semaforo.rs)
+function ouvir() { pararNativo ??= listen('modo-esc', (e) => (e.payload ? apertarEsc() : cancelarEsc({ soltou: true }))); addEventListener('keydown', aoTeclar, true); addEventListener('keyup', aoSoltar, true); addEventListener('blur', aoSair); }
+function calar() { pararNativo?.then((f) => f?.()).catch(() => {}); pararNativo = null; removeEventListener('keydown', aoTeclar, true); removeEventListener('keyup', aoSoltar, true); removeEventListener('blur', aoSair); }
 
 // ---------------------------------------------------------------- alternador de janelas (decisão #135)
 let alt = null; // { raiz, lista, i, itens }

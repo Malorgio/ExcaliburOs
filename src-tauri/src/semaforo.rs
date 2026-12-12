@@ -42,11 +42,81 @@ fn mostrar(_janela: tauri::Window, _visivel: bool) -> Result<(), String> {
 /// No macOS é a tela cheia simples (sem outro Space) com a barra de menus e a Dock do macOS escondidas de vez (não voltam
 /// com o mouse no topo), ⌘Tab, ⌘H e o menu Apple desligados. ⌥⌘Esc (Forçar Encerrar) e o desligar continuam valendo de
 /// propósito: são a saída de emergência. Nos outros sistemas é a tela cheia comum (sem travar Alt+Tab nem Ctrl+Alt+Del).
+///
+/// Com a janela já na tela cheia do macOS (botão verde, outro Space), `set_simple_fullscreen` não faz nada e não avisa: o
+/// modo ligava só no nome e, ao sair, a janela continuava ocupando a tela. Por isso a tela cheia do macOS é desfeita antes,
+/// na entrada e na saída (decisão #227).
 #[tauri::command]
-pub fn modo_excalibur(app: AppHandle, ligar: bool) -> Result<(), String> {
+pub async fn modo_excalibur(app: AppHandle, ligar: bool) -> Result<(), String> {
     let janela = app.get_window("main").ok_or("janela principal ausente")?;
+    if janela.is_fullscreen().unwrap_or(false) {
+        janela.set_fullscreen(false).map_err(|e| e.to_string())?;
+        for _ in 0..40 {
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            if !janela.is_fullscreen().unwrap_or(false) {
+                break;
+            }
+        }
+        // a animação de saída do Space ainda termina depois que o estado muda
+        tokio::time::sleep(std::time::Duration::from_millis(700)).await;
+    }
     janela.set_simple_fullscreen(ligar).map_err(|e| e.to_string())?;
+    vigiar_esc(&app, ligar)?;
     travar(janela, ligar)
+}
+
+/// Enquanto o modo está ligado, avisa a interface quando Esc desce e sobe (`modo-esc`), mesmo com o foco numa página da
+/// Avalon, que é outro WebView e fica com as teclas (decisão #227). Só olha: a tecla segue para quem ia recebê-la, e
+/// nenhuma outra tecla é lida. Sem efeito com o modo desligado.
+#[cfg(target_os = "macos")]
+fn vigiar_esc(app: &AppHandle, ligar: bool) -> Result<(), String> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static VIGIA: AtomicUsize = AtomicUsize::new(0); // ponteiro do monitor em uso, 0 sem nenhum; só muda na thread principal
+    let outro = app.clone();
+    app.run_on_main_thread(move || {
+        use objc2::{class, msg_send, runtime::AnyObject};
+        let atual = VIGIA.swap(0, Ordering::SeqCst);
+        if atual != 0 {
+            // SAFETY: `atual` é o monitor devolvido pelo AppKit e retido abaixo; sai do AppKit e é solto uma única vez.
+            unsafe {
+                let m = atual as *mut AnyObject;
+                let _: () = msg_send![class!(NSEvent), removeMonitor: m];
+                let _: () = msg_send![m, release];
+            }
+        }
+        if !ligar {
+            return;
+        }
+        let bloco = block2::RcBlock::new(move |ev: *mut AnyObject| -> *mut AnyObject {
+            use tauri::Emitter;
+            // SAFETY: o AppKit entrega um NSEvent vivo de tecla (a máscara só pede esses dois tipos).
+            if let Some(e) = unsafe { ev.as_ref() } {
+                let tecla: u16 = unsafe { msg_send![e, keyCode] };
+                if tecla == 53 {
+                    let tipo: usize = unsafe { msg_send![e, type] };
+                    let repete: bool = tipo == 10 && unsafe { msg_send![e, isARepeat] };
+                    if !repete {
+                        let _ = outro.emit_to("ui", "modo-esc", tipo == 10);
+                    }
+                }
+            }
+            ev
+        });
+        // NSEventMaskKeyDown = 1 << 10, NSEventMaskKeyUp = 1 << 11
+        let mascara: u64 = (1 << 10) | (1 << 11);
+        // SAFETY: método público de classe do NSEvent, na thread principal; o AppKit copia o bloco.
+        let m: *mut AnyObject = unsafe { msg_send![class!(NSEvent), addLocalMonitorForEventsMatchingMask: mascara, handler: &*bloco] };
+        if !m.is_null() {
+            let _: *mut AnyObject = unsafe { msg_send![m, retain] };
+            VIGIA.store(m as usize, Ordering::SeqCst);
+        }
+    })
+    .map_err(|e| e.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn vigiar_esc(_app: &AppHandle, _ligar: bool) -> Result<(), String> {
+    Ok(())
 }
 
 #[cfg(target_os = "macos")]

@@ -10,14 +10,19 @@
 .modo-card-acoes { display: flex; justify-content: flex-end; margin-top: 12px; }
 @keyframes modo-in { from { opacity: 0; transform: translate(-50%, -6px); } }
 
-/* segurar Esc: pílula no alto com o anel enchendo em 2 s */
-.modo-anel { position: fixed; left: 50%; transform: translateX(-50%); z-index: 100006; top: calc(var(--menubar-h, 32px) + 14px); display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px;
-  border-radius: 999px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-size: 13px; font-weight: 500; box-shadow: var(--shadow-toast);
-  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); pointer-events: none; }
-.modo-anel svg { transform: rotate(-90deg); flex: none; }
-.modo-anel circle { fill: none; stroke-width: 3.5; }
-.modo-anel .fundo { stroke: color-mix(in srgb, var(--text) 18%, transparent); }
-.modo-anel .prog { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+/* segurar Esc: disco no centro que enche em 2 s (decisão #227) */
+.modo-disco { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 100006; display: grid; justify-items: center; gap: 16px; width: 240px; box-sizing: border-box; padding: 28px 20px 22px;
+  border-radius: 28px; background: var(--s1); border: 1px solid var(--bd); color: var(--fg); box-shadow: var(--shadow-modal); pointer-events: none; animation: disco-in var(--dur-1) var(--ease-out); }
+.modo-disco > * { grid-column: 1; }
+.modo-disco svg { grid-row: 1; width: 120px; height: 120px; transform: rotate(-90deg); }
+.modo-disco circle { fill: none; stroke-width: 10; }
+.modo-disco .fundo { stroke: var(--s2); }
+.modo-disco .prog { stroke: var(--accent); stroke-linecap: butt; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.modo-disco kbd { grid-row: 1; align-self: center; min-width: 48px; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--bd); background: var(--s2); font: 600 14px/1.2 inherit; font-family: inherit; text-align: center; }
+.modo-disco p { margin: 0; min-height: 36px; font-size: 13px; line-height: 18px; font-weight: 500; text-align: center; text-wrap: balance; }
+.modo-disco.soltou .prog { transition: stroke-dashoffset var(--dur) var(--ease-out); }
+.modo-disco.cheio kbd { background: var(--ac-fill); color: var(--ac-fill-ink); border-color: transparent; }
+@keyframes disco-in { from { opacity: 0; } }
 
 /* alternador de janelas (⌘Tab / Alt+Tab) */
 .alt-raiz { position: fixed; inset: 0; z-index: 100005; display: grid; place-items: center; }
@@ -33,4 +38,4 @@
 .alt-rot { max-width: 100%; font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .alt-nome { margin-top: 10px; min-height: 20px; text-align: center; font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @keyframes alt-in { from { opacity: 0; transform: scale(.97); } }
-@media (prefers-reduced-motion: reduce) { .modo-card, .alt-painel { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .modo-card, .alt-painel, .modo-disco { animation: none; } }
