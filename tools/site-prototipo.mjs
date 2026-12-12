@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Monta site/proto/: a interface real (src/) com o núcleo simulado de site/proto-base/proto.js,
-// para o protótipo navegável da página de distribuição (decisão #201). site/proto/ é gerado e não vai para o git.
+// para o protótipo navegável da página de distribuição (decisão #202). site/proto/ é gerado e não vai para o git.
 //   node tools/site-prototipo.mjs
 import { cpSync, rmSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
