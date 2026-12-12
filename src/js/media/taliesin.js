@@ -26,8 +26,6 @@ const IC = {
   som: SV('<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
   mudo: SV('<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'),
   leg: SV('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M13 15h4M7 11.5h7"/>'),
-  ajuste: SV('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
-  pip: SV('<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="currentColor"/>'),
   fila: SV('<path d="M4 6h12M4 11h12M4 16h7M17 14v6l4-3z"/>'),
   tela: SV('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
   repetir: SV('<path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/>'),
@@ -36,84 +34,103 @@ const IC = {
   abrir: SV('<path d="M4 7h6l2 2h8v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>'),
 };
 const ico = (k) => { const s = el('span', { class: 'tl-ic', 'aria-hidden': 'true' }); s.innerHTML = IC[k]; return s; }; // SVG estático acima
-const prefs = () => { try { return { volume: 1, mudo: false, legTam: 100, filaAberta: true, compacto: false, ...JSON.parse(localStorage.getItem(PREFS) || '{}') }; } catch { return { volume: 1, mudo: false, legTam: 100, filaAberta: true, compacto: false }; } };
+const prefs = () => { try { return { volume: 1, mudo: false, legTam: 100, filaVisivel: false, compacto: false, ...JSON.parse(localStorage.getItem(PREFS) || '{}') }; } catch { return { volume: 1, mudo: false, legTam: 100, filaVisivel: false, compacto: false }; } };
 const salvarPrefs = (p) => { try { localStorage.setItem(PREFS, JSON.stringify(p)); } catch { /* ok */ } };
+
+/** Últimas 20 paradas sozinhas, para diagnóstico. Fica neste computador e não guarda o nome do arquivo. */
+function anotarParada(p) {
+  try { const k = 'excalibur.taliesin.paradas', l = JSON.parse(localStorage.getItem(k) || '[]'); l.push({ ...p, em: new Date().toISOString().slice(0, 16) }); localStorage.setItem(k, JSON.stringify(l.slice(-20))); } catch { /* ok */ }
+}
 
 let inst = null;
 
 export async function mount(root, ctx) {
   const P = prefs();
-  const S = { fila: [], i: -1, repetir: 'nao', aleatorio: false, ordem: null, info: null, legendas: [], leg: null, atraso: 0, ab: null, ajustes: { brilho: 100, contraste: 100, saturacao: 100, matiz: 0 }, filaAberta: P.filaAberta, compacto: P.compacto, historico: [], remux: null };
+  const S = { fila: [], i: -1, repetir: 'nao', aleatorio: false, ordem: null, info: null, legendas: [], leg: null, atraso: 0, ab: null, ajustes: { brilho: 100, contraste: 100, saturacao: 100, matiz: 0 }, filaAberta: P.filaVisivel, compacto: P.compacto, historico: [], remux: null };
   const box = el('div', { class: 'tl', tabindex: '-1' });
   root.append(box);
 
   // ---------------- mídia
   const video = el('video', { class: 'tl-video', playsinline: '', preload: 'metadata' });
   video.volume = P.volume; video.muted = P.mudo;
-  const espiao = el('video', { muted: '', preload: 'auto', 'aria-hidden': 'true' }); // só para as miniaturas da barra
+  // miniaturas da barra: um segundo leitor do mesmo arquivo, criado só quando o ponteiro passa na barra (antes ele lia o
+  // vídeo inteiro em paralelo desde o começo)
+  const espiao = el('video', { muted: '', preload: 'metadata', 'aria-hidden': 'true' });
   const capa = el('div', { class: 'tl-musica', hidden: true });
-  const palco = el('div', { class: 'tl-palco' }, video, capa);
+  const palco = el('div', { class: 'tl-palco' }, video, capa,
+    el('button', { class: 'tl-mini-x', 'aria-label': 'Parar o vídeo', title: 'Parar', onclick: (e) => { e.stopPropagation(); pararTudo(); } }, icon('close', { size: 16 })));
   const osd = el('div', { class: 'tl-osd', role: 'status', 'aria-live': 'polite' });
   let osdT = 0;
   const aviso = (t) => { osd.textContent = t; osd.classList.add('on'); clearTimeout(osdT); osdT = setTimeout(() => osd.classList.remove('on'), 1400); };
 
-  // ---------------- controle flutuante (OSC)
+  // ---------------- controles (decisão #218): uma barra só, fixa embaixo, igual na biblioteca e no player.
+  // Esquerda: o que toca. Centro: transporte e tempo. Direita: legenda, fila, som, mais opções e tela inteira.
   const tituloTxt = el('span');
-  const titulo = el('div', { class: 'tl-titulo' }, el('button', { class: 'tl-b peq', 'aria-label': 'Voltar à biblioteca (q)', title: 'Biblioteca (q)', text: '‹', onclick: () => voltarInicio() }), tituloTxt);
+  const titulo = el('div', { class: 'tl-titulo' }, el('button', { class: 'tl-voltar', 'aria-label': 'Voltar à biblioteca (q)', title: 'Biblioteca (q)', onclick: () => voltarInicio() }, icon('chevronDown', { size: 20 })), tituloTxt);
   const tAtual = el('span', { class: 'tl-tempo', text: '0:00' }), tTotal = el('span', { class: 'tl-tempo', text: '0:00' });
   const barra = el('div', { class: 'tl-barra', role: 'slider', tabindex: '0', 'aria-label': 'Posição', 'aria-valuemin': '0' },
     el('div', { class: 'tl-barra-buf' }), el('div', { class: 'tl-barra-ab' }), el('div', { class: 'tl-barra-pos' }));
   const dica = el('div', { class: 'tl-dica', hidden: true }, el('canvas', { width: '160', height: '90' }), el('span'));
-  const bPlay = el('button', { class: 'tl-b grande', 'aria-label': 'Reproduzir (Espaço)', onclick: () => alternar() }, ico('play'));
-  const bAnt = el('button', { class: 'tl-b', 'aria-label': 'Anterior (⌘←)', onclick: () => irPara(-1) }, ico('ant'));
-  const bProx = el('button', { class: 'tl-b', 'aria-label': 'Próximo (⌘→)', onclick: () => irPara(1) }, ico('prox'));
-  const bSom = el('button', { class: 'tl-b', 'aria-label': 'Sem som (m)', onclick: () => mudo() }, ico('som'));
+  const bot = (rotulo, i, fn, cls = '') => el('button', { class: 'tl-b ' + cls, 'aria-label': rotulo, title: rotulo, onclick: (e) => fn(e.currentTarget) }, ico(i));
+  const bPlay = bot('Reproduzir (Espaço)', 'play', () => alternar(), 'grande');
+  const bAnt = bot('Anterior (⌘←)', 'ant', () => irPara(-1)), bProx = bot('Próximo (⌘→)', 'prox', () => irPara(1));
+  const bAle = bot('Aleatório', 'aleatorio', () => F.alternarAleatorio(), 'extra'), bRep = bot('Repetir: desligado', 'repetir', () => F.alternarRepetir(), 'extra');
+  const bSom = bot('Sem som (m)', 'som', () => mudo());
   const vol = el('input', { type: 'range', min: '0', max: '100', value: String(Math.round(P.volume * 100)), class: 'tl-vol', 'aria-label': 'Volume', oninput: (e) => volume(Number(e.target.value) / 100, false) });
-  const bVel = el('button', { class: 'tl-b texto', 'aria-label': 'Velocidade', text: '1×', onclick: (e) => menuVelocidade(e.currentTarget) });
-  const bLeg = el('button', { class: 'tl-b', 'aria-label': 'Legendas', onclick: (e) => menuLegendas(e.currentTarget) }, ico('leg'));
-  const bAjuste = el('button', { class: 'tl-b', 'aria-label': 'Ajustes de imagem', onclick: () => painelAjustes() }, ico('ajuste'));
-  const bPip = el('button', { class: 'tl-b', 'aria-label': 'Imagem sobre imagem', onclick: () => pip() }, ico('pip'));
-  const bFila = el('button', { class: 'tl-b', 'aria-label': 'Fila', 'aria-pressed': 'false', onclick: () => alternarFila() }, ico('fila'));
-  const bTela = el('button', { class: 'tl-b', 'aria-label': 'Tela inteira (f)', onclick: () => telaInteira() }, ico('tela'));
-  const osc = el('div', { class: 'tl-osc' },
-    el('div', { class: 'tl-linha' }, tAtual, el('div', { class: 'tl-barra-caixa' }, barra, dica), tTotal),
-    el('div', { class: 'tl-linha' },
-      el('div', { class: 'tl-grupo' }, bSom, vol),
-      el('div', { class: 'tl-grupo centro' }, bAnt, bPlay, bProx),
-      el('div', { class: 'tl-grupo fim' }, bVel, bLeg, bAjuste, bPip, bFila, bTela)));
-  const tela = el('div', { class: 'tl-tela' }, palco, titulo, osd, osc);
+  const bVel = el('button', { class: 'tl-b texto', 'aria-label': 'Velocidade', title: 'Velocidade', text: '1×', hidden: true, onclick: (e) => menuVelocidade(e.currentTarget) }); // só aparece fora de 1×
+  const bLeg = bot('Legendas', 'leg', (b) => menuLegendas(b), 'so-video');
+  const bFila = bot('Fila', 'fila', () => alternarFila());
+  const bMais = el('button', { class: 'tl-b', 'aria-label': 'Mais opções', title: 'Mais opções', onclick: (e) => menuMais(e.currentTarget) }, icon('more', { size: 18 }));
+  const bTela = bot('Tela inteira (f)', 'tela', () => telaInteira(), 'so-video');
+  const npCapa = el('span', { class: 'tl-np-capa', 'aria-hidden': 'true' }), npT = el('strong'), npS = el('span', { class: 'muted' });
+  const bInfo = el('button', { class: 'tl-np', title: 'Abrir ou fechar o player', onclick: () => (box.classList.contains('tocando') ? voltarBiblioteca() : mostrarTela()) }, npCapa, el('span', { class: 'tl-np-tx' }, npT, npS));
+  const osc = el('div', { class: 'tl-osc', role: 'group', 'aria-label': 'Controles de reprodução' },
+    bInfo,
+    el('div', { class: 'tl-centro' },
+      el('div', { class: 'tl-transporte' }, bAle, bAnt, bPlay, bProx, bRep),
+      el('div', { class: 'tl-linha' }, tAtual, el('div', { class: 'tl-barra-caixa' }, barra, dica), tTotal)),
+    el('div', { class: 'tl-lateral' }, bVel, bLeg, bFila, bSom, vol, bMais, bTela));
+  const tela = el('div', { class: 'tl-tela' }, palco, titulo, osd);
+  function menuMais(a) {
+    const r = a.getBoundingClientRect(), tem = !!video.getAttribute('src'), v = tem && !box.classList.contains('musica');
+    popMenu(r.right - 240, r.top - 8, [
+      { label: 'Velocidade', disabled: !tem, items: VELOCIDADES.map((x) => ({ label: `${String(x).replace('.', ',')}×`, checked: video.playbackRate === x, action: () => velocidade(x) })) },
+      { label: S.ab ? 'Parar a repetição A-B' : 'Repetir um trecho (A-B)', kbd: 'L', disabled: !tem, action: loopAB },
+      ...(v ? ['sep', { label: 'Imagem sobre imagem', action: pip }, { label: 'Ajustes de imagem…', action: () => { mostrarTela(); painelAjustes(); } }, { label: 'Capturar quadro', kbd: 'S', action: capturar }] : []),
+      'sep',
+      { label: 'Abrir arquivo…', kbd: '⌘O', action: escolher },
+      { label: 'Parar', disabled: S.i < 0, action: pararTudo },
+    ], { anchor: 'bottom' });
+  }
 
   // fila (painel à direita) e biblioteca (barra lateral + conteúdo) com o mini player embaixo
-  const F = criarFila({ S, ico, carregar: (k) => carregar(k), parar: () => pararTudo(), aviso, salvarPrefs: () => { P.filaAberta = S.filaAberta; P.compacto = S.compacto; salvarPrefs(P); },
+  const F = criarFila({ S, ico, carregar: (k) => carregar(k), parar: () => pararTudo(), aviso, salvarPrefs: () => { P.filaVisivel = S.filaAberta; P.compacto = S.compacto; salvarPrefs(P); },
     aoMudar: () => { bFila.setAttribute('aria-pressed', String(S.filaAberta)); box.classList.toggle('com-fila', S.filaAberta); pintarMini(); } });
   const fila = F.node;
   const pintarFila = () => F.pintar();
-  const alternarFila = () => { S.filaAberta = !S.filaAberta; P.filaAberta = S.filaAberta; salvarPrefs(P); pintarFila(); };
+  const alternarFila = () => { S.filaAberta = !S.filaAberta; P.filaVisivel = S.filaAberta; salvarPrefs(P); pintarFila(); };
   const B = criarBiblioteca({
     tocar: (itens, k = 0) => tocarItens(itens, k),
     enfileirar: (itens, seguir) => { F.adicionar(itens, seguir); if (!S.filaAberta) alternarFila(); },
     historico: async () => { try { S.historico = await invoke('tl_history'); } catch { S.historico = []; } return S.historico; },
     abrirArquivo: () => escolher(), abrirPasta: () => abrirPasta(),
+    atual: () => S.fila[S.i]?.path || '', rodando: () => !video.paused, alternar: () => alternar(),
   });
-  const miniCapa = el('span', { class: 'tl-mini-capa', 'aria-hidden': 'true' });
-  const miniT = el('strong'), miniS = el('span', { class: 'muted' });
-  const miniPlay = el('button', { class: 'tl-b grande', 'aria-label': 'Reproduzir', onclick: () => alternar() }, ico('play'));
-  const miniBarra = el('input', { type: 'range', class: 'tl-mini-barra', min: '0', max: '1000', value: '0', 'aria-label': 'Posição', oninput: (e) => { if (video.duration) video.currentTime = (Number(e.target.value) / 1000) * video.duration; } });
-  const miniTempo = el('span', { class: 'tl-tempo', text: '0:00' });
-  const mini = el('div', { class: 'tl-mini', hidden: true },
-    el('button', { class: 'tl-mini-info', 'aria-label': 'Abrir o player', title: 'Abrir o player', onclick: () => mostrarTela() }, miniCapa, el('span', { class: 'tl-mini-tx' }, miniT, miniS)),
-    el('div', { class: 'tl-mini-ctl' }, el('button', { class: 'tl-b', 'aria-label': 'Anterior', onclick: () => irPara(-1) }, ico('ant')), miniPlay, el('button', { class: 'tl-b', 'aria-label': 'Próximo', onclick: () => irPara(1) }, ico('prox'))),
-    el('div', { class: 'tl-mini-pos' }, miniBarra, miniTempo),
-    el('button', { class: 'tl-b', 'aria-label': 'Fila', title: 'Mostrar ou esconder a fila', onclick: () => alternarFila() }, ico('fila')),
-    el('button', { class: 'tl-b peq', 'aria-label': 'Parar', title: 'Parar', text: '■', onclick: () => pararTudo() }));
-  const biblio = el('div', { class: 'tl-biblio' }, B.node, mini);
-  clear(box).append(biblio, tela, fila);
+  const biblio = el('div', { class: 'tl-biblio' }, B.node);
+  clear(box).append(biblio, tela, fila, osc);
   function pintarMini() {
     const x = S.fila[S.i];
-    mini.hidden = !x;
-    if (!x) return;
-    miniT.textContent = x.title; miniS.textContent = x.sub || '';
-    miniCapa.replaceChildren(x.cover ? el('img', { src: fileSrc(x.cover), alt: '' }) : icon(x.kind === 'audio' ? 'musica' : 'filme', { size: 18 }));
+    osc.classList.toggle('parado', !x);
+    for (const b of [bPlay, bAnt, bProx, bInfo, bMais]) if (b !== bMais) b.disabled = !x;
+    bAnt.disabled = bProx.disabled = S.fila.length < 2;
+    npT.textContent = x ? x.title : 'Nada tocando'; npS.textContent = x ? x.sub || '' : '';
+    bInfo.setAttribute('aria-label', x ? `Tocando ${x.title}. Abrir ou fechar o player` : 'Nada tocando');
+    npCapa.replaceChildren(x?.cover ? el('img', { src: fileSrc(x.cover), alt: '' }) : icon(x?.kind === 'video' ? 'filme' : 'musica', { size: 20 }));
+    bAle.classList.toggle('on', S.aleatorio); bAle.setAttribute('aria-pressed', String(S.aleatorio));
+    const rep = { nao: 'Repetir: desligado', todos: 'Repetir: toda a fila', um: 'Repetir: este item' }[S.repetir];
+    bRep.classList.toggle('on', S.repetir !== 'nao'); bRep.title = rep; bRep.setAttribute('aria-label', rep);
+    bRep.replaceChildren(ico('repetir'), ...(S.repetir === 'um' ? [el('sup', { text: '1' })] : []));
+    B.marcar();
   }
   function mostrarTela() { if (S.i < 0) return; box.classList.add('tocando'); box.focus(); }
 
@@ -145,7 +162,7 @@ export async function mount(root, ctx) {
     const gen = (S.gen = (S.gen || 0) + 1); // um clique novo vence o carregamento anterior (remux longo, por exemplo)
     if (S.remux && via !== 'remux') invoke('tl_remux_cancel').catch(() => {});
     if (t.kind === 'video') box.classList.add('tocando');
-    box.classList.toggle('musica', t.kind === 'audio');
+    box.classList.toggle('musica', t.kind === 'audio'); box.classList.toggle('video', t.kind === 'video');
     tituloTxt.textContent = x.title || nomeArquivo(path);
     ctx.win.setTitle(x.title || nomeArquivo(path));
     pintarFila(); pintarMini();
@@ -181,11 +198,11 @@ export async function mount(root, ctx) {
     try { S.info = await invoke('tl_info', { path }); } catch (e) { toast(errMsg(e), true); return; }
     if (gen !== S.gen) return;
     capa.hidden = t.kind !== 'audio';
-    if (t.kind === 'audio') clear(capa).append(x.cover ? el('img', { class: 'tl-disco', src: fileSrc(x.cover), alt: '' }) : el('div', { class: 'tl-disco' }, ico('nota')), el('strong', { text: x.title }), el('span', { class: 'muted', text: x.sub || `${i + 1} de ${S.fila.length}` }));
+    if (t.kind === 'audio') clear(capa).append(...(x.cover ? [el('img', { class: 'tl-fundo', src: fileSrc(x.cover), alt: '' })] : []), x.cover ? el('img', { class: 'tl-disco', src: fileSrc(x.cover), alt: '' }) : el('div', { class: 'tl-disco' }, ico('nota')), el('strong', { text: x.title }), el('span', { class: 'muted', text: x.sub || `${i + 1} de ${S.fila.length}` }));
     let url;
     try { url = src === path ? midiaSrc(await invoke('tl_asset', { path })) : midiaSrc(src); } catch (e) { toast(errMsg(e), true); return; }
-    video.src = url; espiao.src = t.kind === 'video' ? url : '';
-    video.playbackRate = 1; bVel.textContent = '1×';
+    S.url = url; V.zerar(); espiao.removeAttribute('src');
+    video.src = url; video.playbackRate = 1; bVel.hidden = true;
     S.legendas = t.kind === 'video' ? [...extras, ...legendasPara(path, S.info.subs)] : [];
     if (S.legendas.length) await usarLegenda(S.legendas[0], true);
     const h = S.historico.find((z) => z.path === S.info.path);
@@ -194,6 +211,44 @@ export async function mount(root, ctx) {
       video.play().catch(() => aviso('Clique em ▶ para tocar'));
     }, { once: true });
   }
+
+  // ---------------- vigia (decisão #218): com o player à vista, se o relógio ou a imagem param por 4 s sem ninguém ter
+  // pausado, recarrega o arquivo no mesmo ponto. Três tentativas seguidas sem avançar viram um aviso com saída.
+  // O timer só existe enquanto algo toca. As paradas ficam anotadas neste computador (tipo de arquivo e estado, sem nome).
+  const V = { t: 0, pos: -1, parado: 0, qs: 0, vistos: 0, semQ: 0, tent: 0, boa: 0,
+    zerar() { V.pos = -1; V.parado = V.qs = V.vistos = V.semQ = V.tent = 0; V.boa = 0; },
+    parar() { clearInterval(V.t); V.t = 0; V.pos = -1; V.parado = V.semQ = 0; },
+    ligar() { if (!V.t) V.t = setInterval(V.olhar, 1000); },
+    olhar() {
+      const w = wm.topVisible?.();
+      if (video.paused || video.ended || video.seeking || document.visibilityState !== 'visible' || w?.ctx !== ctx) { V.pos = -1; V.parado = V.semQ = 0; V.vistos = V.qs; return; }
+      const t = video.currentTime, novos = V.qs - V.vistos; V.vistos = V.qs;
+      V.parado = t === V.pos ? V.parado + 1 : 0;
+      // imagem congelada com o som andando: só conta se este vídeo já vinha mostrando quadros em ritmo normal
+      if (novos >= 10) { V.boa++; V.semQ = 0; } else V.semQ = V.boa >= 2 && novos === 0 && t !== V.pos ? V.semQ + 1 : 0;
+      if (t > V.pos && V.pos >= 0 && V.boa >= 5) V.tent = 0;
+      V.pos = t;
+      if (V.parado >= 4 || V.semQ >= 4) V.retomar(V.parado >= 4 ? 'relogio' : 'imagem');
+    },
+    retomar(motivo) {
+      const t = video.currentTime, x = S.fila[S.i];
+      anotarParada({ motivo, tipo: extensao(x?.path || ''), t: Math.round(t), dur: Math.round(video.duration || 0), pronto: video.readyState, rede: video.networkState, erro: video.error?.code || 0 });
+      V.parado = V.semQ = V.boa = 0; V.pos = -1;
+      if (++V.tent > 3) {
+        video.pause(); capa.hidden = false; box.classList.add('tocando');
+        clear(capa).append(ico('nota'), el('strong', { text: 'A reprodução parou' }), el('p', { text: `O macOS parou de entregar este arquivo em ${fmtTempo(t)}.` }),
+          el('button', { class: 'btn primary', text: 'Tentar de novo', onclick: () => carregar(S.i) }));
+        return;
+      }
+      aviso('Retomando…');
+      const vel = video.playbackRate;
+      video.src = `${S.url}?r=${V.tent}`; // o endereço muda para o WebKit não reaproveitar o leitor parado
+      video.addEventListener('loadedmetadata', () => { video.currentTime = Math.min(t + (V.tent > 1 ? 0.5 : 0), Math.max(0, video.duration - 0.2)); video.playbackRate = vel; video.play().catch(() => {}); }, { once: true });
+    } };
+  const contarQuadros = () => { V.qs++; video.requestVideoFrameCallback(contarQuadros); };
+  if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(contarQuadros); else V.boa = -Infinity;
+  video.addEventListener('playing', V.ligar);
+  for (const e of ['pause', 'ended', 'emptied']) video.addEventListener(e, V.parar);
 
   // tempo ouvido/assistido para as estatísticas (só com mídia tocando de fato)
   let tAnt = null, acumulado = 0;
@@ -263,7 +318,7 @@ export async function mount(root, ctx) {
   }
   const mudo = () => { video.muted = !video.muted; P.mudo = video.muted; salvarPrefs(P); pintarSom(); aviso(video.muted ? 'Sem som' : `Volume ${Math.round(video.volume * 100)}%`); };
   const pintarSom = () => { bSom.replaceChildren(ico(video.muted || video.volume === 0 ? 'mudo' : 'som')); };
-  const velocidade = (v) => { video.playbackRate = limitarVelocidade(v); bVel.textContent = `${video.playbackRate}×`; aviso(`Velocidade ${video.playbackRate}×`); };
+  const velocidade = (v) => { video.playbackRate = limitarVelocidade(v); bVel.textContent = `${String(video.playbackRate).replace('.', ',')}×`; bVel.hidden = video.playbackRate === 1; aviso(`Velocidade ${video.playbackRate}×`); };
   function menuVelocidade(a) {
     const r = a.getBoundingClientRect();
     popMenu(r.left, r.top - 8, VELOCIDADES.map((v) => ({ label: `${String(v).replace('.', ',')}×`, checked: video.playbackRate === v, action: () => velocidade(v) })), { anchor: 'bottom' });
@@ -294,7 +349,7 @@ export async function mount(root, ctx) {
   function painelAjustes() {
     box.querySelector('.tl-ajustes')?.remove();
     const A = S.ajustes;
-    const faixa = (k, rot, min, max) => el('label', { class: 'tl-faixa' }, el('span', { text: rot }),
+    const faixa = (k, rot, min, max) => el('label', { class: 'tl-ajuste-l' }, el('span', { text: rot }),
       el('input', { type: 'range', min: String(min), max: String(max), value: String(A[k]), oninput: (e) => { A[k] = Number(e.target.value); video.style.filter = filtroVideo(A); } }));
     const p = el('div', { class: 'tl-ajustes', role: 'dialog', 'aria-label': 'Ajustes de imagem' },
       el('div', { class: 'tl-ajustes-cab' }, el('strong', { text: 'Ajustes de imagem' }), el('button', { class: 'tl-b', 'aria-label': 'Fechar', text: '×', onclick: () => p.remove() })),
@@ -303,11 +358,10 @@ export async function mount(root, ctx) {
     tela.append(p);
   }
 
-  /** Volta para a biblioteca: música continua tocando (mini player embaixo); vídeo pausa. */
+  /** Volta para a biblioteca sem parar nada: a música segue na barra e o vídeo, numa miniatura no canto. */
   function voltarBiblioteca() {
     if (box.classList.contains('cheia')) telaInteira();
-    if (!box.classList.contains('musica')) video.pause();
-    box.classList.remove('tocando', 'rodando', 'oculto');
+    box.classList.remove('tocando', 'oculto'); box.querySelector('.tl-ajustes')?.remove();
     pintarMini(); box.focus();
   }
   const voltarInicio = voltarBiblioteca;
@@ -317,7 +371,7 @@ export async function mount(root, ctx) {
     video.pause(); video.removeAttribute('src'); video.load(); espiao.removeAttribute('src');
     if (S.remux) invoke('tl_remux_cancel').catch(() => {});
     S.i = -1; S.gen = (S.gen || 0) + 1;
-    box.classList.remove('tocando', 'musica', 'rodando', 'oculto');
+    box.classList.remove('tocando', 'musica', 'video', 'rodando', 'oculto'); capa.hidden = true;
     if (box.classList.contains('cheia')) telaInteira();
     ctx.win.setTitle(''); pintarFila(); pintarMini();
   }
@@ -342,19 +396,23 @@ export async function mount(root, ctx) {
     const ab = barra.querySelector('.tl-barra-ab');
     if (S.ab && d) { ab.hidden = false; ab.style.left = `${(S.ab.a / d) * 100}%`; ab.style.width = `${(((S.ab.b ?? t) - S.ab.a) / d) * 100}%`; } else ab.hidden = true;
     tAtual.textContent = fmtTempo(t); tTotal.textContent = fmtTempo(d);
-    if (!mini.hidden) { miniBarra.value = d ? String(Math.round((t / d) * 1000)) : '0'; miniTempo.textContent = `${fmtTempo(t)} / ${fmtTempo(d)}`; }
     barra.setAttribute('aria-valuemax', String(Math.round(d))); barra.setAttribute('aria-valuenow', String(Math.round(t))); barra.setAttribute('aria-valuetext', `${fmtTempo(t)} de ${fmtTempo(d)}`);
   }
   video.addEventListener('timeupdate', () => { if (S.ab?.b != null && video.currentTime >= S.ab.b) video.currentTime = S.ab.a; pintarBarra(); });
   video.addEventListener('durationchange', pintarBarra);
-  video.addEventListener('play', () => { bPlay.replaceChildren(ico('pause')); bPlay.setAttribute('aria-label', 'Pausar (Espaço)'); miniPlay.replaceChildren(ico('pause')); miniPlay.setAttribute('aria-label', 'Pausar'); box.classList.add('rodando'); });
-  video.addEventListener('pause', () => { bPlay.replaceChildren(ico('play')); bPlay.setAttribute('aria-label', 'Reproduzir (Espaço)'); miniPlay.replaceChildren(ico('play')); miniPlay.setAttribute('aria-label', 'Reproduzir'); registrarTempo(); box.classList.remove('rodando'); guardar(); mostrarOsc(); });
+  const pintarPlay = () => {
+    const p = video.paused, rot = p ? 'Reproduzir (Espaço)' : 'Pausar (Espaço)';
+    bPlay.replaceChildren(ico(p ? 'play' : 'pause')); bPlay.setAttribute('aria-label', rot); bPlay.title = rot; B.marcar();
+  };
+  video.addEventListener('play', () => { pintarPlay(); box.classList.add('rodando'); });
+  video.addEventListener('pause', () => { pintarPlay(); registrarTempo(); box.classList.remove('rodando'); guardar(); mostrarOsc(); });
   const tempoDe = (e) => { const r = barra.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (video.duration || 0); };
   let arrastando = false, espiaT = 0;
   barra.addEventListener('pointerdown', (e) => { if (!video.duration) return; arrastando = true; barra.setPointerCapture(e.pointerId); video.currentTime = tempoDe(e); });
   barra.addEventListener('pointerup', () => { arrastando = false; });
   barra.addEventListener('pointermove', (e) => {
     if (!video.duration) return;
+    if (box.classList.contains('video') && !espiao.getAttribute('src')) espiao.src = S.url;
     const t = tempoDe(e);
     if (arrastando) video.currentTime = t;
     const r = barra.getBoundingClientRect();
@@ -370,11 +428,14 @@ export async function mount(root, ctx) {
   // o controle some depois de 2,5 s parado com o vídeo rodando (como no IINA)
   let oscT = 0;
   function mostrarOsc() { box.classList.remove('oculto'); clearTimeout(oscT); oscT = setTimeout(() => { if (!video.paused && !osc.matches(':hover') && !box.querySelector('.tl-ajustes')) box.classList.add('oculto'); }, 2500); }
-  tela.addEventListener('pointermove', mostrarOsc);
-  palco.addEventListener('click', () => alternar());
-  palco.addEventListener('dblclick', () => telaInteira());
+  tela.addEventListener('pointermove', mostrarOsc); osc.addEventListener('pointermove', mostrarOsc);
+  // na miniatura, o clique abre o player; no player, pausa
+  palco.addEventListener('click', () => (box.classList.contains('tocando') ? alternar() : mostrarTela()));
+  palco.addEventListener('dblclick', () => { if (box.classList.contains('tocando')) telaInteira(); });
   tela.addEventListener('wheel', (e) => { if (!video.getAttribute('src') || e.target.closest('.tl-ajustes')) return; e.preventDefault(); volume(video.volume - Math.sign(e.deltaY) * 0.05); }, { passive: false });
 
+  // arrastar da biblioteca: a fila aparece para receber (o DOM só muda depois que o arrasto começou)
+  biblio.addEventListener('dragstart', () => { if (!S.filaAberta) setTimeout(alternarFila, 0); });
   // arrastar arquivos do Acervo/Finder para tocar
   box.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes(MIME) || e.dataTransfer.types.includes('text/x-taliesin-fila')) return; e.preventDefault(); box.classList.add('soltar'); });
   box.addEventListener('dragleave', (e) => { if (!box.contains(e.relatedTarget)) box.classList.remove('soltar'); });
@@ -455,7 +516,7 @@ export async function mount(root, ctx) {
         'sep',
         { label: 'Velocidade', disabled: !tem, items: VELOCIDADES.map((v) => ({ label: `${String(v).replace('.', ',')}×`, checked: video.playbackRate === v, action: () => velocidade(v) })) },
         { label: 'Repetir', items: [['nao', 'Desligado'], ['todos', 'Toda a fila'], ['um', 'Este item']].map(([v, n]) => ({ label: n, checked: S.repetir === v, action: () => { S.repetir = v; pintarFila(); } })) },
-        { label: 'Aleatório', checked: S.aleatorio, action: () => { S.aleatorio = !S.aleatorio; S.ordem = S.aleatorio ? embaralhar(S.fila.length, Math.max(0, S.i)) : null; pintarFila(); } },
+        { label: 'Aleatório', checked: S.aleatorio, action: () => F.alternarAleatorio() },
         { label: 'Repetição A-B', kbd: 'L', disabled: !tem, action: loopAB },
         'sep',
         { label: 'Sem som', kbd: 'M', checked: video.muted, action: mudo },
@@ -487,10 +548,10 @@ export async function mount(root, ctx) {
     enfileirar: (itens, seguir = false) => { F.adicionar(itens.map((x) => (typeof x === 'string' ? itemFila(x) : x)), seguir); if (!S.filaAberta) alternarFila(); },
     estado: () => ({ tocando: S.fila[S.i] || null, fila: S.fila.length, pausado: video.paused }),
     biblioteca: () => voltarBiblioteca(),
-    desmontar: async () => { await guardar(); registrarTempo(); video.pause(); video.removeAttribute('src'); video.load(); B.destruir(); invoke('tl_watch', { on: false }).catch(() => {}); if (S.remux) invoke('tl_remux_cancel').catch(() => {}); },
+    desmontar: async () => { await guardar(); registrarTempo(); V.parar(); video.pause(); video.removeAttribute('src'); video.load(); espiao.removeAttribute('src'); espiao.load(); B.destruir(); invoke('tl_watch', { on: false }).catch(() => {}); if (S.remux) invoke('tl_remux_cancel').catch(() => {}); },
   };
   B.ir('inicio');
-  pintarSom(); pintarFila();
+  pintarSom(); pintarFila(); pintarMini();
   // biblioteca: observador só com o Taliesin aberto; varredura incremental em segundo plano
   invoke('tl_watch', { on: true }).catch(() => {});
   invoke('tl_lib_scan').catch(() => {});

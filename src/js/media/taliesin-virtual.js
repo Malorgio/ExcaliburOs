@@ -7,7 +7,7 @@ import { janela, grade } from './taliesin-core.js';
  * Lista virtual dentro de `scroller`. `linha(i)` devolve o nó da linha i (posicionado aqui).
  * Devolve { atualizar(n), focar(i), destruir() }.
  */
-export function listaVirtual(scroller, { n, alt, linha, papel = 'listbox', rotulo = '' }) {
+export function listaVirtual(scroller, { n, alt, linha, papel = 'listbox', rotulo = '', aoPintar = null }) {
   const corpo = el('div', { class: 'tl-v', role: papel, 'aria-label': rotulo, style: `height:${n * alt}px` });
   clear(scroller).append(corpo);
   let total = n, raf = 0, feitos = new Map();
@@ -22,6 +22,7 @@ export function listaVirtual(scroller, { n, alt, linha, papel = 'listbox', rotul
       nodo.dataset.i = String(i);
       corpo.append(nodo); feitos.set(i, nodo);
     }
+    aoPintar?.();
   };
   const agendar = () => { if (!raf) raf = requestAnimationFrame(pintar); };
   scroller.addEventListener('scroll', agendar, { passive: true });

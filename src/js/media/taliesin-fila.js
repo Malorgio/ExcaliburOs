@@ -58,10 +58,7 @@ export function criarFila(h) {
     h.aoMudar?.();
     if (!S.filaAberta) return;
     const { secs, faltam } = duracaoFila(S.fila);
-    const rep = el('button', { class: 'tl-b' + (S.repetir !== 'nao' ? ' on' : ''), 'aria-label': `Repetir: ${{ nao: 'desligado', todos: 'toda a fila', um: 'este item' }[S.repetir]}`, title: { nao: 'Repetir: desligado', todos: 'Repetir a fila', um: 'Repetir este' }[S.repetir],
-      onclick: () => { S.repetir = { nao: 'todos', todos: 'um', um: 'nao' }[S.repetir]; pintar(); } }, h.ico('repetir'), S.repetir === 'um' ? el('sup', { text: '1' }) : null);
-    const ale = el('button', { class: 'tl-b' + (S.aleatorio ? ' on' : ''), 'aria-label': 'Aleatório', 'aria-pressed': String(S.aleatorio), onclick: () => { S.aleatorio = !S.aleatorio; reembaralhar(); pintar(); } }, h.ico('aleatorio'));
-    const mais = el('button', { class: 'tl-b', 'aria-label': 'Mais opções da fila', text: '⋯', onclick: (e) => {
+    const mais = el('button', { class: 'tl-b', 'aria-label': 'Mais opções da fila', title: 'Mais opções da fila', onclick: (e) => {
       const r = e.currentTarget.getBoundingClientRect();
       popMenu(r.right - 220, r.bottom + 4, [
         { label: 'Salvar como lista…', disabled: !S.fila.length, action: salvarLista },
@@ -75,12 +72,12 @@ export function criarFila(h) {
         { label: 'Modo compacto', checked: !!S.compacto, action: () => { S.compacto = !S.compacto; h.salvarPrefs(); pintar(); } },
         { label: 'Limpar a fila', disabled: !S.fila.length, action: limpar },
       ]);
-    } });
+    } }, icon('more', { size: 18 }));
     const lista = el('ol', { class: 'tl-fila-lista', 'aria-label': 'Itens da fila' });
     S.fila.forEach((x, k) => lista.append(linha(x, k)));
     if (!S.fila.length) lista.append(el('li', { class: 'tl-fila-vazia muted', text: 'Arraste faixas ou filmes da biblioteca para cá.' }));
     clear(node).append(
-      el('div', { class: 'tl-fila-cab' }, el('strong', { text: 'Fila' }), rep, ale, mais),
+      el('div', { class: 'tl-fila-cab' }, el('strong', { text: 'Fila' }), mais),
       el('div', { class: 'tl-fila-total muted', text: S.fila.length ? `${S.fila.length} ${S.fila.length === 1 ? 'item' : 'itens'} · ${fmtLonga(secs)}${faltam ? ` + ${faltam} sem duração` : ''}` : 'Vazia' }),
       lista);
     lista.querySelector('li.atual')?.scrollIntoView({ block: 'nearest' });
@@ -135,5 +132,7 @@ export function criarFila(h) {
     if (itens.length) adicionar(itens, false, k);
   });
 
-  return { node, pintar, adicionar, limpar };
+    const alternarAleatorio = () => { S.aleatorio = !S.aleatorio; reembaralhar(); pintar(); h.aoMudar?.(); };
+  const alternarRepetir = () => { S.repetir = { nao: 'todos', todos: 'um', um: 'nao' }[S.repetir]; pintar(); h.aoMudar?.(); };
+  return { node, pintar, adicionar, limpar, alternarAleatorio, alternarRepetir };
 }

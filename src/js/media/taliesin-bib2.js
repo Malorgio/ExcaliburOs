@@ -8,28 +8,40 @@ import { fmtTempo, fmtLonga, itemFila } from './taliesin-core.js';
 const T = window.__TAURI__;
 
 export function partes(c) {
-  const { V, corpo, acoes, titulo, estado, p, ir, vazio } = c;
+  const { V, corpo, acoes, titulo, estado, p, ir, vazio, capaOu, pintarHeroi, tocarSobre, tocarGrupo } = c;
 
-  // ---------------------------------------------------------------- início
+  // ---------------------------------------------------------------- início: continuar, álbuns e vídeos recentes
   async function vInicio() {
-    titulo.textContent = 'Início';
-    const hist = await p.historico();
-    const pastas = await invoke('tl_folders').catch(() => []);
-    acoes.append(el('button', { class: 'btn primary', text: 'Abrir arquivo…', onclick: p.abrirArquivo }), el('button', { class: 'btn', text: 'Abrir pasta…', onclick: p.abrirPasta }));
-    const lista = hist.slice(0, 12).map((h) => el('li', {},
-      el('button', { class: 'tl-hist', onclick: () => p.tocar([itemFila({ path: h.path, title: h.name.replace(/\.[^.]+$/, ''), kind: h.kind, dur: h.dur })], 0) },
-        el('span', { class: 'tl-hist-ic', 'aria-hidden': 'true' }, icon(h.kind === 'audio' ? 'musica' : 'filme', { size: 18 })),
-        el('span', { class: 'tl-hist-t' }, el('strong', { text: h.name }),
-          el('span', { class: 'muted', text: h.pos > 0 ? `Parou em ${fmtTempo(h.pos)} de ${fmtTempo(h.dur)}` : h.dur ? `${fmtTempo(h.dur)} · visto` : '' }),
-          h.pos > 0 && h.dur ? el('span', { class: 'tl-hist-prog' }, el('i', { style: `width:${Math.round((h.pos / h.dur) * 100)}%` })) : null)),
-      el('button', { class: 'tl-b peq', 'aria-label': `Tirar ${h.name} do histórico`, text: '×', onclick: async () => { await invoke('tl_history_remove', { path: h.path }).catch(() => {}); ir('inicio'); } })));
-    const total = pastas.reduce((s, x) => s + x.n, 0);
-    clear(corpo).append(el('div', { class: 'tl-inicio-cartao' },
-      el('p', { class: 'muted', text: total ? `${total} arquivos em ${pastas.length} ${pastas.length === 1 ? 'pasta' : 'pastas'}. Nada é enviado para a internet.` : 'Áudio e vídeo deste computador. Nada é enviado para a internet.' }),
-      hist.length ? el('div', { class: 'tl-hist-cab' }, el('strong', { text: 'Continuar' }),
-        el('button', { class: 'tl-link', text: 'Limpar histórico', onclick: async () => { if (await confirmBox('Limpar o histórico de reprodução? (os arquivos não são apagados)', { ok: 'Limpar' })) { await invoke('tl_history_clear').catch(() => {}); ir('inicio'); } } })) : null,
-      hist.length ? el('ol', { class: 'tl-hist-lista' }, ...lista)
-        : el('p', { class: 'muted tl-dica-inicio', text: 'Dica: arraste faixas e filmes da biblioteca para a fila à direita. Espaço pausa, ← → avança 5 s, ↑ ↓ ajusta o volume, [ ] muda a velocidade.' })));
+    const h = new Date().getHours();
+    titulo.textContent = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+    acoes.append(el('button', { class: 'btn', text: 'Abrir arquivo…', onclick: p.abrirArquivo }));
+    const pega = (cmd, args) => invoke(cmd, args).catch(() => []);
+    const [hist, albuns, videos, faixas] = await Promise.all([p.historico(), pega('tl_lib_groups', { kind: 'audio', by: 'album' }),
+      pega('tl_lib_list', { filtro: { kind: 'video', ordem: 'recentes', limite: 12 } }), pega('tl_lib_list', { filtro: { kind: 'audio', ordem: 'recentes', limite: 300 } })]);
+    if (V.id !== 'inicio') return; // a pessoa já foi para outra vista
+    if (!hist.length && !albuns.length && !videos.length && !faixas.length) {
+      clear(corpo).append(el('div', { class: 'tl-boas' }, icon('musica', { size: 44 }), el('h2', { text: 'Sua música e seus vídeos' }),
+        el('p', { class: 'muted', text: 'Escolha uma pasta e o Taliesin monta a biblioteca. Tudo fica neste computador.' }),
+        el('button', { class: 'btn primary lg', text: 'Escolher pasta…', onclick: () => ir('pastas') }), el('button', { class: 'btn', text: 'Abrir um arquivo', onclick: p.abrirArquivo })));
+      return;
+    }
+    const capas = new Map([...faixas, ...videos].map((x) => [x.path, x.thumb || x.cover]));
+    const cartao = ({ nome, sub, cover, video, prog, abrir, tocar, tirar }) => el('div', { class: 'tl-cartao' + (video ? ' filme' : ''), tabindex: '0', role: 'button', title: nome, onclick: abrir,
+      onkeydown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) { e.stopPropagation(); abrir(); } } },
+    el('div', { class: 'tl-cartao-img' }, capaOu(cover, video ? 'play' : 'nota', video ? 'larga' : ''), prog ? el('span', { class: 'tl-cartao-prog' }, el('i', { style: `width:${prog}%` })) : null, tocarSobre(nome, tocar),
+      tirar ? el('button', { class: 'tl-tirar', 'aria-label': `Tirar ${nome} do histórico`, title: 'Tirar do histórico', onclick: (e) => { e.stopPropagation(); tirar(); } }, icon('close', { size: 14 })) : null),
+    el('strong', { text: nome }), el('span', { class: 'muted', text: sub }));
+    const fileira = (nome, cls, cartoes, acao) => (cartoes.length ? el('section', { class: 'tl-fileira' }, el('div', { class: 'tl-fileira-cab' }, el('h3', { text: nome }), acao), el('div', { class: 'tl-fileira-g ' + cls }, ...cartoes)) : '');
+    const ver = (id) => el('button', { class: 'tl-link', text: 'Ver tudo', onclick: () => ir(id) });
+    const cont = hist.slice(0, 8).map((x) => {
+      const nome = x.name.replace(/\.[^.]+$/, ''), tocar = () => p.tocar([itemFila({ path: x.path, title: nome, kind: x.kind, dur: x.dur, cover: capas.get(x.path) })], 0);
+      return cartao({ nome, video: true, cover: capas.get(x.path), sub: x.pos > 0 ? `Faltam ${fmtLonga(Math.max(0, x.dur - x.pos))}` : x.dur ? `Visto · ${fmtTempo(x.dur)}` : '', prog: x.pos > 0 && x.dur ? Math.round((x.pos / x.dur) * 100) : 0, abrir: tocar, tocar,
+        tirar: async () => { await invoke('tl_history_remove', { path: x.path }).catch(() => {}); ir('inicio'); } });
+    });
+    clear(corpo).append(el('div', { class: 'tl-home' },
+      fileira('Continuar', 'larga', cont, el('button', { class: 'tl-link', text: 'Limpar', onclick: async () => { if (await confirmBox('Limpar o histórico de reprodução? (os arquivos não são apagados)', { ok: 'Limpar' })) { await invoke('tl_history_clear').catch(() => {}); ir('inicio'); } } })),
+      fileira('Álbuns', '', albuns.slice(0, 12).map((x) => cartao({ nome: x.nome, sub: x.sub, cover: x.cover, tocar: () => tocarGrupo({ album: x.nome, artist: x.sub }, 'audio'), abrir: () => ir('albuns', { raiz: 'albuns', lista: true, album: x, filtro: { album: x.nome, artist: x.sub } }) })), ver('albuns')),
+      fileira('Vídeos adicionados', 'larga', videos.map((x) => { const tocar = () => p.tocar([itemFila(x)], 0); return cartao({ nome: x.title, video: true, cover: x.thumb || x.cover, sub: x.dur ? fmtLonga(x.dur) : '', abrir: tocar, tocar }); }), ver('filmes'))));
   }
 
   // ---------------------------------------------------------------- listas
@@ -51,14 +63,12 @@ export function partes(c) {
 
   async function vPlaylist() {
     const l = V.playlist;
-    titulo.textContent = l.name;
+    titulo.replaceChildren(el('button', { class: 'tl-voltar-lista', onclick: () => ir('listas') }, icon('chevronLeft', { size: 16 }), 'Listas'));
     const its = await invoke('tl_playlist_get', { id: l.id }).catch(() => []);
     const fila = its.map((x) => ({ ...itemFila(x.path), title: x.title || itemFila(x.path).title, dur: x.dur }));
-    acoes.append(el('button', { class: 'tl-b texto', text: '‹ Listas', onclick: () => ir('listas') }),
-      el('button', { class: 'tl-b texto', text: 'Tocar', onclick: () => p.tocar(fila, 0) }),
-      el('button', { class: 'tl-b texto', text: 'Na fila', onclick: () => p.enfileirar(fila, false) }),
-      el('button', { class: 'tl-b texto', text: 'Renomear…', onclick: async () => { const n = await ask('Novo nome da lista', { value: l.name, ok: 'Renomear' }); if (n?.trim()) { await invoke('tl_playlist_save', { id: l.id, name: n, itens: its }); l.name = n.trim(); ir('listas', { playlist: l }); } } }));
-    estado.textContent = `${its.length} itens · ${fmtLonga(its.reduce((s, x) => s + x.dur, 0))}`;
+    pintarHeroi({ tipo: 'Lista', nome: l.name, sub: `${its.length} ${its.length === 1 ? 'item' : 'itens'} · ${fmtLonga(its.reduce((s, x) => s + x.dur, 0))}`, tocar: () => fila.length && p.tocar(fila, 0),
+      mais: [el('button', { class: 'btn', text: 'Na fila', onclick: () => p.enfileirar(fila, false) }),
+        el('button', { class: 'btn', text: 'Renomear…', onclick: async () => { const n = await ask('Novo nome da lista', { value: l.name, ok: 'Renomear' }); if (n?.trim()) { await invoke('tl_playlist_save', { id: l.id, name: n, itens: its }); l.name = n.trim(); ir('listas', { playlist: l }); } } })] });
     if (!its.length) return vazio('Lista vazia.');
     clear(corpo).append(el('ol', { class: 'tl-pl' }, ...fila.map((x, k) => el('li', { draggable: 'true',
       ondragstart: (e) => { e.dataTransfer.setData('application/x-taliesin', JSON.stringify([x])); e.dataTransfer.setData('text/plain', x.path); } },

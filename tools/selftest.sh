@@ -12,6 +12,8 @@ echo "HOME temporário: $T"
 AMOSTRA="/System/Library/PrivateFrameworks/SiriUI.framework/Versions/A/Resources/Siri - 480 x 250 (Dark).mp4"
 if [ -f "$AMOSTRA" ]; then mkdir -p "$T/Movies" "$T/Documents/escopo" && cp "$AMOSTRA" "$T/Movies/amostra.mp4" && cp "$AMOSTRA" "$T/Documents/escopo/fechado.mp4" \
   && printf '1\n00:00:00,000 --> 00:00:30,000\nLegenda do autoteste\n\n' > "$T/Movies/amostra.srt"; fi
+# dois vídeos longos e pesados (índice no fim e no começo): o travamento em poucos segundos só aparece com arquivo grande (#218)
+if command -v swift >/dev/null; then for m in fim inicio; do swift -suppress-warnings ../tools/video-longo.swift "$T/Documents/escopo/longo-$m.mp4" 40 $m || echo "aviso: não consegui gerar o vídeo longo"; done; rm -f "$T/Documents/escopo/"*.sb-*; fi
 # MKV (H.264 + AAC) feito da mesma amostra, para o passo de conversão do Taliesin (decisão #114)
 if [ -f "$T/Movies/amostra.mp4" ]; then
   python3 -c "import wave,struct,math;w=wave.open('$T/tom.wav','wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(44100);w.writeframes(b''.join(struct.pack('<h',int(8000*math.sin(i*0.06))) for i in range(44100*3)));w.close()" \
