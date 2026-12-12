@@ -1060,7 +1060,7 @@ export async function runUi() {
     const shown = [...w.querySelectorAll('.sh-c')].map((c) => c.textContent.replace(/\s/g, ' '));
     assert(shown.includes('R$ 12,50') && shown.includes('20,5'), `grade: ${shown.join(' | ')}`);
     const { instances } = await import('../office/planilha.js');
-    const sheetApi = instances.get(w.querySelector('.office'));
+    const sheetApi = instances.get(w.querySelector('.sh-editor')?.parentElement); // a raiz é a área do documento na suíte (#222), não a .office
     assert(sheetApi, 'instância da planilha');
     const book = sheetApi.model();
     const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
@@ -1071,6 +1071,7 @@ export async function runUi() {
     assert(cell(0, 0)?.v === 'Produto' && cell(1, 0)?.v === 'Café', `textos: ${JSON.stringify(back.sheets[0].cells.slice(0, 4))}`);
     assert(cell(1, 1)?.v === 12.5 && /R\$/.test(cell(1, 1)?.st?.fmt || ''), `moeda: ${JSON.stringify(cell(1, 1))}`);
     assert(cell(3, 1)?.f === 'SUM(B2:B3)' && cell(3, 1)?.v === 20.5 && cell(3, 1)?.st?.b, `fórmula: ${JSON.stringify(cell(3, 1))}`);
+    await invoke('fs_mkdir', { parent: home, name: '.ssh' }).catch(() => {}); // já existe na rodada completa; sozinha, a etapa precisa dela para a recusa ser a da pasta protegida
     await rejects(invoke('sheet_save', { path: `${home}/.ssh/x.xlsx`, book }), /negad|proteg|não permitid|fora/i);
     // fechar com alterações não salvas pede confirmação
     w.querySelector('.win-ctl .c').click();
