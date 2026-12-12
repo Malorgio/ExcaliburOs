@@ -46,7 +46,7 @@ Os apps de comunicação saem de 🟡 para 🟢.
 - [ ] Courier com contas reais de e-mail (roteiro manual em `TESTE-MANUAL-FASE2.md`)
 - [ ] Tavola entre dois computadores reais, inclusive atravessando NAT
 - [ ] Arauto (#152): convites e sincronização na rede local com mensagens assinadas (Ed25519) e cifradas (AES-256-GCM), presença e migração das equipes da Tavola (Etapa 3); arquivos com prévia e download (Etapa 4); notificações e Nova (Etapa 5). Etapas 1 e 2 (renomear, tirar conectores, motor e tela numa máquina) feitas e compiladas (`cargo test` verde em 2026-12-08); Etapa 3 (#153: eventos assinados, rede local, convites, presença) compilada, com a sincronização entre dois bancos testada (`dois_computadores_convergem`, corrigida em 2026-12-08), ainda sem teste entre duas máquinas; falta a migração das equipes da Távola
-- [ ] App do celular do Elo (Android e iOS): pareamento por QR, notificações, mensagens e área de transferência — Android escrito e compilado (decisão #212, `tools/elo-android.sh`); falta rodar num aparelho; iOS depois
+- [ ] App do celular do Elo (Android e iOS): pareamento por QR, notificações, mensagens e área de transferência — Android escrito e compilado (decisão #212, `tools/elo-android.sh`); testado no emulador (`tools/elo-android-teste.sh`); falta celular físico e resposta por um app de mensagens real; iOS depois
 - [x] Taliesin: biblioteca, fila arrastável, editor de etiquetas e MKV (H.264 + AAC) por conversão sem recodificar — decisão #114, autoteste
 - [ ] Taliesin: MKV com HEVC, AC‑3 e legendas embutidas verificado com arquivos reais
 - [ ] Repositórios: publicar e clonar com contas reais

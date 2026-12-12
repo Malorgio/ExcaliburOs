@@ -80,6 +80,7 @@ node tools/check-append-null.mjs     # nenhum append nativo recebendo null (escr
 tools/selftest.sh                    # autoteste no app real, HOME temporário (Ollama para os passos da Nova)
 EXC_SELFTEST_SO="OpenType" tools/selftest.sh  # só as etapas cujo nome contém o trecho (iterar rápido; a rodada completa é a que vale)
 tools/elo-android.sh [--testar|--instalar]  # app do Elo para Android (JDK 17 + Android SDK; decisão #212)
+tools/elo-android-teste.sh           # o app no emulador (ou celular por cabo) contra o Excalibur do autoteste
 node tools/studio-inventario.mjs     # regenera docs/studio/inventario-*.md (o que cada menu do Estúdio já faz)
 # Autoteste: ele lê a interface (src/) do disco enquanto roda — não edite src/ durante uma rodada (o resultado mistura
 # versões). E deixe a janela do teste visível: o Estúdio desenha com requestAnimationFrame, que o macOS pausa em janela

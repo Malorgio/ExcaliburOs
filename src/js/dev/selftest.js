@@ -2540,6 +2540,39 @@ export async function runUi() {
     return `página do celular servida, origem de fora recusada, pareado pela LAN (porta ${info.porta}), resposta rápida entregue, desvinculado`;
   });
 
+  // Decisão #212: o app Android de verdade, no emulador. Só roda com EXC_SELFTEST_SO=emulador, porque precisa de alguém
+  // do lado de fora mexendo no emulador (tools/elo-android-teste.sh faz isso): o passo grava o convite e marcos em
+  // arquivos no HOME do autoteste e espera o celular fazer a parte dele.
+  await step('Elo › app Android no emulador: pareia pelo link do QR, status, notificação, conversa, resposta e área de transferência', async () => {
+    if (!(window.__EXC_SELFTEST_SO__ || '').includes('emulador')) return 'pulado (só com EXC_SELFTEST_SO=emulador e o tools/elo-android-teste.sh)';
+    const home = (await invoke('vault_path')).replace(/\/Documents\/ExcaliburVault$/, '');
+    const marca = (nome, txt = '') => invoke('fs_write_text', { path: `${home}/elo-${nome}.txt`, content: txt });
+    const areas = [];
+    const un = await listen('elo', (e) => { if (e.payload?.tipo === 'area') areas.push(e.payload.texto); });
+    const ate = async (cond, ms, oque) => { const fim = Date.now() + ms; for (;;) { const v = await cond(); if (v) return v; if (Date.now() > fim) throw new Error('esperando ' + oque); await sleep(500); } };
+    try {
+      await invoke('elo_parear');
+      await marca('convite', await invoke('elo_convite_teste'));
+      const estado = async () => (await invoke('elo_info')).estado;
+      const e1 = await ate(async () => { const e = await estado(); return e.conectado && e; }, 120000, 'o app conectar');
+      assert(e1.aparelho?.plataforma === 'android' && e1.aparelho?.navegador === false, 'deveria ser o app (não o navegador): ' + JSON.stringify(e1.aparelho));
+      const e2 = await ate(async () => { const e = await estado(); return e.status?.bateria != null && e; }, 15000, 'a bateria');
+      await invoke('elo_enviar_area', { texto: 'do-excalibur-7' });
+      await marca('fase2');
+      const e3 = await ate(async () => { const e = await estado(); return e.notificacoes.some((n) => n.titulo === 'Teste do Elo') && e.mensagens.some((m) => m.texto === 'Oi do emulador') && e; }, 60000, 'a notificação e a conversa');
+      await ate(() => areas.includes('do-celular-456'), 30000, 'o texto compartilhado no celular');
+      const conversa = e3.mensagens.find((m) => m.texto === 'Oi do emulador').conversa;
+      await invoke('elo_responder', { conversa, texto: 'Resposta do Excalibur' });
+      const e4 = await ate(async () => { const e = await estado(); return e.notificacoes.find((n) => n.app === 'Elo') ; }, 15000, 'o retorno da resposta');
+      await marca('fim');
+      return `app ${e1.aparelho.nome} pareado; bateria ${e2.status.bateria}%; notificação e conversa chegaram; texto compartilhado chegou; resposta: “${e4.titulo}: ${e4.corpo}”`;
+    } finally {
+      un();
+      await invoke('elo_desvincular').catch(() => {});
+      await invoke('elo_desligar').catch(() => {});
+    }
+  });
+
   await step('Albion: Ctrl duas vezes abre e fecha; ⌘ duas vezes também; ⌘C não conta', async () => {
     // decisão #195: mesma regra do Shift duas vezes (toques curtos, sozinhos, mesma tecla)
     const toque = async (key) => { dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); await sleep(40); dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true })); await sleep(60); };

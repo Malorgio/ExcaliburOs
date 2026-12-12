@@ -380,6 +380,7 @@ pub fn run() {
             elo::elo_desvincular,
             elo::elo_desligar,
             elo::elo_celular_teste,
+            elo::elo_convite_teste,
             elo_android::elo_android_estado,
             elo_android::elo_android_instalar,
             elo_android::elo_android_parear,

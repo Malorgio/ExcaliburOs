@@ -110,6 +110,11 @@ public final class MainActivity extends Activity {
         desvincular = botao(col, "Desvincular este celular", v -> confirmarDesvincular());
         ScrollView sv = new ScrollView(this);
         sv.addView(col);
+        // Android 15 desenha o app por baixo das barras do sistema: o recuo vem delas (barra de status, gestos)
+        sv.setOnApplyWindowInsetsListener((v, ins) -> {
+            col.setPadding(p + ins.getSystemWindowInsetLeft(), p + ins.getSystemWindowInsetTop(), p + ins.getSystemWindowInsetRight(), p + ins.getSystemWindowInsetBottom());
+            return ins;
+        });
         return sv;
     }
 
@@ -138,7 +143,7 @@ public final class MainActivity extends Activity {
         campo.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         new AlertDialog.Builder(this)
                 .setTitle("Parear com um código")
-                .setMessage("Cole o endereço que aparece embaixo do código QR no Excalibur.")
+                .setMessage("Se a câmera abriu o endereço do código no navegador em vez de oferecer o app, copie esse endereço da barra do navegador e cole aqui.")
                 .setView(campo)
                 .setPositiveButton("Parear", (d, w) -> {
                     Protocolo.Convite c = Protocolo.lerConvite(campo.getText().toString());

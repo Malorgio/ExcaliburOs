@@ -771,6 +771,16 @@ pub async fn elo_celular_teste() -> Result<String, String> {
     celular_teste().await
 }
 
+/// Só no autoteste: o endereço do QR aberto, para um celular de verdade (o emulador do Android, decisão #212) parear
+/// sem câmera. Fora do autoteste o segredo nunca sai do Rust em texto.
+#[tauri::command]
+pub fn elo_convite_teste() -> Result<String, String> {
+    #[cfg(not(feature = "selftest"))]
+    return Err("Só existe no autoteste.".into());
+    #[cfg(feature = "selftest")]
+    com(|g| g.sessao.as_ref().map(|s| s.uri.clone()))?.ok_or_else(|| "Sem QR aberto.".to_string())
+}
+
 #[cfg(feature = "selftest")]
 async fn baixar(porta: u16, caminho: &str) -> Result<String, String> {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
