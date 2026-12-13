@@ -325,7 +325,7 @@ export async function mount(root, ctx) {
     if (mostrar) aviso(`Volume ${Math.round(v * 100)}%`);
   }
   const mudo = () => { video.muted = !video.muted; P.mudo = video.muted; salvarPrefs(P); pintarSom(); aviso(video.muted ? 'Sem som' : `Volume ${Math.round(video.volume * 100)}%`); };
-  const pintarSom = () => { bSom.replaceChildren(ico(video.muted || video.volume === 0 ? 'mudo' : 'som')); };
+  const pintarSom = () => { bSom.replaceChildren(ico(video.muted || video.volume === 0 ? 'mudo' : 'som')); vol.style.setProperty('--v', (video.muted ? 0 : Math.round(video.volume * 100)) + '%'); };
   const velocidade = (v) => { video.playbackRate = limitarVelocidade(v); bVel.textContent = `${String(video.playbackRate).replace('.', ',')}×`; bVel.hidden = video.playbackRate === 1; aviso(`Velocidade ${video.playbackRate}×`); };
   function menuVelocidade(a) {
     const r = a.getBoundingClientRect();
