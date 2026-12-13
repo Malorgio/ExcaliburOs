@@ -6,6 +6,7 @@
   "starter": false,
   "modulo": "js/communication/arauto.js",
   "arquivos": [
+    "js/communication/arauto-convite.js",
     "js/communication/arauto-core.js",
     "js/communication/arauto.js",
     "styles/apps/chat.css"

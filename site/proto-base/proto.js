@@ -208,9 +208,9 @@ const M = {
   // Mosaico
   mosaic_collections: () => mcols, mosaic_pins: (a) => pins.filter((p) => !a?.collection || p.collection === a.collection),
   // Arauto
-  ar_state: () => ({ me: 'm', servers: arSrv }), ar_net_start: () => ({ active: true, relays: 3 }), ar_net_status: () => ({ active: true, relays: 3 }), ar_presence: () => ['r', 'a'],
+  ar_state: () => ({ me: 'm', servers: arSrv }), ar_net_start: () => ({ active: true, relays: 3 }), ar_net_status: () => ({ active: true, relays: 3 }), ar_presence: () => ['r', 'a'], ar_invite: () => { throw 'Esta é a demonstração, sem rede. No aplicativo, aqui aparecem o QR e o código do convite.'; }, ar_web_devices: () => [], ar_servir: () => false,
   ar_server: (a) => ({ server: arSrv.find((s) => s.id === a.id) || arSrv[0], channels: (arCh[a.id] || arCh.s1).map((c) => ({ id: c[0], name: c[1], kind: 'text', topic: c[2], archived: false, unread: c[0] === 'c2' ? 3 : 0, mentions: 0, members: [] })), members: arMem }),
-  ar_messages: (a) => (arMsgs[a.channel] || [['m', 'Marina Costa', 'Bom dia, pessoal!', 30]]).map((m, i) => ({ id: a.channel + i, channel: a.channel, author: m[0], author_name: m[1], parent: null, text: m[2], ts: now - m[3] * 60, edited: null, deleted: false, mine: m[0] === 'm', replies: 0, last_reply: null, reactions: i === 1 ? [{ emoji: '👍', count: 2, mine: true }] : [] })),
+  ar_messages: (a) => (arMsgs[a.channel] || [['m', 'Marina Costa', 'Bom dia, pessoal!', 30]]).map((m, i) => ({ id: a.channel + i, channel: a.channel, author: m[0], author_name: m[1], parent: null, text: m[2], ts: (now - m[3] * 60) * 1000, edited: null, deleted: false, mine: m[0] === 'm', replies: 0, last_reply: null, reactions: i === 1 ? [{ emoji: '👍', count: 2, mine: true }] : [] })),
   ar_send: (a) => { (arMsgs[a.channel] ||= []).push(['m', 'Marina Costa', a.text, 0]); return null; }, ar_read: () => null,
   // Repositórios
   git_version: () => '2.47.1', repo_list: () => repos, git_accounts: () => [],

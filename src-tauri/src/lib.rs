@@ -558,6 +558,7 @@ pub fn run() {
             arauto_rede::ar_net_stop,
             arauto_rede::ar_net_status,
             arauto_rede::ar_presence,
+            arauto_rede::ar_servir,
             arauto_rede::ar_invite,
             arauto_web::ar_web_devices,
             arauto_web::ar_web_revoke,

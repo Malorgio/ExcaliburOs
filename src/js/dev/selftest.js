@@ -8,7 +8,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function step(name, fn) {
   // EXC_SELFTEST_SO=<trecho> (tools/selftest.sh): só as etapas cujo nome contém o trecho
   const so = window.__EXC_SELFTEST_SO__;
-  if (so && !name.includes(so) && !name.startsWith('HOME é temporário')) return;
+  if (so && !so.split("|").some((t) => name.includes(t)) && !name.startsWith('HOME é temporário')) return;
   try {
     const detail = await fn();
     results.push({ name, ok: true, detail: String(detail ?? '') });
@@ -2371,7 +2371,18 @@ export async function runUi() {
       if (!cv.erro) {
         // Arauto pelo navegador: o QR leva a um endereço (não ao texto ARAUTO-…, que a câmera só sabe pesquisar)
         assert(/^http:\/\/[\d.]+:\d+\/#c=[A-Za-z0-9_-]{20,}$/.test(cv.web), `endereço do navegador: ${cv.web}`);
+        // pela tela: QR, passos e o servidor mantido ligado (#254)
+        w.querySelector('.ar-srv-menu, [aria-label="Opções do servidor"]')?.click();
+        (await waitFor(() => byText(document, '.ar-dialogo button', 'Convidar pessoas…'), 3000, 'Convidar pessoas…')).click();
+        const dlg = await waitFor(() => document.querySelector('.ar-cv .ar-qr svg') && document.querySelector('.ar-cv'), 5000, 'QR na tela');
+        assert(dlg.querySelectorAll('.ar-cv-passos li').length === 3 && dlg.querySelector('.ar-cv-servir input').checked, dlg.textContent);
+        byText(dlg, 'button', 'Fechar').click();
+        await invoke('bainha_bloquear'); // o convite vale 15 min e o Cofre se tranca antes: quem lê o QR entra do mesmo jeito
         const geralWeb = await invoke('ar_web_teste', { url: cv.web }); // celular: página, recusas, entra e manda mensagem
+        for (const owner of ['arauto', 'servidor']) await invoke('ar_net_stop', { owner });
+        assert(!(await invoke('ar_net_status')).active, 'rede não desligou');
+        await invoke('bainha_desbloquear', { mestra: 'senha-mestra-teste', secretKey: null });
+        await waitFor(async () => (await invoke('ar_net_status')).active, 5000, 'servidor volta quando o Cofre abre');
         const ms = await invoke('ar_messages', { channel: geralWeb, before: null });
         const doCel = ms.find((m) => m.text === 'Oi do celular de teste');
         assert(doCel && doCel.author_name === 'Celular de teste' && !doCel.mine, `mensagem do navegador: ${JSON.stringify(ms.slice(-2))}`);
@@ -2385,7 +2396,13 @@ export async function runUi() {
     await invoke('ar_server_delete', { id: srv.id });
     assert(!(await invoke('ar_state')).servers.some((s) => s.id === srv.id), 'servidor não saiu');
     w.querySelector('.win-ctl .c').click();
+    await sleep(200);
     await invoke('ar_net_stop');
+    if (/QR/.test(rede)) {
+      assert((await invoke('ar_net_status')).active, 'o servidor mantido ligado caiu ao fechar o Arauto');
+      await invoke('ar_servir', { on: false });
+      rede += '; com o Cofre trancado; servidor continuou ligado com a janela fechada até a chave ser desligada';
+    }
     assert(!(await invoke('ar_net_status')).active, 'rede continuou ligada');
     return 'servidor criado (sem admin), #geral, negrito e bloco de código renderizados, fio, 👍, busca sem acento, #diretoria-geral privado, DM de anotações única' + rede;
   });

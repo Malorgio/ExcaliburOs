@@ -82,10 +82,11 @@
 
 /* campo de mensagem */
 .ar-compor { position: relative; margin: 0 16px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); flex: none; }
-.ar-compor:focus-within { border-color: var(--ac); }
-.ar-compor textarea { display: block; width: 100%; box-sizing: border-box; border: 0; background: transparent; resize: none; padding: 10px 12px 4px; min-height: 42px; max-height: 200px; font: inherit; font-size: 14px; color: var(--text); outline: none; }
+.ar-compor:focus-within { border-color: var(--ac-text); box-shadow: var(--ring); }
+.ar-compor textarea { display: block; width: 100%; box-sizing: border-box; border: 0; background: transparent; resize: none; padding: 10px 12px 4px; min-height: 42px; max-height: 200px; font: inherit; font-size: 14px; color: var(--text); outline: none; box-shadow: none; }
 .ar-compor-pe { display: flex; align-items: center; gap: 6px; padding: 4px 8px 6px; }
-.ar-compor-pe .muted { font-size: 11px; flex: 1; }
+.ar-formatos { flex: 1; min-width: 0; display: flex; gap: 2px; overflow: hidden; }
+.ar-formatos .icb { width: 26px; height: 26px; } .ar-formatos svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .ar-sugest { position: absolute; left: 8px; bottom: calc(100% + 4px); min-width: 220px; max-width: 320px; padding: 4px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-menu); z-index: 5; }
 .ar-sugest button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border-radius: 6px; background: transparent; text-align: left; color: var(--text); }
 .ar-sugest button.on, .ar-sugest button:hover { background: var(--accent-soft); }
@@ -96,7 +97,6 @@
 .ar-fio .ar-lista { padding-top: 4px; }
 .ar-fio-raiz { border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 4px; }
 .ar-fio-qtd { margin: 4px 16px; font-size: 12px; color: var(--muted); }
-.ar-fio .ar-compor-pe .muted { visibility: hidden; } /* a dica não cabe na coluna estreita; está no campo principal */
 
 /* seletor de emoji, buscas e vazio */
 .ar-emojis { position: fixed; display: grid; grid-template-columns: repeat(6, 32px); gap: 2px; padding: 6px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-menu); z-index: 100005; }
@@ -115,10 +115,24 @@
 .ar-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fx-avatar.ar-on { position: relative; overflow: visible; }
 .fx-avatar.ar-on::after { content: ''; position: absolute; right: -2px; bottom: -2px; width: 8px; height: 8px; border-radius: 50%; background: #2fb36b; box-shadow: 0 0 0 2px var(--surface, var(--bg)); }
-.ar-qr { width: 200px; height: 200px; margin: 4px auto; background: #fff; border-radius: 10px; padding: 8px; display: grid; place-items: center; }
+.ar-qr { flex: none; width: 176px; height: 176px; background: #fff; border-radius: 10px; padding: 8px; display: grid; place-items: center; }
 .ar-qr svg { width: 100%; height: 100%; }
 .ar-dialogo input[readonly] { flex: 1; min-width: 0; font-family: var(--mono, monospace); font-size: 12px; }
 .ar-aviso { margin: 0; font-size: 12px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, #e5a50a 16%, transparent); border: 1px solid color-mix(in srgb, #e5a50a 45%, transparent); }
+/* convite (#254) */
+.ar-cv { width: min(500px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; gap: 14px; }
+.ar-cv-abas { display: flex; } .ar-cv-abas > button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 30px; }
+.ar-cv svg[aria-hidden] { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ar-cv-miolo { min-height: 220px; display: grid; align-items: start; }
+.ar-cv-qr { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; } .ar-cv-qr > .col { flex: 1 1 210px; }
+.ar-cv-passos { margin: 0; padding: 0; list-style: none; counter-reset: passo; display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 1.4; }
+.ar-cv-passos li { counter-increment: passo; display: flex; gap: 10px; }
+.ar-cv-passos li::before { content: counter(passo); flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--s2); color: var(--dim); font-size: 12px; font-weight: 600; }
+.ar-cv-nota { margin: 0; font-size: 12px; line-height: 1.45; }
+.ar-cv-parada { place-self: center; max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 12px; }
+.ar-cv-parada > svg[aria-hidden] { width: 28px; height: 28px; color: var(--dim); } .ar-cv-parada p { margin: 0 0 6px; font-size: 13px; line-height: 1.45; }
+.ar-cv-ajuda { font-size: 12px; color: var(--dim); } .ar-cv-ajuda summary { cursor: pointer; color: var(--ac-text); } .ar-cv-ajuda ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.5; }
+.ar-cv-servir { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 12px; border-top: 1px solid var(--bd); font-size: 13px; } .ar-cv-servir .muted { font-size: 12px; }
 .ar-escolha { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--border); border-radius: 8px; padding: 4px; }
 .ar-escolha label { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; }
 .ar-escolha label:hover { background: var(--s2); }

@@ -8,8 +8,10 @@ import { el, clear, toast, errMsg, confirmBox, ask, abrirModal, fecharModal, enc
 import { renderMarkdown } from '../md.js';
 import * as wm from '../windows/wm.js';
 import {
-  EMOJIS, iniciais, nomeCanal, nomeDm, paraEnvio, paraEdicao, mencoesHtml, sugestoes, hora, agrupar, resumoFio, separarCanais, rotuloDia,
+  EMOJIS, iniciais, nomeCanal, nomeDm, paraEnvio, paraEdicao, mencoesHtml, sugestoes, hora, agrupar, resumoFio, separarCanais, rotuloDia, formatar,
 } from './arauto-core.js';
+import { corpoConvite } from './arauto-convite.js';
+import { destravarCofre } from '../cofre-ui.js';
 
 const ULTIMO = 'exc.arauto.ultimo'; // preferência de tela (qual servidor/canal reabrir), não é dado sensível
 let inst = null;
@@ -17,16 +19,24 @@ let inst = null;
 const svg = (d) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.innerHTML = d; return v; }; // SVG estático
 const ICO_CANAL = '<path d="M9.5 5L8 19M16 5l-1.5 14M5 9.5h14.5M4.5 14.5H19"/>';
 const ICO_PRIVADO = '<rect x="6" y="11" width="12" height="8.5" rx="2"/><path d="M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11"/>';
+const FORMATOS = [
+  ['negrito', 'Negrito', '⌘B', '<path d="M7.5 5h5.2a3.4 3.4 0 0 1 0 6.8H7.5zM7.5 11.8h6a3.6 3.6 0 0 1 0 7.2h-6z"/>'],
+  ['italico', 'Itálico', '⌘I', '<path d="M10.5 5H17M7 19h6.5M14 5l-4 14"/>'],
+  ['riscado', 'Riscado', '', '<path d="M4.5 12h15M16.5 8c-.5-2-2.2-3-4.5-3-2.7 0-4.5 1.3-4.5 3.3 0 1.5.9 2.7 3 3.700M7.2 15.500c.4 2.2 2.2 3.5 4.9 3.500s4.7-1.3 4.7-3.500c0-.7-.2-1.3-.5-1.8"/>'],
+  ['codigo', 'Código', '⌘E', '<path d="M8.5 7.500L4 12l4.5 4.500M15.5 7.500L20 12l-4.5 4.5"/>'],
+  ['bloco', 'Bloco de código', '', '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 9.500L7 12l2.5 2.500M14.5 9.500L17 12l-2.5 2.5"/>'],
+  ['lista', 'Lista', '', '<path d="M9.5 6.500H20M9.5 12H20M9.5 17.500H20M4.5 6.500h.01M4.5 12h.01M4.5 17.500h.01"/>'],
+];
 const ICO_AGENDA = '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c.8-3.4 3.6-5.2 7-5.2s6.2 1.8 7 5.2"/>';
 const lerUltimo = () => { try { return JSON.parse(localStorage.getItem(ULTIMO) || '{}'); } catch { return {}; } };
 const gravarUltimo = (o) => { try { localStorage.setItem(ULTIMO, JSON.stringify(o)); } catch { /* sem armazenamento */ } };
 
 /** Caixa de diálogo do Arauto (mesmo visual do confirmBox). `corpo` são nós; `ok()` devolve true para fechar. */
-function dialogo(titulo, corpo, { ok = 'Salvar', aoOk, extra = null } = {}) {
-  const fechar = () => { fecharModal(overlay); };
+function dialogo(titulo, corpo, { ok = 'Salvar', aoOk, extra = null, classe = '', aoFechar = null } = {}) {
+  const fechar = () => { if (overlay.isConnected) aoFechar?.(); fecharModal(overlay); };
   const confirmar = async () => { if (await aoOk()) fechar(); };
   const overlay = el('div', { class: 'share-overlay', onclick: (e) => { if (e.target === overlay) fechar(); } },
-    el('div', { class: 'card col ar-dialogo', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo },
+    el('div', { class: `card col ar-dialogo ${classe}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo },
       el('h3', { style: 'margin:0', text: titulo }), ...corpo,
       el('div', { class: 'row', style: 'justify-content:flex-end' }, extra, el('div', { class: 'grow' }),
         el('button', { class: 'btn', text: aoOk ? 'Cancelar' : 'Fechar', onclick: fechar }), aoOk ? el('button', { class: 'btn primary', text: ok, onclick: confirmar }) : null)));
@@ -136,55 +146,19 @@ export async function mount(root, ctx) {
   }
   function convidar() {
     const s = S.vs.server;
-    const quadro = el('div', { class: 'ar-qr', 'aria-label': 'QR do convite pelo navegador', role: 'img' });
-    const link = el('input', { readonly: true, spellcheck: 'false', 'aria-label': 'Link do convite pelo navegador', value: 'Gerando…' });
-    const codigo = el('input', { readonly: true, spellcheck: 'false', 'aria-label': 'Código do convite', value: 'Gerando…' });
-    const onde = el('p', { class: 'muted', style: 'margin:0;font-size:12px' });
-    const aparelhos = el('div', { class: 'col', style: 'gap:4px' });
-    const copiar = (campo, o_que) => el('button', { class: 'btn', text: 'Copiar', disabled: true, onclick: async () => {
-      try { await navigator.clipboard.writeText(campo.value); toast(`${o_que} copiado.`); } catch { campo.select(); toast('Selecione e copie com ⌘C.', true); }
-    } });
-    const copLink = copiar(link, 'Link'), copCod = copiar(codigo, 'Código');
-    const quando = (ms) => (ms ? new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
-    async function pintarAparelhos() {
-      let l = [];
-      try { l = await invoke('ar_web_devices', { server: s.id }); } catch { /* sem a lista */ }
-      clear(aparelhos).append(l.length
-        ? el('div', { class: 'col', style: 'gap:4px' }, ...l.map((a) => el('div', { class: 'row', style: 'gap:8px;align-items:center' },
-          el('span', { style: 'flex:1', text: `${a.name} · visto ${quando(a.seen)}` }),
-          el('button', { class: 'btn', text: 'Tirar acesso', onclick: async () => {
-            if (!(await confirmBox(`Tirar o acesso de “${a.name}”? O aparelho sai do servidor; as mensagens dele continuam no histórico.`, { ok: 'Tirar acesso' }))) return;
-            try { await invoke('ar_web_revoke', { server: s.id, id: a.id }); toast('Acesso removido.'); pintarAparelhos(); } catch (e) { toast(errMsg(e), true); }
-          } }))))
-        : el('p', { class: 'muted', style: 'margin:0;font-size:12px', text: 'Nenhum aparelho entrou pelo navegador ainda.' }));
-    }
-    dialogo(`Convidar pessoas para ${s.name}`, [
-      el('strong', { text: 'Celular, tablet ou outro computador' }),
-      el('p', { class: 'muted', style: 'margin:0;font-size:13px', text: 'Aponte a câmera para o QR (ou abra o link) num aparelho na mesma rede Wi‑Fi: o Arauto abre no navegador, sem instalar nada. O convite vale 15 minutos e serve para quantas pessoas abrirem nesse tempo.' }),
-      quadro, el('div', { class: 'row', style: 'gap:6px' }, link, copLink),
-      el('strong', { text: 'Quem tem o Excalibur' }),
-      el('p', { class: 'muted', style: 'margin:0;font-size:13px', text: 'No Arauto: + › Entrar com convite, e cole este código. Entre computadores as mensagens vão direto, cifradas, sem servidor no meio.' }),
-      el('div', { class: 'row', style: 'gap:6px' }, codigo, copCod), onde,
-      el('p', { class: 'ar-aviso', text: 'Qualquer pessoa com o link ou o código entra no servidor. Pelo navegador, a conexão na rede local não é cifrada: use só em redes de confiança. O servidor só funciona com o Arauto aberto neste Mac.' }),
-      el('strong', { text: 'Aparelhos pelo navegador' }), aparelhos,
-    ], { aoOk: null });
-    pintarAparelhos();
-    invoke('ar_invite', { server: s.id }).then((c) => {
-      codigo.value = c.code; copCod.disabled = false;
-      if (c.web) { link.value = c.web; copLink.disabled = false; } else link.value = 'Não deu para ligar o Arauto pelo navegador (porta ocupada).';
-      quadro.innerHTML = c.svg; // SVG gerado no Rust a partir do QR (só <rect>/<path>, sem texto externo)
-      onde.textContent = `Este computador: ${c.host}, porta ${c.port}. Fica online enquanto o Arauto estiver aberto.`;
-      Promise.all([carregarVisao(), invoke('ar_server', { id: s.id }).then((v) => { if (S.srv === s.id) S.vs = v; })]).then(lerPresenca).then(pintar).catch(() => {});
-    }).catch((e) => { codigo.value = ''; link.value = ''; onde.textContent = errMsg(e); });
+    const cv = corpoConvite(s, { aoGerar: () => Promise.all([carregarVisao(), invoke('ar_server', { id: s.id }).then((v) => { if (S.srv === s.id) S.vs = v; }), invoke('ar_net_status').then((r) => { S.rede = { ...r, erro: '' }; })]).then(lerPresenca).then(pintar).catch(() => {}) });
+    dialogo(`Convidar para ${s.name}`, cv.nos, { aoOk: null, classe: 'ar-cv', aoFechar: cv.parar });
   }
   function entrarComConvite() {
     const cod = el('textarea', { rows: '3', spellcheck: 'false', 'aria-label': 'Código do convite', placeholder: 'ARAUTO-…', style: 'font-family:var(--mono, monospace);font-size:12px' });
     dialogo('Entrar com convite', [
-      el('p', { class: 'muted', style: 'margin:0;font-size:13px', text: 'Cole o código que recebeu de alguém do servidor. Vocês precisam estar na mesma rede local, com o Arauto aberto nos dois computadores.' }),
+      el('p', { class: 'muted', style: 'margin:0;font-size:13px', text: 'Cole o código que recebeu. Começa com ARAUTO- e aparece em Convidar, na aba “Quem tem o Excalibur”. Os dois computadores precisam estar na mesma rede.' }),
       cod,
     ], { ok: 'Entrar', aoOk: async () => {
       if (!cod.value.trim()) { cod.focus(); return false; }
+      if (/^https?:/i.test(cod.value.trim())) { toast('Esse é o link do navegador. Peça o código da aba “Quem tem o Excalibur”, ou abra o link no navegador.', true); return false; }
       try {
+        if (!(await destravarCofre('As chaves do servidor ficam guardadas nele.'))) return false;
         const id = await invoke('ar_join', { code: cod.value });
         S.rede = { ...(await invoke('ar_net_status')), erro: '' };
         await carregarVisao(); await abrirServidor(id);
@@ -206,8 +180,8 @@ export async function mount(root, ctx) {
       return el('span', { class: 'muted ar-rede on', text: n ? `Na rede · ${n} ${n === 1 ? 'pessoa' : 'pessoas'} online` : 'Na rede · ninguém mais online agora' });
     }
     if (/cofre/i.test(S.rede.erro)) {
-      return el('span', { class: 'muted ar-rede' }, 'Cofre bloqueado: só neste computador. ',
-        el('button', { class: 'ar-link', text: 'Abrir o Cofre', onclick: () => (ctx?.openApp ? ctx.openApp('vault') : wm.open('vault')) }));
+      return el('span', { class: 'muted ar-rede' }, 'Cofre trancado: só neste computador. ',
+        el('button', { class: 'ar-link', text: 'Desbloquear', onclick: async () => { if (await destravarCofre('Para conversar com a equipe pela rede: as chaves do Arauto ficam nele.')) { await ligarRede(); await lerPresenca(); pintar(); } } }));
     }
     return el('span', { class: 'muted ar-rede', title: S.rede.erro || '', text: 'Só neste computador' });
   }
@@ -341,6 +315,10 @@ export async function mount(root, ctx) {
       S.rascunho[chave] = t.value; ajustar();
       sug = sugestoes(t.value, t.selectionStart, membros()); sel = 0; pintarSug();
     });
+    const formatarSelecao = (tipo) => {
+      const r = formatar(t.value, t.selectionStart, t.selectionEnd, tipo);
+      t.value = r.texto; t.focus(); t.setSelectionRange(r.ini, r.fim); S.rascunho[chave] = t.value; ajustar();
+    };
     t.addEventListener('blur', () => setTimeout(fecharSug, 120));
     t.addEventListener('keydown', (e) => {
       if (sug) {
@@ -348,6 +326,8 @@ export async function mount(root, ctx) {
         if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); escolher(sug.lista[sel]); return; }
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fecharSug(); return; }
       }
+      const atalho = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && { b: 'negrito', i: 'italico', e: 'codigo' }[e.key.toLowerCase()];
+      if (atalho) { e.preventDefault(); e.stopPropagation(); formatarSelecao(atalho); return; }
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar(); }
       if (e.key === 'ArrowUp' && !t.value && !parent) { // seta para cima no campo vazio edita a sua última mensagem, como no Slack
         const minha = [...S.msgs].reverse().find((m) => m.mine && !m.deleted);
@@ -356,8 +336,10 @@ export async function mount(root, ctx) {
       }
     });
     caixa.append(t, el('div', { class: 'ar-compor-pe' },
-      el('span', { class: 'muted', text: 'Enter envia · Shift+Enter quebra a linha · **negrito**, *itálico*, `código` e ``` para bloco' }),
-      el('button', { class: 'btn primary', style: 'padding:3px 12px', text: 'Enviar', onclick: enviar })));
+      el('div', { class: 'ar-formatos', role: 'toolbar', 'aria-label': 'Formatação' }, ...FORMATOS.map(([tipo, nome, tecla, d]) => el('button', {
+        type: 'button', class: 'icb', 'aria-label': nome, title: tecla ? `${nome} (${tecla})` : nome, onmousedown: (e) => e.preventDefault(), onclick: () => formatarSelecao(tipo),
+      }, svg(d)))),
+      el('button', { class: 'btn primary', style: 'padding:3px 12px', text: 'Enviar', title: 'Enviar (Enter). Shift+Enter quebra a linha', onclick: enviar })));
     requestAnimationFrame(ajustar);
     return caixa;
   }
@@ -679,7 +661,7 @@ export async function mount(root, ctx) {
   inst = { ctx, tratar, limpar: () => {
     vivo = false; clearTimeout(tRede); unl?.();
     removeEventListener('keydown', teclas); document.querySelector('.ar-emojis')?.remove();
-    invoke('ar_net_stop').catch(() => {}); // fechado = offline: não escuta nem anuncia nada
+    invoke('ar_net_stop').catch(() => {}); // fechado = offline, a não ser que a pessoa mantenha o servidor ligado (ar_servir, #254)
   } };
 
   try { await carregarVisao(); } catch (e) { toast(errMsg(e), true); }

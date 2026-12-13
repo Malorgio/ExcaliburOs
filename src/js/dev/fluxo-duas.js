@@ -73,7 +73,7 @@ async function novoCartao(w, lista, titulo) {
   (await waitFor(() => col().querySelector('textarea.fluxo-compose'), 3000, 'caixa')).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 }
 const naTela = (w, texto) => waitFor(() => [...w.querySelectorAll('.fluxo-card')].some((c) => c.textContent.includes(texto)), 30000, `“${texto}” na tela`);
-const desligar = async () => { await invoke('ar_net_stop', { owner: 'fluxo' }); await invoke('ar_net_stop', { owner: 'arauto' }); assert(!(await invoke('ar_net_status')).active, 'a rede continuou ligada'); };
+const desligar = async () => { await invoke('ar_servir', { on: false }); await invoke('ar_net_stop', { owner: 'fluxo' }); await invoke('ar_net_stop', { owner: 'arauto' }); assert(!(await invoke('ar_net_status')).active, 'a rede continuou ligada'); };
 
 export async function run() {
   const home = (await invoke('fs_places'))[0].path;

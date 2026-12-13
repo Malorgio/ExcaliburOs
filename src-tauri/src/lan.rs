@@ -18,6 +18,49 @@ pub fn b64url(b: &[u8]) -> String {
 /// IPv4 da rede local para o QR. "Conectar" um socket UDP não manda nenhum pacote: só pergunta ao sistema qual
 /// interface seria usada. Sem rede: 127.0.0.1.
 pub fn ip_local() -> Ipv4Addr {
+    escolher_ip(ip_da_rota(), &interfaces())
+}
+
+/// Com VPN ligada, a rota de saída é o túnel, e um aparelho do Wi‑Fi não chega nesse endereço: nesse caso vale o da placa de
+/// rede. `lista`: (interface, endereço).
+fn escolher_ip(rota: Ipv4Addr, lista: &[(String, Ipv4Addr)]) -> Ipv4Addr {
+    let fisica = |n: &str| ["en", "eth", "wl"].iter().any(|p| n.starts_with(p));
+    match lista.iter().find(|(_, ip)| *ip == rota) {
+        Some((n, _)) if fisica(n) => rota,
+        _ => lista.iter().find(|(n, ip)| fisica(n) && ip.is_private()).map_or(rota, |(_, ip)| *ip),
+    }
+}
+
+/// Interfaces com IPv4, sem processo do sistema. Vazio fora de Unix (vale a rota de saída).
+fn interfaces() -> Vec<(String, Ipv4Addr)> {
+    #[cfg(not(unix))]
+    return Vec::new();
+    #[cfg(unix)]
+    {
+        let mut v = Vec::new();
+        let mut lista: *mut libc::ifaddrs = std::ptr::null_mut();
+        // SAFETY: getifaddrs devolve uma lista ligada válida até freeifaddrs; cada ponteiro é conferido antes de ler.
+        unsafe {
+            if libc::getifaddrs(&mut lista) != 0 {
+                return v;
+            }
+            let mut p = lista;
+            while let Some(i) = p.as_ref() {
+                p = i.ifa_next;
+                if i.ifa_addr.is_null() || i32::from((*i.ifa_addr).sa_family) != libc::AF_INET {
+                    continue;
+                }
+                let a = std::ptr::read_unaligned(i.ifa_addr.cast::<libc::sockaddr_in>());
+                let nome = std::ffi::CStr::from_ptr(i.ifa_name).to_string_lossy().into_owned();
+                v.push((nome, Ipv4Addr::from(u32::from_be(a.sin_addr.s_addr))));
+            }
+            libc::freeifaddrs(lista);
+        }
+        v
+    }
+}
+
+fn ip_da_rota() -> Ipv4Addr {
     UdpSocket::bind("0.0.0.0:0")
         .and_then(|s| s.connect("192.0.2.1:9").map(|_| s)) // TEST-NET-1: nunca roteado para fora
         .and_then(|s| s.local_addr())
@@ -48,6 +91,16 @@ pub fn qr_svg(texto: &str) -> Result<String, String> {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn vpn_nao_toma_o_lugar_do_wifi() {
+        let l = |v: &[(&str, [u8; 4])]| v.iter().map(|(n, i)| (n.to_string(), Ipv4Addr::from(*i))).collect::<Vec<_>>();
+        let (wifi, vpn) = (Ipv4Addr::new(192, 168, 0, 5), Ipv4Addr::new(10, 8, 0, 2));
+        assert_eq!(escolher_ip(wifi, &l(&[("lo0", [127, 0, 0, 1]), ("en0", [192, 168, 0, 5])])), wifi);
+        assert_eq!(escolher_ip(vpn, &l(&[("utun4", [10, 8, 0, 2]), ("en0", [192, 168, 0, 5])])), wifi);
+        assert_eq!(escolher_ip(vpn, &l(&[("utun4", [10, 8, 0, 2])])), vpn, "só a VPN: fica com ela");
+        assert_eq!(escolher_ip(wifi, &[]), wifi, "sem lista de interfaces");
+    }
 
     #[test]
     fn qr_em_svg() {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  esc, iniciais, nomeCanal, nomeDm, paraEnvio, paraEdicao, mencoesHtml, sugestoes, rotuloDia, agrupar, resumoFio, separarCanais,
+  esc, iniciais, nomeCanal, nomeDm, paraEnvio, paraEdicao, mencoesHtml, sugestoes, rotuloDia, agrupar, resumoFio, separarCanais, formatar,
 } from '../../src/js/communication/arauto-core.js';
 
 const ANA = 'a'.repeat(32), ANA_LIMA = 'b'.repeat(32), EU = 'c'.repeat(32);
@@ -68,4 +68,17 @@ test('canais da coluna: abertos em ordem, DMs à parte, arquivados à parte', ()
   assert.deepEqual(c.canais.map((x) => x.name), ['alfa', 'zeta']);
   assert.equal(c.dms.length, 1);
   assert.deepEqual(c.arquivados.map((x) => x.name), ['velho']);
+});
+
+test('formatar: põe e tira a marca em volta da seleção (decisão #253)', () => {
+  const f = (t, a, b, x) => { const r = formatar(t, a, b, x); return [r.texto, r.texto.slice(r.ini, r.fim)]; };
+  assert.deepEqual(f('oi equipe', 3, 9, 'negrito'), ['oi **equipe**', 'equipe']);
+  assert.deepEqual(f('oi **equipe**', 5, 11, 'negrito'), ['oi equipe', 'equipe']);
+  assert.deepEqual(f('oi **equipe**', 5, 11, 'italico'), ['oi ***equipe***', 'equipe'], 'negrito não é itálico');
+  assert.deepEqual(f('oi ***equipe***', 6, 12, 'italico'), ['oi **equipe**', 'equipe']);
+  assert.deepEqual(f('um dois ', 3, 8, 'codigo'), ['um `dois` ', 'dois'], 'espaço fica fora');
+  assert.deepEqual(formatar('', 0, 0, 'negrito'), { texto: '****', ini: 2, fim: 2 });
+  assert.deepEqual(f('a\nb', 0, 3, 'lista'), ['- a\n- b', '- a\n- b']);
+  assert.deepEqual(f('- a\n- b', 0, 7, 'lista'), ['a\nb', 'a\nb']);
+  assert.deepEqual(f('x\nlet a', 4, 4, 'bloco'), ['x\n```\nlet a\n```', 'let a']);
 });

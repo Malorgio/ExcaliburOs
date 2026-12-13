@@ -12,7 +12,7 @@ use rand::{rngs::OsRng, Rng, RngCore};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::Mutex;
-use tauri::State;
+use tauri::{AppHandle, State};
 use zeroize::Zeroizing;
 
 pub fn agora() -> u64 {
@@ -192,7 +192,7 @@ pub async fn bainha_criar(st: State<'_, AppState>, mestra: String) -> Result<Str
 }
 
 #[tauri::command]
-pub async fn bainha_desbloquear(st: State<'_, AppState>, mestra: String, secret_key: Option<String>) -> Result<(), String> {
+pub async fn bainha_desbloquear(app: AppHandle, st: State<'_, AppState>, mestra: String, secret_key: Option<String>) -> Result<(), String> {
     let b = &st.bainha;
     let mestra = Zeroizing::new(mestra);
     let sk = secret_key.map(Zeroizing::new);
@@ -201,6 +201,7 @@ pub async fn bainha_desbloquear(st: State<'_, AppState>, mestra: String, secret_
         s.gravar(&arquivos().conta)?;
     }
     *b.sessao.lock().map_err(es)? = Some(s);
+    crate::arauto_rede::retomar(&app); // servidor do Arauto que a pessoa deixou ligado (#254)
     Ok(())
 }
 

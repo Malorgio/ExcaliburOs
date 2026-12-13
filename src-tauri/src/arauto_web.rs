@@ -12,7 +12,7 @@
 //! `X-Arauto` (não em cookie: um site aberto em outra aba não consegue usar). **Na rede local a conexão do navegador
 //! NÃO é cifrada** (página http://; o navegador não oferece criptografia sem HTTPS) — a tela de convite diz isso. Entre
 //! computadores com o Excalibur, o Arauto continua cifrado (AES-256-GCM, decisão #153).
-//! O servidor só existe com a rede do Arauto ligada (o Arauto aberto neste Mac), como o resto da rede.
+//! O servidor só existe com a rede do Arauto ligada (o Arauto aberto, ou "manter ligado" no convite: `ar_servir`).
 use crate::arauto::{self, como};
 use crate::arauto_eventos as ev;
 use crate::db::with;
@@ -44,7 +44,9 @@ struct Web {
     porta: u16,
     /// sha256(segredo) → (servidor, expira em ms)
     convites: HashMap<[u8; 32], (String, i64)>,
-    /// membro do navegador → chave privada (carregada do Cofre na primeira ação)
+    /// segredo do Cofre de onde saem as chaves de quem entra: assim um convite aceito com o Cofre já trancado funciona
+    semente: Chave,
+    /// membro do navegador → chave privada (carregadas ao ligar, com o Cofre aberto)
     chaves: HashMap<String, Chave>,
     falhas: (u32, i64),
     tarefa: tauri::async_runtime::JoinHandle<()>,
@@ -70,6 +72,36 @@ fn hexs(b: &[u8]) -> String {
 
 fn cofre_web(membro: &str) -> String {
     format!("arauto.web.{membro}")
+}
+
+const COFRE_SEMENTE: &str = "arauto.web.semente";
+
+/// Chave de assinatura de um membro do navegador: sai da semente e do id dele, sem gravar nada no Cofre ao entrar.
+fn derivar(semente: &[u8; 32], membro: &str) -> Chave {
+    let mut h = Sha256::new();
+    h.update(semente);
+    h.update(b"arauto.web.membro:");
+    h.update(membro.as_bytes());
+    Zeroizing::new(h.finalize().into())
+}
+
+/// A semente e as chaves de quem já entrou (as de antes da semente estão guardadas uma a uma no Cofre).
+fn carregar_chaves(app: &AppHandle) -> Result<(Chave, HashMap<String, Chave>), String> {
+    let semente = match crate::arauto_rede::cofre_ler(app, COFRE_SEMENTE)? {
+        Some(s) => s,
+        None => {
+            let s: Chave = Zeroizing::new(rand::random());
+            crate::arauto_rede::cofre_gravar(app, COFRE_SEMENTE, &s)?;
+            s
+        }
+    };
+    let membros: Vec<String> = with(app, |c| c.prepare("SELECT DISTINCT member FROM ar_web")?.query_map([], |r| r.get(0))?.collect())?;
+    let mut chaves = HashMap::new();
+    for m in membros {
+        let k = crate::arauto_rede::cofre_ler(app, &cofre_web(&m))?.unwrap_or_else(|| derivar(&semente, &m));
+        chaves.insert(m, k);
+    }
+    Ok((semente, chaves))
 }
 
 // ---------------------------------------------------------------- partes puras (testadas)
@@ -164,6 +196,7 @@ pub async fn ligar(app: &AppHandle) -> Result<u16, String> {
     if let Some(p) = com(|w| w.porta) {
         return Ok(p);
     }
+    let (semente, chaves) = carregar_chaves(app)?;
     let mut ouvinte = None;
     for p in PORTAS {
         if let Ok(l) = TcpListener::bind((Ipv4Addr::UNSPECIFIED, p)).await {
@@ -186,7 +219,7 @@ pub async fn ligar(app: &AppHandle) -> Result<u16, String> {
         tarefa.abort();
         return Ok(w.porta);
     }
-    *g = Some(Web { porta, convites: HashMap::new(), chaves: HashMap::new(), falhas: (0, 0), tarefa });
+    *g = Some(Web { porta, convites: HashMap::new(), semente, chaves, falhas: (0, 0), tarefa });
     Ok(porta)
 }
 
@@ -199,17 +232,18 @@ pub fn desligar() {
     }
 }
 
-/// Convite para o navegador do servidor `server`: (url, porta). A rede já precisa estar ligada.
-pub fn novo_convite(server: &str, ip: Ipv4Addr) -> Result<(String, u16), String> {
+/// Convite para o navegador do servidor `server`: (url, vale até, em ms). A rede já precisa estar ligada.
+pub fn novo_convite(server: &str, ip: Ipv4Addr) -> Result<(String, i64), String> {
     let segredo: [u8; 16] = rand::random();
     let s = crate::lan::b64url(&segredo);
+    let ate = arauto::agora_ms() + PRAZO_CONVITE_MS;
     let porta = com(|w| {
         w.convites.retain(|_, (_, exp)| *exp > arauto::agora_ms());
-        w.convites.insert(sha(s.as_bytes()), (server.to_string(), arauto::agora_ms() + PRAZO_CONVITE_MS));
+        w.convites.insert(sha(s.as_bytes()), (server.to_string(), ate));
         w.porta
     })
     .ok_or("O Arauto pelo navegador está desligado.")?;
-    Ok((url_convite(ip, porta, &s), porta))
+    Ok((url_convite(ip, porta, &s), ate))
 }
 
 // ---------------------------------------------------------------- atender
@@ -337,8 +371,7 @@ fn entrar(app: &AppHandle, corpo: &Value) -> Result<Value, String> {
     })
     .ok_or("O Arauto deste computador está fechado.")??;
     let membro = arauto::novo_id();
-    let k: Chave = Zeroizing::new(rand::random());
-    crate::arauto_rede::cofre_gravar(app, &cofre_web(&membro), &k)?;
+    let k = com(|w| derivar(&w.semente, &membro)).ok_or("O Arauto deste computador está fechado.")?;
     let token = crate::lan::b64url(&rand::random::<[u8; 32]>());
     with(app, |c| {
         let r = registrar_membro(c, &server, &membro, &nome, &k);
@@ -362,13 +395,8 @@ fn registrar_membro(c: &Connection, server: &str, membro: &str, nome: &str, k: &
     })
 }
 
-fn chave_de(app: &AppHandle, membro: &str) -> Result<Chave, String> {
-    if let Some(k) = com(|w| w.chaves.get(membro).cloned()).flatten() {
-        return Ok(k);
-    }
-    let k = crate::arauto_rede::cofre_ler(app, &cofre_web(membro))?.ok_or("A chave deste aparelho não está mais no Cofre: peça um convite novo.")?;
-    com(|w| w.chaves.insert(membro.to_string(), k.clone()));
-    Ok(k)
+fn chave_de(membro: &str) -> Result<Chave, String> {
+    com(|w| w.chaves.get(membro).cloned()).flatten().ok_or_else(|| "Este aparelho não tem mais acesso: peça um convite novo.".into())
 }
 
 /// Avisa a rede (sincronizar com os outros computadores) e a tela do Arauto deste Mac.
@@ -380,7 +408,7 @@ fn avisar(app: &AppHandle, server: &str) {
 fn acao(app: &AppHandle, p: &Pedido, corpo: &Value, server: &str, membro: &str, nome: &str) -> Result<Value, String> {
     let s = |k: &str| corpo[k].as_str().unwrap_or("").to_string();
     let escrita = p.metodo == "POST";
-    let k = if escrita { Some(chave_de(app, membro)?) } else { None };
+    let k = if escrita { Some(chave_de(membro)?) } else { None };
     let canal_do_servidor = |c: &Connection, canal: &str| -> Result<(), String> {
         let s2: Option<String> = c.query_row("SELECT server FROM ar_channels WHERE id=?1", [canal], |r| r.get(0)).optional().map_err(es)?;
         if s2.as_deref() == Some(server) { Ok(()) } else { Err("Canal não encontrado.".into()) }
@@ -545,6 +573,14 @@ mod tests {
         assert!(!origem_ok(Some("http://evil.com/x:8795"), 8795));
         assert!(ler_cabecalho("GET / SMTP/1.0\r\n\r\n").is_none());
         assert_eq!(ler_cabecalho("GET / HTTP/1.1\r\nContent-Length: lixo\r\n\r\n").unwrap().tamanho, usize::MAX, "tamanho inválido é recusado depois");
+    }
+
+    #[test]
+    fn chave_do_membro_sai_da_semente() {
+        let (a, b) = ([7u8; 32], [8u8; 32]);
+        assert_eq!(*derivar(&a, "m1"), *derivar(&a, "m1"), "a mesma depois de reabrir");
+        assert_ne!(*derivar(&a, "m1"), *derivar(&a, "m2"));
+        assert_ne!(*derivar(&a, "m1"), *derivar(&b, "m1"));
     }
 
     #[test]

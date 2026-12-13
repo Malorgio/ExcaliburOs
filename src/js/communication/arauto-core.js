@@ -119,3 +119,31 @@ export function separarCanais(canais = []) {
     arquivados: canais.filter((c) => c.archived && c.kind !== 'dm'),
   };
 }
+
+const MARCAS = { negrito: '**', italico: '*', riscado: '~~', codigo: '`' };
+
+/**
+ * Botões de formatação do campo: põe (ou tira, se já tem) a marca em volta da seleção e devolve o texto e a nova seleção.
+ * Espaços nas pontas ficam fora da marca. Bloco e lista trabalham com linhas inteiras.
+ */
+export function formatar(texto, ini, fim, tipo) {
+  if (tipo === 'bloco' || tipo === 'lista') {
+    const a = texto.lastIndexOf('\n', ini - 1) + 1, f = texto.indexOf('\n', fim), b = f < 0 ? texto.length : f;
+    const linhas = texto.slice(a, b);
+    if (tipo === 'lista') {
+      const l = linhas.split('\n'), tem = l.every((x) => x.startsWith('- '));
+      const novo = l.map((x) => (tem ? x.slice(2) : `- ${x}`)).join('\n');
+      return { texto: texto.slice(0, a) + novo + texto.slice(b), ini: ini === fim ? a + novo.length : a, fim: a + novo.length };
+    }
+    const antes = `\`\`\`\n`, novo = `${antes}${linhas}\n\`\`\``;
+    return { texto: texto.slice(0, a) + novo + texto.slice(b), ini: a + antes.length, fim: a + antes.length + linhas.length };
+  }
+  const m = MARCAS[tipo], n = m.length;
+  while (ini < fim && /\s/.test(texto[ini])) ini++;
+  while (fim > ini && /\s/.test(texto[fim - 1])) fim--;
+  // um `*` só conta como itálico quando não é metade de um `**`
+  const dupla = (i) => m === '*' && texto[i] === '*';
+  const fora = texto.slice(ini - n, ini) === m && texto.slice(fim, fim + n) === m && ini >= n && (!(dupla(ini - 2) && dupla(fim + 1)) || (dupla(ini - 3) && dupla(fim + 2)));
+  if (fora) return { texto: texto.slice(0, ini - n) + texto.slice(ini, fim) + texto.slice(fim + n), ini: ini - n, fim: fim - n };
+  return { texto: texto.slice(0, ini) + m + texto.slice(ini, fim) + m + texto.slice(fim), ini: ini + n, fim: fim + n };
+}

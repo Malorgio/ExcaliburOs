@@ -19,7 +19,7 @@ use aes_gcm::{Aes256Gcm, Nonce};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use once_cell::sync::Lazy;
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -161,14 +161,15 @@ struct Rede {
 }
 
 static REDE: Lazy<Mutex<Option<Rede>>> = Lazy::new(|| Mutex::new(None));
-/// Apps que pediram a rede ("arauto", "fluxo"): ela só desliga quando o último solta.
+/// Quem pediu a rede: os apps "arauto" e "fluxo", e "servidor" (continuar atendendo com as janelas fechadas, `ar_servir`).
+/// Ela só desliga quando o último solta.
 static DONOS: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 /// Quadro do Fluxo aberto aqui: (servidor, compartilhamento).
 static VENDO: Mutex<Option<(String, String)>> = Mutex::new(None);
 
 fn dono(owner: Option<String>) -> Result<String, String> {
     let d = owner.unwrap_or_else(|| "arauto".into());
-    if d == "arauto" || d == "fluxo" {
+    if ["arauto", "fluxo", "servidor"].contains(&d.as_str()) {
         Ok(d)
     } else {
         Err("App desconhecido.".into())
@@ -279,8 +280,9 @@ pub async fn ar_net_start(app: AppHandle, owner: Option<String>) -> Result<Estad
         ar_net_stop(app, Some(d))?;
         return Ok(ar_net_status());
     }
-    // Arauto pelo navegador (arauto_web.rs): só com o Arauto aberto; sem porta livre, o resto da rede funciona igual
-    if d == "arauto" {
+    // Arauto pelo navegador (arauto_web.rs): com o Arauto aberto ou o servidor mantido ligado; sem porta livre, o resto da
+    // rede funciona igual
+    if d != "fluxo" {
         if let Err(e) = crate::arauto_web::ligar(&app).await {
             emitir(&app, "rede", None, Some(e));
         }
@@ -373,12 +375,12 @@ async fn ligar(app: &AppHandle) -> Result<EstadoRede, String> {
 #[tauri::command]
 pub fn ar_net_stop(app: AppHandle, owner: Option<String>) -> Result<(), String> {
     let d = dono(owner)?;
-    if d == "arauto" {
-        crate::arauto_web::desligar();
-    }
     {
         let mut g = DONOS.lock().map_err(es)?;
         g.remove(&d);
+        if !g.contains("arauto") && !g.contains("servidor") {
+            crate::arauto_web::desligar();
+        }
         if !g.is_empty() {
             return Ok(());
         }
@@ -396,6 +398,39 @@ pub fn ar_net_stop(app: AppHandle, owner: Option<String>) -> Result<(), String> 
 #[tauri::command]
 pub fn ar_net_status() -> EstadoRede {
     com(|r| estado(r)).unwrap_or_else(desligada)
+}
+
+// ---------------------------------------------------------------- servidor ligado com o Arauto fechado (decisão #254)
+
+const SERVIR: &str = "servir";
+
+/// None: a pessoa ainda não escolheu (o primeiro convite liga).
+fn servir_escolhido(app: &AppHandle) -> Option<bool> {
+    db(app, |c| c.query_row("SELECT value FROM ar_settings WHERE key=?1", [SERVIR], |r| r.get::<_, String>(0)).optional().map_err(es)).ok().flatten().map(|v| v == "1")
+}
+
+/// Manter o servidor ligado com a janela do Arauto fechada, enquanto o Excalibur estiver aberto. Sem `on`, só consulta.
+#[tauri::command]
+pub async fn ar_servir(app: AppHandle, on: Option<bool>) -> Result<bool, String> {
+    let Some(on) = on else { return Ok(servir_escolhido(&app).unwrap_or(false)) };
+    if on {
+        ar_net_start(app.clone(), Some("servidor".into())).await?;
+    }
+    db(&app, |c| c.execute("INSERT OR REPLACE INTO ar_settings(key, value) VALUES(?1, ?2)", [SERVIR, if on { "1" } else { "0" }]).map(|_| ()).map_err(es))?;
+    if !on {
+        ar_net_stop(app, Some("servidor".into()))?;
+    }
+    Ok(on)
+}
+
+/// Depois de o Cofre abrir: se a pessoa deixou o servidor ligado e há alguém convidado, ele volta sozinho.
+pub fn retomar(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if servir_escolhido(&app) == Some(true) && db(&app, ev::servidores_em_rede).is_ok_and(|s| !s.is_empty()) {
+            let _ = ar_net_start(app, Some("servidor".into())).await;
+        }
+    });
 }
 
 /// Quem está online no servidor agora (eu entro na lista quando a rede está ligada).
@@ -450,6 +485,10 @@ pub struct ConviteTela {
     pub port: u16,
     /// endereço do Arauto pelo navegador, com o segredo do convite (15 min); vazio se o servidor web não ligou
     pub web: String,
+    /// até quando o endereço do navegador aceita gente nova (ms)
+    pub expires: i64,
+    /// o servidor continua ligado com o Arauto fechado
+    pub serving: bool,
 }
 
 /// Gera o convite do servidor (cria a chave do servidor na primeira vez).
@@ -483,13 +522,20 @@ pub async fn ar_invite(app: AppHandle, server: String) -> Result<ConviteTela, St
     let porta = com(|r| r.porta).ok_or("A rede foi desligada.")?;
     let code = convite_codificar(&server, &k, ip, porta)?;
     // o QR leva ao navegador (um QR com o texto ARAUTO-… a câmera do celular só sabe pesquisar na web)
-    if crate::arauto_web::ligar(&app).await.is_ok() {
-        let (web, _) = crate::arauto_web::novo_convite(&server, ip)?;
-        let svg = crate::lan::qr_svg(&web)?;
-        return Ok(ConviteTela { code, svg, host: ip.to_string(), port: porta, web });
+    let serving = match servir_escolhido(&app) {
+        Some(v) => v,
+        None => ar_servir(app.clone(), Some(true)).await?,
+    };
+    let mut t = ConviteTela { code, svg: String::new(), host: ip.to_string(), port: porta, web: String::new(), expires: 0, serving };
+    match crate::arauto_web::ligar(&app).await {
+        Ok(_) => {
+            (t.web, t.expires) = crate::arauto_web::novo_convite(&server, ip)?;
+            t.svg = crate::lan::qr_svg(&t.web)?;
+        }
+        Err(e) if e.contains("Cofre") => return Err(e),
+        Err(_) => {} // sem porta livre: a tela explica, e o código continua valendo
     }
-    let svg = crate::lan::qr_svg(&code)?;
-    Ok(ConviteTela { code, svg, host: ip.to_string(), port: porta, web: String::new() })
+    Ok(t)
 }
 
 /// Entra num servidor com o código do convite e busca a cópia com quem convidou.
