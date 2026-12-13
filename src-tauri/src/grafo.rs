@@ -16,7 +16,7 @@ use tauri::AppHandle;
 
 const POR_TIPO: usize = 8;
 /// Varrer arquivos para quando passa disto: o resto do grafo não espera um disco lento.
-const PRAZO_ARQUIVOS: std::time::Duration = std::time::Duration::from_millis(1500);
+pub(crate) const PRAZO_ARQUIVOS: std::time::Duration = std::time::Duration::from_millis(1500);
 
 #[derive(Serialize, Debug, Clone, PartialEq, Default)]
 pub struct Item {
@@ -193,35 +193,46 @@ fn dos_contatos(c: &Connection, alvo: &Alvo) -> rusqlite::Result<Vec<Item>> {
     Ok(v)
 }
 
-/// Arquivos citados pelo nome completo ("Orçamento 2027.xlsx") ou com o nome da nota no nome. Não lê conteúdo.
-fn dos_arquivos(alvo: &Alvo, raizes: &[PathBuf], fora: &[PathBuf], ate: Instant) -> (Vec<Item>, bool) {
+/// Os arquivos das raízes, sem ocultos nem as pastas de `fora`. `true`: parou no prazo, faltou olhar parte. Não lê conteúdo.
+pub(crate) fn arquivos_em(raizes: &[PathBuf], fora: &[PathBuf], ate: Instant) -> (Vec<PathBuf>, bool) {
+    // as raízes vêm sem atalhos no caminho; as pastas a pular precisam vir igual
+    let fora: Vec<PathBuf> = fora.iter().map(|p| p.canonicalize().unwrap_or_else(|_| p.clone())).collect();
     let mut v = Vec::new();
     let pular = |e: &walkdir::DirEntry| {
         let n = e.file_name().to_string_lossy();
         e.depth() > 0 && (n.starts_with('.') || (e.file_type().is_dir() && (["Library", "node_modules", "target"].contains(&n.as_ref()) || fora.iter().any(|f| f == e.path()))))
     };
     for raiz in raizes {
+        let raiz = raiz.canonicalize().unwrap_or_else(|_| raiz.clone());
         for (i, e) in walkdir::WalkDir::new(raiz).max_depth(6).into_iter().filter_entry(|e| !pular(e)).filter_map(Result::ok).enumerate() {
             if i % 256 == 0 && Instant::now() > ate {
                 return (v, true);
             }
-            let p = e.path();
-            if !e.file_type().is_file() {
-                continue;
+            if e.file_type().is_file() {
+                v.push(e.into_path());
             }
-            let (Some(base), Some(nome)) = (p.file_stem(), p.file_name()) else { continue };
-            let (base, nome) = (dobrar(&base.to_string_lossy()), nome.to_string_lossy().into_owned());
-            let motivo = if p.extension().is_some() && cita(&alvo.texto, &dobrar(&nome)) {
-                "Arquivo citado nesta nota"
-            } else if alvo.nome.chars().count() >= 3 && cita(&base, &alvo.nome) {
-                "O nome do arquivo cita esta nota"
-            } else {
-                continue;
-            };
-            v.push(Item { tipo: "arquivo", titulo: nome, motivo: motivo.into(), path: p.to_string_lossy().into_owned(), ..Default::default() });
         }
     }
     (v, false)
+}
+
+/// Arquivos citados pelo nome completo ("Orçamento 2027.xlsx") ou com o nome da nota no nome.
+fn dos_arquivos(alvo: &Alvo, raizes: &[PathBuf], fora: &[PathBuf], ate: Instant) -> (Vec<Item>, bool) {
+    let (arquivos, parcial) = arquivos_em(raizes, fora, ate);
+    let mut v = Vec::new();
+    for p in arquivos {
+        let (Some(base), Some(nome)) = (p.file_stem(), p.file_name()) else { continue };
+        let (base, nome) = (dobrar(&base.to_string_lossy()), nome.to_string_lossy().into_owned());
+        let motivo = if p.extension().is_some() && cita(&alvo.texto, &dobrar(&nome)) {
+            "Arquivo citado nesta nota"
+        } else if alvo.nome.chars().count() >= 3 && cita(&base, &alvo.nome) {
+            "O nome do arquivo cita esta nota"
+        } else {
+            continue;
+        };
+        v.push(Item { tipo: "arquivo", titulo: nome, motivo: motivo.into(), path: p.to_string_lossy().into_owned(), ..Default::default() });
+    }
+    (v, parcial)
 }
 
 /// Corta cada tipo em `POR_TIPO` e conta o que sobrou.
@@ -268,8 +279,6 @@ pub async fn grafo_vizinhos(app: AppHandle, path: Option<String>, pessoa: Option
         itens.extend(que_faltam(&nome, &texto, &todas).into_iter().filter(|i| !achados.contains(&dobrar(&i.titulo))));
         let mut fora = crate::files::denied();
         fora.push(notes::vault_dir());
-        // as raízes vêm sem atalhos no caminho; as pastas a pular precisam vir igual
-        let fora: Vec<PathBuf> = fora.into_iter().map(|p| p.canonicalize().unwrap_or(p)).collect();
         let (arqs, parcial) = dos_arquivos(&alvo, &crate::arvore::raizes(), &fora, Instant::now() + PRAZO_ARQUIVOS);
         itens.extend(arqs);
         let (itens, mais) = cortar(itens);

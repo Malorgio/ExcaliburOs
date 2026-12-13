@@ -63,7 +63,7 @@ export async function run() {
     return fora.length ? `build leve, sem: ${fora.join(', ')}` : 'build completo';
   });
 
-  await step('Ajustes: barra lateral com as 9 seções e Sobre com a versão', async () => {
+  await step('Ajustes: barra lateral com as 10 seções e Sobre com a versão', async () => {
     const a = await invoke('system_about');
     assert(/^\d+\.\d+\.\d+/.test(a.version), JSON.stringify(a));
     await rejects(invoke('system_power', { action: 'formatar' }), /inválida/); // nunca suspende/desliga de verdade no teste
@@ -71,7 +71,7 @@ export async function run() {
     wm.open('settings', { payload: { section: 'sobre' } });
     const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Ajustes' && x.querySelector('.st-nav-btn')), 5000, 'Ajustes');
     const names = [...w.querySelectorAll('.st-nav-btn')].map((b) => b.textContent);
-    assert(names.join('|') === 'Geral|Aparência|Mesa e Dock|Albion|Notificações|Privacidade|Conta|Rede|Sobre', names.join('|'));
+    assert(names.join('|') === 'Geral|Aparência|Mesa e Dock|Albion|Notificações|Privacidade|Arquivos|Conta|Rede|Sobre', names.join('|'));
     await waitFor(() => w.querySelector('.st-page h2')?.textContent === 'Sobre' && w.querySelector('.st-hero'), 3000, 'seção Sobre');
     [...w.querySelectorAll('.st-nav-btn')].find((b) => b.textContent === 'Mesa e Dock').click();
     await waitFor(() => w.querySelector('.st-page input.sw[role="switch"]'), 3000, 'chave deslizante');
@@ -378,6 +378,95 @@ export async function run() {
       fecha('notes'); await invoke('agenda_event_delete', { id: ev }); await invoke('person_delete', { id: pessoa }); await invoke('fluxo_board_delete', { id: quadro });
       for (const p of ['Órion.md', 'Órion base.md', 'Órion volta.md']) await invoke('notes_delete', { path: p }); await invoke('fs_trash', { path: `${docs}/custos-orion-teste.csv` });
     }
+  });
+
+  await step('Grafo: mapa de tudo, busca, filtros, soltos, detalhe, teclado e abrir no app (#245)', async () => {
+    const wm = await import('../windows/wm.js'), vault = await invoke('vault_path'), docs = vault.replace(/\/[^/]+$/, '');
+    const dia = new Date(Date.now() + 4 * 864e5).toISOString().slice(0, 10);
+    await invoke('notes_write', { path: 'Vésper.md', content: 'Com a Iara Mapa Dias, ver [[Vésper base]] e [[Vésper falta]]; custos-vesper-teste.csv #vespertag' });
+    await invoke('notes_write', { path: 'Vésper base.md', content: 'x #vespertag' }); await invoke('notes_write', { path: 'Sozinha de todo.md', content: 'nada' });
+    await invoke('fs_write_text', { path: `${docs}/custos-vesper-teste.csv`, content: 'a' }); await invoke('fs_write_text', { path: `${docs}/nada-a-ver-teste.csv`, content: 'a' });
+    const ev = await invoke('agenda_event_save', { event: { id: 0, title: 'Revisão do vesper', start: dia + 'T10:00', end: dia + 'T11:00', all_day: false, location: '', notes: '', color: '', remind: -1, freq: '', until: '' } });
+    const pessoa = await invoke('person_save', { person: { id: 0, name: 'Iara Mapa Dias', phone: '', email: 'iara@example.com', npub: '', notes: '' } });
+    const quadro = await invoke('fluxo_board_create', { title: 'Quadro do mapa' }), cartao = await invoke('fluxo_card_create', { list: (await invoke('fluxo_board_get', { id: quadro })).lists[0].id, title: 'Cartaz do Vésper' });
+    const fecha = (a) => wm.list().filter((x) => x.appId === a).forEach((x) => wm.close(x.id));
+    try {
+      const t = performance.now(), m = await invoke('grafo_mapa'), ms = Math.round(performance.now() - t);
+      const liga = (a, b) => m.ligacoes.find((l) => [m.nos[l.de].titulo, m.nos[l.para].titulo].sort().join() === [a, b].sort().join())?.motivo;
+      for (const [b, q] of [['Vésper base', 'Ligação [[ ]]'], ['Vésper falta', 'Ligação [[ ]]'], ['Iara Mapa Dias', 'Cita o nome'], ['custos-vesper-teste.csv', 'Cita o arquivo'], ['Revisão do vesper', 'Cita o nome'], ['Cartaz do Vésper', 'Cita o nome'], ['#vespertag', 'Etiqueta']]) assert(liga('Vésper', b) === q, `Vésper e ${b}: ${liga('Vésper', b)}`);
+      assert(!m.nos.some((n) => n.titulo === 'nada-a-ver-teste.csv'), 'arquivo sem ligação não entra');
+      const w = wm.open('grafo').el;
+      const item = (n, onde = '.gm-lista') => [...w.querySelectorAll(`${onde} .gm-i`)].find((b) => b.querySelector('b').textContent === n);
+      const busca = await waitFor(() => w.querySelector('.gm-topo input'), 5000, 'Grafo aberto');
+      const digita = (v) => { busca.value = v; busca.dispatchEvent(new Event('input', { bubbles: true })); };
+      await waitFor(() => w.querySelector('.gm-filtro'), 6000, 'mapa carregado');
+      digita('vesper'); assert(item('Vésper') && item('Cartaz do Vésper') && !item('Iara Mapa Dias'), 'busca sem acento');
+      w.querySelector('[data-aba=soltos]').click(); digita('sozinha'); assert(item('Sozinha de todo') && w.querySelectorAll('.gm-lista .gm-i').length === 1, 'soltos');
+      w.querySelector('[data-aba=ligados]').click(); digita('');
+      w.querySelector('.gm-filtro[data-tipo=cartao]').click(); assert(!item('Cartaz do Vésper') && w.querySelector('.gm-filtro[data-tipo=cartao]').getAttribute('aria-pressed') === 'false', 'filtro esconde');
+      w.querySelector('.gm-filtro[data-tipo=cartao]').click(); digita('vesper');
+      item('Vésper').click(); await waitFor(() => item('Iara Mapa Dias', '.gm-det'), 2000, 'detalhe com as ligações');
+      assert(w.querySelectorAll('.gm-det .gm-i').length === 7, `ligações: ${w.querySelector('.gm-det').innerText}`);
+      await waitFor(() => { const c = w.querySelector('.gm-tela'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false; }, 3000, 'mapa desenhado');
+      item('custos-vesper-teste.csv', '.gm-det').focus(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+      await waitFor(() => document.querySelector('.rq-palco pre')?.textContent === 'a', 4000, 'espaço num arquivo do Grafo');
+      document.querySelector('.rq-veu').dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); assert(!document.querySelector('.rq-veu'), 'espaço fecha');
+      item('Cartaz do Vésper', '.gm-det').click(); w.querySelector('.gm-det > .btn').click();
+      await waitFor(() => document.querySelector('.fx-back-wrap'), 6000, 'cartão aberto no Fluxo'); fecha('fluxo');
+      return `${m.nos.length} itens e ${m.ligacoes.length} ligações em ${ms} ms`;
+    } finally {
+      fecha('grafo'); await invoke('agenda_event_delete', { id: ev }); await invoke('person_delete', { id: pessoa }); await invoke('fluxo_board_delete', { id: quadro });
+      for (const p of ['Vésper.md', 'Vésper base.md', 'Sozinha de todo.md']) await invoke('notes_delete', { path: p });
+      for (const p of ['custos-vesper-teste.csv', 'nada-a-ver-teste.csv']) await invoke('fs_trash', { path: `${docs}/${p}` });
+    }
+  });
+
+  await step('Barra de espaço: prévia no Acervo com setas, PDF em páginas, Markdown e documento pela prévia do sistema (#247)', async () => {
+    const wm = await import('../windows/wm.js'), casa = (await invoke('fs_places'))[0].path, pasta = `${casa}/olhar-teste`;
+    await invoke('fs_mkdir', { parent: casa, name: 'olhar-teste' });
+    await invoke('fs_write_text', { path: `${pasta}/a-nota.md`, content: '# Título\n\n**forte** <img src=x onerror=alert(1)>' });
+    await invoke('fs_write_text', { path: `${pasta}/b-texto.txt`, content: 'só texto' });
+    await invoke('fs_write_text', { path: `${pasta}/c-carta.rtf`, content: '{\\rtf1\\ansi Carta de teste}' });
+    const obj = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R 4 0 R]/Count 2>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>'];
+    let pdf = '%PDF-1.4\n'; const pos = obj.map((o, i) => { const p = pdf.length; pdf += `${i + 1} 0 obj${o}endobj\n`; return p; }), x = pdf.length;
+    pdf += `xref\n0 5\n0000000000 65535 f \n${pos.map((p) => String(p).padStart(10, '0') + ' 00000 n \n').join('')}trailer<</Size 5/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+    await invoke('fs_write_text', { path: `${pasta}/d-folhas.pdf`, content: pdf });
+    const win = wm.open('files', { payload: { path: pasta } }), w = win.el;
+    try {
+      await waitFor(() => w.querySelectorAll('tr[data-path]').length === 4, 6000, 'pasta no Acervo');
+      const tecla = (key, alvo = document.body) => alvo.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })), veu = () => document.querySelector('.rq-veu'), nome = () => veu()?.querySelector('.rq-nome').textContent;
+      document.activeElement?.blur(); tecla('ArrowDown'); assert(/a-nota/.test(w.querySelector('.row-sel')?.textContent), 'a seta escolhe o primeiro');
+      tecla(' '); const md = await waitFor(() => veu()?.querySelector('.rq-md'), 5000, 'Markdown formatado');
+      assert(md.querySelector('h1')?.textContent === 'Título' && !md.querySelector('img'), `Markdown seguro: ${md.innerHTML}`);
+      tecla('ArrowDown', veu()); await waitFor(() => veu().querySelector('pre')?.textContent === 'só texto', 4000, 'texto');
+      assert(/b-texto/.test(w.querySelector('.row-sel')?.textContent), 'a seleção acompanha');
+      tecla('ArrowDown', veu()); const r = await waitFor(() => /c-carta/.test(nome()) && (veu().querySelector('.rq-palco > img') || veu().querySelector('.rq-ficha .muted')), 14000, 'prévia do sistema');
+      const sistema = r.tagName === 'IMG'; if (sistema) await waitFor(() => r.naturalWidth > 100, 3000, 'imagem da prévia'); else assert(/prévia/i.test(r.textContent), r.textContent);
+      tecla('ArrowDown', veu()); await waitFor(() => veu().querySelectorAll('.rq-folha').length === 2 && veu().querySelector('.rq-folha img')?.naturalWidth > 200, 8000, 'páginas do PDF');
+      assert(/2 páginas · 4 de 4/.test(veu().querySelector('.rq-dado').textContent), veu().querySelector('.rq-dado').textContent);
+      tecla(' ', veu()); assert(!veu() && /d-folhas/.test(w.querySelector('.row-sel')?.textContent), 'espaço fecha e a seleção fica');
+      return sistema ? 'rtf desenhado pela prévia do macOS' : 'a prévia do macOS não respondeu aqui: ficha com o motivo';
+    } finally { wm.close(win.id); await invoke('fs_trash', { path: pasta }); }
+  });
+
+  await step('Estúdio em janela estreita e Mesa igual nos dois temas (#244, #246)', async () => {
+    const wm = await import('../windows/wm.js'), win = wm.open('studio'), w = win.el, raiz = document.documentElement, tema = raiz.dataset.theme;
+    try {
+      await waitFor(() => w.querySelector('[data-modulo=vetor]'), 5000, 'Estúdio'); win.ctx.suite.ir('vetor');
+      await waitFor(() => w.querySelector('.es-dock .es-pn'), 8000, 'Vetor');
+      const larg = (n) => { w.style.width = n + 'px'; }, lado = w.querySelector('.su-lado'), dock = w.querySelector('.es-dock');
+      larg(700); await waitFor(() => lado.classList.contains('lado-encolhido') && dock.hidden, 3000, 'coluna e painéis encolhem');
+      const palco = w.querySelector('.es-palco').clientWidth; assert(palco > 420, `tela de desenho com ${palco} px`);
+      [...w.querySelectorAll('.es-icones button')].find((b) => b.title === 'Camadas').click(); await waitFor(() => w.querySelector('.es-flut [data-painel]'), 2000, 'painel por cima');
+      larg(1150); await waitFor(() => !lado.classList.contains('lado-encolhido') && !dock.hidden && !w.querySelector('.es-flut'), 3000, 'tudo volta');
+      const casa = (await invoke('fs_places'))[0].path, pasta = `${casa}/Desktop`; await (await import('../desktop/mesa.js')).iniciar(); await invoke('fs_mkdir', { parent: casa, name: 'Desktop' }).catch(() => {}); await invoke('fs_write_text', { path: `${pasta}/tema-teste.md`, content: 'x' }); document.dispatchEvent(new CustomEvent('exc-arquivos'));
+      const no = () => [...document.querySelectorAll('#mesa .ms-it')].find((n) => n.dataset.k === 'tema-teste.md'); await waitFor(no, 8000, 'arquivo na Mesa'); // a Mesa redesenha os ícones quando o disco avisa
+      const cores = async (t) => { raiz.dataset.theme = t; await sleep(350); const p = getComputedStyle(no().querySelector('.ig path')); return p.fill + p.stroke; };
+      const [a, b] = [await cores('dark'), await cores('light')];
+      assert(a === b, `ícone muda com o tema: ${a} / ${b}`); const fundo = getComputedStyle(no().querySelector('.ms-nome')).backgroundColor; assert(/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(fundo), `nome sem caixa: ${fundo}`);
+      await invoke('fs_trash', { path: `${pasta}/tema-teste.md` });
+      return `tela de desenho com ${palco} px numa janela de 700`;
+    } finally { if (tema) raiz.dataset.theme = tema; else delete raiz.dataset.theme; wm.close(win.id); }
   });
 
   await step('Banco local: conversas, histórico, favoritos', async () => {
@@ -852,6 +941,7 @@ export async function runUi() {
   await step('Mesa: soltar nos apps (Dock, janela, Acervo), arquivo de fora, .zip, app na Mesa e Enviar para a Mesa', async () => {
     const { m, wm, pasta, no, de, nomes } = await mesaT(), A = await import('../files/arquivos.js');
     const { entregar } = await import('../files/entregar.js');
+    await invoke('fs_mkdir', { parent: casaM, name: 'Desktop' }).then(() => invoke('mesa_vigiar', { on: true })).catch(() => {}); // rodando sozinha, a pasta ainda não existe
     await invoke('fs_write_text', { path: `${pasta}/carta.md`, content: '# Carta\n\nOi' });
     await waitFor(() => de('carta.md'), 8000, 'carta na Mesa');
     // Dock: o Courier recebe como anexo; a Agenda recusa um .md
@@ -906,7 +996,7 @@ export async function runUi() {
     await waitFor(() => de('Resumo hoje.md'), 5000, 'Enviar para a Mesa');
     // visualização rápida e Mostrar a Mesa
     clicaM(de('carta.md')); no.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
-    await waitFor(() => document.querySelector('.rq-palco pre')?.textContent.includes('# Carta'), 5000, 'visualização rápida');
+    await waitFor(() => document.querySelector('.rq-palco .rq-md h1')?.textContent === 'Carta', 5000, 'visualização rápida');
     document.querySelector('.rq-veu').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     assert(!document.querySelector('.rq-veu'), 'Esc fecha');
     const w = wm.open('trash'); await sleep(300);
@@ -974,6 +1064,9 @@ export async function runUi() {
       sw.click();
       await waitFor(() => document.documentElement.dataset.barras === 'escuras' && escuro(getComputedStyle(dk).backgroundColor), 3000, 'Dock escura (CSS sob demanda)')
         .catch(() => { throw new Error(`Dock não escureceu: ${getComputedStyle(dk).backgroundColor}`); });
+      // em repouso a Albion não tem placa e usa a tinta do fundo (#248): confere a placa escura com ela à vista
+      notch.querySelector('.mb-acao').focus(); await waitFor(() => getComputedStyle(notch, '::before').opacity === '1', 2000, 'placa da Albion pelo teclado');
+      assert(escuro(getComputedStyle(notch, '::before').backgroundColor), `placa da Albion: ${getComputedStyle(notch, '::before').backgroundColor}`);
       const fundo = getComputedStyle(dk).backgroundColor, texto = getComputedStyle(notch).color, janela = getComputedStyle(document.body).backgroundColor;
       assert(escuro(fundo) && !escuro(texto) && !escuro(janela), `Dock ${fundo}, texto da Albion ${texto}, mesa ${janela}`);
       const ac = getComputedStyle(notch).getPropertyValue('--accent').trim();
@@ -1000,7 +1093,7 @@ export async function runUi() {
           const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => !antes.has(x)) || (focusedWin()?.querySelector(SEL) && focusedWin()), 5000, `janela ${id}`);
           const nova = !antes.has(w);
           try {
-            const e = await waitFor(() => w.querySelector(SEL), 5000, `item escolhido em ${id}`);
+            const e = await waitFor(() => w.querySelector(SEL), 5000, `item escolhido em ${id}`).catch((er) => { throw new Error(`${er.message} · ${w.getAttribute('aria-label')} ligada ${w.isConnected} ${w.offsetWidth}x${w.offsetHeight}: ${w.innerText.slice(0, 160)}`); });
             const c = getComputedStyle(e), b = getComputedStyle(e, '::before'), ic = e.querySelector('svg');
             assert(b.content === 'none' || b.content === 'normal', `${id}: barrinha na borda (${b.content})`);
             assert(c.fontWeight === '600', `${id}: escolhido com peso ${c.fontWeight}`);
@@ -2670,6 +2763,7 @@ export async function runUi() {
     if (v.paused) await v.play();
     await sleep(800);
     tl.querySelector('.tl-voltar').click(); await sleep(400);
+    await waitFor(() => v.getBoundingClientRect().width > 200, 4000, 'janela assentada').catch(() => {}); // a medida no meio de uma animação da janela sai reduzida
     const a = v.currentTime, q = v.getBoundingClientRect(), b = tl.getBoundingClientRect();
     await sleep(900);
     assert(!v.paused && v.currentTime > a + 0.4, `vídeo parou ao voltar (${a} → ${v.currentTime})`);
@@ -3461,6 +3555,11 @@ export async function runUi() {
     const toca = document.querySelector('.mb-notch'), r = toca.getBoundingClientRect();
     const h = document.querySelector('.mb-clock').getBoundingClientRect();
     assert(Math.abs(r.left + r.width / 2 - innerWidth / 2) < 2 && Math.abs(h.left + h.width / 2 - innerWidth / 2) < 2, `fora do centro: ${r.left + r.width / 2} / ${h.left + h.width / 2}`);
+    // em repouso é só a hora sobre o fundo, sem placa; lupa e energia aparecem com o mouse ou o teclado (#248)
+    document.activeElement?.blur(); await sleep(400);
+    const vista = () => [getComputedStyle(toca, '::before').opacity, getComputedStyle(toca.querySelector('.mb-acao')).opacity, getComputedStyle(toca).backgroundColor].join();
+    if (!toca.matches(':hover')) assert(vista() === '0,0,rgba(0, 0, 0, 0)', `Albion em repouso com placa: ${vista()}`);
+    toca.querySelector('.mb-acao').focus(); await waitFor(() => vista().startsWith('1,1'), 2000, 'a placa aparece pelo teclado'); document.activeElement.blur();
     // notch fechada: lupa à esquerda, energia à direita; a energia abre o menu do sistema sem abrir o painel
     const lupa = toca.querySelector('.mb-acao[aria-label^="Buscar"]'), pw = toca.querySelector('.mb-acao[aria-haspopup]');
     assert(lupa && pw && lupa.getBoundingClientRect().right <= h.left && pw.getBoundingClientRect().left >= h.right, 'lupa e energia nos lados da hora');

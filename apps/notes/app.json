@@ -8,7 +8,6 @@
   "arquivos": [
     "js/notes/barra.js",
     "js/notes/formatar.js",
-    "js/notes/grafo-core.js",
     "js/notes/grafo-nota.js",
     "js/notes/notes.js",
     "styles/apps/notes.css"

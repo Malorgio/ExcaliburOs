@@ -432,7 +432,7 @@ export async function mount(root, ctx) {
     const attachments = c.attachments_list.length ? section(ICON.attach, 'Anexos', ...c.attachments_list.map((a) => el('div', { class: 'fx-attach' },
       el('div', { class: 'fx-attach-thumb', text: /^https?:/.test(a.target) ? 'LINK' : (a.name.split('.').pop() || '').slice(0, 4).toUpperCase() }),
       el('div', { class: 'grow col', style: 'gap:2px;min-width:0' },
-        a.target ? el('button', { class: 'fx-link', text: a.name, title: a.target, onclick: () => (/^https?:/.test(a.target) ? ctx.navigate(a.target) : ctx.openFile(a.target)) })
+        a.target ? el('button', { class: 'fx-link', text: a.name, title: a.target, 'data-olhar': /^https?:/.test(a.target) ? null : a.target, onclick: () => (/^https?:/.test(a.target) ? ctx.navigate(a.target) : ctx.openFile(a.target)) })
           : el('span', { text: a.name }), // de outra pessoa: o arquivo não viaja, só o nome
         a.target ? null : el('span', { class: 'muted', style: 'font-size:12px', text: 'O arquivo está no computador de quem anexou.' }),
         el('span', { class: 'muted', style: 'font-size:11px', text: 'Adicionado ' + since(a.ts) })),

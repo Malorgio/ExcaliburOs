@@ -1,0 +1,30 @@
+/* Grafo (decisão #245): lista à esquerda, mapa no meio, item escolhido à direita. Só tokens; as cores dos tipos são --tipo-*. */
+.win-body > .gm { position: relative; display: flex; height: 100%; min-height: 0; background: var(--bg); color: var(--fg); container-type: inline-size; }
+.gm-lado { width: min(var(--col-lado, 272px), 50%); flex: none; display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 10px; border-right: 1px solid var(--bd); background: var(--bg); }
+.gm-topo { display: flex; flex-direction: column; gap: 10px; flex: none; } .gm-topo input { width: 100%; }
+.gm-filtros { display: flex; flex-wrap: wrap; gap: 4px; }
+.gm [data-tipo="nota"] { --t: var(--tipo-nota); } .gm [data-tipo="pessoa"] { --t: var(--tipo-pessoa); } .gm [data-tipo="evento"] { --t: var(--tipo-evento); } .gm [data-tipo="lembrete"] { --t: var(--tipo-lembrete); }
+.gm [data-tipo="cartao"] { --t: var(--tipo-cartao); } .gm [data-tipo="arquivo"] { --t: var(--tipo-arquivo); } .gm [data-tipo="etiqueta"] { --t: var(--tipo-etiqueta); }
+.gm-filtro { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 9px; border: 1px solid var(--bd); border-radius: 8px; background: var(--s1); color: var(--fg); font-size: var(--fs-xs); }
+.gm-filtro i { width: 8px; height: 8px; border-radius: 50%; background: var(--t); border: 1.5px solid var(--t); box-sizing: border-box; } .gm-filtro small { color: var(--dim); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.gm-filtro:hover { background: var(--s2); } .gm-filtro[aria-pressed="false"] { background: transparent; color: var(--dim); } .gm-filtro[aria-pressed="false"] i { background: transparent; } .gm-filtro[aria-pressed="false"] span { text-decoration: line-through; }
+.gm-abas { display: flex; } .gm-abas > button { flex: 1; }
+.gm-lista { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 1px; margin: 0 -4px; padding: 0 4px; }
+.gm-i { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 40px; flex: none; padding: 5px 8px; border: 0; border-radius: var(--r-btn); background: transparent; color: var(--fg); font-size: var(--fs-sm); text-align: left; }
+.gm-i:hover { background: var(--s2); } .gm-i.on { background: var(--accent-soft); } .gm-i:focus-visible, .gm-filtro:focus-visible, .gm-bt:focus-visible { outline: 0; box-shadow: var(--ring); }
+.gm-i > small { color: var(--dim); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; } .gm-i.falta b { color: var(--dim); font-style: italic; }
+.gm-ico { flex: none; display: inline-grid; color: var(--t, var(--dim)); } .gm-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.gm-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; } .gm-tx > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gm-tx b { font-weight: var(--fw-medium); } .gm-tx > span { color: var(--dim); font-size: var(--fs-xs); }
+.gm-nada { margin: 0; padding: 16px 8px; font-size: var(--fs-sm); line-height: 1.5; } .gm-mais { align-self: center; margin: 8px 0; }
+.gm-palco { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; background: var(--s1); } .gm-tela { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.gm[aria-busy] .gm-tela { opacity: .55; }
+.gm-vazio { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; background: var(--s1); } .gm-vazio[hidden], .gm-aviso[hidden], .gm-det[hidden] { display: none; }
+.gm-vazio strong { font-size: var(--fs-md); font-weight: var(--fw-semibold); } .gm-vazio p { max-width: 360px; margin: 0; color: var(--dim); font-size: var(--fs-sm); line-height: 1.5; }
+.gm-aviso { position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 190px); margin: 0; color: var(--dim); font-size: var(--fs-xs); line-height: 1.4; pointer-events: none; }
+.gm-bts { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--bd); border-radius: var(--r-btn); background: var(--s1); }
+.gm-bt { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--dim); } .gm-bt:hover { background: var(--s2); color: var(--fg); } .gm-bt svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.gm-det { width: min(var(--col-painel, 280px), 50%); flex: none; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 14px 12px; border-left: 1px solid var(--bd); background: var(--bg); } .gm-det > * { flex: none; } .gm-det p { margin: 0; font-size: var(--fs-sm); line-height: 1.5; }
+.gm-cab { display: flex; align-items: flex-start; gap: 10px; } .gm-cab .gm-ico { padding-top: 2px; } .gm-cab h3 { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); white-space: normal; overflow-wrap: anywhere; } .gm-cab .gm-tx > span { white-space: normal; }
+.gm-det h4 { margin: 0 0 2px; padding-left: 8px; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--dim); }
+/* janela estreita: o detalhe abre por cima do mapa e a lista cede espaço */
+@container (max-width: 860px) { .gm-det { position: absolute; inset: 0 0 0 auto; width: min(300px, 100%); } .gm-lado:not(.lado-encolhido) { width: min(var(--col-lado, 232px), 45%); } }

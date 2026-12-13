@@ -85,6 +85,13 @@ async function boot() {
   addEventListener('keydown', (e) => {
     if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'Space') { e.preventDefault(); import('./ai/nova-quick.js').then((m) => m.toggle()); }
   }, true);
+  // barra de espaço num arquivo listado em qualquer app: visualização rápida (decisão #247); antes do clique do botão
+  addEventListener('keydown', (e) => {
+    const n = e.key === ' ' && !e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.target.closest?.('[data-olhar]');
+    if (!n || e.target.matches('input, textarea, select')) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!e.repeat) import('./files/rapida.js').then((m) => m.olhar(n, openFile)).catch((er) => toast(er?.message || String(er), true));
+  }, true);
   document.addEventListener('nova-quick', () => import('./ai/nova-quick.js').then((m) => m.toggle(true)));
   menubar.init({
     openSettings: () => wm.open('settings'),

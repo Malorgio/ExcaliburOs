@@ -113,6 +113,26 @@ const M = {
     for (const f of files) if (!f[1] && f[0].toLowerCase().includes(eu)) por('arquivo', f[0], 'O nome do arquivo cita esta nota', { path: `${HOME}/Documents/${f[0]}` });
     return { nome, itens, mais: {}, parcial: false };
   },
+  grafo_mapa: () => { // as mesmas regras do app, sobre os dados de exemplo
+    const d = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), nos = [], ligacoes = [], vistos = new Set();
+    const no = (tipo, titulo, x = {}) => nos.push({ tipo, titulo, id: 0, path: '', detalhe: '', quadro: 0, texto: '', ...x }) - 1;
+    const liga = (de, para, motivo) => { const k = [de, para].sort().join(); if (de !== para && !vistos.has(k)) { vistos.add(k); ligacoes.push({ de, para, motivo }); } };
+    notes.forEach((n) => no('nota', n.name, { path: n.path, texto: n.body || '' }));
+    ['Bia Ramos', 'Téo Alves', 'Livia Martins', 'Otávio Reis'].forEach((n, i) => no('pessoa', n, { id: i + 1 }));
+    events.forEach((e) => no('evento', e.title, { id: e.id, detalhe: e.start, texto: e.title + ' ' + (e.location || '') }));
+    board.lists.forEach((l) => l.cards.forEach((c) => no('cartao', c.title, { id: c.id, quadro: 1, detalhe: `${board.title} › ${l.title}`, texto: c.title + ' ' + (c.notes || '') })));
+    const n = nos.length, tags = {}, acha = (t) => nos.findIndex((x, i) => i < n && d(x.titulo) === d(t)), faltam = {};
+    for (let i = 0; i < n; i++) {
+      const eu = nos[i], t = d(eu.texto);
+      for (const m of eu.texto.matchAll(/\[\[([^\]|]+)/g)) { const j = acha(m[1].trim()); liga(i, j >= 0 ? j : (faltam[d(m[1])] ??= no('nota', m[1].trim(), { detalhe: 'Ainda não existe' })), 'Ligação [[ ]]'); }
+      for (let j = 0; j < n; j++) { const o = nos[j], nome = d(o.titulo), p = nome.split(' ').length > 1; if (i !== j && nome.length > 2 && t.includes(nome) && (o.tipo === 'pessoa' ? p : o.tipo === 'nota' ? eu.tipo !== 'nota' : eu.tipo === 'nota' && p)) liga(i, j, 'Cita o nome'); }
+      for (const m of new Set([...eu.texto.matchAll(/(?:^|\s)#([\wÀ-ú]+)/g)].map((x) => x[1]))) (tags[m] ||= []).push(i);
+    }
+    for (const f of files) if (!f[1]) for (let j = 0; j < n; j++) if (d(eu0(f[0])).includes(d(nos[j].titulo)) || d(nos[j].texto).includes(d(f[0]))) { const k = nos.findIndex((x) => x.tipo === 'arquivo' && x.titulo === f[0]); liga(k >= 0 ? k : no('arquivo', f[0], { path: `${HOME}/Documents/${f[0]}` }), j, 'O nome do arquivo cita a nota'); }
+    for (const [t, q] of Object.entries(tags)) if (q.length > 1) { const k = no('etiqueta', '#' + t); q.forEach((i) => liga(i, k, 'Etiqueta')); }
+    return { nos: nos.map(({ texto, ...x }) => x), ligacoes, mais: {}, parcial: false };
+    function eu0(s) { return s.replace(/\.[^.]+$/, ''); }
+  },
   notes_read: (a) => (notes.find((n) => n.path === a.path) || {}).body || '',
   notes_write: (a) => { let n = notes.find((x) => x.path === a.path); if (!n) { n = { path: a.path, name: a.path.split('/').pop().replace(/\.md$/, ''), folder: a.path.includes('/') ? a.path.split('/')[0] : '', tags: [], modified: now }; notes.push(n); } n.body = a.content ?? a.text ?? ''; n.modified = Math.floor(Date.now() / 1000); n.tags = [...new Set((n.body.match(/#([\wÀ-ú]+)/g) || []).map((x) => x.slice(1)))]; return null; },
   notes_create: (a) => { const name = a?.name || 'Nova nota', path = (a?.folder ? a.folder + '/' : '') + name + '.md'; notes.push({ path, name, folder: a?.folder || '', tags: [], modified: Math.floor(Date.now() / 1000), body: `# ${name}\n\n` }); return path; },
@@ -252,6 +272,15 @@ const ACTION = /save|set|add|delete|remove|update|create|send|mark|toggle|rename
 { const P = Array.from({ length: 24 }, (_, i) => ({ largura: 612, altura: 792, rotacao: i === 6 ? 90 : 0, notas: 0 })), L = ['Cidades que respiram', 'O plano começa pelas ruas menores, onde a sombra', 'das árvores muda a temperatura e o passo de quem anda.', 'Cada quadra ganha um jardim de chuva e um banco.', 'O mapa mostra as três primeiras etapas da obra.'];
   const linhas = (n) => [{ t: `${n}. ${L[0]}`, x: .12, y: .1, w: .62, h: .04 }, ...Array.from({ length: 16 }, (_, k) => ({ t: L[1 + (k % 4)], x: .12, y: .2 + k * .04, w: .66, h: .022 }))];
   Object.assign(M, {
+    fs_read_text: (a) => { const n = a.path.split('/').pop(), t = n.replace(/\.[^.]+$/, '');
+      if (/\.csv$/i.test(n)) return 'Etapa,Início,Fim\nRoteiro,02/12,06/12\nFilmagem,09/12,11/12\nEdição,12/12,18/12\n';
+      return /\.md$/i.test(n) ? `# ${t}\n\nCampanha de verão para o cliente **Atlas**.\n\n## Objetivos\n\n- Apresentar a nova linha\n- Três peças de vídeo e um cartaz\n- Entrega em 20 de dezembro\n` : `${t}\n\nPauta: prazos, fotografia e aprovação do orçamento.`; },
+    olhar_imagem: async (a) => { // no app quem desenha é o macOS
+      const c = document.createElement('canvas'), x = /\.(xlsx|csv|ods)$/i.test(a.path), s = /\.pptx$/i.test(a.path); c.width = s ? 1280 : 900; c.height = s ? 720 : 1160; const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#1b2430'; g.font = '600 34px system-ui'; g.fillText(a.path.split('/').pop().replace(/\.[^.]+$/, ''), 70, 100);
+      if (x) { g.font = '20px system-ui'; ['Item,Qtd.,Valor', 'Identidade visual,1,R$ 8.400', 'Fotografia,2,R$ 3.200', 'Impressão,500,R$ 1.950', 'Total,,R$ 13.550'].forEach((l, i) => l.split(',').forEach((t, j) => { g.strokeStyle = '#d5dbe3'; g.strokeRect(70 + j * 250, 150 + i * 48, 250, 48); g.fillText(t, 84 + j * 250, 181 + i * 48); })); }
+      else { g.fillStyle = '#d5dbe3'; for (let i = 0; i < (s ? 5 : 20); i++) g.fillRect(70, 160 + i * 42, (c.width - 140) * (i % 5 === 4 ? .55 : 1 - (i % 3) * .06), 12); }
+      return (await new Promise((r) => c.toBlob(r))).arrayBuffer(); },
     pdf_visor: () => true, pdf_info: () => ({ paginas: P, titulo: '' }), pdf_camada: (a) => ({ linhas: linhas(a.pagina), elos: [] }),
     pdf_sumario: () => [['Cidades que respiram', 1, 0], ['Ruas menores', 3, 1], ['Jardins de chuva', 5, 1], ['O mapa das obras', 9, 0], ['Etapa um', 10, 1], ['Anexos', 20, 0]].map(([titulo, pagina, nivel]) => ({ titulo, pagina, nivel })),
     pdf_buscar: (a) => P.flatMap((_, i) => linhas(i + 1).filter((l) => l.t.toLowerCase().includes(a.texto.toLowerCase())).map((l) => ({ pagina: i + 1, trecho: l.t, caixas: [l] }))),

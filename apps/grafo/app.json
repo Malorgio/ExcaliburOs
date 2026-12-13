@@ -1,0 +1,13 @@
+{
+  "id": "grafo",
+  "nome": "Grafo",
+  "icone": "grafo",
+  "versao": "0.1.0",
+  "starter": false,
+  "modulo": "js/workspace/grafo.js",
+  "arquivos": [
+    "js/workspace/grafo-core.js",
+    "js/workspace/grafo.js",
+    "styles/apps/grafo.css"
+  ]
+}

@@ -6,6 +6,7 @@
   "starter": true,
   "modulo": "js/files/explorer.js",
   "arquivos": [
+    "js/files/escolher-core.js",
     "js/files/explorer.js",
     "js/files/lugares.js",
     "styles/apps/files.css"

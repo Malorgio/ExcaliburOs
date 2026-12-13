@@ -366,3 +366,8 @@ Auditoria e tokens em `docs/design/AUDITORIA-UI-2026-12.md` (aprovada pelo Felip
 - **Feito**: Ajustes › Arquivos, Acervo separado, organizador restrito à árvore, Entrada única e assistente de mudança com desfazer.
 - **Evidência**: testes em `mudanca.rs` (ida e volta, falha no meio, queda no meio, banco), `arvore.rs` e `tests/js/arquivos-core.test.mjs`; autoteste no app real com HOME temporário.
 - **Não verificado**: os painéis do sistema com clique de verdade (confirmar, escolher pasta), o reinício depois da mudança, pasta Documentos sincronizada com o iCloud, outro disco, Windows e Linux. A mudança não foi feita no computador do Felipe.
+
+## Janelas estreitas, Grafo, Mesa, barra de espaço e Albion (2026-12-13, #244 a #248)
+- **Feito**: janelas e Estúdio que se ajustam à falta de largura; app Grafo; ícones da Mesa iguais nos dois temas, com nomes sem caixa; visualização rápida com PDF em páginas, Markdown e a prévia do macOS; Albion fechada sem placa. Corrigido: remover um torrent recém-concluído às vezes não perguntava pelos arquivos.
+- **Evidência**: 329 testes Rust e 28 do Cofre, 416 JS, os três clippy e as travas sem falha. Autoteste completo no app real: 155 de 156 etapas; a que falhou (Estúdio estreito e Mesa) media um ícone já redesenhado, foi corrigida no teste e passou repetida à parte. A rodada inclui a árvore de pastas (#241 a #243). Grafo, Mesa, prévia e Albion vistos também na demonstração.
+- **Não verificado**: prévia de Word, Excel, PowerPoint e PSD de verdade dentro do app (no autoteste, só um RTF); barra de espaço nos recentes, nos anexos do Fluxo e na janela de escolher arquivo; avisos da Albion (compromisso, download, bateria, Tor) com o visual novo; Grafo com milhares de itens; Windows e Linux.

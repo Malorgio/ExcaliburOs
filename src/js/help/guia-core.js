@@ -70,7 +70,7 @@ export const DESCRICAO = {
   library: 'Livros EPUB e PDF, com estante e progresso.', reader: 'Leitor de PDF, imagens e páginas salvas.',
   office: 'Documento, Planilha e Apresentação (.docx, .xlsx, .pptx).', editor: 'Texto simples e código, um arquivo por janela.',
   studio: 'Foto, Vetor e Página.', typeface: 'Fontes do Google Fonts, baixadas uma vez e usadas localmente.', mosaic: 'Coleções de imagens de inspiração.',
-  cloud: 'Pastas dos serviços de nuvem encontrados no computador.', fluxo: 'Quadros com listas e cartões.', agenda: 'Compromissos com avisos.', chess: 'Xadrez com PGN e motor.',
+  cloud: 'Pastas dos serviços de nuvem encontrados no computador.', fluxo: 'Quadros com listas e cartões.', grafo: 'O mapa de como notas, pessoas, agenda, cartões e arquivos se ligam, e o que está solto.', agenda: 'Compromissos com avisos.', chess: 'Xadrez com PGN e motor.',
   expenses: 'Finanças pessoais por categoria, com a regra 50/30/20 e CSV.', mail: 'E-mail IMAP e SMTP, com HTML isolado e imagens remotas bloqueadas.', chat: 'Contatos e mensagens cifradas ponta a ponta (Nostr, NIP-17).',
   rede: 'Aparelhos na rede local e tráfego deste computador.', meet: 'Equipes, canais e chamadas de vídeo ponto a ponto.',
   vault: 'Senhas e segredos cifrados.', usb: 'Aparelhos e unidades USB: ejetar, formatar, homologar.', privacy: 'Rede Tor, verificada antes de se declarar ativa, e dados de navegação.',

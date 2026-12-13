@@ -7,11 +7,11 @@ const PEGA = 4, PASSO = 16;
 
 // [chave, seletor, mínimo, borda que se arrasta]
 const TABELA = [
-  ['lado', '.st-nav, .ac-lado, .notes > .side, .mail-folders, .ai-side, .ar-side, .ag-side, .bn-side, .lv-lado, .mz-side, .tl-lado, .gf-drawer, .gb-lado, .mu-nav, .cd-side, .fxq-lado', 130, 'direita'],
+  ['lado', '.st-nav, .ac-lado, .notes > .side, .mail-folders, .ai-side, .ar-side, .ag-side, .bn-side, .lv-lado, .mz-side, .tl-lado, .gf-drawer, .gb-lado, .mu-nav, .cd-side, .fxq-lado, .gm-lado', 130, 'direita'],
   ['lista', '.notes > .side + div, .mail-cols > :nth-child(2), .bn-list, .tm > .tm-rail + *, .rp-left', 200, 'direita'],
   ['paginas', '.pdf-lado, .ap-minis', 140, 'direita'],
   ['navegacao', '.dc-nav', 160, 'direita'],
-  ['painel', '.es-dock, .gb-painel, .gf-bag, .pl-lado, .dc-lado, .pdf-painel, .ar-fio', 220, 'esquerda'],
+  ['painel', '.es-dock, .gb-painel, .gf-bag, .pl-lado, .dc-lado, .pdf-painel, .ar-fio, .gm-det', 220, 'esquerda'],
 ];
 const TODAS = TABELA.map((t) => t[1]).join(', ');
 

@@ -166,6 +166,9 @@ export async function escolherNoAcervo({ filtros = [], varios = false, pasta = f
         const l = lista.children, col = S.vista === 'grid' && l.length > 1 ? Math.max(1, [...l].findIndex((n) => n.offsetTop !== l[0].offsetTop) === -1 ? l.length : [...l].findIndex((n) => n.offsetTop !== l[0].offsetTop)) : 1;
         const k = C.andar(S.i, S.itens.length, e.key, col);
         if (k >= 0) { marcar(k); l[k].scrollIntoView({ block: 'nearest' }); }
+      } else if (e.key === ' ' && S.itens[S.i] && !e.metaKey && !e.ctrlKey && !e.altKey) { // espiar antes de escolher
+        e.preventDefault(); e.stopPropagation();
+        if (!e.repeat) import('./rapida.js').then((m) => m.rapida(S.itens, S.i, { aoPassar: (x) => { const k = S.itens.indexOf(x); marcar(k); lista.children[k]?.scrollIntoView({ block: 'nearest' }); } }));
       } else if (e.key === 'Enter') { e.preventDefault(); const x = S.itens[S.i]; if (x?.is_dir && !pasta) ir(x.path); else confirmar(); }
       else if (e.key.length === 1 && e.key !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey) { // digitar o nome leva ao arquivo
         const agora = Date.now(); S.letras = agora - S.hora < 800 ? S.letras + e.key : e.key; S.hora = agora;

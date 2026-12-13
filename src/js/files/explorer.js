@@ -9,6 +9,7 @@ import { fileIconSvg, fileTypeLabel, iconeGrande } from './icons.js';
 import { iconBtn } from '../icons.js';
 import * as A from './arquivos.js';
 import * as E from './entregar.js';
+import { andar } from './escolher-core.js';
 import { LUGAR } from './lugares.js';
 import { semSufixo } from '../settings/arquivos-core.js';
 
@@ -332,9 +333,21 @@ export async function mount(root, ctx) {
 
   ctx.getText = async () => (S.sel && !S.sel.is_dir && !S.sel.cloud && ['markdown', 'texto', 'html'].includes(S.sel.kind) ? invoke('fs_read_text', { path: S.sel.path, maxBytes: 400000 }) : S.entries.map((e) => e.name).join('\n'));
 
+  // setas escolhem, Espaço mostra sem abrir (as setas continuam valendo lá dentro) e Enter abre
+  const escolherItem = (e) => { S.sel = e; paint(); showPreview(); listBox.querySelector('.row-sel')?.scrollIntoView({ block: 'nearest' }); };
+  function navegar(e) {
+    const l = sorted(), i = S.sel ? l.findIndex((x) => x.path === S.sel.path) : -1;
+    if (e.key === ' ') {
+      if (i < 0 || S.sel.cloud) return;
+      e.preventDefault(); if (!e.repeat) A.rapida(l.filter((x) => !x.cloud), l.filter((x) => !x.cloud).indexOf(l[i]), { abrir: open, aoPassar: escolherItem });
+    } else if (e.key === 'Enter' && i >= 0) { e.preventDefault(); open(l[i]); } else if (/^(Arrow|Home$|End$)/.test(e.key)) {
+      const its = [...listBox.querySelectorAll('.gi')], linha = its.findIndex((n) => n.offsetTop !== its[0].offsetTop), k = andar(i, l.length, e.key, its.length ? (linha < 0 ? its.length : linha) : 1);
+      if (k >= 0 && l[k]) { e.preventDefault(); escolherItem(l[k]); }
+    }
+  }
   const teclas = (e) => {
     if (wm.focusedWin()?.id !== ctx.win.id) return;
-    if (e.metaKey && e.altKey && e.code === 'KeyP') { e.preventDefault(); alternarCaminho(); } else if (e.key === ' ' && S.sel && !S.sel.cloud && !e.metaKey && !e.ctrlKey && !e.altKey && !document.querySelector('.veu') && !e.target.closest?.('input, textarea, select, button')) { e.preventDefault(); A.rapida([S.sel], 0, { abrir: open }); }
+    if (e.metaKey && e.altKey && e.code === 'KeyP') { e.preventDefault(); alternarCaminho(); } else if (!e.metaKey && !e.ctrlKey && !e.altKey && !document.querySelector('.veu, .menu') && !e.target.closest?.('input, textarea, select, button, [contenteditable]')) navegar(e);
   };
   // mudou algo na Mesa, na Lixeira ou aqui: relê a pasta (a seleção some se o item sumiu)
   const mudou = () => { if (S.path == null || isDbx()) return; load().then(() => { if (S.sel && !S.entries.some((x) => x.path === S.sel.path)) { S.sel = null; paint(); showPreview(); } }); };

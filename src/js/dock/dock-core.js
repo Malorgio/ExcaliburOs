@@ -20,7 +20,7 @@ export const CATEGORIAS = {
 export const APP_CATEGORIA = {
   apps: 'sis', browser: 'web', ai: 'ia', files: 'prod', notes: 'prod', code: 'dev', git: 'dev', camelot: 'prod',
   library: 'leit', reader: 'leit', office: 'prod', editor: 'prod', studio: 'cria', typeface: 'cria', mosaic: 'cria',
-  cloud: 'web', fluxo: 'prod', agenda: 'prod', expenses: 'prod', mail: 'com', chat: 'com', meet: 'com', rede: 'web', usb: 'seg',
+  cloud: 'web', fluxo: 'prod', grafo: 'prod', agenda: 'prod', expenses: 'prod', mail: 'com', chat: 'com', meet: 'com', rede: 'web', usb: 'seg',
   vault: 'seg', privacy: 'seg', settings: 'sis', trash: 'sis', help: 'sis', torrents: 'web', player: 'lazer', chess: 'lazer',
 };
 export const TILE_COLORS_APP = Object.fromEntries(Object.entries(APP_CATEGORIA).map(([a, c]) => [a, CATEGORIAS[c][1]]));

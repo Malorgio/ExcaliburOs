@@ -56,6 +56,8 @@ const I = {
   rede: '<circle cx="12" cy="6" r="2.4"/><circle cx="6" cy="17.8" r="2.4"/><circle cx="18" cy="17.8" r="2.4"/><path d="M10.9 8.2L7.1 15.6M13.1 8.2l3.8 7.4"/>',
   // Guia: ponto de interrogação num círculo
   help: '<circle cx="12" cy="12" r="8.2"/><path d="M9.7 9.7a2.3 2.3 0 1 1 3.4 2c-.7.4-1.1.9-1.1 1.6"/><path d="M12 16.2h.01"/>',
+  // Grafo: um ponto grande com ramos de tamanhos diferentes (≠ Rede, que é o triângulo de três aparelhos)
+  grafo: '<circle cx="10.5" cy="12.5" r="3.2"/><circle cx="18.6" cy="6" r="1.9"/><circle cx="5" cy="5.2" r="1.5"/><circle cx="18.4" cy="17.6" r="1.5"/><circle cx="6" cy="19.4" r="1.5"/><path d="M13 10.5l4.1-3.3M8.8 9.8L5.9 6.5M13.4 13.9l3.6 2.8M9 15.3l-2.2 2.8"/>',
   fluxo: '<rect x="4" y="4.5" width="16" height="15" rx="3.5"/><path d="M8.4 8.5v7M12 8.5v3.8M15.6 8.5v5.4"/>',
 };
 
@@ -83,6 +85,7 @@ export const APPS = {
   mosaic: app('Mosaico', 'mosaic', () => import('../workspace/mosaico.js'), [1100, 740], { group: 2 }),
   cloud: app('Nuvem', 'cloud', () => import('../files/nuvem.js'), [760, 640], { group: 2, dock: false }),
   fluxo: app('Fluxo', 'fluxo', () => import('../workspace/fluxo.js'), [1100, 680], { group: 2 }),
+  grafo: app('Grafo', 'grafo', () => import('../workspace/grafo.js'), [1120, 720], { group: 2, dock: false }),
   agenda: app('Agenda', 'agenda', () => import('../workspace/agenda.js'), [1100, 720], { group: 2 }),
   chess: app('Xadrez', 'chess', () => import('../games/xadrez.js'), [1160, 760], { group: 2 }),
   expenses: app('Controle', 'expenses', () => import('../workspace/controle.js'), [1000, 720], { group: 2 }),
@@ -107,7 +110,7 @@ export function retirar(ids) {
 
 /** CSS de cada app, carregado só quando o app abre (Leveza em Primeiro Lugar; decisão #60). Caminhos relativos a styles/. */
 export const APP_CSS = {
-  agenda: ['apps/agenda'], ai: ['apps/ai'], camelot: ['apps/camelot'], apps: ['apps/apps'], chat: ['apps/chat'], rede: ['apps/rede'], usb: ['apps/usb'], cloud: ['apps/cloud'], expenses: ['apps/expenses'], files: ['apps/files'], fluxo: ['apps/fluxo'], git: ['apps/git'], library: ['apps/library'], mail: ['apps/mail'], meet: ['apps/meet'], mosaic: ['apps/mosaic'], notes: ['apps/notes'], office: ['apps/office', 'folha'], reader: ['apps/reader'], settings: ['apps/settings'], help: ['apps/guia'],
+  agenda: ['apps/agenda'], ai: ['apps/ai'], camelot: ['apps/camelot'], apps: ['apps/apps'], chat: ['apps/chat'], rede: ['apps/rede'], usb: ['apps/usb'], cloud: ['apps/cloud'], expenses: ['apps/expenses'], files: ['apps/files'], fluxo: ['apps/fluxo'], grafo: ['apps/grafo'], git: ['apps/git'], library: ['apps/library'], mail: ['apps/mail'], meet: ['apps/meet'], mosaic: ['apps/mosaic'], notes: ['apps/notes'], office: ['apps/office', 'folha'], reader: ['apps/reader'], settings: ['apps/settings'], help: ['apps/guia'],
   player: ['taliesin'], vault: ['bainha'], studio: ['studio'], browser: ['apps/browser'],
 };
 

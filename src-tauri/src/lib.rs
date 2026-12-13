@@ -40,6 +40,7 @@ mod weather;
 mod sysmenu;
 mod repos;
 mod code;
+mod olhar;
 mod operador;
 mod operador_verbas;
 mod estoque;
@@ -53,6 +54,7 @@ mod foto;
 mod fluxo;
 mod fluxo_rede;
 mod grafo;
+mod grafo_mapa;
 mod hub;
 mod fonte;
 mod fonte_local;
@@ -306,6 +308,8 @@ pub fn run() {
             notes::notes_graph,
             notes::vault_path,
             grafo::grafo_vizinhos,
+            grafo_mapa::grafo_mapa,
+            olhar::olhar_imagem,
             arvore::acesso_estado,
             arvore::acesso_definir,
             arvore::acesso_compartilhar,

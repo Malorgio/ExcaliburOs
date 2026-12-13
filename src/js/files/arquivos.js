@@ -1,6 +1,6 @@
 // Operações de arquivo comuns à Mesa e ao Acervo (decisão #220): arrastar, área de transferência, desfazer, Lixeira,
-// receber arquivos de fora, informações e visualização rápida. Item = { path, name, is_dir, size, modified }.
-import { invoke, arquivoSrc, midiaSrc } from '../api.js';
+// receber arquivos de fora e informações. Item = { path, name, is_dir, size, modified }.
+import { invoke, arquivoSrc } from '../api.js';
 import { el, toast, errMsg, confirmBox, fmtBytes, usarCss, abrirModal, fecharModal } from '../util.js';
 import { fileCategory, fileTypeLabel, iconeGrande } from './icons.js';
 
@@ -206,42 +206,5 @@ export async function informacoes(item) {
   } catch (e) { tam.textContent = errMsg(e); }
 }
 
-/** Visualização rápida, como a do Finder: Espaço ou Esc fecha, setas passam pelos itens. */
-export async function rapida(itens, i = 0, { abrir } = {}) {
-  if (!itens.length) return;
-  await usarCss('sob-demanda/rapida');
-  usarCss('sob-demanda/icones-grandes');
-  const titulo = el('strong', { class: 'rq-nome' }), palco = el('div', { class: 'rq-palco' });
-  let vez = 0, soltar = null;
-  const limpar = () => { palco.querySelectorAll('video, audio').forEach((m) => { m.pause(); m.removeAttribute('src'); m.load(); }); soltar?.(); soltar = null; palco.replaceChildren(); };
-  const fechar = () => { vez++; limpar(); fecharModal(veu); };
-  const mostrar = async () => {
-    const it = itens[i], eu = ++vez, c = fileCategory(it);
-    limpar(); titulo.textContent = it.name;
-    const por = (n) => { if (eu === vez) palco.replaceChildren(n); };
-    const ficha = (nota) => el('div', { class: 'rq-ficha' }, iconeGrande(it, el), el('span', { text: fileTypeLabel(it) + (it.is_dir ? '' : ` · ${fmtBytes(it.size)}`) }), nota ? el('span', { class: 'muted', text: nota }) : null);
-    por(ficha());
-    try {
-      if (c === 'imagem') { const g = el('img', { alt: it.name, src: await arquivoSrc(it.path), onload: () => por(g), onerror: () => por(ficha('Esta imagem não abre aqui.')) }); }
-      else if (c === 'video' || c === 'audio') {
-        const r = await invoke('tl_asset', { path: it.path });
-        por(el(c, { controls: true, autoplay: true, src: midiaSrc(typeof r === 'string' ? r : it.path), onerror: () => por(ficha('Abra no Taliesin para reproduzir.')) }));
-      } else if (it.is_dir) {
-        const l = await invoke('fs_list', { path: it.path, showHidden: false });
-        por(el('div', { class: 'rq-pasta' }, ...(l.length ? l.slice(0, 200).map((x) => el('div', { text: x.name + (x.is_dir ? '/' : '') })) : [el('div', { class: 'muted', text: 'Pasta vazia' })])));
-      } else { const t = await textoDe(it, 200000); if (t != null) por(el('pre', { text: t.slice(0, 200000) || 'Arquivo vazio' })); }
-    } catch (e) { por(ficha(errMsg(e))); }
-  };
-  const passar = (d) => { if (itens.length > 1) { i = (i + d + itens.length) % itens.length; mostrar(); } };
-  const veu = el('div', { class: 'veu rq-veu', onclick: (e) => { if (e.target === veu) fechar(); } },
-    el('div', { class: 'rq-caixa', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Visualização rápida' },
-      el('div', { class: 'rq-barra' }, el('button', { class: 'btn', text: 'Fechar', onclick: fechar }), titulo,
-        abrir ? el('button', { class: 'btn primary', text: 'Abrir', onclick: () => { const it = itens[i]; fechar(); abrir(it); } }) : null), palco));
-  veu.addEventListener('keydown', (e) => {
-    if (e.key === ' ' && !e.target.closest('video, audio')) { e.preventDefault(); e.stopPropagation(); fechar(); }
-    else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { if (itens.length > 1) { e.preventDefault(); passar(1); } }
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { if (itens.length > 1) { e.preventDefault(); passar(-1); } }
-  });
-  abrirModal(veu, { aoEsc: fechar });
-  mostrar();
-}
+/** Visualização rápida, como a do Finder (rapida.js, carregado no primeiro uso). */
+export const rapida = async (...a) => (await import('./rapida.js')).rapida(...a);
