@@ -54,20 +54,20 @@ fn visible(e: &walkdir::DirEntry) -> bool {
     e.depth() == 0 || !e.file_name().to_string_lossy().starts_with('.')
 }
 
-fn rel_of(p: &Path) -> String {
+pub(crate) fn rel_of(p: &Path) -> String {
     p.strip_prefix(vault_dir()).unwrap_or(p).to_string_lossy().replace('\\', "/")
 }
 
-fn tags_of(text: &str) -> Vec<String> {
+pub(crate) fn tags_of(text: &str) -> Vec<String> {
     let set: BTreeSet<String> = TAG.captures_iter(text).map(|c| c[1].to_string()).collect();
     set.into_iter().collect()
 }
 
-fn links_of(text: &str) -> Vec<String> {
+pub(crate) fn links_of(text: &str) -> Vec<String> {
     WIKILINK.captures_iter(text).map(|c| c[1].trim().to_string()).collect()
 }
 
-fn all_notes() -> Vec<(PathBuf, String)> {
+pub(crate) fn all_notes() -> Vec<(PathBuf, String)> {
     WalkDir::new(vault_dir())
         .into_iter()
         .filter_entry(visible)
@@ -80,7 +80,7 @@ fn all_notes() -> Vec<(PathBuf, String)> {
         .collect()
 }
 
-fn stem(p: &Path) -> String {
+pub(crate) fn stem(p: &Path) -> String {
     p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default()
 }
 

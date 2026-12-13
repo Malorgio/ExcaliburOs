@@ -51,6 +51,7 @@ mod mesa;
 mod foto;
 mod fluxo;
 mod fluxo_rede;
+mod grafo;
 mod hub;
 mod fonte;
 mod fonte_local;
@@ -303,6 +304,7 @@ pub fn run() {
             notes::notes_names,
             notes::notes_graph,
             notes::vault_path,
+            grafo::grafo_vizinhos,
             arvore::acesso_estado,
             arvore::acesso_definir,
             arvore::acesso_compartilhar,

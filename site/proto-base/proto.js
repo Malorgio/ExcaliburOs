@@ -104,6 +104,15 @@ const M = {
     notes.forEach((n, i) => { for (const m of (n.body || '').matchAll(/\[\[([^\]|]+)/g)) { const j = notes.findIndex((x) => x.name.toLowerCase() === m[1].trim().toLowerCase()); if (j >= 0 && j !== i) { edges.push([i, j]); nodes[i].links++; nodes[j].links++; } } });
     return { nodes, edges };
   },
+  grafo_vizinhos: (a) => {
+    const n = notes.find((x) => x.path === a.path), nome = n ? n.name : a.pessoa, texto = (n?.body || '').toLowerCase(), eu = nome.toLowerCase(), itens = [], curto = eu.split(' ').pop();
+    const por = (tipo, titulo, motivo, x = {}) => itens.push({ tipo, titulo, motivo, id: 0, path: '', detalhe: '', quadro: 0, ...x });
+    for (const o of notes) { if (o === n) continue; const daqui = texto.includes(`[[${o.name.toLowerCase()}`), la = (o.body || '').toLowerCase().includes(n ? `[[${eu}` : eu); if (daqui || la) por('nota', o.name, daqui && la ? 'Uma cita a outra' : daqui ? 'Citada nesta nota' : n ? 'Liga para esta nota' : 'Cita esta pessoa', { path: o.path }); }
+    for (const e of events) if (e.title.toLowerCase().includes(eu) || (curto.length > 4 && e.title.toLowerCase().includes(curto))) por('evento', e.title, `Cita “${nome}”`, { id: e.id, detalhe: e.start });
+    for (const l of board.lists) for (const c of l.cards) if (texto.includes(c.title.toLowerCase()) || c.title.toLowerCase().includes(eu)) por('cartao', c.title, 'Citado nesta nota', { id: c.id, quadro: 1, detalhe: `${board.title} › ${l.title}` });
+    for (const f of files) if (!f[1] && f[0].toLowerCase().includes(eu)) por('arquivo', f[0], 'O nome do arquivo cita esta nota', { path: `${HOME}/Documents/${f[0]}` });
+    return { nome, itens, mais: {}, parcial: false };
+  },
   notes_read: (a) => (notes.find((n) => n.path === a.path) || {}).body || '',
   notes_write: (a) => { let n = notes.find((x) => x.path === a.path); if (!n) { n = { path: a.path, name: a.path.split('/').pop().replace(/\.md$/, ''), folder: a.path.includes('/') ? a.path.split('/')[0] : '', tags: [], modified: now }; notes.push(n); } n.body = a.content ?? a.text ?? ''; n.modified = Math.floor(Date.now() / 1000); n.tags = [...new Set((n.body.match(/#([\wÀ-ú]+)/g) || []).map((x) => x.slice(1)))]; return null; },
   notes_create: (a) => { const name = a?.name || 'Nova nota', path = (a?.folder ? a.folder + '/' : '') + name + '.md'; notes.push({ path, name, folder: a?.folder || '', tags: [], modified: Math.floor(Date.now() / 1000), body: `# ${name}\n\n` }); return path; },
@@ -152,7 +161,7 @@ const M = {
   fluxo_card_move: (a) => { const f = findCard(a.id); if (!f) return null; f.l.cards.splice(f.i, 1); const t = board.lists.find((l) => l.id === a.toList); t.cards.splice(Math.min(a.index ?? t.cards.length, t.cards.length), 0, f.c); return null; },
   fluxo_card_create: (a) => { const c = C(a.title, [], [1]); board.lists.find((l) => l.id === a.list).cards.push(c); return c.id; },
   fluxo_card_update: (a) => { const f = findCard(a.id); if (f) Object.assign(f.c, Object.fromEntries(Object.entries(a.patch || {}).filter(([, v]) => v != null))); return null; },
-  fluxo_card_get: (a) => { const f = findCard(a.id); return { card: { ...f.c, notes: f.c.notes || 'Formatos 1:1 e 9:16. Usar a paleta aprovada e a tipografia da campanha.' }, board: 1, list: f.l.id, list_title: f.l.title, archived: false, checklists: f.c.check_total ? [{ id: 1, title: 'Entregas', items: Array.from({ length: f.c.check_total }, (_, i) => ({ id: i + 1, text: ['Rascunho', 'Revisão interna', 'Ajustes', 'Aprovação do cliente', 'Exportar formatos', 'Publicar', 'Medir resultado', 'Arquivar'][i % 8], done: i < f.c.check_done })) }] : [], comments_list: [{ id: 1, author: 'Rafael Lima', text: 'Subi as versões novas, dá uma olhada?', ts: now - H }], attachments_list: [], activity: [{ author: 'Ana Ribeiro', text: 'criou este cartão', ts: now - D }] }; },
+  fluxo_card_get: (a) => { const f = findCard(a.id); return { ...f.c, notes: f.c.notes || 'Formatos 1:1 e 9:16. Usar a paleta aprovada e a tipografia da campanha.', board: 1, list: f.l.id, list_title: f.l.title, archived: false, checklists: f.c.check_total ? [{ id: 1, title: 'Entregas', items: Array.from({ length: f.c.check_total }, (_, i) => ({ id: i + 1, text: ['Rascunho', 'Revisão interna', 'Ajustes', 'Aprovação do cliente', 'Exportar formatos', 'Publicar', 'Medir resultado', 'Arquivar'][i % 8], done: i < f.c.check_done })) }] : [], comments_list: [{ id: 1, author: 'Rafael Lima', text: 'Subi as versões novas, dá uma olhada?', ts: now - H }], attachments_list: [], activity: [{ author: 'Ana Ribeiro', text: 'criou este cartão', ts: now - D }] }; },
   // Cofre
   bainha_status: () => ({ existe: true, aberta: false, pede_secret_key: false, cofre_antigo: false }), bainha_prefs: () => ({ bloqueio_min: 5, area_seg: 30, bloqueioMin: 5, areaSeg: 30 }),
   // Livreiro

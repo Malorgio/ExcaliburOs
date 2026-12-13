@@ -171,7 +171,7 @@ export function init({ openSettings, openSearch, lock }) {
   import('./missao-core.js').then(({ teclaDupla }) => {
     const duplo = teclaDupla(['Control', 'Meta']);
     addEventListener('keydown', (e) => { duplo('down', e.key, e.timeStamp, e.repeat); }, true);
-    addEventListener('keyup', (e) => { if (duplo('up', e.key, e.timeStamp) && !document.body.classList.contains('locked')) painel().then((m) => m.alternar(api)); }, true);
+    addEventListener('keyup', (e) => { if (duplo('up', e.key, e.timeStamp) && !document.body.matches('.locked, .visao')) painel().then((m) => m.alternar(api)); }, true);
     addEventListener('blur', () => duplo('down', '', 0));
   });
   document.addEventListener('exc-settings', tick);

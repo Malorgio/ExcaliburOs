@@ -173,9 +173,17 @@ export async function mount(root, ctx) {
     else if (k === 'ArrowRight') go(1);
   });
 
-  inst = { reload: load };
-  await load();
+  /** Vindo do grafo das Notas: vai ao dia e, se houver `evento`, abre esse compromisso. */
+  async function irPara({ evento, quando }) {
+    if (quando) { const d = startOfDay(parse(quando)); if (!Number.isNaN(+d)) { S.cursor = d; S.mini = new Date(d); } }
+    await load();
+    const o = evento && (S.occs.find((x) => x.id === evento && x.occ_start === quando) || S.occs.find((x) => x.id === evento));
+    if (o) editEvent(o);
+  }
+  inst = { reload: load, irPara };
   box.focus();
+  const p = ctx.payload;
+  await (p?.evento || p?.quando ? irPara(p) : load());
 }
-export function onOpen() { inst?.reload(); }
+export function onOpen(opts) { const p = opts?.payload; if (p?.evento || p?.quando) inst?.irPara(p); else inst?.reload(); }
 export function unmount() { inst = null; }

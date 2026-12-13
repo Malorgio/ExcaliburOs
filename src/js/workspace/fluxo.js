@@ -767,7 +767,7 @@ export async function mount(root, ctx) {
     ] },
   ];
 
-  reloadFn = () => loadBoards();
+  reloadFn = async (p) => { if (!p?.quadro) return loadBoards(); await loadBoards(p.quadro); if (p.cartao && S.board?.id === p.quadro) await openCard(p.cartao).catch((e) => { S.open = null; toast(errMsg(e), true); }); return undefined; };
   let wasFocused = true;
   const onChange = () => {
     const now = wm.focusedWin()?.ctx === ctx;
@@ -794,13 +794,13 @@ export async function mount(root, ctx) {
   };
   dono = ctx;
   try { unl = await listen('arauto', aoAviso); } catch { /* sem eventos (prévia) */ }
-  await loadBoards();
+  await reloadFn(ctx.payload);
   await ligarRede();
   if (!vivo) invoke('ar_net_stop', { owner: 'fluxo' }).catch(() => {}); // fechou enquanto ligava
 }
 
 let reloadFn = null, parar = null, dono = null;
 // voltar ao Fluxo pelo Dock/Merlim recarrega os quadros (podem ter mudado por outro caminho)
-export function onOpen() { reloadFn?.(); }
+export function onOpen(opts) { reloadFn?.(opts?.payload)?.catch?.(() => {}); }
 // `ctx` evita que o unmount atrasado de uma janela já fechada desmonte uma nova
 export function unmount(ctx) { if (dono && ctx && dono !== ctx) return; reloadFn = null; parar?.(); parar = null; dono = null; }

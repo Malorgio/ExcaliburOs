@@ -4,6 +4,7 @@
 #windows.visao { pointer-events: auto; }
 #windows.visao .win { transform-origin: 0 0; transition: transform .24s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
 #windows .win.na-visao.arrastando { transition: none; z-index: 99990 !important; }
+body.visao :is(#menubar, #notch) { visibility: hidden; } /* a Albion sai de cena (#240); escondida assim, também sai do Tab */
 #visao { position: fixed; inset: 0; top: var(--menubar-h); z-index: 99990; outline: none; }
 .mesas { position: absolute; top: 14px; left: 0; right: 0; display: flex; justify-content: center; align-items: flex-start; gap: 14px; }
 .mesa-item { position: relative; }

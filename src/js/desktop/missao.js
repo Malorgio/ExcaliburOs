@@ -125,6 +125,8 @@ export async function abrir() {
   raiz.addEventListener('pointerdown', (e) => { if (e.target === raiz || e.target === vazio) fechar(); });
   document.body.append(raiz);
   layer.classList.add('visao');
+  document.body.classList.add('visao'); // a Albion some enquanto a visão geral está aberta (#240)
+  if (document.getElementById('notch')) import('./notch.js').then((m) => m.fechar());
   document.getElementById('desktop')?.classList.add('visao'); // o desfoque cobre a tela toda (atrás da barra e da Dock lateral)
   aberto = { raiz, faixa, vazio, alvos: new Map() };
   desenharFaixa(); layout();
@@ -139,6 +141,7 @@ export function fechar(focoId = null) {
   removeEventListener('resize', a.rel);
   wm.list().forEach(limparJanela);
   layer.classList.remove('visao');
+  document.body.classList.remove('visao');
   document.getElementById('desktop')?.classList.remove('visao');
   a.raiz.remove();
   wm.popOverlay();

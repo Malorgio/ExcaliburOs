@@ -293,6 +293,50 @@ export async function run() {
     return '13 lugares; só leitura, fora da lista e estrutura recusados no Rust; notas, busca, script e Acervo na árvore';
   });
 
+  await step('Notas: grafo da nota aberta com Notas, Agenda, Fluxo, pessoas e arquivos, navegar, voltar e abrir no app (#239)', async () => {
+    const wm = await import('../windows/wm.js'), vault = await invoke('vault_path'), docs = vault.replace(/\/[^/]+$/, '');
+    const ymdL = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), dia = ymdL(new Date(Date.now() + 3 * 864e5));
+    await invoke('notes_write', { path: 'Órion.md', content: 'Com a Lúcia Grafo Prado. Ver [[Órion base]], [[Órion que falta]] e custos-orion-teste.csv' });
+    await invoke('notes_write', { path: 'Órion base.md', content: 'x' }); await invoke('notes_write', { path: 'Órion volta.md', content: 'de [[órion]]' });
+    await invoke('fs_write_text', { path: `${docs}/custos-orion-teste.csv`, content: 'a' });
+    const ev = await invoke('agenda_event_save', { event: { id: 0, title: 'Revisão do orion', start: dia + 'T10:00', end: dia + 'T11:00', all_day: false, location: '', notes: '', color: '', remind: -1, freq: '', until: '' } });
+    const pessoa = await invoke('person_save', { person: { id: 0, name: 'Lúcia Grafo Prado', phone: '', email: 'lucia.grafo@exemplo.com', npub: '', notes: '' } });
+    const quadro = await invoke('fluxo_board_create', { title: 'Quadro do grafo' }), lista = (await invoke('fluxo_board_get', { id: quadro })).lists[0].id;
+    const cartao = await invoke('fluxo_card_create', { list: lista, title: 'Logo do Órion' });
+    const fecha = (a) => wm.list().filter((x) => x.appId === a).forEach((x) => wm.close(x.id));
+    try {
+      const v = await invoke('grafo_vizinhos', { path: 'Órion.md' });
+      const tem = (tipo, titulo) => v.itens.find((i) => i.tipo === tipo && i.titulo === titulo);
+      assert(tem('nota', 'Órion base')?.path && tem('nota', 'Órion volta')?.motivo === 'Liga para esta nota' && tem('nota', 'Órion que falta')?.path === '', JSON.stringify(v.itens));
+      assert(tem('evento', 'Revisão do orion')?.detalhe === dia + 'T10:00' && tem('pessoa', 'Lúcia Grafo Prado') && tem('cartao', 'Logo do Órion')?.quadro === quadro && tem('arquivo', 'custos-orion-teste.csv'), JSON.stringify(v.itens));
+      await rejects(invoke('grafo_vizinhos', { path: '../fora.md' }), /não existe/);
+      fecha('notes'); await sleep(300); wm.open('notes', { query: 'open=' + encodeURIComponent('Órion.md') });
+      const w = await waitFor(() => focusedWin()?.dataset.app === 'notes' && focusedWin(), 4000, 'Notas');
+      await waitFor(() => w.querySelector('.ed-folha textarea')?.value.startsWith('Com a Lúcia'), 4000, 'nota aberta');
+      [...w.querySelectorAll('button[aria-label="Mais opções"]')].pop().click();
+      (await waitFor(() => [...document.querySelectorAll('.menu button, [role=menuitem]')].find((b) => b.textContent.trim() === 'Grafo'), 2000, 'Grafo no menu')).click();
+      const item = (t) => [...w.querySelectorAll('.gn-i')].find((b) => b.querySelector('b').textContent === t), centro = () => w.querySelector('.gn-meio b')?.textContent;
+      await waitFor(() => item('Logo do Órion') && centro() === 'Órion', 5000, 'grafo da nota');
+      const largo = w.querySelector('.gn-tela').clientWidth > 560, n = w.querySelectorAll('.gn-i').length;
+      assert(n === 7, `esperava 7 vizinhos: ${[...w.querySelectorAll('.gn-i')].map((b) => b.innerText.replace(/\n/g, ' | ')).join(' / ')}`);
+      assert(!largo || w.querySelectorAll('.gn-linhas path').length === n, `linhas: ${w.querySelectorAll('.gn-linhas path').length} de ${n}`);
+      item('Lúcia Grafo Prado').click(); await waitFor(() => centro() === 'Lúcia Grafo Prado' && item('Órion'), 4000, 'grafo da pessoa');
+      w.querySelector('.gn-meio .btn').click(); await waitFor(() => centro() === 'Órion', 4000, 'voltar');
+      item('Órion base').click(); await waitFor(() => centro() === 'Órion base' && item('Órion') && /Órion base/.test(w.querySelector('.ed-bar .grow').textContent), 4000, 'a nota vizinha vira o centro e abre');
+      w.querySelector('.gn-meio .btn').click(); await waitFor(() => item('Revisão do orion'), 4000, 'de volta');
+      item('Revisão do orion').click(); const dlg = await waitFor(() => document.querySelector('.ag-dialog'), 5000, 'compromisso aberto na Agenda');
+      assert(dlg.querySelector('input').value === 'Revisão do orion' && dlg.querySelector('input[type=date]').value === dia, 'compromisso errado');
+      dlg.parentElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); fecha('agenda');
+      item('Logo do Órion').click(); await waitFor(() => /Logo do Órion/.test(document.querySelector('.fx-back-wrap')?.textContent + (document.querySelector('.fx-back-wrap textarea, .fx-back-wrap input')?.value || '')), 6000, 'cartão aberto no Fluxo'); fecha('fluxo');
+      w.querySelector('[data-grafo="todas"]').click(); await waitFor(() => w.querySelector('.gn-tela canvas'), 3000, 'todas as notas');
+      w.querySelector('.graph').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); assert(w.querySelector('.graph').hidden, 'Esc fecha o grafo');
+      return `${n} vizinhos de 5 lugares${largo ? ', com linhas' : ', em lista'}; pessoa, nota, Voltar, Agenda e Fluxo ok`;
+    } finally {
+      fecha('notes'); await invoke('agenda_event_delete', { id: ev }); await invoke('person_delete', { id: pessoa }); await invoke('fluxo_board_delete', { id: quadro });
+      for (const p of ['Órion.md', 'Órion base.md', 'Órion volta.md']) await invoke('notes_delete', { path: p }); await invoke('fs_trash', { path: `${docs}/custos-orion-teste.csv` });
+    }
+  });
+
   await step('Banco local: conversas, histórico, favoritos', async () => {
     const conv = await invoke('conv_new', { title: 'Teste' });
     const cl = await invoke('conv_list');
@@ -3091,7 +3135,7 @@ export async function runUi() {
     assert(wm.espacos().atual === base && !notas.el.classList.contains('outra-mesa') && lixo.el.classList.contains('outra-mesa'), '⌃⌥← não voltou');
     tecla('ArrowUp'); await sleep(400);
     const visao = document.getElementById('visao');
-    assert(visao, 'visão geral não abriu');
+    assert(visao, 'visão geral não abriu'); assert(getComputedStyle(document.getElementById('menubar')).visibility === 'hidden', 'a Albion deveria sumir na visão geral (#240)');
     assert(visao.querySelectorAll('.mesa').length === 2, 'faixa deveria mostrar 2 mesas');
     const alvos = [...visao.querySelectorAll('.visao-alvo')].map((b) => b.getBoundingClientRect());
     const vis = wm.list().filter((w) => w.state !== 'min' && w.espaco === base).length;
@@ -3108,7 +3152,7 @@ export async function runUi() {
     alvoNotas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 10, clientY: 10 }));
     dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, clientX: 10, clientY: 10 }));
     await sleep(150);
-    assert(!document.getElementById('visao') && !wm.overlayActive(), 'clicar numa janela deveria fechar a visão geral');
+    assert(!document.getElementById('visao') && !wm.overlayActive(), 'clicar numa janela deveria fechar a visão geral'); assert(getComputedStyle(document.getElementById('menubar')).visibility === 'visible', 'a Albion deveria voltar');
     assert(wm.focusedWin() === notas && notas.el.style.transform === '', 'janela clicada deveria ficar em foco e no tamanho normal');
     // decisão #131: Shift duas vezes abre; dentro dela → sem modificador troca de mesa; Esc fecha; botão da Dock abre e fecha
     const shift = (tipo) => dispatchEvent(new KeyboardEvent(tipo, { key: 'Shift', shiftKey: tipo === 'keydown', bubbles: true }));

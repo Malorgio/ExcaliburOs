@@ -16,7 +16,7 @@ const V = {
   imagem: '<rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M5 17l4.5-3.8 3 2.3 3-3L20 16"/>',
   mais: '<circle cx="12" cy="5.5" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="12" cy="18.5" r=".9"/>',
   seta: '<path d="M8 10.5l4 4 4-4"/>',
-  biu: '<path d="M3.5 7h2.6a2.2 2.2 0 0 1 0 4.6H3.5zM3.5 11.6h3a2.5 2.5 0 0 1 0 5h-3z" stroke-width="2.1"/><path d="M12.6 7l-1.6 9.6"/><path d="M15.5 7v5.6a2.5 2.5 0 0 0 5 0V7M15 19h6"/>',
+  biu: '<path d="M6.8 15.5L12 4.5l5.2 11M8.6 11.8h6.8M5.5 19.5h13"/>', // A sublinhado: um traço só, no peso dos vizinhos
   numeros: '<path d="M6 18.5v-7M10 18.5v-13M14 18.5v-9M18 18.5v-5"/>',
   sumario: '<path d="M8 6.5h11.5M11 12h8.5M11 17.5h8.5"/><circle cx="4.8" cy="6.5" r=".9"/><circle cx="7.6" cy="12" r=".9"/><circle cx="7.6" cy="17.5" r=".9"/>',
   volta: '<path d="M10 6.5L4.5 11.5 10 16.5v-3.2c5 0 7.8 1.3 9.5 4.2 0-5.3-3.5-8.3-9.5-8.3z"/>',

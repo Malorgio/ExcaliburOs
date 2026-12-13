@@ -356,3 +356,8 @@ Auditoria e tokens em `docs/design/AUDITORIA-UI-2026-12.md` (aprovada pelo Felip
 - **Evidência**: testes em `arvore.rs` (modos, pasta mais específica, arquivo solto, atalho, configuração nova/antiga/estragada, estrutura fixa), caixa de areia dos scripts rodada de verdade com `sandbox-exec`, primeira abertura nova e antiga com HOME temporário, e etapa do autoteste no app real.
 - **Não verificado**: as janelas do sistema (confirmar ampliação, escolher pasta, abrir arquivo e salvar como) com clique de verdade; Windows e Linux, onde a regra é a mesma mas a caixa de areia dos scripts não existe.
 - **Autoteste completo** (2026-12-13): 149 etapas certas e 2 falhas, nenhuma da árvore. Albion (toques de 40 ms, com uma compilação rodando ao mesmo tempo) e Taliesin (a etapa dependia de uma janela aberta antes) passaram repetidas à parte, a segunda depois de corrigida.
+
+## Grafo da nota e Albion na Visão geral (2026-12-13, #239 e #240)
+- **Feito**: grafo da nota aberta, abertura direta de um compromisso na Agenda e de um cartão no Fluxo, Albion escondida na Visão geral, ícone novo da formatação, demonstração do site sem os erros do console.
+- **Evidência**: testes em `grafo.rs` e `tests/js/grafo-nota.test.mjs`; etapas do autoteste no app real, rodadas à parte (Notas e Visão geral); claro, escuro, largo e estreito vistos na demonstração.
+- **Não verificado**: tempo com milhares de notas ou uma pasta pessoal muito cheia; o autoteste completo não foi refeito depois destas mudanças (a rodada inteira anterior é a da árvore, #238).

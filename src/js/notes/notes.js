@@ -8,6 +8,7 @@ import { popMenu } from '../desktop/menu.js';
 import { icon, iconBtn } from '../icons.js';
 import { aplicar, barraFormatar, painelInfo, iconeBiu, iconeMais } from './barra.js';
 import { colorir, alternarTarefa } from './formatar.js';
+import { grafoNota } from './grafo-nota.js';
 
 let inst = null;
 
@@ -45,7 +46,7 @@ export async function mount(root, ctx) {
       { label: 'Exportar como', disabled: sem, items: sem ? undefined : exportMenuItems(() => ({ md: area.value, title: titleEl.textContent })) },
       { label: 'Enviar para…', disabled: sem, action: () => share({ from: 'notes', title: titleEl.textContent, text: area.value }) },
       { label: 'Perguntar à Nova', disabled: sem, action: () => ctx.openApp('ai', { payload: { context: { label: 'Nota: ' + titleEl.textContent, text: area.value } } }) },
-      'sep', { label: 'Grafo das notas', action: toggleGraph }, 'sep', { label: 'Mover para a Lixeira…', disabled: sem, action: removeNote },
+      'sep', { label: 'Grafo', action: toggleGraph }, 'sep', { label: 'Mover para a Lixeira…', disabled: sem, action: removeNote },
     ]);
   } }, iconeMais());
   const bar = el('div', { class: 'ed-bar' }, titleEl, btnFav, btnMode,
@@ -218,17 +219,37 @@ export async function mount(root, ctx) {
   }, true); // antes do Enter que continua listas
   area.addEventListener('blur', () => setTimeout(closeAc, 150));
 
-  // ---------- grafo em <canvas>
-  let raf = 0;
-  async function toggleGraph() {
-    if (!graphBox.hidden) { graphBox.hidden = true; cancelAnimationFrame(raf); mostrarBarra(); return; }
-    const g = await invoke('notes_graph');
-    clear(graphBox); graphBox.hidden = false; mostrarBarra();
-    const canvas = el('canvas'); graphBox.append(canvas);
-    drawGraph(canvas, g);
+  // ---------- grafo: o da nota aberta (#239) ou o de todas, em <canvas>
+  let raf = 0, qual = 'nota';
+  const grafo = grafoNota({
+    centrar: async (p) => { if (p !== S.current) { await open(p); mostrarGrafo(); } else await save(); },
+    nota: async (i) => { if (await confirmBox(`Criar a nota “${i.titulo}”?`, { ok: 'Criar' })) openByName(i.titulo); },
+    evento: (i) => ctx.openApp('agenda', { payload: { evento: i.id, quando: i.detalhe } }), lembrete: (i) => ctx.openApp('agenda', { payload: { quando: i.detalhe } }),
+    cartao: (i) => ctx.openApp('fluxo', { payload: { quadro: i.quadro, cartao: i.id } }), arquivo: (i) => ctx.openFile(i.path),
+  });
+  const abaGrafo = (k, nome) => el('button', { type: 'button', 'data-grafo': k, text: nome, onclick: () => pintarGrafo(k) });
+  const abasGrafo = el('div', { class: 'seg gn-abas', role: 'group', 'aria-label': 'O que o grafo mostra' }, abaGrafo('nota', 'Esta nota'), abaGrafo('todas', 'Todas'));
+  const telaGrafo = el('div', { class: 'gn-tela' });
+  graphBox.append(el('div', { class: 'gn-topo' }, abasGrafo, el('button', { class: 'btn', type: 'button', text: 'Fechar', title: 'Fechar o grafo (Esc)', onclick: () => toggleGraph() })), telaGrafo);
+  graphBox.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); toggleGraph(); } });
+  function mostrarGrafo() { graphBox.hidden = false; mostrarBarra(); info.fechar(); }
+  function toggleGraph() {
+    if (!graphBox.hidden) { graphBox.hidden = true; cancelAnimationFrame(raf); grafo.parar(); mostrarBarra(); return undefined; }
+    return pintarGrafo(S.current ? qual : 'todas');
+  }
+  async function pintarGrafo(k) {
+    if (S.current) qual = k;
+    cancelAnimationFrame(raf); grafo.parar();
+    abasGrafo.querySelectorAll('button').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.grafo === k)); b.disabled = b.dataset.grafo === 'nota' && !S.current; });
+    mostrarGrafo(); abasGrafo.querySelector('[aria-pressed="true"]').focus();
+    if (k === 'nota') { clear(telaGrafo).append(grafo.no); return grafo.mostrar({ path: S.current }, { zerar: true }); }
+    await save();
+    let g; try { g = await invoke('notes_graph'); } catch (e) { toast(errMsg(e), true); return undefined; }
+    const canvas = el('canvas', { role: 'img', 'aria-label': `Grafo de ${g.nodes.length} notas e ${g.edges.length} ligações` }); clear(telaGrafo).append(canvas);
+    return drawGraph(canvas, g);
   }
   function drawGraph(canvas, g) {
-    const dpr = devicePixelRatio || 1, W = graphBox.clientWidth, H = graphBox.clientHeight;
+    const dpr = devicePixelRatio || 1, W = telaGrafo.clientWidth, H = telaGrafo.clientHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
     const c = canvas.getContext('2d'); c.scale(dpr, dpr);
     const N = g.nodes.map((n, i) => ({ ...n, x: W / 2 + Math.cos(i) * 120 * Math.random(), y: H / 2 + Math.sin(i) * 120 * Math.random(), vx: 0, vy: 0 }));
@@ -244,25 +265,30 @@ export async function mount(root, ctx) {
       }
       N.forEach((n, i) => { if (i === drag) return; n.vx += (W / 2 - n.x) * 0.002; n.vy += (H / 2 - n.y) * 0.002; n.vx *= 0.85; n.vy *= 0.85; n.x += n.vx; n.y += n.vy; });
     };
+    const cor = (v) => getComputedStyle(graphBox).getPropertyValue(v).trim(); // tema e destaque da pessoa
     const draw = () => {
-      c.clearRect(0, 0, W, H); c.strokeStyle = '#2a2a2a'; c.lineWidth = 1;
+      const [linha, texto, ponto, vago] = ['--dim', '--fg', '--ac', '--dim'].map(cor);
+      c.clearRect(0, 0, W, H); c.strokeStyle = linha; c.lineWidth = 1;
       for (const [a, b] of g.edges) { c.beginPath(); c.moveTo(N[a].x, N[a].y); c.lineTo(N[b].x, N[b].y); c.stroke(); }
       N.forEach((n, i) => {
         const r = 4 + Math.min(10, n.links * 1.5);
-        c.beginPath(); c.arc(n.x, n.y, r, 0, 7); c.fillStyle = n.path ? (i === hover ? '#34d399' : '#10b981') : '#525252'; c.fill();
-        if (i === hover || N.length < 40) { c.fillStyle = '#e5e5e5'; c.font = '11px system-ui'; c.fillText(n.id, n.x + r + 3, n.y + 3); }
+        c.beginPath(); c.arc(n.x, n.y, r, 0, 7); c.fillStyle = n.path ? ponto : vago; c.fill();
+        if (i === hover) { c.strokeStyle = texto; c.stroke(); c.strokeStyle = linha; }
+        if (i === hover || N.length < 40) { c.fillStyle = texto; c.font = '12px system-ui'; const w = c.measureText(n.id).width; c.fillText(n.id, n.x + r + 4 + w > W ? n.x - r - 4 - w : n.x + r + 4, n.y + 4); }
       });
     };
-    const loop = () => { if (graphBox.hidden) return; if (ticks++ < 400 || drag >= 0) step(); draw(); raf = requestAnimationFrame(loop); };
+    // para de desenhar quando assenta; o ponteiro acorda
+    const loop = () => { if (graphBox.hidden || !canvas.isConnected) return; step(); draw(); if (ticks++ < 400 || drag >= 0) raf = requestAnimationFrame(loop); };
+    const acordar = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(ticks < 400 || drag >= 0 ? loop : draw); };
     const at = (e) => { const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return N.findIndex((n) => (n.x - x) ** 2 + (n.y - y) ** 2 < 100); };
-    canvas.onmousemove = (e) => { hover = at(e); if (drag >= 0) { const r = canvas.getBoundingClientRect(); N[drag].x = e.clientX - r.left; N[drag].y = e.clientY - r.top; } };
-    canvas.onmousedown = (e) => { drag = at(e); ticks = 0; };
+    canvas.onmousemove = (e) => { hover = at(e); if (drag >= 0) { const r = canvas.getBoundingClientRect(); N[drag].x = e.clientX - r.left; N[drag].y = e.clientY - r.top; } acordar(); };
+    canvas.onmousedown = (e) => { drag = at(e); if (drag >= 0) ticks = 0; acordar(); };
     canvas.onmouseup = () => { drag = -1; };
     canvas.ondblclick = (e) => { const i = at(e); if (i >= 0) { graphBox.hidden = true; N[i].path ? open(N[i].path) : openByName(N[i].id); } };
     loop();
   }
 
-  inst = { open, save, stop: () => { cancelAnimationFrame(raf); cancelAnimationFrame(quadro); info.fechar(); } };
+  inst = { open, save, stop: () => { cancelAnimationFrame(raf); cancelAnimationFrame(quadro); grafo.parar(); info.fechar(); } };
   await refresh();
   const want = ctx.query.get('open');
   if (want) open(want);
