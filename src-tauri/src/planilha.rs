@@ -557,7 +557,7 @@ pub async fn sheet_open(path: String) -> Result<Book, String> {
 /// Salva como .xlsx (gravação atômica).
 #[tauri::command]
 pub async fn sheet_save(path: String, book: Book) -> Result<(), String> {
-    let p = crate::files::scoped(&path)?;
+    let p = crate::files::scoped_gravar(&path)?;
     if ext_of(&p) != "xlsx" {
         return Err("A planilha é salva como .xlsx.".into());
     }

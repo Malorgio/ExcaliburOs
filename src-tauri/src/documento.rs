@@ -411,7 +411,9 @@ pub fn from_docx(bytes: &[u8]) -> Result<Doc, String> {
 // ---------------------------------------------------------------- comandos
 
 fn docx_path(path: &str) -> Result<std::path::PathBuf, String> {
-    let p = crate::files::scoped(path)?;
+    eh_docx(crate::files::scoped(path)?)
+}
+fn eh_docx(p: std::path::PathBuf) -> Result<std::path::PathBuf, String> {
     if !p.extension().map(|e| e.eq_ignore_ascii_case("docx")).unwrap_or(false) {
         return Err("O Documento abre e salva arquivos .docx.".into());
     }
@@ -432,7 +434,7 @@ pub async fn doc_open(path: String) -> Result<Doc, String> {
 /// Salva o modelo como .docx (gravação atômica).
 #[tauri::command]
 pub async fn doc_save(path: String, doc: Doc) -> Result<(), String> {
-    let p = docx_path(&path)?;
+    let p = eh_docx(crate::files::scoped_gravar(&path)?)?;
     let bytes = tauri::async_runtime::spawn_blocking(move || to_docx(&doc)).await.map_err(|e| e.to_string())??;
     let tmp = p.with_file_name(format!(".{}.excalibur-tmp", p.file_name().map(|n| n.to_string_lossy()).unwrap_or_default()));
     tokio::fs::write(&tmp, bytes).await.map_err(|e| e.to_string())?;

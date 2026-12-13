@@ -16,10 +16,11 @@ export const pdfBlobSrc = async (path) => URL.createObjectURL(new Blob([await in
 /** URL de áudio/vídeo já liberado (tl_asset ou tl_remux) no protocolo excmidia:// (midia.rs): sem a corrida do
  *  asset:// que derrubava o app ao avançar/voltar. Capas e miniaturas continuam em fileSrc. */
 export const midiaSrc = (path) => T.core.convertFileSrc(path, 'excmidia');
-// Abrir é pelo Acervo, dentro do Excalibur (decisão #226); só o "Salvar como" continua no painel do sistema.
+// Abrir é pelo Acervo, dentro do Excalibur (decisão #226); só o "Salvar como" continua no painel do sistema, aberto pelo
+// Rust: o arquivo escolhido ali fica liberado mesmo fora das pastas compartilhadas (decisão #238).
 const noAcervo = async (cfg) => (await import('./files/escolher.js')).escolherNoAcervo(cfg);
 export const pickFile = (filtros, titulo) => noAcervo({ filtros, titulo });
 /** Vários arquivos de uma vez (lista de caminhos) e uma pasta. */
 export const pickFiles = (filtros, titulo) => noAcervo({ filtros, titulo, varios: true });
 export const pickFolder = (titulo) => noAcervo({ pasta: true, titulo });
-export const pickSave = (defaultPath, filters) => T.dialog.save({ defaultPath, filters });
+export const pickSave = (sugestao, filtros, titulo) => invoke('acesso_salvar', { sugestao, filtros, titulo });

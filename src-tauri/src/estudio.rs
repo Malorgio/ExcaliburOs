@@ -71,7 +71,7 @@ pub async fn studio_gravar(request: tauri::ipc::Request<'_>) -> Result<(), Strin
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
         return Err("Corpo binário ausente.".into());
     };
-    let p = crate::files::scoped(&path)?;
+    let p = crate::files::scoped_gravar(&path)?;
     check_ext(&p, GRAVAR_DOC)?;
     if bytes.len() > MAX_BYTES {
         return Err("Arquivo grande demais (limite de 500 MB).".into());

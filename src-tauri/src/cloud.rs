@@ -101,7 +101,10 @@ pub(crate) fn all(home: &Path, dropbox_api: bool) -> Vec<Provider> {
 #[tauri::command]
 pub fn cloud_providers(state: State<'_, crate::state::AppState>) -> Vec<Provider> {
     let home = crate::contas::raiz();
-    all(&home, crate::files::dropbox_connected(state))
+    let mut v = all(&home, crate::files::dropbox_connected(state));
+    // pasta de nuvem fora do que o usuário compartilhou não abre no Acervo: não aparece como disponível
+    v.retain(|p| p.mode != "pasta" || crate::files::scoped(&p.path).is_ok());
+    v
 }
 
 #[cfg(test)]

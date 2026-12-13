@@ -186,7 +186,7 @@ pub fn selftest_tab_state(app: AppHandle) -> Result<serde_json::Value, String> {
 pub fn selftest_make_wav(path: String, secs: f64) -> Result<(), String> {
     #[cfg(feature = "selftest")]
     {
-        let p = crate::files::scoped(&path)?;
+        let p = crate::files::scoped_gravar(&path)?;
         let n = (8000.0 * secs.clamp(0.2, 10.0)) as u32;
         let mut b: Vec<u8> = Vec::with_capacity(44 + n as usize * 2);
         let dados = n * 2;

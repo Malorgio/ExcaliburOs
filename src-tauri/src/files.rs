@@ -35,9 +35,33 @@ pub(crate) fn denied() -> Vec<PathBuf> {
     v
 }
 
-/// Expande `~`, resolve symlinks e exige que o caminho fique dentro da pasta do usuário.
+/// Expande `~`, resolve symlinks e exige que o caminho fique dentro da pasta do usuário e do que ele deixou o Excalibur
+/// **ler** (decisão #238). Quem vai gravar, mover ou apagar usa `scoped_gravar`.
 pub fn scoped(input: &str) -> Result<PathBuf, String> {
+    let p = scoped_in(&com_til(input), &home(), &denied())?;
+    crate::arvore::permite(&p, false)?;
+    Ok(p)
+}
+
+/// Como `scoped`, exigindo permissão de gravação na pasta.
+pub fn scoped_gravar(input: &str) -> Result<PathBuf, String> {
+    let p = scoped_in(&com_til(input), &home(), &denied())?;
+    crate::arvore::permite(&p, true)?;
+    Ok(p)
+}
+
+/// Só para as ferramentas do Merlim que limpam a Biblioteca do sistema: as barreiras de sempre, sem a lista de pastas.
+pub fn scoped_sistema(input: &str) -> Result<PathBuf, String> {
+    crate::arvore::sistema_liberado()?;
     scoped_in(input, &home(), &denied())
+}
+
+/// Com a árvore em uso, `~` é a pasta Início do Excalibur.
+fn com_til(input: &str) -> String {
+    match (input.strip_prefix('~').filter(|r| r.is_empty() || r.starts_with('/')), crate::arvore::til()) {
+        (Some(resto), Some(inicio)) => format!("{}{resto}", inicio.to_string_lossy()),
+        _ => input.to_string(),
+    }
 }
 
 pub(crate) fn scoped_in(input: &str, home: &Path, denied: &[PathBuf]) -> Result<PathBuf, String> {
@@ -74,7 +98,10 @@ pub(crate) fn valid_name(name: &str) -> Result<&str, String> {
 /// Como `scoped`, mas um atalho (symlink) continua sendo o atalho: apagar, mover ou renomear não pode atingir o arquivo
 /// para onde ele aponta (decisão #220).
 fn scoped_item(input: &str) -> Result<PathBuf, String> {
-    scoped_item_in(input, &home(), &denied())
+    let p = scoped_item_in(input, &home(), &denied())?;
+    crate::arvore::permite(&p, true)?;
+    crate::arvore::livre(&p)?;
+    Ok(p)
 }
 
 fn scoped_item_in(input: &str, home: &Path, denied: &[PathBuf]) -> Result<PathBuf, String> {
@@ -177,6 +204,17 @@ pub fn fs_places() -> Vec<Place> {
     let lugar = |id: &str, name: &str, p: PathBuf| Place { name: name.into(), exists: p.is_dir(), path: p.to_string_lossy().into(), id: id.into() };
     // pastas da conta ativa (as do sistema na principal; as de ~/Excalibur/Contas/<id> nas outras)
     let sistema = |id: &str| Some(crate::contas::pasta(id));
+    let acesso = crate::arvore::config().filter(|c| c.arvore || c.modo != crate::arvore::Modo::Todo);
+    if let Some(c) = acesso {
+        let mut v = vec![lugar("inicio", "Início", c.inicio.clone())];
+        v.extend(crate::arvore::PASTAS.iter().map(|(id, n)| lugar(id, n, crate::contas::pasta(id))));
+        match c.modo {
+            crate::arvore::Modo::Todo => v.push(lugar("mac", "Pasta pessoal do Mac", casa)),
+            crate::arvore::Modo::Escolhidas => v.extend(c.pastas.iter().map(|x| lugar("mac", &format!("{} do Mac", crate::arvore::rotulo(&x.path)), x.path.clone()))),
+            crate::arvore::Modo::Excalibur => {}
+        }
+        return v;
+    }
     let mut v = vec![lugar("inicio", "Início", casa.clone())];
     // uma pasta do sistema fora da pasta pessoal (XDG apontando para outro disco) não entra: o Acervo não a abriria
     v.extend(pastas_padrao(&casa, cfg!(target_os = "macos"), |id| sistema(id).filter(|p| p.starts_with(&casa))).into_iter().map(|(id, n, p)| lugar(id, n, p)));
@@ -207,19 +245,20 @@ pub fn fs_itens(paths: Vec<String>) -> Vec<Option<Entry>> {
 
 #[tauri::command]
 pub fn fs_search(root: String, query: String, limit: Option<usize>) -> Result<Vec<Entry>, String> {
-    let root = scoped(&root)?;
+    // "~" é "em tudo o que está ao alcance": a árvore e as pastas do Mac compartilhadas
+    let raizes = if root == "~" { crate::arvore::raizes() } else { vec![scoped(&root)?] };
     let q = query.trim().to_lowercase();
     if q.is_empty() {
         return Ok(vec![]);
     }
     let max = limit.unwrap_or(100).min(300);
-    Ok(WalkDir::new(root)
-        .max_depth(6)
-        .into_iter()
-        .filter_entry(|e| e.depth() == 0 || !e.file_name().to_string_lossy().starts_with('.'))
+    let negadas = denied();
+    Ok(raizes
+        .iter()
+        .flat_map(|r| WalkDir::new(r).max_depth(6).into_iter().filter_entry(|e| e.depth() == 0 || !e.file_name().to_string_lossy().starts_with('.')))
         .filter_map(Result::ok)
         .filter(|e| e.file_name().to_string_lossy().to_lowercase().contains(&q))
-        .filter(|e| !denied().iter().any(|d| e.path().starts_with(d)))
+        .filter(|e| !negadas.iter().any(|d| e.path().starts_with(d)))
         .filter_map(|e| entry_of(e.path()))
         .take(max)
         .collect())
@@ -227,7 +266,7 @@ pub fn fs_search(root: String, query: String, limit: Option<usize>) -> Result<Ve
 
 #[tauri::command]
 pub fn fs_mkdir(parent: String, name: String) -> Result<String, String> {
-    let p = scoped(&parent)?.join(valid_name(&name)?);
+    let p = scoped_gravar(&parent)?.join(valid_name(&name)?);
     std::fs::create_dir(&p).map_err(|e| if e.kind() == std::io::ErrorKind::AlreadyExists { "Já existe um item com esse nome.".into() } else { es(e) })?;
     Ok(p.to_string_lossy().into())
 }
@@ -236,7 +275,7 @@ pub fn fs_mkdir(parent: String, name: String) -> Result<String, String> {
 pub fn fs_rename(path: String, new_name: String) -> Result<String, String> {
     let from = scoped_item(&path)?;
     let to = from.parent().ok_or("Sem pasta pai")?.join(valid_name(&new_name)?);
-    scoped(&to.to_string_lossy())?;
+    scoped_gravar(&to.to_string_lossy())?;
     // trocar só maiúsculas: no disco do Mac "Fotos" e "fotos" são o mesmo item, e ele não pode barrar a si mesmo
     if to.exists() && to.canonicalize().ok() != from.canonicalize().ok() {
         return Err("Já existe um item com esse nome.".into());
@@ -274,7 +313,7 @@ pub(crate) fn unique_target(dir: &Path, name: &std::ffi::OsStr) -> PathBuf {
 #[tauri::command(async)]
 pub fn fs_copy(path: String, to_dir: String) -> Result<String, String> {
     let from = scoped(&path)?;
-    let dir = scoped(&to_dir)?;
+    let dir = scoped_gravar(&to_dir)?;
     if from.is_dir() && dir.starts_with(&from) {
         return Err("Não é possível copiar uma pasta para dentro dela mesma.".into());
     }
@@ -286,7 +325,7 @@ pub fn fs_copy(path: String, to_dir: String) -> Result<String, String> {
 #[tauri::command(async)]
 pub fn fs_move(path: String, to_dir: String) -> Result<String, String> {
     let from = scoped_item(&path)?;
-    let dir = scoped(&to_dir)?;
+    let dir = scoped_gravar(&to_dir)?;
     if from.is_dir() && dir.starts_with(&from) {
         return Err("Não é possível mover uma pasta para dentro dela mesma.".into());
     }
@@ -313,7 +352,7 @@ pub fn fs_read_text(path: String, max_bytes: Option<u64>) -> Result<String, Stri
 
 #[tauri::command]
 pub fn fs_write_text(path: String, content: String) -> Result<(), String> {
-    let p = scoped(&path)?;
+    let p = scoped_gravar(&path)?;
     if content.len() > 20 * 1024 * 1024 {
         return Err("Arquivo grande demais para o editor.".into());
     }
@@ -416,7 +455,7 @@ fn trash_item(id: &str) -> Result<PathBuf, String> {
 
 #[tauri::command]
 pub fn trash_restore(id: String) -> Result<String, String> {
-    restore_from(&id, &trash_dir(), scoped)
+    restore_from(&id, &trash_dir(), scoped_gravar)
 }
 
 /// Devolve o item `id` de `tdir` ao local original (validado por `check`), com nome único se ocupado.

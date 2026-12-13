@@ -238,6 +238,61 @@ export async function run() {
     return 'negrito, itálico, título, marca-texto, tarefa, imagem, caixinha, estatística, sumário e ligações';
   });
 
+  await step('Árvore de pastas: só o Excalibur, pastas escolhidas e só leitura, estrutura protegida, e tudo volta como era (#238)', async () => {
+    const wm = await import('../windows/wm.js'), vaultAntes = await invoke('vault_path'), casa = vaultAntes.replace(/\/Documents\/ExcaliburVault$/, '');
+    let e = await invoke('acesso_estado');
+    assert(e.ajustavel && !e.arvore && e.modo === 'todo', `instalação antiga deveria seguir com todo o Mac: ${JSON.stringify(e)}`);
+    for (const d of ['Desktop', 'Documents', 'Downloads', 'Pictures']) if (!(await invoke('fs_list', { path: casa })).some((x) => x.name === d)) await invoke('fs_mkdir', { parent: casa, name: d });
+    await invoke('fs_write_text', { path: `${casa}/Documents/arvore-mac.txt`, content: 'do mac' });
+    await invoke('fs_write_text', { path: `${casa}/Pictures/arvore-fora.txt`, content: 'fora' });
+    try {
+      const ini = await invoke('selftest_arvore', { modo: 'escolhidas', pastas: [{ path: `${casa}/Documents`, gravar: false }, { path: `${casa}/Downloads`, gravar: true }] });
+      const lugares = await invoke('fs_places');
+      assert(lugares.map((p) => p.name).join() === 'Início,Mesa,Entrada,Documentos,Notas,Projetos,Livros,Imagens,Músicas,Vídeos,Modelos,Documentos do Mac,Downloads do Mac', lugares.map((p) => p.name).join());
+      assert(lugares.every((p) => p.exists) && ini.startsWith(casa + '/Excalibur/'), ini);
+      assert(await invoke('fs_read_text', { path: `${casa}/Documents/arvore-mac.txt` }) === 'do mac', 'ler na pasta só leitura');
+      await rejects(invoke('fs_write_text', { path: `${casa}/Documents/arvore-mac.txt`, content: 'x' }), /só para leitura/);
+      await rejects(invoke('fs_mkdir', { parent: `${casa}/Documents`, name: 'x' }), /só para leitura/);
+      await rejects(invoke('fs_trash', { path: `${casa}/Documents/arvore-mac.txt` }), /só para leitura/);
+      await rejects(invoke('fs_move', { path: `${casa}/Documents/arvore-mac.txt`, toDir: ini }), /só para leitura/);
+      await rejects(invoke('code_create', { path: `${casa}/Documents/nova/a.js`, dir: false }), /só para leitura/);
+      await rejects(invoke('fs_list', { path: `${casa}/Pictures` }), /não está compartilhada/); await rejects(invoke('fs_list', { path: casa }), /não está compartilhada/);
+      await rejects(invoke('asset_liberar', { path: `${casa}/Pictures/arvore-fora.txt` }), /não está compartilhada/);
+      const copia = await invoke('fs_copy', { path: `${casa}/Documents/arvore-mac.txt`, toDir: `${casa}/Downloads` }); await invoke('fs_trash', { path: copia });
+      for (const p of [ini, `${ini}/Notas`, `${casa}/Excalibur`, `${casa}/Downloads`]) await rejects(invoke('fs_trash', { path: p }), /organização|não está compartilhada/);
+      await rejects(invoke('fs_rename', { path: `${ini}/Documentos`, newName: 'Papéis' }), /organização/);
+      // os apps passam a usar a árvore
+      assert(await invoke('vault_path') === `${ini}/Notas`, 'Notas na árvore');
+      const rel = await invoke('notes_create', { name: 'Na árvore', folder: null });
+      assert((await invoke('fs_list', { path: `${ini}/Notas` })).some((x) => x.name === 'Na árvore.md'), 'nota na pasta Notas');
+      await invoke('fs_write_text', { path: '~/Projetos/arvore-projeto.txt', content: 'p' });
+      const achados = (await invoke('fs_search', { root: '~', query: 'arvore-', limit: 50 })).map((x) => x.name).sort().join();
+      assert(achados === 'arvore-mac.txt,arvore-projeto.txt', `busca: ${achados}`);
+      const sc = await invoke('nova_script', { linguagem: 'sh', codigo: `cat "${casa}/Documents/arvore-mac.txt"; cat "${ini}/Projetos/arvore-projeto.txt"` });
+      assert(sc.codigo === 0 && sc.saida.trim() === 'do macp' && sc.pasta.startsWith(await invoke('fs_list', { path: ini }).then((l) => l.find((x) => x.name === 'Documentos').path)), JSON.stringify(sc));
+      wm.open('files'); const w = await waitFor(() => focusedWin()?.dataset.app === 'files' && focusedWin(), 4000, 'Acervo');
+      await waitFor(() => /Entrada/.test(w.querySelector('.ac-lado')?.textContent) && /Downloads do Mac/.test(w.querySelector('.ac-lado').textContent), 4000, 'lugares no Acervo');
+      w.querySelector('.win-ctl .c').click();
+      // a Mesa acompanha a troca de pasta e vigia a da árvore
+      const mesa = await import('../desktop/mesa.js'); await mesa.iniciar();
+      const naMesa = (n) => [...document.querySelectorAll('#mesa .ms-it')].some((x) => x.dataset.k === n);
+      await sleep(400); await invoke('fs_write_text', { path: `${ini}/Mesa/arvore-mesa.txt`, content: 'm' });
+      await waitFor(() => naMesa('arvore-mesa.txt'), 8000, 'Mesa da árvore'); await invoke('fs_trash', { path: `${ini}/Mesa/arvore-mesa.txt` });
+      await waitFor(() => !naMesa('arvore-mesa.txt'), 8000, 'Mesa da árvore sem o arquivo');
+      // restringir não pede nada; ampliar abriria a confirmação do sistema
+      assert(await invoke('acesso_definir', { modo: 'excalibur' }) === true, 'restringir');
+      await rejects(invoke('fs_read_text', { path: `${casa}/Documents/arvore-mac.txt` }), /não está compartilhada/);
+      await rejects(invoke('util_clean', { paths: [] .concat(`${casa}/Library/Caches/x`) }), /restrito/);
+      assert((await invoke('fs_search', { root: '~', query: 'arvore-', limit: 50 })).length === 1, 'busca só na árvore');
+      await invoke('notes_delete', { path: rel }); await invoke('fs_trash', { path: `${ini}/Projetos/arvore-projeto.txt` });
+    } finally { await invoke('selftest_arvore', { modo: null, pastas: [] }); }
+    assert(await invoke('vault_path') === vaultAntes, 'o vault de sempre volta');
+    await sleep(400); await invoke('fs_write_text', { path: `${casa}/Desktop/arvore-volta.txt`, content: 'm' });
+    await waitFor(() => [...document.querySelectorAll('#mesa .ms-it')].some((x) => x.dataset.k === 'arvore-volta.txt'), 8000, 'a Mesa do Mac volta a ser vigiada'); await invoke('fs_trash', { path: `${casa}/Desktop/arvore-volta.txt` });
+    for (const p of ['Documents/arvore-mac.txt', 'Pictures/arvore-fora.txt']) await invoke('fs_trash', { path: `${casa}/${p}` });
+    return '13 lugares; só leitura, fora da lista e estrutura recusados no Rust; notas, busca, script e Acervo na árvore';
+  });
+
   await step('Banco local: conversas, histórico, favoritos', async () => {
     const conv = await invoke('conv_new', { title: 'Teste' });
     const cl = await invoke('conv_list');
@@ -3290,9 +3345,11 @@ export async function runUi() {
 
   await step('Taliesin: legenda .srt da mesma pasta ativa no vídeo e captura de quadro salva em Imagens/Taliesin', async () => {
     const home = (await invoke('fs_places'))[0].path;
+    (await import('../windows/wm.js')).open('player'); // as etapas anteriores podem ter fechado a janela
     const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Taliesin'), 4000, 'janela do Taliesin');
+    await waitFor(() => w.querySelector('.tl'), 4000, 'Taliesin montado');
     const mod = await import('../media/taliesin.js'); mod.onOpen({ payload: { path: `${home}/Movies/amostra.mp4` } });
-    const v = w.querySelector('video.tl-video');
+    const v = await waitFor(() => w.querySelector('video.tl-video'), 4000, 'vídeo do Taliesin');
     for (let i = 0; i < 40 && !(v.videoWidth > 0); i++) await sleep(100);
     const trilha = await waitFor(() => [...v.textTracks].find((t) => t.mode === 'showing' && t.cues?.length), 5000, 'legenda ativa');
     assert([...trilha.cues].some((c) => c.text.includes('Legenda do autoteste')), 'texto da legenda');
@@ -4158,7 +4215,7 @@ export async function runLeakScenarios() {
     const salvar = async (title, start, end) => criados.push(await invoke('agenda_event_save', { event: { id: 0, title, start, end, all_day: false, location: '', notes: '', color: '', remind: -1, freq: '', until: '' } }));
     for (let k = 1; k <= 4; k++) { // 4 segundas e 3 quartas para trás: "Planejamento núcleo" e "1:1 com Bruna Núcleo"
       const s2 = new Date(seg); s2.setDate(s2.getDate() - 7 * k);
-      await salvar('Planejamento núcleo', ymd(s2) + 'T10:30', ymd(s2) + 'T11:30'); // 9h já tem o "Daily do time" diário da etapa da Agenda
+      await salvar('Planejamento núcleo', ymd(s2) + 'T10:30', ymd(s2) + 'T11:00'); // até 11h: num domingo, a "reunião da notch amanhã às 11h" cai nesta segunda; 9h já tem o "Daily do time" diário da etapa da Agenda
       if (k <= 3) { const q4 = new Date(s2); q4.setDate(q4.getDate() + 2); await salvar('1:1 com Bruna Núcleo', ymd(q4) + 'T15:00', ymd(q4) + 'T15:30'); }
     }
     const qua = new Date(seg); qua.setDate(qua.getDate() + 2);

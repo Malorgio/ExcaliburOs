@@ -472,7 +472,7 @@ pub fn font_export_css(app: AppHandle, families: Vec<String>, dest: String) -> R
     if families.is_empty() {
         return Err("Escolha ao menos uma família.".into());
     }
-    let base = crate::files::scoped(&dest)?;
+    let base = crate::files::scoped_gravar(&dest)?;
     if !base.is_dir() {
         return Err("Pasta de destino inexistente.".into());
     }

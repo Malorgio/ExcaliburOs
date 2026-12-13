@@ -350,3 +350,9 @@ Auditoria e tokens em `docs/design/AUDITORIA-UI-2026-12.md` (aprovada pelo Felip
 - **Feito**: buscador da Avalon nos Ajustes; Merlim só com Categoria e Grade; colunas laterais e listas com largura arrastável em todos os apps; formatação, imagens e painel de informações no Notas.
 - **Evidência**: etapas do autoteste no app real, rodadas à parte: buscador (Google e volta ao DuckDuckGo), Merlim, 15 colunas em 13 apps (arrastar, reabrir, dois cliques), Notas (barra, desfazer, listas, imagem, caixinha, estatística, sumário, ligações e alinhamento da camada colorida).
 - **Não verificado**: colunas do Courier, Arauto, Távola, Cofre, Nova e Repositórios no app real (usam a mesma tabela, mas precisam de conta, servidor ou repositório); colar imagem no Notas com a área de transferência de verdade.
+
+## Árvore de pastas, etapa 1 (2026-12-13, #238)
+- **Feito**: árvore e regra de acesso no núcleo Rust; leitura e gravação separadas em todos os comandos que recebem caminho; Notas, busca, scripts da Nova, Acervo e "Salvar como" seguindo a regra. Ainda **sem tela em Ajustes**: instalação existente continua com todo o Mac.
+- **Evidência**: testes em `arvore.rs` (modos, pasta mais específica, arquivo solto, atalho, configuração nova/antiga/estragada, estrutura fixa), caixa de areia dos scripts rodada de verdade com `sandbox-exec`, primeira abertura nova e antiga com HOME temporário, e etapa do autoteste no app real.
+- **Não verificado**: as janelas do sistema (confirmar ampliação, escolher pasta, abrir arquivo e salvar como) com clique de verdade; Windows e Linux, onde a regra é a mesma mas a caixa de areia dos scripts não existe.
+- **Autoteste completo** (2026-12-13): 149 etapas certas e 2 falhas, nenhuma da árvore. Albion (toques de 40 ms, com uma compilação rodando ao mesmo tempo) e Taliesin (a etapa dependia de uma janela aberta antes) passaram repetidas à parte, a segunda depois de corrigida.

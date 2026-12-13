@@ -176,7 +176,7 @@ export async function mount(root, ctx) {
       ses.principal ? el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Nova conta…', onclick: novaConta })) : null,
       note('Cada conta tem os próprios ajustes, histórico, Cofre e pastas. Para trocar, use Mudar usuário na tela de bloqueio.'),
       el('details', { class: 'st-mais' }, el('summary', { text: 'Saiba mais' }),
-        note('As pastas (Mesa, Documentos, Downloads, Imagens, Músicas e Filmes) ficam em ~/Excalibur/Contas, e o Excalibur reinicia ao trocar de conta. As contas separam o Excalibur, não o sistema: quem usa o Finder com o mesmo usuário do computador vê os arquivos; só o que está no Cofre é cifrado.')),
+        note('As pastas da conta (Mesa, Entrada, Documentos, Notas e outras) ficam em ~/Excalibur/Contas, e o Excalibur reinicia ao trocar de conta. As contas separam o Excalibur, não o sistema: quem usa o Finder com o mesmo usuário do computador vê os arquivos; só o que está no Cofre é cifrado.')),
     ];
   };
   const accountSection = () => {

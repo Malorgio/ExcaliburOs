@@ -56,7 +56,7 @@ fn ler(path: &str) -> Result<(PathBuf, Document), String> {
 
 /// Destino: dentro da pasta pessoal, terminando em .pdf e diferente de qualquer origem.
 fn destino(saida: &str, origens: &[&Path]) -> Result<PathBuf, String> {
-    let s = crate::files::scoped(saida)?;
+    let s = crate::files::scoped_gravar(saida)?;
     if !s.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("pdf")) {
         return Err("O arquivo de saída precisa terminar em .pdf.".into());
     }

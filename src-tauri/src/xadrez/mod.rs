@@ -141,7 +141,7 @@ pub fn xz_pgn_abrir(caminho: String) -> Result<Vec<pgn::Partida>, String> {
 
 #[tauri::command]
 pub fn xz_pgn_salvar(caminho: String, texto: String) -> Result<(), String> {
-    let p = crate::files::scoped(&caminho)?;
+    let p = crate::files::scoped_gravar(&caminho)?;
     if p.extension().map(|e| e.to_ascii_lowercase()) != Some("pgn".into()) {
         return Err("O arquivo precisa terminar em .pgn.".into());
     }

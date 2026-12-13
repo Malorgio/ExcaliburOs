@@ -267,6 +267,15 @@ fn externas(app: &AppHandle) -> Vec<PathBuf> {
         .collect()
 }
 
+/// `midia_scoped` para gravar etiquetas no arquivo: dentro da pasta pessoal, exige permissão de gravação.
+fn midia_gravar(app: &AppHandle, input: &str) -> Result<PathBuf, String> {
+    let p = midia_scoped(app, input)?;
+    if p.starts_with(crate::contas::raiz().canonicalize().unwrap_or_default()) {
+        return crate::files::scoped_gravar(&texto(&p));
+    }
+    Ok(p)
+}
+
 /// `files::scoped` ou, fora da pasta pessoal, dentro de uma pasta que o usuário escolheu no seletor do sistema.
 pub fn midia_scoped(app: &AppHandle, input: &str) -> Result<PathBuf, String> {
     match crate::files::scoped(input) {
@@ -274,7 +283,7 @@ pub fn midia_scoped(app: &AppHandle, input: &str) -> Result<PathBuf, String> {
         Err(e) => {
             let raw = PathBuf::from(input);
             let p = raw.canonicalize().or_else(|_| raw.parent().ok_or(())?.canonicalize().map(|d| d.join(raw.file_name().unwrap_or_default())).map_err(|_| ())).map_err(|_| e.clone())?;
-            if externas(app).iter().any(|x| p.starts_with(x)) {
+            if !crate::arvore::so_excalibur() && externas(app).iter().any(|x| p.starts_with(x)) {
                 Ok(p)
             } else {
                 Err(e)
@@ -590,8 +599,8 @@ pub fn varrer(app: &AppHandle) -> Result<(usize, usize), String> {
     let (mut novos, mut removidos) = (0, 0);
     for (pasta, _) in pastas {
         let raiz = Path::new(&pasta);
-        if !raiz.is_dir() {
-            continue;
+        if !raiz.is_dir() || midia_scoped(app, &pasta).is_err() {
+            continue; // desligada, ou fora do que o usuário deixou o Excalibur ler
         }
         let antes: HashMap<String, (i64, i64)> =
             with(app, |c| c.prepare("SELECT path, size, mtime FROM tl_media WHERE folder=?1")?.query_map([&pasta], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?.collect())?;
@@ -1132,7 +1141,7 @@ fn gravar_edicao(app: &AppHandle, ed: Edicao) -> Result<Vec<Gravacao>, String> {
         let mut msg = String::new();
         let mut ok = true;
         if ed.arquivo {
-            match midia_scoped(app, &d.path).and_then(|p| gravar_nativo(&p, &d.kind, &c, capa.as_deref())) {
+            match midia_gravar(app, &d.path).and_then(|p| gravar_nativo(&p, &d.kind, &c, capa.as_deref())) {
                 Ok(a) => msg = a,
                 Err(e) => {
                     ok = d.grava == "biblioteca";
@@ -1248,7 +1257,7 @@ pub fn tl_playlist_delete(app: AppHandle, id: i64) -> Result<(), String> {
 
 #[tauri::command]
 pub fn tl_m3u_save(path: String, itens: Vec<ItemM3u>) -> Result<String, String> {
-    let mut p = crate::files::scoped(&path)?;
+    let mut p = crate::files::scoped_gravar(&path)?;
     if !matches!(ext(&p).as_str(), "m3u" | "m3u8") {
         p.set_extension("m3u8");
     }

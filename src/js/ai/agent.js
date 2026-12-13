@@ -46,14 +46,16 @@ export function intentCard(parsed, onDone = () => {}) {
 export async function mountAgent(box) {
   const S = { places: [], plan: null, sel: new Set(), dups: null, keep: new Map(), lastBatch: null, busy: '' };
   try { S.places = await invoke('fs_places'); } catch { S.places = []; }
-  const place = (n) => S.places.find((p) => p.name === n && p.exists !== false)?.path;
-  const fsel = (names, on) => el('div', { class: 'row nv-folders', style: 'flex-wrap:wrap' }, ...names.filter(place).map((n) => el('label', { class: 'row', style: 'gap:4px' }, el('input', { type: 'checkbox', checked: on.includes(n), value: place(n) }), el('span', { text: n }))));
+  // pelo id: na árvore do Excalibur (#238) a pasta do que chega se chama Entrada, não Downloads
+  const ID = { 'Início': 'inicio', Mesa: 'mesa', Documentos: 'documentos', Downloads: 'downloads', Imagens: 'imagens', Músicas: 'musicas', Filmes: 'videos', Vídeos: 'videos' };
+  const lugar = (n) => S.places.find((p) => p.id === ID[n] && p.exists !== false), place = (n) => lugar(n)?.path;
+  const fsel = (names, on) => el('div', { class: 'row nv-folders', style: 'flex-wrap:wrap' }, ...names.filter(place).map((n) => el('label', { class: 'row', style: 'gap:4px' }, el('input', { type: 'checkbox', checked: on.includes(n), value: place(n) }), el('span', { text: lugar(n).name }))));
   const chosen = (node) => [...node.querySelectorAll('input:checked')].map((i) => i.value);
   const short = (p) => { const h = place('Início') || ''; return p.startsWith(h) ? '~' + p.slice(h.length) : p; };
 
   // ---------- organizar
   const orgFolders = fsel(['Mesa', 'Downloads'], ['Mesa', 'Downloads']);
-  const orgRoot = el('select', { 'aria-label': 'Destino' }, ...['Documentos', 'Início'].filter(place).map((n) => el('option', { value: place(n), text: n === 'Início' ? 'Pasta pessoal' : n })));
+  const orgRoot = el('select', { 'aria-label': 'Destino' }, ...['Documentos', 'Início'].filter(place).map((n) => el('option', { value: place(n), text: n === 'Início' && !S.places.some((p) => p.id === 'projetos') ? 'Pasta pessoal' : lugar(n).name })));
   const orgOut = el('div');
   async function analyze() {
     S.busy = 'org'; paintOrg();

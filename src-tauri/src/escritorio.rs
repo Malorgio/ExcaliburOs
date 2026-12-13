@@ -198,7 +198,7 @@ pub async fn office_import(id: u32, path: String, m: tauri::State<'_, Motores>) 
 /// Pede ao motor para gravar e leva o resultado ao destino escolhido, trocando o arquivo de uma vez só.
 #[tauri::command]
 pub async fn office_export(id: u32, metodo: String, p: Value, path: String, m: tauri::State<'_, Motores>) -> Result<Value, String> {
-    let para = crate::files::scoped(&path)?;
+    let para = crate::files::scoped_gravar(&path)?;
     extensao(&para, GRAVA)?;
     let nome = para.file_name().ok_or("Nome inválido")?.to_owned();
     let motor = m.pegar(id).await?;

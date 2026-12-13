@@ -597,6 +597,7 @@ pub fn bainha_importar(st: State<'_, AppState>, texto: String, cofre: String) ->
 pub async fn bainha_exportar_csv(st: State<'_, AppState>, caminho: String, mestra: String) -> Result<usize, String> {
     let b = &st.bainha;
     let destino = caminho::saida(&caminho, &crate::contas::raiz(), &pasta())?;
+    crate::arvore::permite(&destino, true)?;
     let mestra = Zeroizing::new(mestra);
     tauri::async_runtime::spawn_blocking(move || conta::conferir(&arquivos(), &mestra)).await.map_err(es)?.map_err(|_| "Senha mestra incorreta.".to_string())?;
     let (csv, n) = com_sessao(b, |s| Ok(csvio::exportar(&s.dados.itens)))?;
@@ -611,6 +612,7 @@ pub fn bainha_backup(st: State<'_, AppState>, caminho: String) -> Result<(), Str
     let b = &st.bainha;
     com_sessao(b, |_| Ok(()))?;
     let destino = caminho::saida(&caminho, &crate::contas::raiz(), &pasta())?;
+    crate::arvore::permite(&destino, true)?;
     let bytes = std::fs::read(arquivos().conta).map_err(es)?;
     conta::gravar_atomico(&destino, &bytes)
 }

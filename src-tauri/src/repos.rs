@@ -156,7 +156,13 @@ fn friendly(err: &str) -> String {
 }
 
 fn repo_path(path: &str) -> Result<PathBuf, String> {
-    let p = crate::files::scoped(path)?;
+    e_repo(crate::files::scoped(path)?)
+}
+/// Para o que muda arquivos ou o histórico: exige gravação na pasta.
+fn repo_gravar(path: &str) -> Result<PathBuf, String> {
+    e_repo(crate::files::scoped_gravar(path)?)
+}
+fn e_repo(p: PathBuf) -> Result<PathBuf, String> {
     if !p.join(".git").exists() {
         return Err("Esta pasta não é um repositório Git (falta a pasta .git).".into());
     }
@@ -285,7 +291,7 @@ pub async fn repo_create(app: AppHandle, mut repo: NewRepo) -> Result<String, St
     if name.is_empty() || name.starts_with('.') || name.len() > 100 || !name.chars().all(|c| c.is_alphanumeric() || "-_. ".contains(c)) {
         return Err("Nome inválido: use letras, números, espaço, - _ ou ponto.".into());
     }
-    let dir = crate::files::scoped(&repo.parent)?.join(name);
+    let dir = crate::files::scoped_gravar(&repo.parent)?.join(name);
     if dir.exists() && std::fs::read_dir(&dir).map(|mut d| d.next().is_some()).unwrap_or(true) {
         return Err("Já existe uma pasta com esse nome e ela não está vazia.".into());
     }
@@ -325,7 +331,7 @@ pub async fn repo_create(app: AppHandle, mut repo: NewRepo) -> Result<String, St
 pub async fn repo_clone(app: AppHandle, state: State<'_, AppState>, url: String, parent: String) -> Result<String, String> {
     let u = clean_remote(&url)?;
     let name = repo_dir_name(&u)?;
-    let parent = crate::files::scoped(&parent)?;
+    let parent = crate::files::scoped_gravar(&parent)?;
     std::fs::create_dir_all(&parent).map_err(es)?;
     let dest = parent.join(&name);
     if dest.exists() {
@@ -461,7 +467,7 @@ pub async fn repo_diff(path: String, file: String, staged: bool, untracked: bool
 /// Marca/desmarca arquivos para o próximo commit.
 #[tauri::command]
 pub async fn repo_stage(path: String, files: Vec<String>, stage: bool) -> Result<(), String> {
-    let p = repo_path(&path)?;
+    let p = repo_gravar(&path)?;
     if files.is_empty() {
         return Ok(());
     }
@@ -477,7 +483,7 @@ pub async fn repo_stage(path: String, files: Vec<String>, stage: bool) -> Result
 /// Descarta alterações: arquivos acompanhados voltam ao último commit; novos vão para a Lixeira do Excalibur.
 #[tauri::command]
 pub async fn repo_discard(path: String, files: Vec<String>) -> Result<(), String> {
-    let p = repo_path(&path)?;
+    let p = repo_gravar(&path)?;
     let st = parse_status(&git(&p, &["status", "--porcelain=v2", "-z", "--untracked-files=all"]).await?);
     for f in &files {
         check_rel(f)?;
@@ -486,7 +492,7 @@ pub async fn repo_discard(path: String, files: Vec<String>) -> Result<(), String
             if change.index == "A" {
                 git(&p, &["rm", "--cached", "-q", "--", f]).await?;
             }
-            crate::files::trash_scoped(&crate::files::scoped(&p.join(f).to_string_lossy())?)?;
+            crate::files::trash_scoped(&crate::files::scoped_gravar(&p.join(f).to_string_lossy())?)?;
         } else {
             git(&p, &["checkout", "-q", "HEAD", "--", f]).await?;
         }
@@ -496,7 +502,7 @@ pub async fn repo_discard(path: String, files: Vec<String>) -> Result<(), String
 
 #[tauri::command]
 pub async fn repo_commit(app: AppHandle, path: String, summary: String, description: String, author: Option<Author>) -> Result<String, String> {
-    let p = repo_path(&path)?;
+    let p = repo_gravar(&path)?;
     let author = with_account(&app, author);
     let summary = summary.trim();
     if summary.is_empty() {
@@ -532,7 +538,7 @@ pub async fn repo_commit(app: AppHandle, path: String, summary: String, descript
 /// Desfaz o último commit (as alterações voltam para a lista). Recusa se ele já foi enviado.
 #[tauri::command]
 pub async fn repo_undo_commit(path: String) -> Result<(), String> {
-    let p = repo_path(&path)?;
+    let p = repo_gravar(&path)?;
     let remote = git(&p, &["branch", "-r", "--contains", "HEAD"]).await.unwrap_or_default();
     if !remote.trim().is_empty() {
         return Err("Esse commit já foi enviado ao remoto; desfazer aqui reescreveria o histórico dos outros.".into());
@@ -616,7 +622,7 @@ pub async fn repo_branches(path: String) -> Result<Vec<Branch>, String> {
 
 #[tauri::command]
 pub async fn repo_branch(path: String, action: String, name: String) -> Result<(), String> {
-    let p = repo_path(&path)?;
+    let p = repo_gravar(&path)?;
     let n = name.trim();
     if !valid_branch(n) {
         return Err("Nome de branch inválido.".into());
@@ -655,14 +661,14 @@ pub async fn repo_branch(path: String, action: String, name: String) -> Result<(
 
 #[tauri::command]
 pub async fn repo_merge_abort(path: String) -> Result<(), String> {
-    let p = repo_path(&path)?;
+    let p = repo_gravar(&path)?;
     git(&p, &["merge", "--abort"]).await.map(|_| ())
 }
 
 /// fetch | pull | push (push cria o upstream na primeira vez). Nunca força.
 #[tauri::command]
 pub async fn repo_sync(state: State<'_, AppState>, path: String, op: String) -> Result<String, String> {
-    let p = repo_path(&path)?;
+    let p = repo_gravar(&path)?;
     let auth = auth_for_repo(&state, &p).await;
     match op.as_str() {
         "fetch" => git_auth(&p, &["fetch", "--prune", "--quiet", "origin"], auth.as_ref(), 600).await.map(|_| "Atualizado.".into()),
@@ -836,7 +842,7 @@ pub async fn git_remote_repos(state: State<'_, AppState>, provider: String) -> R
 pub async fn repo_publish(app: AppHandle, state: State<'_, AppState>, path: String, provider: String, name: String, description: String, private: bool) -> Result<String, String> {
     let _ = &app;
     let p = provider_by_id(&provider)?;
-    let dir = repo_path(&path)?;
+    let dir = repo_gravar(&path)?;
     if !git(&dir, &["remote"]).await?.trim().is_empty() {
         return Err("Este repositório já tem um remoto.".into());
     }

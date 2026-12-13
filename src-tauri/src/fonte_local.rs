@@ -246,7 +246,7 @@ fn scan(app: &AppHandle) -> Result<Vec<FaceInfo>, String> {
     let lib = library_dir(app)?;
     let mut sources: Vec<(PathBuf, &str, String)> = system_dirs().into_iter().map(|d| (d, "sistema", String::new())).collect();
     sources.push((lib, "biblioteca", String::new()));
-    for f in &folders {
+    for f in folders.iter().filter(|f| crate::files::scoped(f).is_ok()) {
         sources.push((PathBuf::from(f), "pasta", f.clone()));
     }
     let mut seen = HashSet::new();
@@ -315,7 +315,12 @@ fn read_index(app: &AppHandle) -> Result<Vec<FaceInfo>, String> {
 fn face_path(app: &AppHandle, id: &str) -> Result<(PathBuf, u32), String> {
     let row: Option<(String, i64)> = with(app, |c| c.query_row("SELECT path,idx FROM font_faces WHERE id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?))).optional())?;
     let (p, i) = row.ok_or("Fonte não encontrada no índice; atualize a lista.")?;
-    Ok((PathBuf::from(p), i as u32))
+    let p = PathBuf::from(p);
+    // o índice pode citar uma pasta que deixou de estar compartilhada: só o sistema e a biblioteca dispensam a regra
+    if !system_dirs().iter().any(|d| p.starts_with(d)) && !p.starts_with(library_dir(app)?) {
+        crate::files::scoped(&p.to_string_lossy())?;
+    }
+    Ok((p, i as u32))
 }
 
 fn read_face(app: &AppHandle, id: &str) -> Result<(Vec<u8>, u32), String> {

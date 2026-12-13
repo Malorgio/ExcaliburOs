@@ -8,6 +8,7 @@ mod claude;
 mod modelos;
 mod midia;
 mod browser;
+mod arvore;
 mod busca;
 mod chat;
 mod controle;
@@ -302,6 +303,14 @@ pub fn run() {
             notes::notes_names,
             notes::notes_graph,
             notes::vault_path,
+            arvore::acesso_estado,
+            arvore::acesso_definir,
+            arvore::acesso_compartilhar,
+            arvore::acesso_gravacao,
+            arvore::acesso_retirar,
+            arvore::acesso_abrir,
+            arvore::acesso_salvar,
+            arvore::selftest_arvore,
             notes::notes_anexar,
             notes::notes_anexos,
             // PDF

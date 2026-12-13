@@ -2,14 +2,13 @@
 // src/vendor/monaco — nada de CDN. Barra de atividades, Explorador, Pesquisar, abas com "não salvo", editor dividido,
 // Paleta de Comandos (⇧⌘P), Ir para arquivo (⌘P), barra de status e os menus do VS Code em pt-BR.
 // Disco: code.rs (ler, criar, listar, buscar) + files.rs (salvar atômico, renomear, Lixeira), tudo por files::scoped().
-import { invoke, pickFolder } from '../api.js';
+import { invoke, pickFolder, pickSave } from '../api.js';
 import { usarCss, el, clear, toast, errMsg, confirmBox, overlayHooks, abrirModal, fecharModal, ask } from '../util.js';
 usarCss('sob-demanda/lateral'); // trilha lateral no padrão comum (decisão #192)
 import { popMenu } from '../desktop/menu.js';
 import * as wm from '../windows/wm.js';
 import { languageOf, languageName, quickOpen, filterCommands, relPath, validName, groupHits } from './code-core.js';
 
-const T = window.__TAURI__;
 const RECENT = 'excalibur.code.recent'; // só caminhos de pastas recentes (sem segredos)
 const HIDE = new Set(['.git', '.DS_Store']);
 let monacoP = null;
@@ -152,7 +151,7 @@ export async function mount(root, ctx) {
   async function saveAs() {
     const path = cur(); if (!path) return;
     let dest;
-    try { dest = await T.dialog.save({ defaultPath: path }); } catch { dest = null; }
+    try { dest = await pickSave(path); } catch { dest = null; }
     if (!dest) return;
     try {
       await invoke('fs_write_text', { path: dest, content: S.docs.get(path).model.getValue() });
@@ -473,7 +472,7 @@ export async function mount(root, ctx) {
   async function newUntitled() {
     if (S.root) return newEntry(null, false);
     let dest;
-    try { dest = await T.dialog.save({ title: 'Novo Arquivo' }); } catch { dest = null; }
+    try { dest = await pickSave('', null, 'Novo Arquivo'); } catch { dest = null; }
     if (!dest) return;
     try { await invoke('fs_write_text', { path: dest, content: '' }); openFile(dest); } catch (e) { toast(errMsg(e), true); }
   }

@@ -456,6 +456,8 @@ export async function iniciar() {
   document.addEventListener('exc-settings', () => requestAnimationFrame(pintar)); // Dock mudou de lado ou de tamanho
   addEventListener('resize', () => { if (!editando) pintar(); });
   listen('mesa-mudou', carregar);
+  // a pasta Mesa pode ter trocado entre a do Mac e a da árvore (#238): relê e passa a vigiar a certa
+  listen('acesso-mudou', () => { carregar(); invoke('mesa_vigiar', { on: true }).catch(() => {}); });
   await carregar();
   invoke('mesa_vigiar', { on: true }).catch(() => addEventListener('focus', carregar)); // sem observador, relê ao voltar
 }

@@ -18,8 +18,8 @@ use std::sync::OnceLock;
 use tauri::{AppHandle, Manager};
 
 pub const PRINCIPAL: &str = "principal";
-/// Pastas de cada conta nova, na ordem do Acervo: (id usado por `files::fs_places`, nome da pasta no disco).
-pub const PASTAS: [(&str, &str); 6] = [("mesa", "Mesa"), ("documentos", "Documentos"), ("downloads", "Downloads"), ("imagens", "Imagens"), ("musicas", "Músicas"), ("videos", "Filmes")];
+/// Nomes que as contas criadas antes da árvore (#238) usam e continuam usando.
+const ANTIGAS: [(&str, &str); 2] = [("downloads", "Downloads"), ("videos", "Filmes")];
 const MAX_CONTAS: usize = 12;
 
 /// Conta ativa neste processo, com os caminhos já resolvidos (definida uma vez, no início).
@@ -75,30 +75,43 @@ pub fn negadas() -> Vec<PathBuf> {
     v
 }
 
-/// Pasta padrão da conta ativa ("mesa", "documentos", "downloads", "imagens", "musicas", "videos").
-/// Na principal, a do sistema; nas outras, a de dentro de `~/Excalibur/Contas/<id>/`.
+/// Nome de uma pasta padrão dentro de `raiz`: o da árvore ou, em conta antiga, o que já está no disco.
+pub fn nome_pasta(raiz: &Path, id: &str) -> &'static str {
+    let novo = crate::arvore::PASTAS.iter().find(|(k, _)| *k == id).map(|(_, n)| *n).unwrap_or("Documentos");
+    match ANTIGAS.iter().find(|(k, _)| *k == id) {
+        Some((_, velho)) if raiz.join(velho).is_dir() && !raiz.join(novo).is_dir() => velho,
+        _ => novo,
+    }
+}
+
+/// Pasta padrão da conta ativa ("mesa", "documentos", "downloads", "imagens", "musicas", "videos"…).
+/// Na principal, a da árvore do Excalibur ou a do sistema (decisão #238); nas outras, a de `~/Excalibur/Contas/<id>/`.
 pub fn pasta(id: &str) -> PathBuf {
     if principal() {
-        let sis = match id {
-            "mesa" => dirs::desktop_dir(),
-            "documentos" => dirs::document_dir(),
-            "downloads" => dirs::download_dir(),
-            "imagens" => dirs::picture_dir(),
-            "musicas" => dirs::audio_dir(),
-            _ => dirs::video_dir(),
-        };
-        let en = match id {
-            "mesa" => "Desktop",
-            "documentos" => "Documents",
-            "downloads" => "Downloads",
-            "imagens" => "Pictures",
-            "musicas" => "Music",
-            _ => "Movies",
-        };
-        return sis.unwrap_or_else(|| home().join(en));
+        return crate::arvore::pasta(id).unwrap_or_else(|| pasta_sistema(id));
     }
-    let nome = PASTAS.iter().find(|(k, _)| *k == id).map(|(_, n)| *n).unwrap_or("Documentos");
-    raiz().join(nome)
+    raiz().join(nome_pasta(&raiz(), id))
+}
+
+/// Pasta padrão do sistema operacional para este usuário.
+pub fn pasta_sistema(id: &str) -> PathBuf {
+    let sis = match id {
+        "mesa" => dirs::desktop_dir(),
+        "documentos" => dirs::document_dir(),
+        "downloads" => dirs::download_dir(),
+        "imagens" => dirs::picture_dir(),
+        "musicas" => dirs::audio_dir(),
+        _ => dirs::video_dir(),
+    };
+    let en = match id {
+        "mesa" => "Desktop",
+        "documentos" => "Documents",
+        "downloads" => "Downloads",
+        "imagens" => "Pictures",
+        "musicas" => "Music",
+        _ => "Movies",
+    };
+    sis.unwrap_or_else(|| home().join(en))
 }
 
 /// Pasta de dados do app da conta ativa (banco, fontes).
@@ -273,11 +286,18 @@ pub fn iniciar(app: &AppHandle) -> Result<(), String> {
         for d in [&a.dados, &a.config, &a.cache_app, &a.raiz] {
             std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
         }
-        for (_, n) in PASTAS {
-            let _ = std::fs::create_dir_all(a.raiz.join(n));
+        for (k, _) in crate::arvore::PASTAS {
+            let _ = std::fs::create_dir_all(a.raiz.join(nome_pasta(&a.raiz, k)));
         }
     }
     let _ = ATIVA.set(a);
+    if id == PRINCIPAL {
+        // sem banco ainda = primeira abertura; o autoteste começa como uma instalação antiga e liga a árvore na etapa dela
+        let nova = !dados.join("excalibur.db").exists() && !cfg!(feature = "selftest");
+        if let Err(e) = crate::arvore::iniciar(&dados, nova) {
+            eprintln!("árvore de pastas: {e}");
+        }
+    }
     Ok(())
 }
 
@@ -434,7 +454,7 @@ pub async fn conta_criar(app: AppHandle, nome: String, senha: String) -> Result<
         let dados = dados_de(&app, &id)?;
         crate::conta::preparar(&dados, &nome, &hash)?;
         let raiz = raiz_de(&id);
-        for (_, n) in PASTAS {
+        for (_, n) in crate::arvore::PASTAS {
             std::fs::create_dir_all(raiz.join(n)).map_err(|e| e.to_string())?;
         }
         let cor = ((reg.contas.len() as u16) * 67 + 140) % 360;

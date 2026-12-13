@@ -15,7 +15,6 @@ import { cruzar, textoCruzado, conflitos, sugerir, livres, padroes, proximaSegun
 
 const S = (type, description, extra = {}) => ({ type, description, ...extra });
 const tool = (name, level, description, properties, required, run, extra = {}) => ({ name, level, description, properties, required, run, ...extra });
-const home = async () => (await invoke('fs_places'))[0]?.path || '';
 const dataLocal = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const somaDias = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const periodo = (de, ate) => invoke('agenda_range', { from: de + 'T00:00', to: ate + 'T00:00' });
@@ -64,7 +63,7 @@ export const TOOLS = [
         invoke('reminders_list').catch(() => []),
         invoke('notes_search', { query }).catch(() => []),
         invoke('people_list').catch(() => []),
-        home().then((root) => invoke('fs_search', { root, query, limit: 20 })).catch(() => []),
+        invoke('fs_search', { root: '~', query, limit: 20 }).catch(() => []),
       ]);
       const r = cruzar(query, { eventos, lembretes: lembretes.filter((x) => !x.done), notas, pessoas, arquivos });
       return { text: textoCruzado(r), say: `🔎 ${r.itens.length} item(ns) em Agenda, Notas, contatos e arquivos` };
@@ -206,7 +205,7 @@ export const TOOLS = [
 
   // ---------------------------------------------------------------- Arquivos e código
   tool('search_files', 'read', 'Procura arquivos pelo nome na pasta pessoal.', { query: S('string', 'parte do nome'), folder: S('string', 'pasta (opcional; padrão a pasta pessoal)') }, ['query'],
-    async ({ query, folder }) => { const l = await invoke('fs_search', { root: folder || await home(), query, limit: 30 }); return { text: l.length ? l.map((e) => e.path).join('\n') : 'Nenhum arquivo encontrado.' }; }),
+    async ({ query, folder }) => { const l = await invoke('fs_search', { root: folder || '~', query, limit: 30 }); return { text: l.length ? l.map((e) => e.path).join('\n') : 'Nenhum arquivo encontrado.' }; }),
   tool('read_file', 'read', 'Lê um arquivo de texto ou código (para resumir, revisar ou sugerir melhorias).', { path: S('string', 'caminho completo') }, ['path'],
     async ({ path }) => ({ text: clip(await invoke('fs_read_text', { path, maxBytes: 120000 }), 60000) })),
   tool('write_file', 'ask', 'Grava um arquivo de texto ou código (corrigir código, aplicar melhoria). Leia antes com read_file e mande o conteúdo COMPLETO.', {

@@ -349,7 +349,7 @@ const ABAS = {
           tirar: el('button', { class: 'nt-tira', type: 'button', title: 'Tirar da estante', 'aria-label': `Tirar ${f.name} da estante`, onclick: tentar(async () => { await invoke('util_shelf_remove', { path: f.path }); pintar(); }) }, icon('close', { size: 12 })) })),
         'Ponha aqui os arquivos que você usa sempre.'),
         ...(rec.length ? [secao('Abertos há pouco', null, rec.map((f) => cartao(f, f.name, abre(f))), '')] : []),
-        secao('Downloads', link('Abrir a pasta', ir(async () => { const l = await invoke('fs_places').catch(() => []); if (l[0]) wm.open('files', { payload: { path: l[0].path + '/Downloads/Excalibur' } }); })),
+        secao('Downloads', link('Abrir a pasta', ir(async () => { const l = await invoke('fs_places').catch(() => []); const d = l.find((p) => p.id === 'downloads'); if (d) wm.open('files', { payload: { path: d.path + '/Excalibur' } }); })),
           dls.map((d) => cartao(d, d.name, d.status === 'concluído' ? abre(d) : null, { estado: d.status === 'concluído' ? '' : d.status })), 'Nenhum download ainda.'));
     };
     aberto.repintar = pintar;

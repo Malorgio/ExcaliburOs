@@ -10,6 +10,10 @@ export const LUGAR = {
   imagens: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.5"/><path d="M5 17.5l4.5-4 3 2.5 3.5-3.5 4 3.5"/>',
   musicas: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
   videos: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7.5 5v14M16.5 5v14M3.5 9.5h4M3.5 14.5h4M16.5 9.5h4M16.5 14.5h4"/>',
+  projetos: '<path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4l2 2h8A1.5 1.5 0 0 1 20.5 9v8a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z"/><path d="M10 11l-2 2 2 2M14 11l2 2-2 2"/>',
+  livros: '<path d="M12 6.5c-2-1.5-4.8-2-8-2v13c3.2 0 6 .5 8 2 2-1.5 4.8-2 8-2v-13c-3.2 0-6 .5-8 2zM12 6.5v13"/>',
+  modelos: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9.5h16M10 9.5V20"/>',
+  mac: '<rect x="4" y="5" width="16" height="11" rx="2.5"/><path d="M9 19.5h6M12 16v3.5"/>',
   // Notas e Lixeira são apps: o mesmo desenho da Dock (registry.js), para não haver duas lixeiras
   notas: APPS.notes?.icon || '',
   lixeira: APPS.trash?.icon || '',

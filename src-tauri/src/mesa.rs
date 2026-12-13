@@ -1,7 +1,7 @@
 //! Mesa (decisão #220): o que a área de trabalho precisa além dos comandos do Acervo — observar a pasta, receber
 //! arquivos soltos por outro programa, compactar, extrair e informar tamanho. Todo caminho passa por `files::scoped`.
 
-use crate::files::{scoped, unique_target, valid_name};
+use crate::files::{scoped, scoped_gravar, unique_target, valid_name};
 use serde::Serialize;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -57,7 +57,7 @@ pub async fn fs_receber(request: tauri::ipc::Request<'_>) -> Result<String, Stri
     let cab = |k: &str| -> Result<String, String> {
         crate::estudio::urldecode(request.headers().get(k).and_then(|v| v.to_str().ok()).ok_or("Cabeçalho ausente.")?)
     };
-    let dir = scoped(&cab("pasta")?)?;
+    let dir = scoped_gravar(&cab("pasta")?)?;
     let nome = cab("nome")?;
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
         return Err("Corpo binário ausente.".into());
@@ -106,6 +106,9 @@ pub fn fs_info(path: String) -> Result<Info, String> {
 #[tauri::command(async)]
 pub fn fs_compactar(paths: Vec<String>) -> Result<String, String> {
     let itens = paths.iter().map(|p| scoped(p)).collect::<Result<Vec<_>, _>>()?;
+    if let Some(pai) = itens.first().and_then(|p| p.parent()) {
+        scoped_gravar(&pai.to_string_lossy())?; // o .zip nasce ao lado do primeiro
+    }
     compactar(&itens).map(|p| p.to_string_lossy().into())
 }
 
@@ -150,7 +153,9 @@ fn escrever_zip(itens: &[PathBuf], tmp: &Path) -> Result<(), String> {
 /// Extrai um .zip ao lado dele. Um único item na raiz sai direto; vários saem numa pasta com o nome do .zip.
 #[tauri::command(async)]
 pub fn fs_extrair(path: String) -> Result<String, String> {
-    extrair(&scoped(&path)?, MAX_EXTRAIR).map(|p| p.to_string_lossy().into())
+    let zip = scoped(&path)?;
+    scoped_gravar(&zip.parent().ok_or("Caminho inválido")?.to_string_lossy())?;
+    extrair(&zip, MAX_EXTRAIR).map(|p| p.to_string_lossy().into())
 }
 
 fn extrair(zip: &Path, limite: u64) -> Result<PathBuf, String> {

@@ -221,11 +221,11 @@ pub async fn org_plan(dirs: Vec<String>, root: String, min_age: Option<u64>) -> 
 /// Aplica os movimentos escolhidos. Confere de novo cada origem e cada destino; devolve o número do lote (para desfazer).
 #[tauri::command]
 pub fn org_apply(app: AppHandle, moves: Vec<Move>, root: String) -> Result<(i64, usize), String> {
-    let root = crate::files::scoped(&root)?;
+    let root = crate::files::scoped_gravar(&root)?;
     let batch = now_secs() as i64 * 1000 + (rand::random::<u16>() % 1000) as i64;
     let mut done = 0;
     for m in &moves {
-        let from = crate::files::scoped(&m.from)?;
+        let from = crate::files::scoped_gravar(&m.from)?;
         let to = PathBuf::from(&m.to);
         // o destino precisa ficar dentro da pasta escolhida e com o mesmo nome do arquivo
         if !to.starts_with(&root) || to.file_name() != from.file_name() || to.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
@@ -233,7 +233,7 @@ pub fn org_apply(app: AppHandle, moves: Vec<Move>, root: String) -> Result<(i64,
         }
         let dir = to.parent().ok_or("Destino inválido.")?;
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        crate::files::scoped(&dir.to_string_lossy())?;
+        crate::files::scoped_gravar(&dir.to_string_lossy())?;
         let target = free_target(&to);
         std::fs::rename(&from, &target).map_err(|e| format!("{}: {e}", m.from))?;
         with(&app, |c| c.execute("INSERT INTO org_log(batch, src, dst, ts) VALUES(?1, ?2, ?3, ?4)", params![batch, from.to_string_lossy(), target.to_string_lossy(), now_secs() as i64]).map(|_| ()))?;
@@ -248,7 +248,7 @@ pub fn org_undo(app: AppHandle, batch: i64) -> Result<usize, String> {
     let rows: Vec<(String, String)> = with(&app, |c| c.prepare("SELECT src, dst FROM org_log WHERE batch = ?1")?.query_map([batch], |r| Ok((r.get(0)?, r.get(1)?)))?.collect())?;
     let mut n = 0;
     for (src, dst) in rows {
-        let (Ok(from), Ok(back)) = (crate::files::scoped(&dst), crate::files::scoped(&src)) else { continue };
+        let (Ok(from), Ok(back)) = (crate::files::scoped_gravar(&dst), crate::files::scoped_gravar(&src)) else { continue };
         if from.exists() && !back.exists() && std::fs::rename(&from, &back).is_ok() {
             n += 1;
         }
@@ -279,7 +279,7 @@ pub fn dup_trash(choices: Vec<DupChoice>) -> Result<(usize, u64), String> {
             return Err(format!("A cópia a manter não existe mais: {}", ch.keep));
         }
         for r in ch.remove {
-            let p = crate::files::scoped(&r)?;
+            let p = crate::files::scoped_gravar(&r)?;
             if p == keep || !same_bytes(&keep, &p) {
                 continue; // mudou desde a análise: não mexe
             }

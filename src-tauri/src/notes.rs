@@ -17,7 +17,13 @@ static TAG: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?:^|\s)#([\p{L}\p{N}_][\p{L}\p{N}_/\-]*)").expect("regex válida"));
 
 pub fn vault_dir() -> PathBuf {
-    let d = crate::contas::pasta("documentos").join("ExcaliburVault");
+    // na árvore do Excalibur (#238), a pasta Notas; em instalação ou conta de antes dela, o vault de sempre
+    let antigo = if crate::contas::principal() { crate::contas::pasta_sistema("documentos") } else { crate::contas::pasta("documentos") }.join("ExcaliburVault");
+    let nova = match crate::arvore::config() {
+        Some(c) => c.arvore,
+        None => !crate::contas::principal() && !antigo.is_dir(),
+    };
+    let d = if nova { crate::contas::pasta("notas") } else { antigo };
     let _ = std::fs::create_dir_all(&d);
     d
 }
@@ -116,7 +122,7 @@ pub fn notes_write(path: String, content: String) -> Result<(), String> {
     if let Some(parent) = p.parent() {
         std::fs::create_dir_all(parent).map_err(es)?;
     }
-    let p = crate::files::scoped(&p.to_string_lossy())?;
+    let p = crate::files::scoped_gravar(&p.to_string_lossy())?;
     // grava em arquivo temporário e troca: uma queda no meio não corrompe a nota
     let tmp = p.with_file_name(format!(".{}.excalibur-tmp", p.file_name().map(|n| n.to_string_lossy()).unwrap_or_default()));
     std::fs::write(&tmp, content).map_err(es)?;
@@ -138,7 +144,7 @@ pub fn notes_create(name: String, folder: Option<String>) -> Result<String, Stri
     if let Some(parent) = p.parent() {
         std::fs::create_dir_all(parent).map_err(es)?;
     }
-    let p = crate::files::scoped(&p.to_string_lossy())?;
+    let p = crate::files::scoped_gravar(&p.to_string_lossy())?;
     if p.exists() {
         return Ok(rel);
     }
@@ -149,7 +155,7 @@ pub fn notes_create(name: String, folder: Option<String>) -> Result<String, Stri
 /// Move a nota para a Lixeira do Excalibur (restaurável), nunca apaga direto.
 #[tauri::command]
 pub fn notes_delete(path: String) -> Result<(), String> {
-    crate::files::trash_scoped(&resolve(&path)?)
+    crate::files::trash_scoped(&crate::files::scoped_gravar(&resolve(&path)?.to_string_lossy())?)
 }
 
 #[tauri::command]
@@ -295,7 +301,7 @@ pub fn notes_graph() -> Graph {
 fn anexos_dir() -> Result<PathBuf, String> {
     let d = vault_dir().join("Anexos");
     std::fs::create_dir_all(&d).map_err(es)?;
-    crate::files::scoped(&d.to_string_lossy())
+    crate::files::scoped_gravar(&d.to_string_lossy())
 }
 
 /// Nome que cabe numa ligação Markdown: sem espaços nem parênteses. `None` se não for imagem.

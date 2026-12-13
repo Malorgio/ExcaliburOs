@@ -2,7 +2,7 @@
 //! "Localizar nos arquivos" (⇧⌘F) e criação de arquivos/pastas. Todo caminho passa por `files::scoped()`.
 //! Salvar usa `fs_write_text` (escrita atômica); renomear/apagar usam `fs_rename`/`fs_trash` (Lixeira).
 
-use crate::files::scoped;
+use crate::files::{scoped, scoped_gravar};
 use serde::Serialize;
 use std::path::Path;
 use walkdir::WalkDir;
@@ -78,7 +78,7 @@ pub fn code_create(path: String, dir: bool) -> Result<String, String> {
 /// Como `scoped()`, mas aceita pastas intermediárias que ainda não existem ("nova/pasta/arquivo.js"):
 /// confere o ancestral mais próximo que existe e junta o resto, sem `..`.
 fn scoped_new(path: &str) -> Result<std::path::PathBuf, String> {
-    if let Ok(p) = scoped(path) {
+    if let Ok(p) = scoped_gravar(path) {
         return Ok(p);
     }
     let raw = Path::new(path);
@@ -93,7 +93,7 @@ fn scoped_new(path: &str) -> Result<std::path::PathBuf, String> {
         rest.push(name.to_os_string());
         cur = cur.parent().ok_or("Caminho inválido.")?;
     }
-    let mut base = scoped(&cur.to_string_lossy())?;
+    let mut base = scoped_gravar(&cur.to_string_lossy())?;
     for part in rest.iter().rev() {
         base.push(part);
     }

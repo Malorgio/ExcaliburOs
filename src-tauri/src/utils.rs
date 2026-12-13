@@ -732,7 +732,7 @@ pub async fn util_uninstall(path: String, leftovers: Vec<String>, remove_app: bo
     let lib = home().join("Library");
     let mut n = 0;
     for l in &leftovers {
-        let p = crate::files::scoped(l)?;
+        let p = crate::files::scoped_sistema(l)?;
         if !p.starts_with(&lib) {
             return Err("Só arquivos dentro de ~/Library.".into());
         }
@@ -796,7 +796,7 @@ pub fn util_clean(paths: Vec<String>) -> Result<usize, String> {
     let allowed = [lib.join("Caches"), lib.join("Logs"), lib.join("Developer/Xcode/DerivedData")];
     let mut n = 0;
     for p in &paths {
-        let sp = crate::files::scoped(p)?;
+        let sp = crate::files::scoped_sistema(p)?;
         if !allowed.iter().any(|a| sp.starts_with(a) && sp != *a) {
             return Err("Só itens dentro de Caches, Logs ou DerivedData.".into());
         }
