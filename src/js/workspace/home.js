@@ -6,8 +6,9 @@ import { el, clear, debounce, fmtDate, fmtBytes, toast, errMsg } from '../util.j
 import { groupDownloads } from './home-core.js';
 import { siteDe } from './sites.js';
 import { icon as iconeSis } from '../icons.js';
+import { buscador } from '../navigation/buscadores.js';
 
-let timers = [], unlisten = null;
+let timers = [], unlisten = null, aoMudar = null;
 
 // Ícones estáticos (nada externo é interpolado aqui).
 const SVG = {
@@ -77,11 +78,17 @@ export async function mount(root, ctx) {
   const foot = el('div', { class: 'home-foot' });
   const head = (title, ...extra) => el('div', { class: 'hm-head' }, el('h2', { text: title }), ...extra);
 
+  // o buscador é o dos Ajustes (decisão #234); trocar com a Avalon aberta muda os textos na hora
+  const sub = el('p', { class: 'sub' });
+  const seloBusca = el('button', { type: 'button', class: 'hm-busca-ddg', title: 'Trocar o buscador nos Ajustes', onclick: () => wm.open('settings', { payload: { section: 'geral' } }) });
+  aoMudar = () => { sub.textContent = `A pesquisa vai para o ${buscador()}; endereços abrem direto.`; seloBusca.textContent = buscador(); seloBusca.setAttribute('aria-label', `Buscador: ${buscador()}. Trocar nos Ajustes`); };
+  aoMudar(); document.addEventListener('exc-settings', aoMudar);
+
   root.append(el('div', { class: 'home' },
     el('div', { class: 'home-hero' },
       el('h1', { text: 'O que você quer encontrar?' }),
-      el('p', { class: 'sub', text: 'A pesquisa vai para o DuckDuckGo; endereços abrem direto.' }),
-      el('div', { class: 'search hm-busca' }, el('label', { class: 'hm-busca-campo' }, iconeSis('search', { size: 18 }), input, el('span', { class: 'hm-busca-ddg', text: 'DuckDuckGo' })), box)),
+      sub,
+      el('div', { class: 'search hm-busca' }, el('label', { class: 'hm-busca-campo' }, iconeSis('search', { size: 18 }), input, seloBusca), box)),
     el('div', { class: 'hm-grid' }, favCard, wxCard, dlCard), foot));
 
   // ---------- favoritos
@@ -235,4 +242,4 @@ export async function mount(root, ctx) {
   input.focus();
 }
 
-export function unmount() { timers.forEach(clearInterval); timers = []; if (unlisten) { unlisten(); unlisten = null; } }
+export function unmount() { document.removeEventListener('exc-settings', aoMudar); timers.forEach(clearInterval); timers = []; if (unlisten) { unlisten(); unlisten = null; } }

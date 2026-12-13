@@ -6,6 +6,7 @@ import { icon } from '../icons.js';
 import { TILE_COLORS, TILE_FALLBACK } from '../dock/dock-core.js';
 import * as wm from '../windows/wm.js';
 import { calcular, ehConta, formatar } from './calculo.js';
+import { buscador } from '../navigation/buscadores.js';
 
 const root = document.getElementById('spot');
 let input, results, items = [], sel = 0, open = false, actions = null;
@@ -55,7 +56,7 @@ async function run() {
   if (ehConta(q)) { const r = formatar(calcular(q)); groups.push(['CONTA', [{ label: `${q} = ${r}`, sub: 'Copiar', ico: 'copy', go: () => navigator.clipboard?.writeText(r).then(() => toast('Resultado copiado.')) }]]); }
   if (apps.length) groups.push(['APLICATIVOS', apps.slice(0, 6)]);
   if (q) {
-    groups.push(['WEB', [{ label: `Pesquisar “${q}” na web`, sub: 'DuckDuckGo', ico: 'search', go: () => actions.navigate(q) }]]);
+    groups.push(['WEB', [{ label: `Pesquisar “${q}” na web`, sub: buscador(), ico: 'search', go: () => actions.navigate(q) }]]);
     const [notes, files, hist] = await Promise.allSettled([
       invoke('notes_search', { query: q }),
       invoke('fs_search', { root: '~', query: q, limit: 8 }),

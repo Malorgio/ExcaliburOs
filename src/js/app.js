@@ -14,6 +14,7 @@ import * as modo from './desktop/modo.js';
 import * as deskMenu from './desktop/context.js';
 import * as lockScreen from './desktop/lock.js';
 import { lembrar } from './files/recentes.js';
+import { usarBuscador } from './navigation/buscadores.js';
 
 let settings = {};
 
@@ -42,6 +43,7 @@ export function applySettings(s) {
   dock.setLook(s);
   dock.setAutohide(!!s.dock_autohide);
   dock.setPosition(s.dock_position);
+  usarBuscador(s);
   document.dispatchEvent(new CustomEvent('exc-settings', { detail: s }));
 }
 // Ajustes (e qualquer app) pede para reaplicar sem depender de import circular.

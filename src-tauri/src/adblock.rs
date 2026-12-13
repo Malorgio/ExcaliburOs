@@ -77,7 +77,7 @@ pub fn clean_url(url: &Url) -> Option<Url> {
     Some(cleaned)
 }
 
-/// Converte o texto da barra unificada em URL (busca DuckDuckGo se não for URL).
+/// Converte o texto da barra unificada em URL (pesquisa no buscador escolhido se não for URL).
 pub fn resolve_input(input: &str) -> String {
     let t = input.trim();
     if t.is_empty() {
@@ -97,8 +97,7 @@ pub fn resolve_input(input: &str) -> String {
     if looks_like_host || t.starts_with("localhost") {
         return format!("https://{t}");
     }
-    let enc: String = url::form_urlencoded::byte_serialize(t.as_bytes()).collect();
-    format!("https://duckduckgo.com/?q={enc}")
+    crate::busca::url_de(crate::busca::atual(), t)
 }
 
 #[cfg(test)]

@@ -133,7 +133,7 @@ body.foco:not(.foco-ver) .win.foco .bw-tabs, body.foco:not(.foco-ver) .win.foco 
 .hm-busca-campo:focus-within { border-color: var(--accent); box-shadow: var(--ring), 0 6px 20px rgba(0,0,0,.08); }
 .hm-busca-campo svg { flex: none; }
 .hm-busca-campo input { flex: 1; min-width: 0; height: 100%; padding: 0 !important; font-size: 16px; color: var(--text); text-align: left; }
-.hm-busca-ddg { flex: none; font-size: 11.5px; color: var(--muted); padding: 3px 8px; border-radius: 999px; background: var(--s2); }
+.hm-busca-ddg { flex: none; border: 0; cursor: pointer; font-family: inherit; font-size: 11.5px; color: var(--muted); padding: 3px 8px; border-radius: 999px; background: var(--s2); }
 .hm-busca .suggest { top: 56px; text-align: left; }
 /* pesos dos cartões: favoritos com espaço para uma fileira de seis; a previsão é estreita por natureza */
 .hm-grid { grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); }

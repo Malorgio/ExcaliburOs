@@ -304,7 +304,7 @@ fn emit_tabs(app: &AppHandle) {
 fn new_tab_info(st: &AppState, input: &str) -> TabInfo {
     let mut url = adblock::resolve_input(input);
     if url.starts_with("excalibur://") {
-        url = "https://duckduckgo.com/".into();
+        url = crate::busca::atual().inicio.into();
     }
     if let Ok(u) = Url::parse(&url) {
         if let Some(c) = adblock::clean_url(&u) {
@@ -595,17 +595,18 @@ pub fn request_page_text(app: AppHandle, id: String) -> Result<(), String> {
     wv.eval(&js).map_err(es)
 }
 
-/// Autocomplete do DuckDuckGo feito no Rust (sem CORS; respeita o Tor se ativo).
+/// Sugestões do buscador escolhido, pedidas pelo Rust (sem CORS; respeita o Tor se ativo).
 #[tauri::command]
 pub async fn suggest(state: State<'_, AppState>, q: String) -> Result<Vec<String>, String> {
     if q.trim().is_empty() {
         return Ok(vec![]);
     }
+    let Some(base) = crate::busca::atual().sugestoes else { return Ok(vec![]) };
     let mut cb = reqwest::Client::builder().timeout(std::time::Duration::from_secs(4));
     if state.tor_on.load(Ordering::Relaxed) {
         cb = cb.proxy(reqwest::Proxy::all(tor::SOCKS_REMOTE_DNS).map_err(es)?);
     }
-    let v: serde_json::Value = cb.build().map_err(es)?.get("https://duckduckgo.com/ac/").query(&[("q", q.as_str()), ("type", "list")]).send().await.map_err(es)?.json().await.map_err(es)?;
+    let v: serde_json::Value = cb.build().map_err(es)?.get(format!("{base}{}", crate::busca::codificar(&q))).send().await.map_err(es)?.json().await.map_err(es)?;
     Ok(v.get(1).and_then(|a| a.as_array()).map(|a| a.iter().filter_map(|s| s.as_str().map(String::from)).take(6).collect()).unwrap_or_default())
 }
 

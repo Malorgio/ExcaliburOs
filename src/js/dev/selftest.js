@@ -486,8 +486,9 @@ export async function runUi() {
     return `${info.length} linhas com ícone SVG e tipo em pt-BR; caminho embaixo navega e oculta; coluna com ${ordem}; grade com selo e miniatura`;
   });
 
-  await step('Merlim: exibição por categoria (como o Iniciar do Windows), abrir categoria, lista A–Z', async () => {
+  await step('Merlim: exibição por categoria (como o Iniciar do Windows), abrir categoria, grade A–Z', async () => {
     const w = await focusApp('Merlim');
+    await waitFor(() => w.querySelector('.merlim-exib'), 5000, 'Merlim montado');
     const exib = async (nome) => {
       w.querySelector('.merlim-exib').click();
       const it = await waitFor(() => [...document.querySelectorAll('.menu .it')].find((x) => x.textContent.includes(nome)), 2000, `opção ${nome}`);
@@ -503,12 +504,11 @@ export async function runUi() {
     const nomes = [...w.querySelectorAll('.merlim-app .merlim-name')].map((x) => x.textContent);
     assert(nomes.includes('Taliesin') && nomes.includes('Livreiro'), `apps da categoria: ${nomes}`);
     byText(w, 'button', '‹ Todos').click(); await sleep(100);
-    await exib('Lista');
-    const letras = [...w.querySelectorAll('.merlim-letra')].map((x) => x.textContent);
-    assert(letras[0] === 'A' && letras.join('') === [...letras].sort().join(''), `letras: ${letras}`);
     assert(w.querySelector('.merlim-quem') && w.querySelector('.merlim-energia'), 'rodapé com conta e energia');
     await exib('Grade');
-    return `${cats.length} categorias; Entretenimento abre Taliesin e Livreiro; lista A–Z (${letras.join('')})`;
+    const todos = [...w.querySelectorAll('.merlim-app .merlim-name')].map((x) => x.textContent);
+    assert(todos.length > 10 && todos.join() === [...todos].sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' })).join(), `grade fora de ordem: ${todos}`);
+    return `${cats.length} categorias; Entretenimento abre Taliesin e Livreiro; grade com ${todos.length} apps em ordem`;
   });
 
   await step('Merlim: remover e fixar um app fechado muda o Dock', async () => {
@@ -2910,6 +2910,24 @@ export async function runUi() {
     } finally { await invoke('usb_selftest_imagem', { criar: false }).catch(() => {}); }
   });
 
+  await step('Avalon: buscador trocado nos Ajustes vale na tela inicial e na próxima pesquisa', async () => {
+    const wm = await import('../windows/wm.js');
+    wm.open('settings', { payload: { section: 'geral' } });
+    const w = await waitFor(() => [...document.querySelectorAll('#windows .win')].find((x) => x.getAttribute('aria-label') === 'Ajustes' && x.querySelector('select[data-key="search_engine"]')), 5000, 'campo Buscador');
+    const trocar = async (id) => { const c = w.querySelector('select[data-key="search_engine"]'); c.value = id; c.dispatchEvent(new Event('change', { bubbles: true })); for (let i = 0; i < 30 && (await invoke('settings_get')).search_engine !== id; i++) await sleep(100); assert((await invoke('settings_get')).search_engine === id, `não salvou ${id}`); };
+    const { buscador } = await import('../navigation/buscadores.js');
+    try {
+      assert(w.querySelectorAll('select[data-key="search_engine"] option').length === 8, 'oito buscadores');
+      await trocar('google');
+      await waitFor(() => buscador() === 'Google', 2000, 'nome na interface');
+      await rejects(invoke('settings_set', { patch: { search_engine: 'altavista' } }), /desconhecido/);
+      const t = (await invoke('tab_new', { url: 'excalibur teste' })).tabs.find((x) => x.url.includes('excalibur+teste'));
+      assert(t?.url.startsWith('https://www.google.com/search?q=excalibur+teste'), t?.url || 'aba não achada');
+      await invoke('tab_close', { id: t.id });
+    } finally { await trocar('duckduckgo'); w.querySelector('.win-ctl .c')?.click(); }
+    return 'Google pelos Ajustes; pesquisa aberta no Google; volta ao DuckDuckGo';
+  });
+
   await step('Atalho global ⌃⌥Espaço: registrado no sistema ao abrir; o toggle dos Ajustes desliga e religa de verdade', async () => {
     assert(await invoke('atalho_global_estado'), 'atalho não ficou registrado ao abrir (outro app usando ⌃⌥Espaço?)');
     (await import('../windows/wm.js')).open('settings', { payload: { section: 'geral' } });
@@ -3128,6 +3146,47 @@ export async function runUi() {
     assert(!ruins.length, ruins.slice(0, 8).join('; '));
     assert(vistos.length >= 12 && vistos.includes('vault'), `medidos: ${vistos}`);
     return `${vistos.length} apps: ${vistos.join(', ')}`;
+  });
+
+  await step('Colunas: arrastar a borda muda a largura, que fica lembrada; dois cliques voltam ao original', async () => {
+    const wm = await import('../windows/wm.js'), ruins = [], vistos = [];
+    const SEL = '.st-nav, .ac-lado, .notes > .side, .notes > .side + div, .mail-folders, .ai-side, .ar-side, .ag-side, .bn-side, .bn-list, .lv-lado, .mz-side, .tl-lado, .gf-drawer, .gb-lado, .gb-painel, .cd-side, .rp-left, .tm > .tm-rail + *';
+    const acha = (w, i) => [...w.querySelectorAll(SEL)].filter((x) => x.getClientRects().length && !x.classList.contains('lado-encolhido'))[i];
+    const ev = (t, alvo, x, y, buttons) => alvo.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, button: t === 'pointermove' ? -1 : 0, buttons, pointerId: 7, clientX: x, clientY: y }));
+    const fechar = async (w) => { w.querySelector('.win-ctl .c').click(); await sleep(250); };
+    for (const id of ['files', 'notes', 'ai', 'agenda', 'mosaic', 'typeface', 'library', 'player', 'settings', 'help', 'vault', 'chess', 'code', 'office', 'studio']) {
+      [...document.querySelectorAll(`#windows .win[data-app="${id}"]`)].forEach((w) => w.querySelector('.win-ctl .c').click()); await sleep(250);
+      const abrir = async () => { wm.open(id); await sleep(900); return waitFor(() => focusedWin()?.dataset.app === id && focusedWin(), 3000, id); };
+      let w = await abrir();
+      const n = [0, 1, 2].filter((i) => acha(w, i)).length;
+      if (!n) { await fechar(w); continue; }
+      for (let i = 0; i < n; i++) {
+        const c = acha(w, i), r = c.getBoundingClientRect(), esq = c.matches('.gb-painel'), x = esq ? r.left : r.right, y = r.top + r.height / 2, dx = esq ? 30 : -30;
+        const nome = `${id}/${c.className.split(' ')[0] || 'lista'}`;
+        ev('pointermove', c, x, y, 0);
+        if (!c.classList.contains('col-borda')) { ruins.push(`${nome}: borda não reage`); continue; }
+        ev('pointerdown', c, x, y, 1); ev('pointermove', c, x + dx, y, 1); ev('pointerup', c, x + dx, y, 0);
+        const d = acha(w, i).getBoundingClientRect().width - r.width;
+        if (Math.abs(d + 30) > 1.5) ruins.push(`${nome}: mudou ${d.toFixed(1)} em vez de -30`);
+        vistos.push([id, i, nome, r.width]);
+        await sleep(30);
+      }
+      await fechar(w); w = await abrir();
+      for (const [, i, nome, antes] of vistos.filter((v) => v[0] === id)) {
+        const c = acha(w, i), r = c.getBoundingClientRect(), x = c.matches('.gb-painel') ? r.left : r.right, y = r.top + r.height / 2;
+        if (Math.abs(r.width - antes + 30) > 1.5) ruins.push(`${nome}: reaberta com ${r.width}, esperava ${antes - 30}`);
+        for (let k = 0; k < 2; k++) { ev('pointerdown', c, x, y, 1); ev('pointerup', c, x, y, 0); }
+        if (Math.abs(acha(w, i).getBoundingClientRect().width - antes) > 1.5) ruins.push(`${nome}: dois cliques não voltaram a ${antes}`);
+      }
+      // pelo teclado, no botão de encolher
+      const b = w.querySelector('.lado-encolher');
+      if (id === 'files') { const c = acha(w, 0), a = c.getBoundingClientRect().width; b.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); if (Math.abs(c.getBoundingClientRect().width - a - 16) > 1.5) ruins.push('teclado não alargou'); b.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })); }
+      await fechar(w);
+    }
+    assert(!document.documentElement.classList.contains('col-arrasta'), 'arraste ficou preso');
+    assert(!ruins.length, ruins.slice(0, 10).join('; '));
+    assert(vistos.length >= 12, `medidas: ${vistos.map((v) => v[2])}`);
+    return `${vistos.length} colunas: ${vistos.map((v) => v[2]).join(', ')}`;
   });
 
   await step('Xadrez: lances por clique e digitados, navegação, PGN, partida guardada e jogo contra o motor (UCI falso)', async () => {

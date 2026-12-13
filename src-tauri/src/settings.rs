@@ -38,6 +38,8 @@ pub struct Settings {
     pub albion_date: bool,
     pub albion_tab: String,
     pub hibernate_secs: u64,
+    /// Buscador da Avalon: um id de [`crate::busca::LISTA`] (decisão #234)
+    pub search_engine: String,
     pub ai_endpoint: String,
     pub ai_model: String,
     pub clean_mode_default: bool,
@@ -70,6 +72,7 @@ impl Default for Settings {
             albion_date: false,
             albion_tab: String::new(),
             hibernate_secs: 180,
+            search_engine: crate::busca::LISTA[0].id.into(),
             // Ollama (local). Qualquer endpoint compatível com a API /v1 de chat pode ser usado.
             ai_endpoint: "http://127.0.0.1:11434/v1".into(),
             ai_model: String::new(),
@@ -97,6 +100,9 @@ pub fn load(app: &AppHandle) -> Settings {
     // O verde antigo era o padrão da v0: volta a seguir a cor do tema.
     if s.accent.eq_ignore_ascii_case("#10b981") {
         s.accent.clear();
+    }
+    if !crate::busca::valido(&s.search_engine) {
+        s.search_engine = crate::busca::LISTA[0].id.into();
     }
     s
 }
@@ -187,12 +193,16 @@ pub fn settings_set(app: AppHandle, patch: Value) -> Result<Settings, String> {
     if !(30..=86_400).contains(&s.hibernate_secs) {
         return Err("Tempo de hibernação deve ficar entre 30s e 24h.".into());
     }
+    if !crate::busca::valido(&s.search_engine) {
+        return Err("Buscador desconhecido.".into());
+    }
     if !(s.ai_endpoint.starts_with("http://") || s.ai_endpoint.starts_with("https://")) {
         return Err("Endpoint de IA deve começar com http:// ou https://".into());
     }
     let tmp = path(&app)?.with_extension("tmp");
     std::fs::write(&tmp, serde_json::to_vec_pretty(&s).map_err(es)?).map_err(es)?;
     std::fs::rename(tmp, path(&app)?).map_err(es)?;
+    crate::busca::definir(&s.search_engine);
     if patch.get("global_shortcut").is_some() {
         crate::atalho::aplicar(&app, s.global_shortcut)?; // preferência salva; o erro diz se outro app já usa a combinação
     }

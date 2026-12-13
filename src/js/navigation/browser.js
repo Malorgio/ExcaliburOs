@@ -19,7 +19,7 @@ export async function mount(root, ctx) {
   const active = () => S.snap.tabs.find((t) => t.id === S.snap.active);
 
   const tabsBox = el('div', { class: 'tabs', role: 'tablist' });
-  const url = el('input', { type: 'text', spellcheck: 'false', placeholder: 'Pesquisar ou digitar endereço', title: 'Endereço (⌘L) — pesquisa no DuckDuckGo', 'aria-label': 'Endereço' });
+  const url = el('input', { type: 'text', spellcheck: 'false', placeholder: 'Pesquisar ou digitar endereço', title: 'Endereço (⌘L)', 'aria-label': 'Endereço' });
   const content = el('div', { class: 'bw-content' });
   const idle = el('div', { class: 'bw-idle' });
   // ícones de traço (grade 24) — SVG estático deste arquivo

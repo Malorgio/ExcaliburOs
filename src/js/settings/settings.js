@@ -9,6 +9,7 @@ import { WALLPAPERS, wallpaperUrl } from '../desktop/wallpapers.js';
 import { TEMAS } from '../desktop/tema-core.js';
 import * as modo from '../desktop/modo.js';
 import { normalizar, filtrarSecoes } from './settings-core.js';
+import { BUSCADORES } from '../navigation/buscadores.js';
 
 const MAC = /Mac/.test(navigator.platform || navigator.userAgent);
 
@@ -36,7 +37,7 @@ const SECTIONS = [
 ];
 // palavras que a busca rápida encontra em cada seção (além do nome), para achar um ajuste sem abrir seção por seção
 const PALAVRAS = {
-  geral: 'modo excalibur tela cheia navegador hibernar abas atalho global modo limpo rastreio uso de recursos memória',
+  geral: 'buscador motor de busca pesquisa google duckduckgo bing brave ecosia startpage qwant yahoo modo excalibur tela cheia navegador hibernar abas atalho global modo limpo rastreio uso de recursos memória',
   aparencia: 'tema claro escuro híbrido cor de destaque papel de parede cor do fundo tela de bloqueio dock escura albion',
   mesa: 'dock posição ocultar automaticamente ícones caixas coloridas contorno barra translúcida sólida tamanho mesa papel de parede itens arquivos organizar grade',
   albion: 'painel hora data abrir aba hoje controles arquivos copiados calculadora',
@@ -230,6 +231,8 @@ export async function mount(root, ctx) {
         note(MAC ? 'Para voltar ao Mac: segure Esc por 2 s, use o menu Sistema da Albion ou ⌃⌘E. ⌥⌘Esc (Forçar Encerrar) continua valendo.'
           : 'Para sair: segure Esc por 2 s, use o menu Sistema da Albion ou F11. Ctrl+Alt+Del continua valendo.')),
       group(el('h3', { text: 'Navegador' }),
+        choice('Buscador da Avalon', 'search_engine', 'duckduckgo', BUSCADORES),
+        note('Vale para a barra de endereço, a tela inicial e a busca ⌘K. As sugestões enquanto você digita vêm do mesmo buscador; Bing, Startpage e Qwant ficam sem sugestões.'),
         field('Hibernar abas inativas após (segundos)', 'hibernate_secs', 'number', 'Abas ativas e com mídia tocando nunca hibernam.'),
         toggle('Atalho global ⌃⌥Espaço', 'global_shortcut', 'Traz o Excalibur para a frente com a busca aberta, mesmo quando você está em outro app.'),
         toggle('Iniciar com o Modo Limpo ligado', 'clean_mode_default', 'Remove parâmetros de rastreio dos endereços e esconde avisos de cookies.')),

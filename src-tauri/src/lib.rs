@@ -8,6 +8,7 @@ mod claude;
 mod modelos;
 mod midia;
 mod browser;
+mod busca;
 mod chat;
 mod controle;
 mod db;
@@ -111,6 +112,7 @@ pub fn run() {
         .setup(|app| {
             // primeiro de tudo: qual conta este processo serve (dados, Cofre e pastas dependem disso)
             contas::iniciar(app.handle())?;
+            busca::definir(&settings::load(app.handle()).search_engine);
             usb::iniciar(app.handle()); // só se a vigilância de USB estiver ligada
             marketing::iniciar(app.handle()); // envio interrompido fica pausado; agendador só se houver campanha agendada
             agenda::start_alerts(app.handle().clone()); // avisos da Agenda (uma consulta a cada 30 s)

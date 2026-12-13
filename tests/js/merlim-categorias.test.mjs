@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CATEGORIAS, agrupar, porLetra } from '../../src/js/workspace/merlim-categorias.js';
+import { CATEGORIAS, agrupar, emOrdem, EXIBICOES } from '../../src/js/workspace/merlim-categorias.js';
 
 const APPS = { apps: { title: 'Merlim' }, browser: { title: 'Avalon' }, office: { title: 'Escritório' }, player: { title: 'Taliesin' }, novo: { title: 'Ábaco' }, files: { title: 'Acervo' } };
 
@@ -16,8 +16,9 @@ test('busca sem acento e categorias vazias somem', () => {
   assert.deepEqual(agrupar(APPS, 'zzz'), []);
 });
 
-test('lista por letra em ordem pt-BR', () => {
-  assert.deepEqual(porLetra(APPS), [{ letra: 'A', apps: ['novo', 'files', 'browser'] }, { letra: 'E', apps: ['office'] }, { letra: 'T', apps: ['player'] }]);
+test('ordem alfabética pt-BR; só Categoria e Grade', () => {
+  assert.deepEqual(emOrdem(APPS), ['novo', 'files', 'browser', 'office', 'player']);
+  assert.deepEqual(EXIBICOES.map(([id]) => id), ['categoria', 'grade']);
 });
 
 test('nenhum app em duas categorias', () => {

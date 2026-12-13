@@ -1,14 +1,14 @@
 // Merlim: catálogo dos apps instalados (o registro real), com busca, abrir, fixar na Dock
 // (botão ou arrastar até a Dock) e consumo medido de verdade (`system_stats`).
 // Exibição (decisão #49, como o menu Iniciar do Windows 11): Categoria (blocos 2×2 por categoria que abrem a lista
-// completa), Grade (todos os cartões) ou Lista (A–Z com letras); rodapé com a conta e o botão de energia.
+// completa) ou Grade (todos os cartões, em ordem alfabética); rodapé com a conta e o botão de energia.
 // Aba Utilidades (merlim-utils.js): área de transferência, trechos, monitor, captura com OCR, desinstalador…
 import { avatarConteudo } from '../desktop/avatar.js';
 import { invoke } from '../api.js';
 import { el, clear, toast, confirmBox, errMsg } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import { TILE_COLORS, TILE_FALLBACK } from '../dock/dock-core.js';
-import { agrupar, porLetra, EXIBICOES } from './merlim-categorias.js';
+import { agrupar, emOrdem, EXIBICOES } from './merlim-categorias.js';
 import * as lockScreen from '../desktop/lock.js';
 import { APPS, iconSvg } from '../windows/registry.js';
 import * as wm from '../windows/wm.js';
@@ -78,17 +78,7 @@ export async function mount(root, ctx) {
     if (!grupos.length) { grid.append(el('div', { class: 'empty', text: 'Nenhum app encontrado.' })); return; }
     if (exib === 'grade' || (exib === 'categoria' && term)) {
       // com busca, a categoria mostra direto os cartões (como no Iniciar: o resultado importa mais que a pasta)
-      // em ordem alfabética (pt-BR, "Á" junto de "A"), a mesma da Lista
-      for (const { apps } of porLetra(APPS, term)) for (const id of apps) grid.append(cartao(id, running));
-      return;
-    }
-    if (exib === 'lista') {
-      for (const { letra, apps } of porLetra(APPS, term)) {
-        grid.append(el('div', { class: 'merlim-letra', role: 'presentation', text: letra }),
-          ...apps.map((id) => el('button', { class: 'merlim-linha', role: 'listitem', draggable: 'true', onclick: () => ctx.openApp(id), oncontextmenu: (e) => menuApp(e, id),
-            ondragstart: (e) => { e.dataTransfer.setData(dock.DRAG_TYPE, id); e.dataTransfer.effectAllowed = 'copy'; } },
-          ladrilho(id), el('span', { class: 'merlim-name', text: APPS[id].title }), running.has(id) ? el('span', { class: 'merlim-run', text: 'Aberto' }) : null)));
-      }
+      for (const id of emOrdem(APPS, term)) grid.append(cartao(id, running));
       return;
     }
     const g = aberta && grupos.find((x) => x.id === aberta);

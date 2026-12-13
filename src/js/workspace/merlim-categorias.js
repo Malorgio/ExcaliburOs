@@ -9,7 +9,7 @@ export const CATEGORIAS = [
   { id: 'desenvolvimento', nome: 'Desenvolvimento', apps: ['code', 'git'] },
   { id: 'utilitarios', nome: 'Utilitários e Ferramentas', apps: ['files', 'settings', 'trash', 'vault', 'privacy', 'usb', 'help'] },
 ];
-export const EXIBICOES = [['categoria', 'Categoria'], ['grade', 'Grade'], ['lista', 'Lista']];
+export const EXIBICOES = [['categoria', 'Categoria'], ['grade', 'Grade']];
 
 const semAcento = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -30,17 +30,9 @@ export function agrupar(apps, termo = '', excluir = ['apps']) {
   return grupos.filter((g) => g.apps.length);
 }
 
-/** Lista alfabética com cabeçalhos de letra (ordem pt-BR; "Á" junto de "A"). */
-export function porLetra(apps, termo = '', excluir = ['apps']) {
+/** Ids em ordem alfabética (pt-BR; "Á" junto de "A"). */
+export function emOrdem(apps, termo = '', excluir = ['apps']) {
   const t = semAcento(termo.trim());
-  const ids = Object.keys(apps).filter((id) => !excluir.includes(id) && (!t || semAcento(apps[id].title).includes(t)))
+  return Object.keys(apps).filter((id) => !excluir.includes(id) && (!t || semAcento(apps[id].title).includes(t)))
     .sort((a, b) => apps[a].title.localeCompare(apps[b].title, 'pt-BR', { sensitivity: 'base' }));
-  const out = [];
-  for (const id of ids) {
-    const l = semAcento(apps[id].title)[0]?.toUpperCase() || '#';
-    const letra = /[A-Z]/.test(l) ? l : '#';
-    if (out.at(-1)?.letra !== letra) out.push({ letra, apps: [] });
-    out.at(-1).apps.push(id);
-  }
-  return out;
 }
