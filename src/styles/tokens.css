@@ -29,6 +29,11 @@
   --shadow-raise: 0 1px 2px rgba(0, 0, 0, .28), 0 2px 8px rgba(0, 0, 0, .18); /* conteúdo levantado: página, capa, cartão, segmento ativo */
   /* texto sobre imagem (nomes da Mesa no papel de parede, #220): igual nos dois temas */
   --sobre-img: #ffffff; --sobre-img-marca: rgba(255, 255, 255, .38); --sobre-img-fundo: rgba(15, 17, 21, .6); --sobre-claro: #101418;
+  --sobre-img-halo: 0 0 2px rgba(11, 13, 18, .85), 0 1px 4px rgba(11, 13, 18, .6); --sobre-claro-halo: 0 0 2px rgba(255, 255, 255, .85), 0 0 5px rgba(255, 255, 255, .6);
+  /* tipos no app Grafo (#245): escuro aqui, claro junto do tema claro; todos ≥ 3:1 sobre a superfície */
+  --tipo-nota: #38B09D; --tipo-pessoa: #F08A4B; --tipo-evento: #A486F2; --tipo-lembrete: #F06A9B; --tipo-cartao: #5B9BF5; --tipo-arquivo: #9AA4B4; --tipo-etiqueta: #E3B341;
+  /* ícones da Mesa (#246): ficam sobre o papel de parede, então não têm versão clara e escura */
+  --mesa-papel: #ffffff; --mesa-dobra: #dfe5ec; --mesa-traco: #5b6677; --mesa-pasta: #30BEBF; --mesa-sombra: drop-shadow(0 1px 2px rgba(11, 13, 18, .3));
   --menubar-h: 28px; --dock-h: 60px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -38,7 +43,8 @@
   font-family: var(--font); font-size: 13px; color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --ac: #30BEBF; --ac-ink: #0B0D12; --ac-hover: #2AACAD; --ac-text: #177475; --ac-fill: #1A8283; --ac-fill-ink: #ffffff; --ac-fill-hover: #167071;
+  --tipo-nota: #1A8283; --tipo-pessoa: #B4470F; --tipo-evento: #7A4FC0; --tipo-lembrete: #B0306A; --tipo-cartao: #2B6CB0; --tipo-arquivo: #5F6875; --tipo-etiqueta: #8A6A10;
+    --ac: #30BEBF; --ac-ink: #0B0D12; --ac-hover: #2AACAD; --ac-text: #177475; --ac-fill: #1A8283; --ac-fill-ink: #ffffff; --ac-fill-hover: #167071;
   --bg: #F8F9FA; --s1: #FFFFFF; --s2: #F3F4F6;
   --fg: #111827; --dim: #6B7280; --bd: #E5E7EB;
   --toggle-off: #828A97;
@@ -60,6 +66,7 @@
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]):not([data-theme="light"]) {
+    --tipo-nota: #1A8283; --tipo-pessoa: #B4470F; --tipo-evento: #7A4FC0; --tipo-lembrete: #B0306A; --tipo-cartao: #2B6CB0; --tipo-arquivo: #5F6875; --tipo-etiqueta: #8A6A10;
     --ac: #30BEBF; --ac-ink: #0B0D12; --ac-hover: #2AACAD; --ac-text: #177475; --ac-fill: #1A8283; --ac-fill-ink: #ffffff; --ac-fill-hover: #167071;
     --bg: #F8F9FA; --s1: #FFFFFF; --s2: #F3F4F6;
     --fg: #111827; --dim: #6B7280; --bd: #E5E7EB;

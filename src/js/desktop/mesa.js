@@ -12,6 +12,7 @@ import { fileCategory, fileTypeLabel, iconeGrande } from '../files/icons.js';
 import * as A from '../files/arquivos.js';
 import * as E from '../files/entregar.js';
 import * as M from './mesa-core.js';
+import { imagemDaMesa, tintaEm } from './tinta.js';
 
 const MAC = /Mac/i.test(navigator.platform);
 const fundo = document.getElementById('desktop');
@@ -82,7 +83,17 @@ function pintar() {
   if (erro) no.append(el('div', { class: 'ms-erro', role: 'status' }, el('strong', { text: 'O Excalibur não conseguiu ler a pasta Mesa.' }),
     el('span', { text: MAC ? 'Libere em Ajustes do Sistema › Privacidade e Segurança › Arquivos e Pastas › Excalibur › Pasta Mesa.' : erro }),
     el('button', { class: 'btn', text: 'Tentar de novo', onclick: carregar })));
-  minis();
+  minis(); tintas();
+}
+
+/** Nome escuro ou branco conforme a imagem atrás dele; em cor lisa e pontos quem decide é o CSS. */
+async function tintas() {
+  const im = await imagemDaMesa();
+  if (!no) return;
+  for (const n of no.querySelectorAll('.ms-it')) {
+    const r = im && n.querySelector('.ms-nome')?.getBoundingClientRect();
+    if (r?.width) n.dataset.tinta = tintaEm(im, r); else delete n.dataset.tinta;
+  }
 }
 
 function colocar(n, p) { const t = tela(p); Object.assign(n.style, { left: t.x + 'px', top: t.y + 'px', width: medida.t.w + 'px', height: medida.t.h + 'px' }); return n; }

@@ -80,12 +80,27 @@ export function init({ openSettings, openSearch, lock }) {
     else if (e.metaKey && e.ctrlKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && w) { e.preventDefault(); wm.snap(w.id, e.key === 'ArrowLeft' ? 'w' : 'e'); }
   });
 
+  // tinta da hora em repouso, conforme o papel de parede atrás dela (#248); depois da Dock pintada, sem pesar no boot
+  const tingir = async () => {
+    const { imagemDaMesa, tintaEm } = await import('./tinta.js'), im = await imagemDaMesa(), r = clock.getBoundingClientRect();
+    // com uma janela maximizada, a hora fica sobre a barra dela: cor do tema
+    const t = bar.classList.contains('cheia') ? '' : im && r.width ? tintaEm(im, r) : document.getElementById('desktop').dataset.tinta;
+    if (t) bar.dataset.tinta = t; else delete bar.dataset.tinta;
+  };
+  let pedido = 0;
+  const tingirLogo = () => { cancelAnimationFrame(pedido); pedido = requestAnimationFrame(() => tingir().catch(() => {})); };
+  setTimeout(tingirLogo, 0); document.addEventListener('exc-settings', tingirLogo); addEventListener('resize', tingirLogo);
+
   // com uma janela maximizada na mesa, a barra dela ocupa a faixa do topo (decisão #117): a faixa deixa passar o clique
   // e só a notch continua dela; senão, a faixa mostra o papel de parede e arrasta a janela do Excalibur
-  const faixa = () => bar.classList.toggle('cheia', wm.list().some((w) => w.state === 'max' && w.espaco === wm.espacos().atual));
+  const faixa = () => {
+    const antes = bar.classList.contains('cheia'), cheia = wm.list().some((w) => w.state === 'max' && w.espaco === wm.espacos().atual);
+    if (antes !== cheia) { bar.classList.toggle('cheia', cheia); tingirLogo(); }
+  };
   wm.bus.addEventListener('change', faixa); wm.bus.addEventListener('geometry', faixa); faixa();
 
   // ====================== notch ======================
+  const comEstilo = (b) => { b.hidden = true; usarCss('sob-demanda/albion-sinais').then(() => { b.hidden = false; }); }; // o sinal só aparece já desenhado
   let eventos = []; // compromissos de hoje e amanhã, para o aviso dos últimos 30 minutos
   const tick = () => {
     const t = rotuloBarra(new Date()), hora = t.slice(-5);
@@ -97,7 +112,7 @@ export function init({ openSettings, openSearch, lock }) {
     if (p && p.min >= 0 && p.min <= 30) {
       const b = el('button', { class: 'mb-sinal evento', 'data-vai': 'hoje', title: p.ev.title, 'aria-label': `${p.ev.title}, em ${p.min} min` });
       b.innerHTML = anel(p.min / 30); // SVG estático
-      b.append(el('span', { text: String(p.min) })); esq.append(b);
+      b.append(el('span', { text: String(p.min) })); comEstilo(b); esq.append(b);
     }
   };
   const agenda = async () => {
@@ -118,7 +133,7 @@ export function init({ openSettings, openSearch, lock }) {
     mostrado = n; dir.replaceChildren();
     if (!n) return;
     const [nome, vai, desenho] = SINAIS[n], b = el('button', { class: 'mb-sinal ' + n, 'data-vai': vai, title: nome, 'aria-label': nome });
-    b.innerHTML = desenho; dir.append(b); // SVG estático
+    b.innerHTML = desenho; comEstilo(b); dir.append(b); // SVG estático
   };
   listen('tabs-changed', (e) => sinal('tor', e.payload.tor));
   // um download que estava em curso avisa quando acaba: "✓" por 2 s, ou "!" até a aba Arquivos ser vista

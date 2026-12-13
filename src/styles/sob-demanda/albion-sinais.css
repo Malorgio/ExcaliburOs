@@ -1,0 +1,7 @@
+/* Sinais ao lado da hora na Albion fechada (compromisso, download, bateria, Tor): carregado quando o primeiro aparece.
+   As cores --mb-cor e --mb-ac vêm de desktop.css: em repouso, a tinta da hora; com a placa à vista, a do tema (#248). */
+.mb-sinal { position: relative; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; color: var(--mb-cor); } .mb-sinal > * { grid-area: 1 / 1; } .mb-sinal.tor, .mb-sinal.baixando, .mb-sinal.pronto { color: var(--mb-ac); } .mb-sinal.erro, .mb-sinal.bateria { color: var(--danger); }
+.mb-sinal svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .mb-sinal .gira { transform-origin: center; animation: mb-gira calc(var(--dur-2) * 5) linear infinite; }
+.mb-sinal.evento { font-size: 9px; font-weight: 700; font-variant-numeric: tabular-nums; } .mb-sinal.evento svg { width: 21px; height: 21px; stroke-width: 3; transform: rotate(-90deg); } .mb-sinal .anel circle:first-child { opacity: .2; } .mb-sinal .anel .p { color: var(--mb-ac); }
+.mb-sinal[hidden] { display: none; }
+@keyframes mb-gira { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .mb-sinal .gira { animation: none; } }
