@@ -119,8 +119,9 @@ export async function abrir() {
   wm.pushOverlay(); // esconde as páginas nativas (Avalon, Tavola), que ficariam por cima
   const faixa = el('div', { class: 'mesas', role: 'toolbar', 'aria-label': 'Espaços' });
   const vazio = el('p', { class: 'visao-vazia', text: 'Nenhuma janela neste espaço.', hidden: true });
-  const raiz = el('div', { id: 'visao', role: 'dialog', 'aria-label': 'Visão geral das janelas', tabindex: '-1' }, faixa, vazio,
-    el('p', { class: 'visao-dica', text: '← → trocam de espaço · 1–9 vão ao espaço · ⇧← ⇧→ levam a janela · Tab escolhe, Enter abre · arraste uma janela até um espaço ou ao + · Esc ou Shift duas vezes fecha' }));
+  // os atalhos ficam na folha de atalhos; aqui só o leitor de tela os ouve
+  const raiz = el('div', { id: 'visao', role: 'dialog', 'aria-label': 'Visão geral das janelas', tabindex: '-1',
+    'aria-description': 'Setas trocam de espaço, 1 a 9 vão ao espaço, Shift com as setas leva a janela, Tab escolhe, Enter abre, Esc fecha.' }, faixa, vazio);
   raiz.addEventListener('pointerdown', (e) => { if (e.target === raiz || e.target === vazio) fechar(); });
   document.body.append(raiz);
   layer.classList.add('visao');

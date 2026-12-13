@@ -29,7 +29,6 @@
 .visao-rot { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); max-width: 100%; padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; }
 .visao-alvo:hover .visao-rot, .visao-alvo:focus-visible .visao-rot { opacity: 1; }
 .visao-vazia { position: absolute; top: 45%; left: 0; right: 0; text-align: center; color: rgba(255, 255, 255, .75); font-size: 15px; }
-.visao-dica { position: absolute; bottom: 92px; left: 0; right: 0; text-align: center; color: rgba(255, 255, 255, .6); font-size: 12px; }
 #mesa-hud { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.96); z-index: 100003; padding: 14px 26px; border-radius: 14px; background: var(--glass); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid var(--border); color: var(--text); font-size: 17px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
 #mesa-hud.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 @media (prefers-reduced-motion: reduce) { #windows.visao .win, #mesa-hud { transition: none; } }
