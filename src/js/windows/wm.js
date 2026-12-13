@@ -1,5 +1,6 @@
 // Gerenciador de janelas: abrir, focar, arrastar, redimensionar, minimizar, maximizar, restaurar.
 import { preparar } from './colunas.js';
+import { caber } from './caber.js';
 import { el, errMsg, overlayHooks, usarCss } from '../util.js';
 import { invoke } from '../api.js';
 export { usarCss };
@@ -196,6 +197,7 @@ export function open(appId, opts = {}) {
   const node = el('div', { class: 'win', role: 'dialog', 'aria-label': app.title, 'data-app': appId, style: `left:${left}px;top:${top}px;width:${w}px;height:${h}px` },
     bar, body, ...['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map((d) => el('div', { class: 'rz ' + d, 'data-d': d })));
   preparar(node, appId); // larguras de coluna lembradas (#235)
+  tela ||= telaLivre();
   const win = { id, appId, el: node, body, bar, bZ, titleEl, foco: false, state: 'normal', prev: null, z: ++zTop, mod: null, ctx: null, espaco: espacoAtual };
   wins.set(id, win);
   layer.append(node);
@@ -524,7 +526,29 @@ function startResize(e, w, d) {
   addEventListener('pointermove', move); addEventListener('pointerup', up);
 }
 
-addEventListener('resize', () => { list().forEach((w) => w.state === 'max' && fit(w)); emit('geometry', {}); });
+// A tela mudou de tamanho (outro monitor, painel da demonstração): a maximizada se ajusta e a solta que estava inteira
+// continua inteira. Quando o espaço volta, ela volta ao tamanho de antes, se ninguém mexeu nela nesse meio tempo.
+let tela = null;
+const telaLivre = () => { const a = area(); return { w: a.width, h: a.height - dockReserve }; };
+const px = (r) => ({ left: r.l + 'px', top: r.t + 'px', width: r.w + 'px', height: r.h + 'px' });
+function reajustar() {
+  const agora = telaLivre(), antes = tela || agora;
+  if (agora.w < 1 || agora.h < 1) return; // minimizada ou escondida: não é um tamanho
+  tela = agora;
+  for (const w of list()) {
+    if (w.state === 'max') fit(w);
+    const s = w.state === 'max' ? w.prev : w.el.style; // da maximizada, o tamanho a que ela vai voltar
+    if (!s) continue;
+    const r = { l: parseFloat(s.left) || 0, t: parseFloat(s.top) || 0, w: parseFloat(s.width), h: parseFloat(s.height) };
+    if (!r.w || !r.h) continue;
+    const intacta = w.livre && ['l', 't', 'w', 'h'].every((k) => w.livre.posto[k] === r[k]);
+    const base = intacta ? w.livre.de : r;
+    const novo = caber(base, intacta ? w.livre.tela : antes, agora);
+    if (novo) { w.livre = { de: base, tela: intacta ? w.livre.tela : antes, posto: novo }; Object.assign(s, px(novo)); }
+    else if (intacta) { Object.assign(s, px(base)); w.livre = null; }
+  }
+}
+addEventListener('resize', () => { reajustar(); emit('geometry', {}); });
 
 /** O elemento está mesmo à vista? (Excalibur visível, nada oculto, mesa atual, janela não coberta por inteiro por outra) */
 export function visivel(node) {

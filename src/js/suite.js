@@ -28,6 +28,10 @@ export function criarSuite(box, cfg) {
   box.append(lado, palco);
   encolhivel(lado, cfg.app, 'os aplicativos', { icones: true });
 
+  // com um documento aberto quem precisa do espaço é ele: a coluna fica só com os ícones na janela estreita (#244)
+  const medir = () => { const w = box.clientWidth; if (w) lado.apertar(w < (atual ? 900 : 640)); };
+  const ro = new ResizeObserver(() => requestAnimationFrame(medir)); ro.observe(box);
+
   const de = (id) => L.filter((x) => x.modulo === id);
   const ultimo = (id) => de(id).sort((a, b) => b.uso - a.uso)[0] || null;
   const sujo = (x) => { try { return !!x.editor?.isDirty?.(); } catch { return false; } };
@@ -70,7 +74,7 @@ export function criarSuite(box, cfg) {
     box.excEditor = x?.editor || null;
     palco.querySelector(':scope > .office-home')?.remove();
     if (x) { x.uso = ++usos; ctx.win.setTitle(x.titulo); } else ctx.win.setTitle('');
-    pintar();
+    pintar(); medir();
   }
   function mostrar(x) { trocar(x); x.editor?.focus?.(); }
   function inicio() { trocar(null); const no = el('div', { class: 'office-home' }); palco.append(no); cfg.inicio(no); }
@@ -125,7 +129,7 @@ export function criarSuite(box, cfg) {
     novo, ir, inicio, fechar, abertos: () => L.slice(), atual: () => atual,
     /** ⌘W: fecha o documento da frente quando há outros abertos; com um só, quem fecha é a janela. */
     fecharAtual: () => (atual && L.length > 1 ? (fechar(atual), true) : false),
-    destruir() { fechada = true; for (const x of L.splice(0)) (x.editor?.fechar || x.editor?.destruir)?.call(x.editor); },
+    destruir() { fechada = true; ro.disconnect(); for (const x of L.splice(0)) (x.editor?.fechar || x.editor?.destruir)?.call(x.editor); },
   };
   box.excSuite = suite;
   return suite;

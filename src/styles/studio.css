@@ -110,7 +110,7 @@
 .es-editor-txt { position: absolute; z-index: 6; background: none !important; border: 1px dashed var(--accent) !important; padding: 0 !important; margin: 0; outline: 0; resize: none; overflow: hidden; transform-origin: 0 0; box-shadow: none !important; border-radius: 0 !important; caret-color: var(--accent); }
 .es-ajustes { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
 .es-vazio { margin: auto; text-align: center; color: var(--muted); display: grid; gap: 10px; justify-items: center; }
-.es-inicio { position: absolute; inset: 0; display: grid; place-items: center; }
+.es-inicio { position: absolute; inset: 0; display: grid; place-items: center; } .es-inicio .row { flex-wrap: wrap; justify-content: center; }
 .menu { max-height: calc(100vh - 12px); overflow-y: auto; }
 .es-hist { width: 100%; height: 90px; display: block; border: 1px solid var(--border); border-radius: 4px; } .es-curva { width: 100%; display: block; cursor: crosshair; touch-action: none; outline: 0; } .es-rampa { height: 12px; border: 1px solid var(--border); background: linear-gradient(90deg, var(--es-preto), var(--es-branco)); }
 .es-mini-ic { display: grid; place-items: center; background: var(--bg); } .es-mini-ic .es-ic { width: 16px; height: 16px; } .es-mini.fora { opacity: .3; }

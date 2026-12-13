@@ -98,7 +98,7 @@ button.list-item > * { overflow: hidden; text-overflow: ellipsis; white-space: n
 .st-row > .col > .muted, .st-group > .muted, .st-ajuda { font-size: var(--fs-xs, 12px); line-height: 1.45; color: var(--dim); }
 .st-group > .btn { align-self: flex-start; }
 .st-hit { border-radius: var(--r-sm, 8px); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ac) 12%, transparent); background: color-mix(in srgb, var(--ac) 12%, transparent); transition: background .6s, box-shadow .6s; }
-@media (max-width: 640px) { .st-nav { width: 56px; } .st-nav-btn span, .st-nav-title, .st-busca { display: none; } .st-page { padding: var(--sp-6, 24px); } }
+@media (max-width: 640px) { .st-nav:not(.su-lado) { width: 56px; } .st-nav:not(.su-lado) :is(.st-nav-btn span, .st-nav-title, .st-busca) { display: none; } .st-page { padding: var(--sp-6, 24px); } }
 
 /* ---------- Repositórios (estilo GitHub Desktop) */
 .rp { display: flex; flex-direction: column; height: 100%; min-height: 0; }

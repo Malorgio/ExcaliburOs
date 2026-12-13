@@ -133,19 +133,24 @@ export function criarCasca(root, cfg, app) {
       lay.grupos = moverPainel(lay.grupos, id, nv ? gi + 1 : gi, nv); guardar(); pintarDock();
     });
   }
+  // Pouca largura (#244): os painéis viram ícones e abrem por cima, para sobrar tela de desenho. Não muda o espaço de
+  // trabalho guardado: com a janela larga, voltam como estavam.
+  let estreito = false;
   function pintarDock() {
     clear(dock); clear(colIcones);
-    colIcones.hidden = !lay.icones.length; dock.hidden = !lay.grupos.length;
-    lay.icones.forEach((g, i) => { if (i) colIcones.append(el('hr')); for (const id of g) { const b = btnIcone(cfg.paineis[id].icone, cfg.paineis[id].titulo, () => abrirFlut(id, b)); colIcones.append(b); } });
-    lay.grupos.forEach((g, gi) => {
+    const icones = estreito ? [...lay.grupos.map((g) => g.abas), ...lay.icones] : lay.icones;
+    colIcones.hidden = !icones.length; dock.hidden = estreito || !lay.grupos.length;
+    icones.forEach((g, i) => { if (i) colIcones.append(el('hr')); for (const id of g) { const b = btnIcone(cfg.paineis[id].icone, cfg.paineis[id].titulo, () => abrirFlut(id, b)); colIcones.append(b); } });
+    if (!estreito) lay.grupos.forEach((g, gi) => {
       const n = el('section', { class: 'es-pn' + (g.fechado ? ' fechado' : '') + (cfg.paineis[g.ativa].cresce ? ' cresce' : ''), 'aria-label': cfg.paineis[g.ativa].titulo }, cabPainel(g, gi));
       if (!g.fechado) { const p = painel(g.ativa); n.append(p.no); p.atualizar?.(); }
       soltarEm(n, gi); dock.append(n);
     });
   }
-  const painelVisivel = (id) => lay.grupos.some((g) => g.ativa === id && !g.fechado) || flut?.id === id;
+  const painelVisivel = (id) => (!estreito && lay.grupos.some((g) => g.ativa === id && !g.fechado)) || flut?.id === id;
   function mostrarPainel(id, alternar = true) {
     if (!cfg.paineis[id]) return;
+    if (estreito) { if (flut?.id !== id || alternar) abrirFlut(id, [...colIcones.querySelectorAll('button')].find((x) => x.title === cfg.paineis[id].titulo)); return; }
     const g = lay.grupos.find((x) => x.abas.includes(id));
     if (g) { if (alternar && g.ativa === id && !g.fechado) { tirar(id); } else { g.ativa = id; g.fechado = false; } }
     else if (lay.icones.some((x) => x.includes(id))) { const b = [...colIcones.querySelectorAll('button')].find((x) => x.title === cfg.paineis[id].titulo); abrirFlut(id, b); return; }
@@ -195,7 +200,12 @@ export function criarCasca(root, cfg, app) {
   if (janelaApp) obs.observe(janelaApp, { attributes: true, attributeFilter: ['class'] });
   addEventListener('focus', ajustarNativo); addEventListener('blur', ajustarNativo);
   const colunas = () => { ferr.classList.remove('duas'); ferr.classList.toggle('duas', ferr.scrollHeight > ferr.clientHeight + 1); }; // sem altura para uma coluna, usa duas
-  const ro = new ResizeObserver(() => { requestAnimationFrame(colunas); cfg.redimensionou?.(); }); ro.observe(palco);
+  const ro = new ResizeObserver(() => {
+    const w = no.clientWidth, e = w > 0 && w < 700;
+    if (e !== estreito) requestAnimationFrame(() => { estreito = e; fecharFlut(); pintarDock(); }); // fora do aviso, para não reentrar nele
+    requestAnimationFrame(colunas); cfg.redimensionou?.();
+  });
+  ro.observe(palco);
 
   pintarFerramentas(); pintarDock(); pintarAbas(); ajustarNativo(); setTimeout(focar, 60);
 
