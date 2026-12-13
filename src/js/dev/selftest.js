@@ -271,7 +271,11 @@ export async function run() {
       const sc = await invoke('nova_script', { linguagem: 'sh', codigo: `cat "${casa}/Documents/arvore-mac.txt"; cat "${ini}/Projetos/arvore-projeto.txt"` });
       assert(sc.codigo === 0 && sc.saida.trim() === 'do macp' && sc.pasta.startsWith(await invoke('fs_list', { path: ini }).then((l) => l.find((x) => x.name === 'Documentos').path)), JSON.stringify(sc));
       wm.open('files'); const w = await waitFor(() => focusedWin()?.dataset.app === 'files' && focusedWin(), 4000, 'Acervo');
-      await waitFor(() => /Entrada/.test(w.querySelector('.ac-lado')?.textContent) && /Downloads do Mac/.test(w.querySelector('.ac-lado').textContent), 4000, 'lugares no Acervo');
+      await waitFor(() => /Entrada/.test(w.querySelector('.ac-grupo[aria-label="Excalibur"]')?.textContent), 4000, 'grupo Excalibur no Acervo');
+      const doMac = () => [...w.querySelectorAll('.ac-grupo[aria-label="Do Mac"] .ac-lugar')].map((b) => b.getAttribute('aria-label')).join();
+      assert(doMac() === 'Documentos (só leitura),Downloads,Compartilhar uma pasta', `Do Mac: ${doMac()}`);
+      await invoke('acesso_retirar', { path: `${casa}/Documents` }); await waitFor(() => doMac() === 'Downloads,Compartilhar uma pasta', 4000, 'a coluna acompanha a regra');
+      await invoke('selftest_arvore', { modo: 'escolhidas', pastas: [{ path: `${casa}/Documents`, gravar: false }, { path: `${casa}/Downloads`, gravar: true }] });
       w.querySelector('.win-ctl .c').click();
       // a Mesa acompanha a troca de pasta e vigia a da árvore
       const mesa = await import('../desktop/mesa.js'); await mesa.iniciar();
@@ -291,6 +295,45 @@ export async function run() {
     await waitFor(() => [...document.querySelectorAll('#mesa .ms-it')].some((x) => x.dataset.k === 'arvore-volta.txt'), 8000, 'a Mesa do Mac volta a ser vigiada'); await invoke('fs_trash', { path: `${casa}/Desktop/arvore-volta.txt` });
     for (const p of ['Documents/arvore-mac.txt', 'Pictures/arvore-fora.txt']) await invoke('fs_trash', { path: `${casa}/${p}` });
     return '13 lugares; só leitura, fora da lista e estrutura recusados no Rust; notas, busca, script e Acervo na árvore';
+  });
+
+  await step('Ajustes › Arquivos: regra de acesso na tela, mudança para as pastas do Excalibur e desfazer (#241 a #243)', async () => {
+    const wm = await import('../windows/wm.js'), velho = await invoke('vault_path'), casa = velho.replace(/\/Documents\/ExcaliburVault$/, '');
+    const rel = await invoke('notes_create', { name: 'Mudança', folder: 'Da mudança' });
+    const ics = await invoke('agenda_export'); assert(ics.startsWith(`${casa}/Downloads/Excalibur/`), ics); // antes: a subpasta de sempre
+    wm.open('settings', { payload: { section: 'arquivos' } });
+    const w = await waitFor(() => focusedWin()?.dataset.app === 'settings' && focusedWin(), 4000, 'Ajustes');
+    const botao = (t) => [...w.querySelectorAll('.st-arquivos button')].find((b) => b.textContent === t), modo = () => w.querySelector('.st-modos input:checked')?.value;
+    await waitFor(() => botao('Usar as pastas do Excalibur…') && modo() === 'todo', 5000, 'seção Arquivos');
+    const txt = w.querySelector('.st-arquivos').textContent; assert(/Notas/.test(txt) && /Downloads da Avalon/.test(txt), txt);
+    try {
+      // restringir pela tela: vale na hora, com Mesa, Documentos e Downloads na lista
+      w.querySelector('.st-modos input[value="escolhidas"]').click();
+      await waitFor(() => modo() === 'escolhidas' && botao('Compartilhar uma pasta…') && w.querySelectorAll('.st-arquivos select').length === 3, 4000, 'pastas escolhidas');
+      const sel = w.querySelector('.st-arquivos select'); sel.value = '0'; sel.dispatchEvent(new Event('change'));
+      await waitFor(async () => (await invoke('acesso_estado')).pastas[0].gravar === false, 3000, 'só leitura');
+      await waitFor(() => w.querySelector('.st-arquivos select').value === '0', 3000, 'a tela mostra só leitura');
+      w.querySelector('.st-arquivos button[aria-label^="Deixar de compartilhar"]').click();
+      await waitFor(() => w.querySelectorAll('.st-arquivos select').length === 2, 3000, 'retirar');
+    } finally { await invoke('selftest_arvore', { modo: null, pastas: [] }); }
+    const plano = await invoke('mudanca_plano'); assert(plano.origens.length >= 2 && !plano.desfazivel, JSON.stringify(plano));
+    // sem reabrir o app: a tela faz a mesma chamada e depois reinicia
+    const r = await invoke('mudanca_aplicar'); let nova = '';
+    try {
+      const e = await invoke('acesso_estado'); assert(e.arvore && e.modo === 'todo', 'mudar de pasta não muda a regra');
+      nova = await invoke('vault_path'); assert(nova === `${e.inicio}/Notas` && /Mudança/.test((await invoke('notes_list')).map((n) => n.path).join()), 'nota na pasta nova');
+      const ics2 = r.pares.find((p) => p.de === ics)?.para; assert(ics2?.startsWith(`${e.inicio}/Entrada/`), JSON.stringify(r.pares));
+      assert((await invoke('fs_read_text', { path: ics2 })).includes('VCALENDAR'), 'arquivo na Entrada');
+      assert((await invoke('agenda_export')).startsWith(`${e.inicio}/Entrada/`), 'exportar vai para a Entrada, sem subpasta');
+      assert((await invoke('mudanca_plano')).desfazivel, 'dá para desfazer'); await rejects(invoke('mudanca_aplicar'), /já usa/);
+      await invoke('notes_create', { name: 'Depois da mudança', folder: null });
+    } finally { await invoke('mudanca_desfazer'); }
+    assert(await invoke('vault_path') === velho, 'vault de sempre');
+    const notas = (await invoke('notes_list')).map((n) => n.path).join(); assert(/Da mudança\/Mudança/.test(notas) && /Depois da mudança/.test(notas), notas);
+    assert((await invoke('fs_read_text', { path: ics })).includes('VCALENDAR'), 'o arquivo voltou');
+    await rejects(invoke('mudanca_desfazer'), /Não há mudança/);
+    for (const n of [rel, 'Depois da mudança.md']) await invoke('notes_delete', { path: n }); await invoke('fs_trash', { path: ics }); w.querySelector('.win-ctl .c').click();
+    return `${r.movidos} itens foram e voltaram; regra, só leitura e retirar pela tela`;
   });
 
   await step('Notas: grafo da nota aberta com Notas, Agenda, Fluxo, pessoas e arquivos, navegar, voltar e abrir no app (#239)', async () => {
@@ -2435,30 +2478,37 @@ export async function runUi() {
   });
 
   await step('Nova agente: organizar com desfazer, duplicatas para a Lixeira e lembrete pelo chat', async () => {
-    const home = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
-    for (const d of ['Desktop', 'Downloads']) await invoke('fs_mkdir', { parent: home, name: d }).catch(() => {});
-    await invoke('fs_write_text', { path: `${home}/Desktop/Relatorio.pdf`, content: '%PDF-1.4 teste' });
-    await invoke('fs_write_text', { path: `${home}/Desktop/Captura de Tela 2026-01-01 às 10.00.00.png`, content: 'png' });
-    const plan = await invoke('org_plan', { dirs: [`${home}/Desktop`], root: `${home}/Documents`, minAge: 0 });
+    const mac = await invoke('vault_path').then((p) => p.replace(/\/Documents\/ExcaliburVault$/, ''));
+    await invoke('fs_mkdir', { parent: mac, name: 'Desktop' }).catch(() => {});
+    await rejects(invoke('org_plan', { dirs: [`${mac}/Desktop`], root: mac }), /Ajustes › Arquivos/); // sem a árvore, não mexe em nada (#242)
+    const home = await invoke('selftest_arvore', { modo: 'todo', pastas: [] });
+    try {
+    await rejects(invoke('org_plan', { dirs: [`${mac}/Desktop`], root: home }), /só mexe nas pastas do Excalibur/);
+    await rejects(invoke('org_plan', { dirs: [`${home}/Mesa`], root: `${mac}/Documents` }), /só mexe nas pastas do Excalibur/);
+    await rejects(invoke('dup_scan', { dirs: [`${mac}/Desktop`] }), /só mexe nas pastas do Excalibur/);
+    await invoke('fs_write_text', { path: `${home}/Mesa/Relatorio.pdf`, content: '%PDF-1.4 teste' });
+    await invoke('fs_write_text', { path: `${home}/Mesa/Captura de Tela 2026-01-01 às 10.00.00.png`, content: 'png' });
+    const plan = await invoke('org_plan', { dirs: [`${home}/Mesa`], root: home, minAge: 0 });
     assert(plan.length === 2 && plan.some((m) => m.category === 'Documentos › PDFs') && plan.some((m) => m.category === 'Imagens › Capturas de tela'), JSON.stringify(plan));
-    await rejects(invoke('org_apply', { moves: [{ ...plan[0], to: `${home}/../fora.pdf` }], root: `${home}/Documents` }), /inválido|negado/);
-    const [batch, n] = await invoke('org_apply', { moves: plan, root: `${home}/Documents` });
+    await rejects(invoke('org_apply', { moves: [{ ...plan[0], to: `${home}/../fora.pdf` }], root: home }), /inválido|negado/);
+    const [batch, n] = await invoke('org_apply', { moves: plan, root: home });
     assert(n === 2, 'moveu ' + n);
-    const pdfs = await invoke('fs_list', { path: `${home}/Documents/Documentos/PDFs` });
+    const pdfs = await invoke('fs_list', { path: `${home}/Documentos/PDFs` });
     assert(pdfs.some((e) => e.name === 'Relatorio.pdf'), 'PDF no lugar');
     assert((await invoke('org_undo', { batch })) === 2, 'desfazer');
-    const mesa = (await invoke('fs_list', { path: `${home}/Desktop` })).map((e) => e.name);
+    const mesa = (await invoke('fs_list', { path: `${home}/Mesa` })).map((e) => e.name);
     assert(mesa.length === 2, 'voltaram para a Mesa: ' + mesa.join(', '));
     const big = 'excalibur '.repeat(300);
-    await invoke('fs_write_text', { path: `${home}/Downloads/foto.txt`, content: big });
-    await invoke('fs_write_text', { path: `${home}/Desktop/foto cópia.txt`, content: big });
-    const groups = await invoke('dup_scan', { dirs: [`${home}/Downloads`, `${home}/Desktop`] });
+    await invoke('fs_write_text', { path: `${home}/Entrada/foto.txt`, content: big });
+    await invoke('fs_write_text', { path: `${home}/Mesa/foto cópia.txt`, content: big });
+    const groups = await invoke('dup_scan', { dirs: [`${home}/Entrada`, `${home}/Mesa`] });
     const g = groups.find((x) => x.some((f) => f.path.endsWith('foto.txt')));
     assert(g && g.length === 2, JSON.stringify(groups));
     const [k] = await invoke('dup_trash', { choices: [{ keep: g[0].path, remove: [g[1].path] }] });
     assert(k === 1 && (await invoke('trash_list')).some((t) => t.name.startsWith('foto')), 'cópia na Lixeira');
     const [k2] = await invoke('dup_trash', { choices: [{ keep: g[0].path, remove: [g[0].path] }] });
     assert(k2 === 0, 'nunca remove a cópia mantida');
+    } finally { await invoke('selftest_arvore', { modo: null, pastas: [] }); }
     const w = await focusApp('Nova');
     const inp = await waitFor(() => w.querySelector('.ai-in textarea'), 4000, 'chat da Nova');
     inp.value = 'me lembra de regar as plantas amanhã às 8h';

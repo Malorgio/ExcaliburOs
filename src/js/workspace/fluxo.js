@@ -607,7 +607,7 @@ export async function mount(root, ctx) {
             el('button', { class: 'btn', text: 'Enviar para o quadro', onclick: async () => { await call('fluxo_list_archive', { id, archived: false }); reload(); closePop(); } }))) : [el('span', { class: 'muted', text: 'Nenhuma lista arquivada.' })])));
       } }),
       el('hr', { class: 'fx-sep' }),
-      el('button', { class: 'fx-menu-item', text: 'Exportar em Markdown', onclick: async () => { const p = await call('fluxo_export', { id: b.id }); toast('Exportado para Downloads/Excalibur.'); ctx.openFile?.(p); closePop(); } }),
+      el('button', { class: 'fx-menu-item', text: 'Exportar em Markdown', onclick: async () => { const p = await call('fluxo_export', { id: b.id }); toast('Exportado.'); ctx.openFile?.(p); closePop(); } }),
       el('button', { class: 'fx-menu-item', text: 'Renomear quadro', onclick: async () => { const t = await ask('Nome do quadro', { value: b.title }); if (t?.trim()) { await call('fluxo_board_set', { id: b.id, patch: { title: t } }); loadBoards(b.id); } } }),
       el('button', { class: 'fx-menu-item danger', text: 'Excluir quadro…', onclick: async () => {
         const n = b.lists.reduce((s, l) => s + l.cards.length, 0);
@@ -751,7 +751,7 @@ export async function mount(root, ctx) {
     { label: 'Arquivo', items: [
       { label: 'Novo quadro…', disabled: !S.galeria, action: criarQuadro },
       'sep',
-      { label: 'Exportar quadro em Markdown', disabled: !S.board, action: async () => { const p = await call('fluxo_export', { id: S.board.id }); toast('Exportado para Downloads/Excalibur.'); ctx.openFile?.(p); } },
+      { label: 'Exportar quadro em Markdown', disabled: !S.board, action: async () => { const p = await call('fluxo_export', { id: S.board.id }); toast('Exportado.'); ctx.openFile?.(p); } },
     ] },
     { label: 'Quadro', items: [
       { label: S.board?.share ? 'Quadro compartilhado…' : 'Compartilhar…', disabled: !S.board, action: () => compartilharPop(shell.querySelector('.fx-compartilhar') || shell) },

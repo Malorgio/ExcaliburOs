@@ -6,6 +6,7 @@
   "starter": true,
   "modulo": "js/settings/settings.js",
   "arquivos": [
+    "js/settings/arquivos.js",
     "js/settings/settings-core.js",
     "js/settings/settings.js",
     "styles/apps/settings.css"

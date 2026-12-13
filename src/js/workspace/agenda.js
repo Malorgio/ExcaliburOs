@@ -152,7 +152,7 @@ export async function mount(root, ctx) {
         el('div', { class: 'lado-so-aberta ag-side-mais' }, miniMonth(), remindersPanel()),
         el('div', { class: 'row lado-so-aberta', style: 'margin-top:auto;flex-wrap:wrap' },
           iconBtn('upload', 'Importar calendário (.ics)', async () => { const p = await pickFile([{ name: 'Calendário', extensions: ['ics'] }]).catch(() => null); if (p) { const n = await call('agenda_import', { path: p }); toast(`${n} evento(s) importado(s).`); load(); } }),
-          iconBtn('download', 'Exportar calendário (.ics)', async () => { const p = await call('agenda_export'); toast('Exportado para Downloads/Excalibur.'); ctx.openFile?.(p); }))), 'agenda', 'a coluna do calendário', { icones: true }),
+          iconBtn('download', 'Exportar calendário (.ics)', async () => { const p = await call('agenda_export'); toast('Exportado.'); ctx.openFile?.(p); }))), 'agenda', 'a coluna do calendário', { icones: true }),
       el('main', { class: 'ag-main' },
         el('header', { class: 'ag-head' },
           el('button', { class: 'btn', text: 'Hoje', title: 'Hoje (T)', onclick: today }),

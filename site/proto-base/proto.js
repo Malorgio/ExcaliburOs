@@ -117,7 +117,16 @@ const M = {
   notes_write: (a) => { let n = notes.find((x) => x.path === a.path); if (!n) { n = { path: a.path, name: a.path.split('/').pop().replace(/\.md$/, ''), folder: a.path.includes('/') ? a.path.split('/')[0] : '', tags: [], modified: now }; notes.push(n); } n.body = a.content ?? a.text ?? ''; n.modified = Math.floor(Date.now() / 1000); n.tags = [...new Set((n.body.match(/#([\wÀ-ú]+)/g) || []).map((x) => x.slice(1)))]; return null; },
   notes_create: (a) => { const name = a?.name || 'Nova nota', path = (a?.folder ? a.folder + '/' : '') + name + '.md'; notes.push({ path, name, folder: a?.folder || '', tags: [], modified: Math.floor(Date.now() / 1000), body: `# ${name}\n\n` }); return path; },
   // Acervo
-  fs_places: () => [['Mesa', 'Desktop', 'mesa'], ['Documentos', 'Documents', 'documentos'], ['Downloads', 'Downloads', 'downloads'], ['Imagens', 'Pictures', 'imagens'], ['Músicas', 'Music', 'musicas']].map((p) => ({ name: p[0], path: `${HOME}/${p[1]}`, id: p[2], exists: true })),
+  ...(() => { // pastas do Excalibur e o que do Mac está compartilhado (só na memória da página)
+    const C = { ajustavel: true, arvore: true, modo: 'escolhidas', inicio: HOME, pastas: [['Documents', false], ['Downloads', true]].map(([n, gravar]) => ({ path: `${HOME}/Mac/${n}`, nome: n === 'Documents' ? 'Documentos' : n, gravar, existe: true })) };
+    const L = [['Início', '', 'inicio'], ['Mesa', '/Desktop', 'mesa'], ['Entrada', '/Downloads', 'downloads'], ['Documentos', '/Documents', 'documentos'], ['Notas', '/Notas', 'notas'], ['Projetos', '/Projetos', 'projetos'], ['Livros', '/Livros', 'livros'], ['Imagens', '/Pictures', 'imagens'], ['Músicas', '/Music', 'musicas'], ['Vídeos', '/Videos', 'videos'], ['Modelos', '/Modelos', 'modelos']];
+    return {
+      acesso_estado: () => structuredClone(C), mudanca_plano: () => ({ inicio: HOME, origens: [], desfazivel: false }),
+      acesso_definir: (a) => { C.modo = a.modo; return true; }, acesso_gravacao: (a) => { C.pastas.find((p) => p.path === a.path).gravar = a.gravar; return true; },
+      acesso_retirar: (a) => { C.pastas = C.pastas.filter((p) => p.path !== a.path); }, acesso_compartilhar: () => { throw 'Na demonstração não dá para escolher pastas do seu computador.'; },
+      fs_places: () => [...L.map(([name, p, id]) => ({ name, path: HOME + p, id, exists: true })), ...(C.modo === 'escolhidas' ? C.pastas.map((p) => ({ name: `${p.nome} do Mac`, path: p.path, id: 'mac', exists: true, leitura: !p.gravar })) : [])],
+    };
+  })(),
   ...(() => { // disco de exemplo em memória: a Mesa e o Acervo criam, movem, renomeiam e apagam de verdade aqui
     const E = (dir, r, i) => ({ name: r[0], path: `${dir}/${r[0]}`, is_dir: !!r[1], size: r[2], modified: now - i * 7 * H, kind: r[3] });
     const D = { [HOME + '/Desktop']: [['Campanha de verão', 1, 0, 'pasta'], ['Clientes', 1, 0, 'pasta'], ['Proposta Atlas.docx', 0, 86000, 'arquivo'], ['Orçamento 2027.xlsx', 0, 32000, 'arquivo'], ['Praia.jpg', 0, 420000, 'imagem'], ['Roteiro.md', 0, 1800, 'markdown']].map((r, i) => E(HOME + '/Desktop', r, i)) };

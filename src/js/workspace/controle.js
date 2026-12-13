@@ -69,7 +69,7 @@ export async function mount(root, ctx) {
             toast(`${r.imported} movimentação(ões) importada(s)${r.skipped.length ? `; ${r.skipped.length} linha(s) ignorada(s): ${r.skipped.slice(0, 3).join('; ')}` : ''}.`, r.skipped.length > 0);
             load();
           } }),
-          el('button', { class: 'btn', text: 'Exportar CSV', onclick: async () => { const p = await call('controle_export'); toast('Exportado para Downloads/Excalibur.'); ctx.openFile?.(p); } }))),
+          el('button', { class: 'btn', text: 'Exportar CSV', onclick: async () => { const p = await call('controle_export'); toast('Exportado.'); ctx.openFile?.(p); } }))),
       el('div', { class: 'ctl-metrics' },
         el('div', { class: 'card' }, el('small', { class: 'muted', text: 'Despesas do mês' }), el('strong', { text: fmtMoney(s.expense) })),
         el('div', { class: 'card' }, el('small', { class: 'muted', text: 'Receitas do mês' }), el('strong', { text: fmtMoney(s.income) })),

@@ -361,3 +361,8 @@ Auditoria e tokens em `docs/design/AUDITORIA-UI-2026-12.md` (aprovada pelo Felip
 - **Feito**: grafo da nota aberta, abertura direta de um compromisso na Agenda e de um cartão no Fluxo, Albion escondida na Visão geral, ícone novo da formatação, demonstração do site sem os erros do console.
 - **Evidência**: testes em `grafo.rs` e `tests/js/grafo-nota.test.mjs`; etapas do autoteste no app real, rodadas à parte (Notas e Visão geral); claro, escuro, largo e estreito vistos na demonstração.
 - **Não verificado**: tempo com milhares de notas ou uma pasta pessoal muito cheia; o autoteste completo não foi refeito depois destas mudanças (a rodada inteira anterior é a da árvore, #238).
+
+## Árvore de pastas, etapas 2 a 4 (2026-12-13, #241 a #243)
+- **Feito**: Ajustes › Arquivos, Acervo separado, organizador restrito à árvore, Entrada única e assistente de mudança com desfazer.
+- **Evidência**: testes em `mudanca.rs` (ida e volta, falha no meio, queda no meio, banco), `arvore.rs` e `tests/js/arquivos-core.test.mjs`; autoteste no app real com HOME temporário.
+- **Não verificado**: os painéis do sistema com clique de verdade (confirmar, escolher pasta), o reinício depois da mudança, pasta Documentos sincronizada com o iCloud, outro disco, Windows e Linux. A mudança não foi feita no computador do Felipe.

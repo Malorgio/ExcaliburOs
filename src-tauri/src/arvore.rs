@@ -130,11 +130,16 @@ fn gravar(arquivo: &Path, cfg: &Config) -> Result<(), String> {
     std::fs::rename(tmp, arquivo).map_err(|e| e.to_string())
 }
 
-fn criar_pastas(inicio: &Path) -> Result<(), String> {
+pub(crate) fn criar_pastas(inicio: &Path) -> Result<(), String> {
     for (_, n) in PASTAS {
         std::fs::create_dir_all(inicio.join(n)).map_err(|e| format!("Não consegui criar {}: {e}", inicio.join(n).display()))?;
     }
     Ok(())
+}
+
+/// Pastas do Mac que começam compartilhadas: Mesa, Documentos e Downloads.
+fn pastas_de_partida() -> Vec<PathBuf> {
+    ["mesa", "documentos", "downloads"].iter().map(|id| crate::contas::pasta_sistema(id)).collect()
 }
 
 /// Chamado por `contas::iniciar` na conta principal, antes de qualquer app tocar o disco.
@@ -142,9 +147,9 @@ pub fn iniciar(dados: &Path, nova: bool) -> Result<(), String> {
     let casa = dirs::home_dir().ok_or("Sem pasta pessoal.")?;
     let arquivo = dados.join("acesso.json");
     let havia = arquivo.exists();
+    crate::mudanca::recuperar(dados);
     let inicio = casa.join("Excalibur").join(nome_inicio(&if havia { String::new() } else { nome_da_conta(dados).unwrap_or_else(nome_completo) }, &casa));
-    let mac = ["mesa", "documentos", "downloads"].iter().map(|id| crate::contas::pasta_sistema(id)).collect();
-    let cfg = ler(&arquivo, nova, inicio, mac);
+    let cfg = ler(&arquivo, nova, inicio, pastas_de_partida());
     // a regra vale desde já; disco cheio ou só leitura não pode impedir o Excalibur de abrir
     *ESTADO.write().map_err(|e| e.to_string())? = Some(Estado { cfg: cfg.clone(), arquivo: arquivo.clone() });
     if cfg.arvore || cfg.modo != Modo::Todo {
@@ -221,6 +226,26 @@ pub fn pasta(id: &str) -> Option<PathBuf> {
     None
 }
 
+/// Pasta do que chega (downloads, anexos, exportações): na árvore, a Entrada, uma só para tudo (decisão #242); em quem
+/// ainda usa as pastas do Mac, a subpasta de sempre em Downloads.
+pub fn entrada(antiga: &str) -> PathBuf {
+    let d = crate::contas::pasta("downloads");
+    let na_arvore = config().map_or(true, |c| d.starts_with(&c.inicio));
+    let d = if na_arvore { d } else { d.join(antiga) };
+    let _ = std::fs::create_dir_all(&d);
+    d
+}
+
+/// O organizador da Nova só atua dentro da árvore (decisão #242).
+pub fn organizavel(p: &Path) -> Result<(), String> {
+    match config() {
+        None => Ok(()), // as outras contas já são só a própria pasta
+        Some(c) if til().is_some() && p.starts_with(real(&c.inicio)) => Ok(()),
+        Some(c) if til().is_some() => Err(format!("O organizador só mexe nas pastas do Excalibur ({}).", nome(&c.inicio))),
+        Some(_) => Err("O organizador só mexe nas pastas do Excalibur. Crie a sua árvore em Ajustes › Arquivos.".into()),
+    }
+}
+
 /// `~` da interface: a pasta Início quando a árvore está em uso.
 pub fn til() -> Option<PathBuf> {
     config().filter(|c| c.arvore || c.modo != Modo::Todo).map(|c| c.inicio)
@@ -244,7 +269,7 @@ fn sem_repetir(v: Vec<PathBuf>) -> Vec<PathBuf> {
 }
 
 /// Muda a regra e avisa a interface (`acesso-mudou`): a Mesa e quem mostra pastas precisam reler e vigiar o lugar certo.
-fn mudar(app: &AppHandle, f: impl FnOnce(&mut Config)) -> Result<(), String> {
+pub(crate) fn mudar(app: &AppHandle, f: impl FnOnce(&mut Config)) -> Result<(), String> {
     trocar(f)?;
     let _ = app.emit_to("ui", "acesso-mudou", ());
     Ok(())
@@ -327,8 +352,16 @@ pub async fn acesso_definir(app: AppHandle, modo: Modo) -> Result<bool, String> 
             return Ok(false);
         }
     }
-    mudar(&app, |c| c.modo = modo)?;
+    mudar(&app, |c| restringir(c, modo, pastas_de_partida()))?;
     Ok(true)
+}
+
+/// De "todo o Mac" para "pastas escolhidas" sem lista ainda: começa com as de partida, para não cortar tudo de uma vez.
+fn restringir(c: &mut Config, modo: Modo, partida: Vec<PathBuf>) {
+    if c.modo == Modo::Todo && modo == Modo::Escolhidas && c.pastas.is_empty() {
+        c.pastas = partida.into_iter().map(|path| Compartilhada { path, gravar: true }).collect();
+    }
+    c.modo = modo;
 }
 
 /// Pasta que pode ser compartilhada: dentro da pasta pessoal, não ela inteira, nem protegida, nem da própria árvore.
@@ -574,6 +607,18 @@ mod testes {
         for p in ["", ".ssh", "Library", "Library/App", "Excalibur", "Excalibur/Ana", "Excalibur/Ana/Notas", "Excalibur/Contas", "naoexiste"] { assert!(!ok(p), "{p}"); }
         assert!(compartilhavel(Path::new("/etc"), &h, &neg, &h.join("Excalibur/Ana")).is_err());
         std::fs::remove_dir_all(h).unwrap();
+    }
+
+    #[test]
+    fn sair_de_todo_o_mac_comeca_com_as_pastas_de_partida() {
+        let h = Path::new("/h");
+        let mut c = cfg(h, Modo::Todo, &[]);
+        restringir(&mut c, Modo::Escolhidas, vec![h.join("Desktop")]);
+        assert!(c.pastas.len() == 1 && c.pastas[0].gravar && c.modo == Modo::Escolhidas);
+        c.pastas.clear();
+        restringir(&mut c, Modo::Excalibur, vec![h.join("Desktop")]);
+        restringir(&mut c, Modo::Escolhidas, vec![h.join("Desktop")]);
+        assert!(c.pastas.is_empty(), "lista esvaziada pela pessoa continua vazia");
     }
 
     #[test]

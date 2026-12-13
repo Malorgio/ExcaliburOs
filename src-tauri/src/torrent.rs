@@ -39,9 +39,7 @@ pub fn top_entries<'a>(rel: impl IntoIterator<Item = &'a Path>) -> Vec<PathBuf> 
 }
 
 pub fn download_dir() -> PathBuf {
-    let d = crate::contas::pasta("downloads").join("Excalibur");
-    let _ = std::fs::create_dir_all(&d);
-    d
+    crate::arvore::entrada("Excalibur")
 }
 
 #[cfg(feature = "torrent")]

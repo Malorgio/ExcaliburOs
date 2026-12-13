@@ -44,8 +44,10 @@ export function intentCard(parsed, onDone = () => {}) {
 }
 
 export async function mountAgent(box) {
-  const S = { places: [], plan: null, sel: new Set(), dups: null, keep: new Map(), lastBatch: null, busy: '' };
+  const S = { places: [], raiz: '', plan: null, sel: new Set(), dups: null, keep: new Map(), lastBatch: null, busy: '' };
   try { S.places = await invoke('fs_places'); } catch { S.places = []; }
+  try { const a = await invoke('acesso_estado'); S.raiz = a.arvore || a.modo !== 'todo' ? a.inicio : ''; } catch { /* sem árvore */ }
+  S.places = S.places.filter((p) => S.raiz && (p.path === S.raiz || p.path.startsWith(S.raiz + '/'))); // o organizador só atua na árvore (#242)
   // pelo id: na árvore do Excalibur (#238) a pasta do que chega se chama Entrada, não Downloads
   const ID = { 'Início': 'inicio', Mesa: 'mesa', Documentos: 'documentos', Downloads: 'downloads', Imagens: 'imagens', Músicas: 'musicas', Filmes: 'videos', Vídeos: 'videos' };
   const lugar = (n) => S.places.find((p) => p.id === ID[n] && p.exists !== false), place = (n) => lugar(n)?.path;
@@ -55,11 +57,10 @@ export async function mountAgent(box) {
 
   // ---------- organizar
   const orgFolders = fsel(['Mesa', 'Downloads'], ['Mesa', 'Downloads']);
-  const orgRoot = el('select', { 'aria-label': 'Destino' }, ...['Documentos', 'Início'].filter(place).map((n) => el('option', { value: place(n), text: n === 'Início' && !S.places.some((p) => p.id === 'projetos') ? 'Pasta pessoal' : lugar(n).name })));
   const orgOut = el('div');
   async function analyze() {
     S.busy = 'org'; paintOrg();
-    try { S.plan = await invoke('org_plan', { dirs: chosen(orgFolders), root: orgRoot.value }); S.sel = new Set(S.plan.map((m) => m.from)); }
+    try { S.plan = await invoke('org_plan', { dirs: chosen(orgFolders), root: S.raiz }); S.sel = new Set(S.plan.map((m) => m.from)); }
     catch (e) { toast(errMsg(e), true); S.plan = null; }
     S.busy = ''; paintOrg();
   }
@@ -67,7 +68,7 @@ export async function mountAgent(box) {
     const moves = S.plan.filter((m) => S.sel.has(m.from));
     if (!moves.length) return;
     if (!(await confirmBox(`Mover ${moves.length} arquivo(s) para as pastas propostas? Dá para desfazer depois.`, { ok: 'Mover', danger: false }))) return;
-    try { const [batch, n] = await invoke('org_apply', { moves, root: orgRoot.value }); S.lastBatch = batch; S.plan = null; toast(`${n} arquivo(s) organizado(s).`); }
+    try { const [batch, n] = await invoke('org_apply', { moves, root: S.raiz }); S.lastBatch = batch; S.plan = null; toast(`${n} arquivo(s) organizado(s).`); }
     catch (e) { toast(errMsg(e), true); }
     paintOrg();
   }
@@ -145,9 +146,11 @@ export async function mountAgent(box) {
   clear(box).append(el('div', { class: 'nv-agent' },
     card('Hoje', 'Seus compromissos e lembretes de hoje.', today, el('button', { class: 'btn', text: 'Abrir a Agenda', onclick: () => wm.open('agenda') })),
     card('Lembretes e compromissos', 'Escreva como falaria. A Nova monta o lembrete e você confere antes de criar.', el('div', { class: 'row' }, ask, el('button', { class: 'btn primary', text: 'Entender', onclick: submitAsk })), askOut),
-    card('Organizar arquivos', 'Arquivos soltos vão para Documentos/PDFs, Imagens/Capturas de tela/AAAA-MM, Planilhas… Pastas e arquivos recém-baixados ficam onde estão.',
-      orgFolders, el('div', { class: 'row' }, el('span', { class: 'muted', text: 'Organizar em' }), orgRoot, el('button', { class: 'btn primary', text: 'Analisar', onclick: analyze })), orgOut),
+    ...(!S.raiz ? [card('Organizar arquivos', 'O organizador e a busca de duplicatas só mexem nas pastas do Excalibur, e você ainda usa as do Mac.',
+      el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Criar as pastas em Ajustes', onclick: () => wm.open('settings', { payload: { section: 'arquivos' } }) })))] : [
+    card('Organizar arquivos', 'Arquivos soltos da Mesa e da Entrada vão para as pastas do Excalibur: Documentos/PDFs, Imagens/Fotos, Livros, Músicas… Pastas e arquivos recém-baixados ficam onde estão.',
+      orgFolders, el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Analisar', onclick: analyze })), orgOut),
     card('Arquivos duplicados', 'Compara o conteúdo (não só o nome). Uma cópia de cada fica; as outras vão para a Lixeira do Excalibur.',
-      dupFolders, el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Procurar duplicatas', onclick: scan })), dupOut)));
+      dupFolders, el('div', { class: 'row' }, el('button', { class: 'btn primary', text: 'Procurar duplicatas', onclick: scan })), dupOut)])));
   paintToday();
 }

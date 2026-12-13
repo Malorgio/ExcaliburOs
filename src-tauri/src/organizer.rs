@@ -35,16 +35,16 @@ pub(crate) fn classify(name: &str) -> Option<(&'static str, &'static str)> {
         "doc" | "docx" | "odt" | "rtf" | "txt" | "md" | "pages" => ("Documentos", "Textos"),
         "xls" | "xlsx" | "ods" | "csv" | "numbers" => ("Documentos", "Planilhas"),
         "ppt" | "pptx" | "odp" | "key" => ("Documentos", "Apresentações"),
-        "epub" | "mobi" => ("Documentos", "Livros"),
+        "epub" | "mobi" => ("Livros", ""),
         "jpg" | "jpeg" | "png" | "heic" | "webp" | "gif" | "tif" | "tiff" | "bmp" | "raw" | "cr2" | "nef" | "dng" => ("Imagens", "Fotos"),
         "svg" | "ai" | "psd" | "fig" | "sketch" | "eps" => ("Imagens", "Ilustrações"),
-        "mp3" | "wav" | "m4a" | "aac" | "flac" | "ogg" => ("Áudio", ""),
+        "mp3" | "wav" | "m4a" | "aac" | "flac" | "ogg" => ("Músicas", ""),
         "mp4" | "mov" | "mkv" | "webm" | "avi" | "m4v" => ("Vídeos", ""),
-        "zip" | "rar" | "7z" | "tar" | "gz" | "tgz" | "bz2" | "xz" => ("Compactados", ""),
-        "dmg" | "pkg" | "iso" => ("Instaladores", ""),
+        "zip" | "rar" | "7z" | "tar" | "gz" | "tgz" | "bz2" | "xz" => ("Entrada", "Compactados"),
+        "dmg" | "pkg" | "iso" => ("Entrada", "Instaladores"),
         "ics" | "vcf" => ("Documentos", "Contatos e agenda"),
-        "ttf" | "otf" | "woff" | "woff2" => ("Fontes", ""),
-        "js" | "ts" | "rs" | "py" | "html" | "css" | "json" | "sh" | "swift" | "java" | "c" | "cpp" | "go" => ("Código", ""),
+        "ttf" | "otf" | "woff" | "woff2" => ("Documentos", "Fontes"),
+        "js" | "ts" | "rs" | "py" | "html" | "css" | "json" | "sh" | "swift" | "java" | "c" | "cpp" | "go" => ("Projetos", "Avulsos"),
         _ => return None,
     })
 }
@@ -83,6 +83,8 @@ pub(crate) fn plan(dirs: &[PathBuf], root: &Path, now: u64, min_age: u64) -> Vec
             }
             let name = e.file_name().to_string_lossy().into_owned();
             let Some((cat, sub)) = classify(&name) else { continue };
+            // conta de antes da árvore pode ter a mesma pasta com outro nome (Downloads, Filmes)
+            let cat = crate::arvore::PASTAS.iter().find(|(_, n)| *n == cat).map_or(cat, |(id, _)| crate::contas::nome_pasta(root, id));
             let mut dest = root.join(cat);
             if !sub.is_empty() {
                 dest = dest.join(sub);
@@ -205,14 +207,20 @@ pub(crate) fn duplicates(dirs: &[PathBuf], max_files: usize) -> Vec<Vec<DupFile>
 
 // ---------------------------------------------------------------- comandos
 
+/// Só as pastas do Excalibur (decisão #242).
+fn dentro(p: PathBuf) -> Result<PathBuf, String> {
+    crate::arvore::organizavel(&p)?;
+    Ok(p)
+}
+
 fn scoped_dirs(dirs: &[String]) -> Result<Vec<PathBuf>, String> {
-    dirs.iter().map(|d| crate::files::scoped(d)).collect()
+    dirs.iter().map(|d| crate::files::scoped(d).and_then(dentro)).collect()
 }
 
 #[tauri::command]
 pub async fn org_plan(dirs: Vec<String>, root: String, min_age: Option<u64>) -> Result<Vec<Move>, String> {
     let dirs = scoped_dirs(&dirs)?;
-    let root = crate::files::scoped(&root)?;
+    let root = crate::files::scoped(&root).and_then(dentro)?;
     // padrão: 2 minutos — o que acabou de chegar pode estar em uso
     let age = min_age.unwrap_or(120);
     tauri::async_runtime::spawn_blocking(move || plan(&dirs, &root, now_secs(), age)).await.map_err(|e| e.to_string())
@@ -221,11 +229,11 @@ pub async fn org_plan(dirs: Vec<String>, root: String, min_age: Option<u64>) -> 
 /// Aplica os movimentos escolhidos. Confere de novo cada origem e cada destino; devolve o número do lote (para desfazer).
 #[tauri::command]
 pub fn org_apply(app: AppHandle, moves: Vec<Move>, root: String) -> Result<(i64, usize), String> {
-    let root = crate::files::scoped_gravar(&root)?;
+    let root = crate::files::scoped_gravar(&root).and_then(dentro)?;
     let batch = now_secs() as i64 * 1000 + (rand::random::<u16>() % 1000) as i64;
     let mut done = 0;
     for m in &moves {
-        let from = crate::files::scoped_gravar(&m.from)?;
+        let from = crate::files::scoped_gravar(&m.from).and_then(dentro)?;
         let to = PathBuf::from(&m.to);
         // o destino precisa ficar dentro da pasta escolhida e com o mesmo nome do arquivo
         if !to.starts_with(&root) || to.file_name() != from.file_name() || to.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
@@ -279,7 +287,7 @@ pub fn dup_trash(choices: Vec<DupChoice>) -> Result<(usize, u64), String> {
             return Err(format!("A cópia a manter não existe mais: {}", ch.keep));
         }
         for r in ch.remove {
-            let p = crate::files::scoped_gravar(&r)?;
+            let p = crate::files::scoped_gravar(&r).and_then(dentro)?;
             if p == keep || !same_bytes(&keep, &p) {
                 continue; // mudou desde a análise: não mexe
             }
@@ -308,7 +316,7 @@ mod tests {
         assert_eq!(classify("Screenshot 2026-01-01.png"), Some(("Imagens", "Capturas de tela")));
         assert_eq!(classify("Relatório.PDF"), Some(("Documentos", "PDFs")));
         assert_eq!(classify("foto.HEIC"), Some(("Imagens", "Fotos")));
-        assert_eq!(classify("instalador.dmg"), Some(("Instaladores", "")));
+        assert_eq!(classify("instalador.dmg"), Some(("Entrada", "Instaladores")));
         assert_eq!(classify("video.mp4.crdownload"), None);
         assert_eq!(classify(".DS_Store"), None);
         assert_eq!(classify("sem-extensao"), None);

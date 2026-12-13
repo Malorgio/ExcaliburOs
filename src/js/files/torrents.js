@@ -28,7 +28,7 @@ export async function mount(root, ctx) {
   src.addEventListener('keydown', (e) => e.key === 'Enter' && add());
   box.append(el('h2', { text: 'Torrents' }), el('div', { class: 'row' }, src, el('button', { class: 'btn primary', text: 'Adicionar', onclick: add }),
     el('button', { class: 'btn', text: 'Abrir .torrent…', onclick: async () => { const p = await pickFile([{ name: 'Torrent', extensions: ['torrent'] }]).catch(() => null); if (p) addSource(p); } })), list,
-    el('div', { class: 'muted', style: 'font-size:11px', text: 'Sem VPN/Tor neste módulo: seu IP fica visível aos pares do enxame. Os arquivos vão para Downloads/Excalibur. Baixe apenas conteúdo legal (ex.: distribuições Linux, Internet Archive).' }));
+    el('div', { class: 'muted', style: 'font-size:11px', text: 'Sem VPN/Tor neste módulo: seu IP fica visível aos pares do enxame. Os arquivos vão para a pasta de downloads do Excalibur. Baixe apenas conteúdo legal (ex.: distribuições Linux, Internet Archive).' }));
   root.append(box);
 
   const act = async (cmd, args, ok) => { try { await invoke(cmd, args); if (ok) toast(ok); refresh(); } catch (e) { toast(errMsg(e), true); } };

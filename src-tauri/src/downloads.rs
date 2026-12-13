@@ -31,9 +31,7 @@ static LIST: Lazy<Mutex<Vec<Download>>> = Lazy::new(|| Mutex::new(Vec::new()));
 static SEQ: Lazy<Mutex<u64>> = Lazy::new(|| Mutex::new(0));
 
 pub fn dir() -> PathBuf {
-    let d = crate::contas::pasta("downloads").join("Excalibur");
-    let _ = std::fs::create_dir_all(&d);
-    d
+    crate::arvore::entrada("Excalibur")
 }
 
 /// Nome de arquivo seguro: sem separadores, sem começar com ponto (oculto), sem controle; "download" se vazio.
@@ -89,7 +87,7 @@ fn emit(app: &AppHandle) {
     let _ = app.emit("downloads-changed", downloads_list(app.clone()));
 }
 
-fn list_snapshot() -> Vec<Download> {
+pub(crate) fn list_snapshot() -> Vec<Download> {
     LIST.lock().map(|l| l.clone()).unwrap_or_default()
 }
 

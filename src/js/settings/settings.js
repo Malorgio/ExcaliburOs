@@ -31,6 +31,7 @@ const SECTIONS = [
   ['albion', 'Albion', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M8.5 5v2.5a1.5 1.5 0 0 0 1.5 1.5h4a1.5 1.5 0 0 0 1.5-1.5V5"/>'],
   ['notificacoes', 'Notificações', '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>'],
   ['privacidade', 'Privacidade', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'],
+  ['arquivos', 'Arquivos', '<path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4l2 2h8A1.5 1.5 0 0 1 20.5 9v8a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z"/>'],
   ['conta', 'Conta', '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>'],
   ['rede', 'Rede', '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.6 16a5 5 0 0 1 6.8 0"/><path d="M12 19.5h.01"/>'],
   ['sobre', 'Sobre', '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.5h.01"/>'],
@@ -43,6 +44,7 @@ const PALAVRAS = {
   albion: 'painel hora data abrir aba hoje controles arquivos copiados calculadora',
   notificacoes: 'notificações avisos teste centro de notificações agenda',
   privacidade: 'telemetria histórico downloads apagar limpar escudo cofre tor proteções',
+  arquivos: 'pastas árvore acesso compartilhar ocultar mac documentos downloads entrada mesa só leitura mudança organizar',
   conta: 'nome e-mail telefone senha bloqueio bloquear agora parado avatar contas usuário nova conta',
   rede: 'nova ia modelos api távola stun chamadas previsão do tempo cidade tor',
   sobre: 'versão atualização software verificar compromissos',
@@ -303,6 +305,11 @@ export async function mount(root, ctx) {
           el('button', { class: 'btn', text: 'Abrir o Escudo (bloqueios e Tor)', onclick: () => openApp('privacy') }),
           el('button', { class: 'btn', text: 'Abrir o Cofre', onclick: () => openApp('vault') }))),
     ],
+    arquivos: () => {
+      const lugar = el('div', { class: 'col' });
+      import('./arquivos.js').then((m) => lugar.append(m.arquivos(openApp))).catch((e) => toast(errMsg(e), true));
+      return [lugar];
+    },
     conta: () => [group(...accountSection()), group(...contasSection())],
     rede: () => [
       group(el('h3', { text: 'Nova (IA)' }),

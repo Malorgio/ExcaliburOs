@@ -92,6 +92,7 @@
     "js/media/taliesin-core.js",
     "js/navigation/rede-core.js",
     "js/office/doc-model.js",
+    "js/settings/arquivos-core.js",
     "js/settings/usb-core.js",
     "js/share.js",
     "js/suite.js",

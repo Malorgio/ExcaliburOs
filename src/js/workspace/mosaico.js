@@ -60,7 +60,7 @@ export async function mount(root, ctx) {
           el('div', { class: 'muted', style: 'font-size:11px', text: `${p.w}×${p.h} px${remote ? ' · miniatura salva aqui; o original continua no site' : ''}` }),
           el('div', { class: 'row', style: 'flex-wrap:wrap' },
             remote ? el('button', { class: 'btn', text: 'Ver original', title: 'Carrega a imagem do site (o site fica sabendo do acesso)', onclick: () => { ctx.navigate(p.src); done(); } }) : null,
-            remote ? el('button', { class: 'btn', text: 'Baixar original', onclick: async () => { try { const path = await invoke('mosaic_download', { id: p.id }); toast('Salvo em Downloads/Excalibur.'); ctx.openFile?.(path); } catch (e) { toast(errMsg(e), true); } } }) : null,
+            remote ? el('button', { class: 'btn', text: 'Baixar original', onclick: async () => { try { const path = await invoke('mosaic_download', { id: p.id }); toast('Salvo na pasta de downloads.'); ctx.openFile?.(path); } catch (e) { toast(errMsg(e), true); } } }) : null,
             !remote && p.src ? el('button', { class: 'btn', text: 'Abrir arquivo', onclick: () => ctx.openFile?.(p.src) }) : null),
           el('div', { class: 'row', style: 'justify-content:space-between;margin-top:auto' },
             el('button', { class: 'btn danger', text: 'Excluir', onclick: async () => { if (await confirmBox('Excluir este pin? A imagem original não é afetada.', { ok: 'Excluir' })) { await call('mosaic_pin_delete', { id: p.id }); done(); load(); } } }),

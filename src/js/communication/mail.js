@@ -188,7 +188,7 @@ export async function mount(root, ctx) {
   async function saveAttachment(a) {
     try {
       const path = await invoke('mail_attachment_save', { ...who(), folder: S.folder, uid: S.sel.uid, index: a.index });
-      toast('Anexo salvo em Downloads/Excalibur.');
+      toast('Anexo salvo.');
       ctx?.openFile?.(path);
     } catch (e) { toast(errMsg(e), true); }
   }
@@ -203,7 +203,7 @@ export async function mount(root, ctx) {
       el('div', { style: 'padding:10px' }, el('strong', { text: S.sel.subject || '(sem assunto)' }), el('div', { class: 'muted', text: S.sel.from })),
       S.body.blocked_remote ? el('div', { class: 'muted', style: 'padding:0 10px 6px', text: `${S.body.blocked_remote} imagem(ns) remota(s) bloqueada(s) para proteger sua privacidade.` }) : null,
       S.body.attachments?.length ? el('div', { class: 'att-list', style: 'padding:0 10px 8px' }, ...S.body.attachments.map((a) =>
-        el('button', { class: 'chip', title: 'Salvar em Downloads/Excalibur e abrir', onclick: () => saveAttachment(a) }, `📎 ${a.name} · ${fmtBytes(a.size)}`))) : null,
+        el('button', { class: 'chip', title: 'Salvar e abrir', onclick: () => saveAttachment(a) }, `📎 ${a.name} · ${fmtBytes(a.size)}`))) : null,
       f);
   }
 

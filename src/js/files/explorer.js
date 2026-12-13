@@ -1,5 +1,5 @@
 // Explorer de Arquivos: pastas locais (restritas à pasta pessoal) e Dropbox como localização integrada.
-import { invoke, arquivoSrc, fileSrc } from '../api.js';
+import { invoke, listen, arquivoSrc, fileSrc } from '../api.js';
 import { el, clear, debounce, toast, errMsg, ask, fmtBytes, fmtDate, usarCss, encolhivel } from '../util.js';
 import { popMenu } from '../desktop/menu.js';
 import * as wm from '../windows/wm.js';
@@ -10,6 +10,7 @@ import { iconBtn } from '../icons.js';
 import * as A from './arquivos.js';
 import * as E from './entregar.js';
 import { LUGAR } from './lugares.js';
+import { semSufixo } from '../settings/arquivos-core.js';
 
 // ícone SVG estático do registro de formatos (src/js/files/icons.js)
 const icon = (e, cls) => { const s = el('span', { class: cls }); s.innerHTML = fileIconSvg(e); return s; };
@@ -135,7 +136,10 @@ export async function mount(root, ctx) {
         lugarIco(id), el('span', { class: 'lado-texto', text: nome }));
     };
     const grupo = (nome, ...itens) => el('div', { class: 'ac-grupo', role: 'group', 'aria-label': nome }, el('div', { class: 'ac-titulo lado-texto', 'aria-hidden': 'true', text: nome }), ...itens);
-    const padrao = S.places.filter((p) => p.id !== 'notas'), notas = S.places.find((p) => p.id === 'notas');
+    // com a árvore em uso (#241), a coluna separa o que é do Excalibur do que é do Mac; sem ela, Favoritos como sempre
+    const naArvore = S.places.some((p) => p.id === 'modelos'), mac = S.places.filter((p) => p.id === 'mac');
+    const padrao = S.places.filter((p) => p.id !== 'mac' && (naArvore || p.id !== 'notas')), notas = !naArvore && S.places.find((p) => p.id === 'notas');
+    const lixeira = item('lixeira', 'Lixeira', false, () => ctx.openApp('trash'));
     // pasta padrão que não existe (HOME novo, Linux sem XDG): aparece apagada e é criada no primeiro clique
     const abrir = (p) => async () => {
       if (p.exists === false) {
@@ -146,11 +150,27 @@ export async function mount(root, ctx) {
     };
     const clouds = S.clouds.filter((c) => c.mode !== 'ausente');
     clear(side).append(side.botaoEncolher,
-      grupo('Favoritos', ...padrao.map((p) => item(p.id, p.name, p.path === marcada, abrir(p), { title: p.exists === false ? `${p.name} ainda não existe: clique para criar` : p.path, falta: p.exists === false }))),
-      grupo('Excalibur', ...(notas ? [item('notas', notas.name, notas.path === marcada, abrir(notas), { title: notas.path })] : []), item('lixeira', 'Lixeira', false, () => ctx.openApp('trash'))),
+      grupo(naArvore ? 'Excalibur' : 'Favoritos', ...padrao.map((p) => item(p.id, p.name, p.path === marcada, abrir(p), { title: p.exists === false ? `${p.name} ainda não existe: clique para criar` : p.path, falta: p.exists === false })), ...(naArvore ? [lixeira] : [])),
+      naArvore && S.acesso?.ajustavel ? grupo('Do Mac', ...mac.map((p) => item('mac', semSufixo(p.name) + (p.leitura ? ' (só leitura)' : ''), p.path === marcada, () => go('local', p.path), { title: p.path, falta: p.exists === false })),
+        S.acesso.modo === 'escolhidas' ? item('mais', 'Compartilhar uma pasta', false, compartilhar)
+          : S.acesso.modo === 'excalibur' ? item('mais', 'Escolher o que aparece', false, () => ctx.openApp('settings', { payload: { section: 'arquivos' } })) : '') : '',
+      naArvore ? '' : grupo('Excalibur', ...(notas ? [item('notas', notas.name, notas.path === marcada, abrir(notas), { title: notas.path })] : []), lixeira),
       grupo('Nuvem', ...clouds.map((c) => item('nuvem', c.name, c.mode === 'api' ? isDbx() : dentro(c.path), () => (c.mode === 'api' ? openDropbox() : go('local', c.path)),
         { title: [c.account, c.mode === 'api' ? 'conectado por API' : 'sincronizado pelo app oficial'].filter(Boolean).join(' · ') })),
       item('mais', clouds.length ? 'Gerenciar nuvens' : 'Conectar uma nuvem', false, () => ctx.openApp('cloud'))));
+  }
+
+  // O painel do sistema é aberto pelo Rust; a pasta nova entra só para leitura (muda em Ajustes › Arquivos).
+  async function compartilhar() {
+    try { const p = await invoke('acesso_compartilhar', { gravar: false }); if (p) { await lerLugares(); await go('local', p); toast('Pasta compartilhada só para leitura.'); } } catch (e) { toast(errMsg(e), true); }
+  }
+  async function lerLugares() {
+    [S.places, S.acesso] = await Promise.all([invoke('fs_places').catch(() => []), invoke('acesso_estado').catch(() => null)]);
+  }
+  /** A regra de acesso mudou: relê os lugares e sai de uma pasta que deixou de ser alcançável. */
+  async function acessoMudou() {
+    await lerLugares();
+    if (!isDbx() && S.path != null && !(await invoke('fs_list', { path: S.path }).then(() => true, () => false))) await go('local', S.places[0]?.path || '/', false); else renderSide();
   }
 
   async function openDropbox() {
@@ -215,7 +235,7 @@ export async function mount(root, ctx) {
   async function open(e) {
     if (e.is_dir) return go(S.loc, e.path);
     if (e.cloud) {
-      try { toast('Baixando do Dropbox…'); const local = await invoke('dropbox_download', { path: e.path }); toast('Baixado em Downloads/Excalibur-Dropbox'); ctx.openFile(local); } catch (er) { toast(errMsg(er), true); }
+      try { toast('Baixando do Dropbox…'); const local = await invoke('dropbox_download', { path: e.path }); toast('Baixado.'); ctx.openFile(local); } catch (er) { toast(errMsg(er), true); }
       return;
     }
     ctx.openFile(e.path);
@@ -325,8 +345,9 @@ export async function mount(root, ctx) {
     { label: comCaminho ? 'Ocultar caminho' : 'Exibir caminho', kbd: '⌥⌘P', action: alternarCaminho },
   ] }];
 
-  inst = { go, fim: () => { removeEventListener('keydown', teclas); document.removeEventListener('exc-arquivos', mudou); document.removeEventListener('exc-area', areaMudou); } };
-  S.places = await invoke('fs_places').catch(() => []);
+  const parar = listen('acesso-mudou', acessoMudou);
+  inst = { go, fim: () => { parar.then((f) => f()).catch(() => {}); removeEventListener('keydown', teclas); document.removeEventListener('exc-arquivos', mudou); document.removeEventListener('exc-area', areaMudou); } };
+  await lerLugares();
   S.dbx = await invoke('dropbox_connected').catch(() => false);
   S.clouds = await invoke('cloud_providers').catch(() => []);
   await go('local', ctx.payload?.path || S.places[0]?.path || '/', false);

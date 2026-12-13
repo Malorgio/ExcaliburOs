@@ -154,6 +154,8 @@ fn entry_of(p: &Path) -> Option<Entry> {
 
 #[derive(Serialize)]
 pub struct Place {
+    /// pasta do Mac compartilhada só para leitura
+    pub leitura: bool,
     pub name: String,
     pub path: String,
     /// qual pasta é (inicio, mesa, documentos, downloads, imagens, musicas, videos, notas): a interface escolhe o ícone
@@ -201,7 +203,7 @@ pub fn asset_liberar(app: tauri::AppHandle, path: String, pasta: Option<bool>) -
 #[tauri::command]
 pub fn fs_places() -> Vec<Place> {
     let casa = home();
-    let lugar = |id: &str, name: &str, p: PathBuf| Place { name: name.into(), exists: p.is_dir(), path: p.to_string_lossy().into(), id: id.into() };
+    let lugar = |id: &str, name: &str, p: PathBuf| Place { leitura: false, name: name.into(), exists: p.is_dir(), path: p.to_string_lossy().into(), id: id.into() };
     // pastas da conta ativa (as do sistema na principal; as de ~/Excalibur/Contas/<id> nas outras)
     let sistema = |id: &str| Some(crate::contas::pasta(id));
     let acesso = crate::arvore::config().filter(|c| c.arvore || c.modo != crate::arvore::Modo::Todo);
@@ -210,7 +212,7 @@ pub fn fs_places() -> Vec<Place> {
         v.extend(crate::arvore::PASTAS.iter().map(|(id, n)| lugar(id, n, crate::contas::pasta(id))));
         match c.modo {
             crate::arvore::Modo::Todo => v.push(lugar("mac", "Pasta pessoal do Mac", casa)),
-            crate::arvore::Modo::Escolhidas => v.extend(c.pastas.iter().map(|x| lugar("mac", &format!("{} do Mac", crate::arvore::rotulo(&x.path)), x.path.clone()))),
+            crate::arvore::Modo::Escolhidas => v.extend(c.pastas.iter().map(|x| Place { leitura: !x.gravar, ..lugar("mac", &format!("{} do Mac", crate::arvore::rotulo(&x.path)), x.path.clone()) })),
             crate::arvore::Modo::Excalibur => {}
         }
         return v;
@@ -583,8 +585,7 @@ pub async fn dropbox_download(state: State<'_, AppState>, path: String) -> Resul
         return Err(format!("Dropbox HTTP {}", r.status()));
     }
     let name = Path::new(&path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "arquivo".into());
-    let dir = crate::contas::pasta("downloads").join("Excalibur-Dropbox");
-    std::fs::create_dir_all(&dir).map_err(es)?;
+    let dir = crate::arvore::entrada("Excalibur-Dropbox");
     let target = unique_target(&dir, std::ffi::OsStr::new(&name));
     std::fs::write(&target, r.bytes().await.map_err(es)?).map_err(es)?;
     Ok(target.to_string_lossy().into())

@@ -9,6 +9,7 @@ mod modelos;
 mod midia;
 mod browser;
 mod arvore;
+mod mudanca;
 mod busca;
 mod chat;
 mod controle;
@@ -313,6 +314,9 @@ pub fn run() {
             arvore::acesso_abrir,
             arvore::acesso_salvar,
             arvore::selftest_arvore,
+            mudanca::mudanca_plano,
+            mudanca::mudanca_aplicar,
+            mudanca::mudanca_desfazer,
             notes::notes_anexar,
             notes::notes_anexos,
             // PDF

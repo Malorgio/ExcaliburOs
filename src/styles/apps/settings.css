@@ -38,3 +38,8 @@
 .acc-avatar-b:focus-visible { outline: 2px solid var(--ac-text); outline-offset: 2px; }
 .acc-avatar:has(.av-robo) { background: none; }
 /* escolha de avatar: em components.css (o diálogo abre também fora dos Ajustes) */
+
+/* Ajustes › Arquivos (#241, #243) */
+.st-arquivos { gap: var(--sp-4); } .st-arquivos .st-contas { list-style: none; margin: 0; padding: 0; }
+.st-origem { display: flex; align-items: center; gap: 10px; padding: 8px 0; } .st-origem + .st-origem { border-top: 1px solid var(--bd); } .st-origem > .col { flex: 1; min-width: 0; gap: 2px; } .st-origem > .col > * { overflow-wrap: anywhere; } .st-origem > span:last-child { flex: none; }
+.st-modos { display: flex; flex-direction: column; } .st-modo { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; cursor: pointer; } .st-modo + .st-modo { border-top: 1px solid var(--bd); } .st-modo > input { margin: 3px 0 0; flex: none; accent-color: var(--ac); } .st-modo > .col { gap: 2px; }
