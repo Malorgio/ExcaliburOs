@@ -1,5 +1,5 @@
-// Tela de bloqueio (decisão #113): relógio e data grandes, avatar e nome da conta, campo de senha com "mostrar" e seta
-// de entrar, Suspender e Mudar usuário embaixo, Teclado virtual no canto. Usa o papel de parede escolhido para ela.
+// Tela de bloqueio (decisões #113 e #255): data e hora em cima, avatar, nome e campo de senha (com "mostrar" e a seta de
+// entrar) embaixo; Teclado virtual, Suspender e Mudar usuário no rodapé. Usa o papel de parede escolhido para ela.
 // Aparece ao abrir o Excalibur, pelo menu (⌃⇧L) e depois de X minutos parado.
 // A senha só é conferida no Rust (hash Argon2id, com limite de tentativas). Mudar para outra conta reinicia o Excalibur
 // nela (contas.rs): nada da conta anterior fica na memória. Esconde as abas e a chamada (WebViews nativos) enquanto
@@ -38,6 +38,7 @@ const IC = { // SVG estático
   lua: SV('<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/><path d="M15 4h3l-3 3.5h3M19.5 8.5h2l-2 2.5h2"/>'),
   trocar: SV('<circle cx="9" cy="9" r="3"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="16.5" cy="11" r="2.4"/><path d="M15.2 15.1c2.4-.4 4.6.9 5.3 3.9"/><path d="M14 3.5h5.5l-1.8-1.6M19.5 6.5H14l1.8 1.6"/>'),
   teclado: SV('<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 9.5h.01M9 9.5h.01M12 9.5h.01M15 9.5h.01M18 9.5h.01M6 12.5h.01M9 12.5h.01M12 12.5h.01M15 12.5h.01M18 12.5h.01M8 15.2h8"/>'),
+  seta: SV('<path d="M5 12h13M12.5 6.5l5.5 5.5-5.5 5.5"/>'),
   pessoa: SV('<circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c.9-3.7 3.7-5.6 7-5.6s6.1 1.9 7 5.6"/>'),
 };
 const svg = (k, size) => {
@@ -79,16 +80,15 @@ export function lock() {
     olho.setAttribute('aria-pressed', String(ver)); olho.setAttribute('aria-label', ver ? 'Ocultar senha' : 'Mostrar senha');
     olho.replaceChildren(icon(ver ? 'eyeOff' : 'eye', { size: 16 })); input.focus();
   } }, icon('eye', { size: 16 }));
-  // uma ação principal só (decisão #154): o botão em pílula embaixo do campo, "Desbloquear" ou "Entrar"
+  // uma ação principal só: a seta dentro do campo; sem campo (conta sem senha), um botão de texto (decisão #255)
   const ir = el('button', { class: 'lk-ir', type: 'button', onclick: () => submit() });
-  const campo = el('div', { class: 'lk-campo' }, input, olho);
+  const campo = el('div', { class: 'lk-campo' }, input, olho, ir);
   const caps = el('div', { class: 'lk-caps', 'aria-live': 'polite' });
   const vigiaCaps = (e) => { caps.textContent = e.getModifierState?.('CapsLock') ? 'Caps Lock ativado' : ''; };
   input.addEventListener('keydown', vigiaCaps); input.addEventListener('keyup', vigiaCaps);
   const centro = el('div', { class: 'lk-centro' });
 
-  const avatar = (c, grande = true) => el('div', { class: 'lk-avatar' + (grande ? '' : ' peq'), style: `--lk-cor:${c.cor ?? 210}`, 'aria-hidden': 'true' },
-    avatarConteudo(c) || svg('pessoa', grande ? 44 : 22));
+  const avatar = (c) => el('div', { class: 'lk-avatar', style: `--lk-cor:${c.cor ?? 210}`, 'aria-hidden': 'true' }, avatarConteudo(c) || svg('pessoa', 38));
 
   function pintarCentro() {
     if (escolhendo) {
@@ -98,19 +98,22 @@ export function lock() {
         el('ul', { class: 'lk-contas', role: 'list' }, ...sessao.contas.map((c) => el('li', {},
           el('button', { class: 'lk-conta' + (c.id === alvo.id ? ' atual' : ''), type: 'button', 'aria-label': `Entrar como ${c.nome || 'conta principal'}${c.id === sessao.ativa ? ' (conta aberta)' : ''}`,
             onclick: () => { alvo = c; escolhendo = false; msg.textContent = ''; pintarCentro(); setTimeout(() => input.focus(), 30); } },
-            avatar(c, false), el('span', { class: 'lk-conta-nome', text: c.nome || 'Conta principal' }),
-            c.id === sessao.ativa ? el('span', { class: 'lk-conta-dica', text: 'Aberta' }) : null, icon('chevronRight', { size: 16 }))))),
+            avatar(c), el('span', { class: 'lk-conta-nome', text: c.nome || 'Conta principal' }),
+            c.id === sessao.ativa ? el('span', { class: 'lk-conta-dica', text: 'Aberta' }) : null)))),
         el('button', { class: 'lk-link', type: 'button', text: 'Voltar', onclick: () => { escolhendo = false; pintarCentro(); input.focus(); } }));
       setTimeout(() => centro.querySelector('.lk-conta.atual, .lk-conta')?.focus(), 30);
       return;
     }
     input.value = ''; input.type = 'password'; olho.replaceChildren(icon('eye', { size: 16 })); olho.setAttribute('aria-pressed', 'false'); caps.textContent = '';
     const outra = alvo.id !== sessao.ativa, semSenha = alvo.tem_senha === false && !outra;
-    ir.textContent = outra || semSenha ? 'Entrar' : 'Desbloquear';
+    const rotulo = outra || semSenha ? 'Entrar' : 'Desbloquear';
+    ir.classList.toggle('texto', semSenha); ir.setAttribute('aria-label', rotulo); ir.title = semSenha ? '' : rotulo;
+    if (semSenha) ir.textContent = rotulo; else ir.replaceChildren(svg('seta', 15));
+    if (!semSenha) campo.append(ir);
     centro.replaceChildren(...[avatar(alvo), el('div', { class: 'lk-name', text: alvo.nome || account?.name || 'Excalibur' }),
       outra ? el('div', { class: 'lk-sub', text: 'O Excalibur vai reiniciar nesta conta.' })
-        : el('div', { class: 'lk-dica', text: semSenha ? 'Esta conta não tem senha.' : 'Digite sua senha.' }),
-      semSenha ? null : campo, caps, ir, msg].filter(Boolean));
+        : semSenha ? el('div', { class: 'lk-dica', text: 'Esta conta não tem senha.' }) : null,
+      semSenha ? ir : campo, caps, msg].filter(Boolean));
     node?.querySelector('.lk-card')?.setAttribute('aria-label', `Conta ${alvo.nome || 'principal'}`);
   }
 
@@ -168,7 +171,7 @@ export function lock() {
 
   node = el('div', { id: 'lock', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Excalibur bloqueado' },
     el('div', { class: 'lk-layout' },
-      el('div', { class: 'lk-top' }, clock, date),
+      el('div', { class: 'lk-top' }, date, clock),
       el('div', { class: 'lk-card', role: 'group' }, centro)),
     el('div', { class: 'lk-rodape' }, bTeclado, acoes));
   pintarCentro();

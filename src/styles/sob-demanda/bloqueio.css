@@ -1,91 +1,79 @@
-/* tela de bloqueio (decisões #113, #126 e #154; o borrão body.locked continua no boot): carregado sob demanda no primeiro
-   uso (decisão #65). Padrão novo: hora e data em cima, um cartão de vidro centralizado com uma ação principal
-   ("Desbloquear"), ações secundárias em botões‑fantasma no rodapé. Vidro aqui faz sentido: o cartão flutua sobre o
-   papel de parede. A tela é sempre escura nos dois temas: o texto branco fica legível sobre qualquer imagem. */
-#lock { position: fixed; inset: 0; z-index: 200000; display: flex; flex-direction: column; color: #fff; overflow: hidden;
-  background: radial-gradient(ellipse 60% 50% at 50% 0%, color-mix(in srgb, var(--ac) 28%, transparent), transparent 70%), #0F1115;
-  animation: lkin .2s ease-out; }
-#lock.out { opacity: 0; transition: opacity .2s; }
+/* tela de bloqueio (decisões #113, #126 e #255; o borrão body.locked continua no boot): carregado sob demanda no primeiro
+   uso (decisão #65). O papel de parede aparece inteiro, sem borrão e sem cartão: data e hora em cima, conta e senha embaixo,
+   como no Mac. O texto é sempre branco; quem garante o contraste é o véu, mais forte só nas duas faixas onde há texto. */
+#lock { --lk-tinta: var(--sobre-img); --lk-noite: var(--sobre-claro);
+  --lk-vidro: color-mix(in srgb, var(--lk-noite) 34%, transparent); --lk-toque: color-mix(in srgb, var(--lk-tinta) 14%, transparent); --lk-linha: color-mix(in srgb, var(--lk-tinta) 26%, transparent);
+  position: fixed; inset: 0; z-index: 200000; display: flex; flex-direction: column; color: var(--lk-tinta); overflow: hidden; background: var(--lk-noite);
+  text-shadow: var(--sobre-img-halo); animation: lkin var(--dur-2) var(--ease-out); }
+#lock.out { opacity: 0; transition: opacity var(--dur-2) var(--ease); }
 #lock.saindo .lk-card { opacity: .7; }
 @keyframes lkin { from { opacity: 0; } }
-/* papel de parede escolhido: escurece e desfoca para o texto ler bem. 58% garante 4,5:1 mesmo sobre branco puro
-   (medido sobre o ponto mais claro de cada imagem e de uma cor sólida clara, decisão #128) */
-#lock.wp-img::before, #lock.wp-plain::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: rgba(8, 11, 16, .58); }
-#lock.wp-img::before { backdrop-filter: blur(18px) saturate(.9); -webkit-backdrop-filter: blur(18px) saturate(.9); }
-#lock.wp-plain { background: var(--bg-lock, #0F1115); }
+/* véu calculado sobre branco puro: 60% ou mais (≥ 4,5:1 com texto branco) nas faixas da data e da senha; só o meio, sem texto, clareia */
+#lock::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(color-mix(in srgb, var(--lk-noite) 62%, transparent), color-mix(in srgb, var(--lk-noite) 60%, transparent) 22%, color-mix(in srgb, var(--lk-noite) 34%, transparent) 46%, color-mix(in srgb, var(--lk-noite) 62%, transparent) 68%, color-mix(in srgb, var(--lk-noite) 68%, transparent)); }
+/* cor lisa não tem imagem para mostrar, e com o teclado o nome sobe para o meio: véu por igual */
+#lock:is(.wp-plain, .com-teclado)::before { background: color-mix(in srgb, var(--lk-noite) 62%, transparent); }
 #lock > * { position: relative; }
 
-.lk-layout { flex: 1; width: min(380px, calc(100vw - 32px)); margin: 0 auto; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 28px; }
+.lk-layout { flex: 1; min-height: 0; width: min(420px, calc(100vw - 32px)); margin: 0 auto; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 24px; padding: clamp(28px, 9vh, 96px) 0 clamp(16px, 4vh, 40px); }
 .lk-top { text-align: center; }
-.lk-clock { font-size: clamp(48px, 7vw, 72px); font-weight: 300; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1; }
-.lk-date { margin-top: 8px; font-size: 15px; font-weight: 400; color: rgba(255, 255, 255, .82); }
+.lk-date { font-size: 16px; font-weight: var(--fw-medium); }
+.lk-clock { margin-top: 2px; font-size: clamp(56px, 11vh, 104px); font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1.05; }
 
-/* cartão de vidro: borda fina, sem sombra dupla */
-.lk-card { padding: 32px 28px 24px; border-radius: 20px; background: rgba(23, 26, 31, .55); border: 1px solid rgba(255, 255, 255, .14);
-  backdrop-filter: blur(28px) saturate(1.15); -webkit-backdrop-filter: blur(28px) saturate(1.15); }
-@media (prefers-reduced-transparency: reduce) { .lk-card { background: #171A1F; backdrop-filter: none; -webkit-backdrop-filter: none; } }
 .lk-card.shake { animation: lkshake .32s; } @keyframes lkshake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 .lk-centro { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.lk-avatar { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; font-weight: 500; overflow: hidden; flex: none;
-  background: hsl(var(--lk-cor, 210) 30% 34%); border: 1px solid rgba(255, 255, 255, .24); }
-.lk-avatar.peq { width: 36px; height: 36px; font-size: 14px; }
+.lk-avatar { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; flex: none; font-size: 28px; font-weight: var(--fw-medium); text-shadow: none; background: hsl(var(--lk-cor, 210) 30% 34%); }
 .lk-avatar .av-robo { width: 100%; height: 100%; display: block; }
 .lk-avatar:has(.av-robo) { background: none; }
-.lk-name { margin-top: 14px; font-size: 20px; font-weight: 500; letter-spacing: -.01em; }
-.lk-dica, .lk-sub { margin-top: 4px; font-size: 13px; color: rgba(255, 255, 255, .78); }
-.lk-sub { color: #ffe3a3; }
+.lk-name { margin-top: 10px; font-size: 16px; font-weight: 600; }
+.lk-dica, .lk-sub { margin-top: 3px; font-size: 13px; }
 
-/* campo de senha, com "mostrar" dentro */
-.lk-campo { margin-top: 24px; width: 100%; display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 5px 0 6px; border-radius: 12px;
-  background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .22); transition: border-color .12s, background .12s, box-shadow .12s; }
-.lk-campo:hover { border-color: rgba(255, 255, 255, .36); }
-.lk-campo:focus-within { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .7); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac) 45%, transparent); }
-#lock .lk-senha { flex: 1; min-width: 0; min-height: 0; height: 100%; border: 0; background: transparent; padding: 0 12px; font-size: 15px; color: #fff; outline: none; box-shadow: none; }
-#lock .lk-senha::placeholder { color: rgba(255, 255, 255, .66); opacity: 1; }
-.lk-olho { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 8px; color: rgba(255, 255, 255, .85); background: transparent; }
-.lk-olho:hover { background: rgba(255, 255, 255, .12); }
-.lk-olho:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-/* a ação principal: botão sólido no accent (tinta calculada para AA, tokens.css / app.js) */
-.lk-ir { margin-top: 12px; width: 100%; height: 44px; border-radius: 12px; border: 0; background: var(--ac-fill); color: var(--ac-fill-ink); font-size: 15px; font-weight: 600;
-  transition: background .12s, transform 80ms; }
-.lk-ir:hover { background: var(--ac-fill-hover); } .lk-ir:active { transform: scale(.98); } .lk-ir:disabled { opacity: .55; }
-.lk-ir:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.lk-dica + .lk-caps + .lk-ir, .lk-dica + .lk-ir, .lk-sub + .lk-ir { margin-top: 24px; } /* sem campo (conta sem senha ou outra conta) */
+/* campo: vidro fino, com mostrar e entrar dentro; os dois só aparecem com algo digitado */
+.lk-campo { margin-top: 12px; width: 232px; display: flex; align-items: center; gap: 2px; height: 34px; padding: 0 4px; border-radius: var(--r-btn);
+  background: var(--lk-vidro); border: 1px solid var(--lk-linha); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.lk-campo:focus-within { border-color: color-mix(in srgb, var(--lk-tinta) 72%, transparent); box-shadow: 0 0 0 3px var(--lk-toque); }
+#lock .lk-senha { flex: 1; min-width: 0; min-height: 0; height: 100%; border: 0; background: transparent; padding: 0 8px; font-size: 14px; color: inherit; text-shadow: none; outline: none; box-shadow: none; }
+#lock .lk-senha::placeholder { color: color-mix(in srgb, var(--lk-tinta) 78%, transparent); opacity: 1; }
+.lk-olho, .lk-campo .lk-ir { flex: none; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 7px; color: inherit; background: transparent; }
+.lk-olho svg, .lk-ir svg { width: 15px; height: 15px; }
+.lk-campo .lk-ir { background: var(--lk-toque); }
+.lk-olho:hover, .lk-campo .lk-ir:hover { background: color-mix(in srgb, var(--lk-tinta) 26%, transparent); }
+.lk-senha:placeholder-shown ~ button { visibility: hidden; }
+.lk-ir:disabled { opacity: .55; }
+/* conta sem senha, ou outra conta sem campo: a ação vira um botão de texto, no mesmo vidro */
+.lk-ir.texto { margin-top: 14px; height: 34px; padding: 0 20px; border-radius: var(--r-btn); background: var(--lk-vidro); border: 1px solid var(--lk-linha); color: inherit; font-size: 13px; font-weight: var(--fw-medium); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.lk-ir.texto:hover { background: var(--lk-toque); }
 .lk-caps:empty { display: none; }
-.lk-caps { margin-top: 10px; padding: 3px 10px; border-radius: 999px; background: rgba(255, 214, 120, .16); color: #ffe3a3; font-size: 12px; font-weight: 500; }
-.lk-msg { min-height: 20px; margin-top: 10px; font-size: 13px; font-weight: 500; color: #ffc4c4; }
+.lk-caps { margin-top: 8px; font-size: 12px; font-weight: var(--fw-medium); }
+.lk-msg { min-height: 18px; margin-top: 8px; font-size: 13px; font-weight: var(--fw-medium); }
+@media (prefers-reduced-transparency: reduce) { .lk-campo, .lk-ir.texto { background: var(--lk-noite); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+#lock button:focus-visible { outline: 2px solid var(--lk-tinta); outline-offset: 2px; }
 
-/* escolher conta: linhas dentro do cartão */
-.lk-titulo { font-size: 18px; font-weight: 500; }
-.lk-contas { list-style: none; margin: 18px 0 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 4px; max-height: 46vh; overflow: auto; }
-.lk-conta { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-radius: 12px; border: 1px solid transparent; background: transparent; color: #fff; text-align: left; }
-.lk-conta:hover { background: rgba(255, 255, 255, .1); } .lk-conta.atual { border-color: rgba(255, 255, 255, .3); }
-.lk-conta:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.lk-conta-nome { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lk-conta-dica { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .14); }
-.lk-conta > svg { opacity: .7; flex: none; }
-.lk-link { margin-top: 14px; padding: 6px 14px; border: 0; border-radius: 10px; background: transparent; color: #fff; font-size: 13px; font-weight: 500; }
-.lk-link:hover { background: rgba(255, 255, 255, .12); } .lk-link:focus-visible { outline: 2px solid #fff; }
+/* escolher conta: as pessoas lado a lado */
+.lk-titulo { font-size: 16px; font-weight: 600; }
+.lk-contas { list-style: none; margin: 14px 0 0; padding: 4px; max-width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-height: 40vh; overflow: auto; }
+.lk-conta { width: 116px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px 10px; border-radius: var(--r-md); border: 0; background: transparent; color: inherit; }
+.lk-conta:hover { background: var(--lk-toque); } .lk-conta.atual { background: var(--lk-vidro); }
+.lk-conta-nome { max-width: 100%; font-size: 13px; font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-conta-dica { margin-top: -6px; font-size: 12px; }
 
-/* rodapé: ações secundárias como botões‑fantasma */
-.lk-rodape { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 0 24px 24px; }
-.lk-acoes { display: flex; gap: 8px; }
-.lk-acao, #lock .lk-acao-b { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 500;
-  color: rgba(255, 255, 255, .86); background: transparent; border: 1px solid transparent; transition: background .12s, color .12s; }
-.lk-acao:hover, #lock .lk-acao-b:hover { background: rgba(255, 255, 255, .12); color: #fff; }
-.lk-acao-b[aria-pressed="true"] { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .2); color: #fff; }
-.lk-acao:focus-visible, .lk-acao-b:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* ações: ícone e nome, sem placa */
+.lk-rodape { display: flex; justify-content: center; align-items: center; gap: 4px; padding: 0 24px 20px; }
+.lk-acoes { display: flex; gap: 4px; }
+.lk-acao, #lock .lk-acao-b, .lk-link { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border: 0; border-radius: var(--r-btn); font-size: 12px; font-weight: var(--fw-medium); color: inherit; background: transparent; transition: background var(--dur) var(--ease); }
+.lk-link { margin-top: 10px; }
+.lk-acao:hover, #lock .lk-acao-b:hover, #lock .lk-acao-b[aria-pressed="true"], .lk-link:hover { background: var(--lk-toque); }
 .lk-ic { display: inline-grid; place-items: center; }
 
 /* teclado virtual */
-#lock.com-teclado .lk-layout { padding-bottom: 300px; }
-#lock .lk-vk { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 20px;
-  background: rgba(15, 17, 21, .78); border: 1px solid rgba(255, 255, 255, .12); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
-.lk-vk-linha { display: flex; justify-content: center; gap: 6px; }
-.lk-vk-t { min-width: 40px; height: 40px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .08); color: #fff; font-size: 16px; }
-.lk-vk-t:hover { background: rgba(255, 255, 255, .18); } .lk-vk-t:active { background: rgba(255, 255, 255, .3); }
-.lk-vk-t.esp { min-width: 58px; font-size: 14px; } .lk-vk-t.espaco { min-width: 260px; } .lk-vk-t.on { background: color-mix(in srgb, var(--ac) 70%, transparent); }
+#lock.com-teclado .lk-layout { padding-bottom: 264px; justify-content: flex-end; }
+#lock .lk-vk { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 5px; padding: 8px; border-radius: var(--r-lg); text-shadow: none;
+  background: color-mix(in srgb, var(--lk-noite) 62%, transparent); border: 1px solid var(--lk-toque); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.lk-vk-linha { display: flex; justify-content: center; gap: 5px; }
+.lk-vk-t { min-width: 38px; height: 38px; padding: 0 8px; border-radius: var(--r-sm); border: 0; background: var(--lk-toque); color: inherit; font-size: 16px; }
+.lk-vk-t:hover { background: color-mix(in srgb, var(--lk-tinta) 22%, transparent); } .lk-vk-t:active, .lk-vk-t.on { background: color-mix(in srgb, var(--lk-tinta) 34%, transparent); }
+.lk-vk-t.esp { min-width: 56px; font-size: 14px; } .lk-vk-t.espaco { min-width: 250px; }
 
-@media (max-height: 700px) { .lk-layout { gap: 18px; } .lk-clock { font-size: 44px; } .lk-avatar { width: 56px; height: 56px; } .lk-card { padding: 24px 22px 18px; } }
+@media (max-height: 560px) { .lk-avatar { width: 48px; height: 48px; } .lk-layout { padding-top: 20px; gap: 12px; } }
 @media (max-height: 860px) { #lock.com-teclado .lk-top { display: none; } }
 @media (prefers-reduced-motion: reduce) { #lock, .lk-card.shake { animation: none; } }

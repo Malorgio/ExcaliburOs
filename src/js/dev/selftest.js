@@ -2252,7 +2252,7 @@ export async function runUi() {
     assert(lk.textContent.includes('Teste Excalibur') && /\d{2}:\d{2}/.test(lk.querySelector('.lk-clock').textContent), 'nome e relógio no bloqueio');
     assert(lk.querySelector('.lk-date').textContent.match(/\d{4}$/), 'data completa');
     const senha = lk.querySelector('.lk-senha');
-    assert(lk.querySelector('.lk-card .lk-campo .lk-senha') && lk.querySelector('.lk-card .lk-ir')?.textContent === 'Desbloquear' && lk.querySelector('.lk-rodape .lk-acoes') && lk.querySelector('.lk-caps'), 'cartão com campo, botão Desbloquear, aviso de Caps Lock e barra de ações');
+    assert(lk.querySelector('.lk-card .lk-campo .lk-senha') && lk.querySelector('.lk-campo .lk-ir')?.getAttribute('aria-label') === 'Desbloquear' && lk.querySelector('.lk-rodape .lk-acoes') && lk.querySelector('.lk-caps'), 'cartão com campo, botão Desbloquear, aviso de Caps Lock e barra de ações');
     assert(document.getElementById('dock').inert && document.getElementById('windows').inert, 'janelas e Dock fora do alcance do teclado e do leitor de tela');
     lk.querySelector('.lk-olho').click(); assert(senha.type === 'text', 'mostrar senha'); lk.querySelector('.lk-olho').click();
     // teclado virtual digita no campo
