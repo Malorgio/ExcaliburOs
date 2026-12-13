@@ -71,13 +71,13 @@ body[data-icons="tiles"] .hm-badge { color: var(--tile); background: color-mix(i
 .bw-tabs .tab:not(.active):hover, .bw-inicio:not(.active):hover { color: var(--text); }
 /* separador fino entre duas abas de fundo; some perto da ativa e do hover */
 .bw-tabs .tab:not(.active):not(:first-child)::after { content: ''; position: absolute; left: 0; top: 10px; bottom: 11px; width: 1px; background: var(--border); transition: opacity .12s; }
-.bw-tabs .tab.active + .tab::after, .bw-tabs .tab:hover::after, .bw-tabs .tab:hover + .tab::after { opacity: 0; }
+.bw-tabs .tab.active + .tab::after, .bw-tabs .tab:not(.active):hover::after, .bw-tabs .tab:hover + .tab:not(.active)::after { opacity: 0; }
 /* aba ativa: corpo na cor da barra, borda nos três lados e os "pés" curvos que a ligam à linha de baixo */
 .bw-tabs .tab.active, .bw-inicio.active { z-index: 2; background: var(--bw-barra); color: var(--text); box-shadow: inset 1px 0 0 var(--border), inset -1px 0 0 var(--border), inset 0 1px 0 var(--border); }
 .bw-tabs .tab.active { font-weight: 500; }
-.bw-tabs .tab.active::before, .bw-tabs .tab.active::after, .bw-inicio.active::before, .bw-inicio.active::after { content: ''; position: absolute; bottom: 0; width: 10px; height: 10px; pointer-events: none; }
-.bw-tabs .tab.active::before, .bw-inicio.active::before { left: -10px; background: radial-gradient(circle at 0 0, transparent 9.25px, var(--border) 9.5px, var(--border) 10.25px, var(--bw-barra) 10.5px); }
-.bw-tabs .tab.active::after, .bw-inicio.active::after { right: -10px; background: radial-gradient(circle at 100% 0, transparent 9.25px, var(--border) 9.5px, var(--border) 10.25px, var(--bw-barra) 10.5px); }
+.bw-tabs .tab.active::before, .bw-tabs .tab.active::after, .bw-inicio.active::before, .bw-inicio.active::after { content: ''; position: absolute; bottom: 0; width: 11px; height: 11px; pointer-events: none; } /* 10 px para fora e 1 px sobre a linha lateral, que termina onde a curva começa: um traço só */
+.bw-tabs .tab.active::before, .bw-inicio.active::before { left: -10px; background: radial-gradient(circle at 0 0, transparent 9.9px, var(--border) 10.1px, var(--border) 10.9px, var(--bw-barra) 11.1px); }
+.bw-tabs .tab.active::after, .bw-inicio.active::after { right: -10px; background: radial-gradient(circle at 100% 0, transparent 9.9px, var(--border) 10.1px, var(--border) 10.9px, var(--bw-barra) 11.1px); }
 .bw-tabs .tab:focus-visible, .bw-inicio:focus-visible { outline: 2px solid var(--ac-text); outline-offset: -3px; }
 /* conteúdo da aba: marca do site, título que esmaece no fim, fechar à vista na ativa e no hover */
 .bw-tabs .fav { flex: none; width: 16px; height: 16px; border-radius: 4px; object-fit: contain; }
