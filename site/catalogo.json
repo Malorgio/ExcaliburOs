@@ -1,9 +1,9 @@
 {
   "formato": 1,
-  "gerado": "2026-12-12",
+  "gerado": "2026-12-13",
   "shell": {
-    "versao": "0.2.0",
-    "sha256": "6357aa2782ca772b494e80f91781d2fce85dfa437415c31d664607814f2d1f5f"
+    "versao": "0.3.0",
+    "sha256": "a065a30b7da1b3bd48bab9f8269966e36ca53c67e69738836cbceed17b5f6236"
   },
   "apps": [
     {
@@ -12,8 +12,8 @@
       "versao": "0.1.0",
       "starter": true,
       "tag": "files@0.1.0",
-      "arquivos": 3,
-      "sha256": "0687f39e72e6ad036978367109e33b6ce2c36a7f0089763ea50139e0b43bfdeb",
+      "arquivos": 4,
+      "sha256": "850d95d05f80c6fc842fa57b74693ad1942fefec2234610d6b25f6f6d14765f4",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -27,7 +27,7 @@
       "starter": true,
       "tag": "agenda@0.1.0",
       "arquivos": 3,
-      "sha256": "e70c0304a643f244d5cdf86f6a4c4197a36066eb3e7e08f2c6a7a3cf60998f79",
+      "sha256": "bc1e99dbc69206e93197ce7ad26333c5bc9901599063469ba068ec7d157e12a4",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -40,8 +40,8 @@
       "versao": "0.1.0",
       "starter": true,
       "tag": "settings@0.1.0",
-      "arquivos": 3,
-      "sha256": "607e66457befb021e1d1f85f80dedef6559f053597ac88c9827f39578fc5b80f",
+      "arquivos": 4,
+      "sha256": "2234bb15bac7e7699b8c02deabaf85a3c6aecbe35eb580e2b7e65d6f28b8d7fa",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -55,7 +55,7 @@
       "starter": false,
       "tag": "chat@0.1.0",
       "arquivos": 3,
-      "sha256": "a3894fe94d47a1f77cb8d9144b083f251e1a1e333aa640eabe39662ccf7dcded",
+      "sha256": "2f687d80a7b2b6f94c83e30b0c7607359dccedf5755375286e9a419e8fa2fca8",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -69,7 +69,7 @@
       "starter": true,
       "tag": "browser@0.1.0",
       "arquivos": 5,
-      "sha256": "b085444aab6d488702b446231d9dfcb733c4c477fb82a0f7028c2fd587be07e4",
+      "sha256": "aec861f2d386102e50516a47475d76ec1673a6ee62007d12df61e5b7f9d47f26",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -97,7 +97,7 @@
       "starter": false,
       "tag": "code@0.1.0",
       "arquivos": 2,
-      "sha256": "faf85d30f66046034ba12540e770e17bf1dbd9daf57a2b7c9c69ed6d310d1a03",
+      "sha256": "71c082b47e09fce2d107b22601c13823b1e02280fcdaa2ba9f7032fc1cdc76af",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -111,7 +111,7 @@
       "starter": true,
       "tag": "vault@0.1.0",
       "arquivos": 3,
-      "sha256": "f0f264b28d418a24e645eef5172c2aa400416dfd548b1a576458541333339639",
+      "sha256": "3323eb303d5dcc0dd3d6589f41265825b67f000ba416295b979364301b813fae",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -125,7 +125,7 @@
       "starter": false,
       "tag": "expenses@0.1.0",
       "arquivos": 2,
-      "sha256": "5137e49b88b8af22fee7641ec21ba0eaf60193672e4af574e0298db329d2b844",
+      "sha256": "ca85f15d27427c432a74545b3cc8eb17128a8ae2dbc9740356838fe7e7cee6b6",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -139,7 +139,7 @@
       "starter": true,
       "tag": "mail@0.1.0",
       "arquivos": 3,
-      "sha256": "76e1f98dffcc04ed6cf2baf3d9e8b07228221e775c26f185ab11d82003a4885f",
+      "sha256": "7cea14edb07e91ed22096ddc8505b7dba982b02e85a98f2de2c1dbc05e1df5fe",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -167,7 +167,7 @@
       "starter": true,
       "tag": "office@0.1.0",
       "arquivos": 25,
-      "sha256": "022ce0d8edb5bcffec4dd42d8255942a4f6cda6a4302c0422ee587855f938bcb",
+      "sha256": "256a90bb52dcfc71eabef99f55955be926d2f9e9936e8ea97b732369303da0ee",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -181,7 +181,7 @@
       "starter": false,
       "tag": "studio@0.1.0",
       "arquivos": 103,
-      "sha256": "6788a88c54fdda5011fa8bc0ba77806e1eb77e8f38df425a18c6d7c7e98fb840",
+      "sha256": "992c7a4608eb876d2732bd9e05620c4e046f07667ea1580d06afc5a46bbd502e",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -195,10 +195,24 @@
       "starter": false,
       "tag": "fluxo@0.1.0",
       "arquivos": 4,
-      "sha256": "d23140c34cd2bee38bf90b0b140051e9b1eccb8e4717391f63d3e47f9f25a3d1",
+      "sha256": "5cdaa1f20530b93f37df2679cd6699b89350ef8337fb26cb98bfd26e7df22075",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
+        "texto": "Primeira versão no catálogo de atualizações."
+      }
+    },
+    {
+      "id": "grafo",
+      "nome": "Grafo",
+      "versao": "0.1.0",
+      "starter": false,
+      "tag": "grafo@0.1.0",
+      "arquivos": 3,
+      "sha256": "5317998289be6ce1c4078833a6ab883de18368274f5646a7aa0828c68c2bd9b3",
+      "notas": {
+        "versao": "0.1.0",
+        "data": "2026-12-13",
         "texto": "Primeira versão no catálogo de atualizações."
       }
     },
@@ -209,7 +223,7 @@
       "starter": true,
       "tag": "help@0.1.0",
       "arquivos": 3,
-      "sha256": "89d8224ef56c3d2da3dc53f716e1a47835e8c1b1070c6839181a7b0a33b2420b",
+      "sha256": "5f38ae32ad56d246bc1a00cecdac8051e563290594b924a9fc85496c153c73ec",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -237,7 +251,7 @@
       "starter": false,
       "tag": "library@0.1.0",
       "arquivos": 3,
-      "sha256": "1b03bc05ebb490f2f5995c89c8d644e46c7d791f53f96c20679fafc7f3a554b4",
+      "sha256": "11f9decb6f7c700255dc0eb36b5edc0d9644c2fbebf343c8dc35b09cd93a1e1a",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -265,7 +279,7 @@
       "starter": true,
       "tag": "apps@0.1.0",
       "arquivos": 5,
-      "sha256": "7cfb7cfccce08ff159102a705f454b0cc89c95ffdf74e59da15f5207e16d9fea",
+      "sha256": "7060cfd879fed0f6f9e7f3379b04d99eafb1759e221598ec1b35d3c7b9c6957a",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -279,7 +293,7 @@
       "starter": false,
       "tag": "mosaic@0.1.0",
       "arquivos": 2,
-      "sha256": "2f474246e940cb8330bfb271a6901f23c3859126c6aec649bef362a57a268271",
+      "sha256": "edf06ae5d85a5c1a4faabd12fcb01e3d1a463efdc376535a55bd10747d1d03c3",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -292,8 +306,8 @@
       "versao": "0.1.0",
       "starter": true,
       "tag": "notes@0.1.0",
-      "arquivos": 2,
-      "sha256": "5f2caf780407728305890f2ad48241d8d5cb91d39d1cbdd3888e4380a985dd18",
+      "arquivos": 5,
+      "sha256": "15501ff750d9236c58312768960c992e319e1f3e209c5ff0f16dfc714f14e097",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -307,7 +321,7 @@
       "starter": true,
       "tag": "ai@0.1.0",
       "arquivos": 15,
-      "sha256": "464b42832ec1468269b3a4992226c5b3b4b3bb391feafa1b7d5716adb28ae014",
+      "sha256": "5b0a7e17cec4bbd0627af92895d03454c125f6a9ca1101ee26f0ee325482a184",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -349,7 +363,7 @@
       "starter": false,
       "tag": "git@0.1.0",
       "arquivos": 3,
-      "sha256": "81cae8be2e9b40a55518fb98caead6e815c37001393b1e9a195b9e542ff54e7e",
+      "sha256": "4dbb7a5f396a1e52f46ef398067aa3714ce4e0a9706693b61a524401cf9aa8d9",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -377,7 +391,7 @@
       "starter": false,
       "tag": "player@0.1.0",
       "arquivos": 7,
-      "sha256": "1f5f1ac1e7132eff8d431f2c42b9f27820d2bb9cf35e6c5c38a30281c7f50bbd",
+      "sha256": "7e63a4e4b36863d963b1f20e0372d165b491e8109e20caca5bf78073281f75ab",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -391,7 +405,7 @@
       "starter": false,
       "tag": "meet@0.1.0",
       "arquivos": 4,
-      "sha256": "ab400e442d3f645e5bf3dfdd620eb34bf22213a923e811c6d9acfbf604c32fc8",
+      "sha256": "866e51ab1ff2489132a005544142a4e3cda74f8b29a9358657294c7ef019c0c9",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -405,7 +419,7 @@
       "starter": false,
       "tag": "torrents@0.1.0",
       "arquivos": 1,
-      "sha256": "40eda21c4969e587edbe2b242799886cabae74b7687c6ea0772d802ee5ba2af9",
+      "sha256": "f36b7315f39b777dcebdd8f93a83149f87a0d912f5acdb4c5465ef2620d8e2cf",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
