@@ -11,9 +11,9 @@ const pic = (w, h, c1, c2, extra) => svgUri(`<svg xmlns="http://www.w3.org/2000/
 
 /* ---------- dados ---------- */
 const notes = [
-  ['Trabalho', 'Reunião de pauta', ['cliente', 'prazo'], 20 * 60, '# Reunião de pauta\n\nDefinir o cronograma da campanha de verão com o cliente Atlas.\n\n## Decisões\n\n- Fechar o roteiro até **sexta-feira**\n- Revisar as peças com o cliente na terça\n- Separar orçamento para mídia paga\n\n## Próximos passos\n\n- [x] Enviar o briefing para a equipe\n- [ ] Marcar a gravação no estúdio\n- [ ] Conferir o calendário de entregas\n\nVer também [[Roteiro do vídeo]].\n\n#cliente #prazo'],
+  ['Trabalho', 'Reunião de pauta', ['cliente', 'prazo'], 20 * 60, '# Reunião de pauta\n\nDefinir o cronograma da campanha de verão com o cliente Atlas.\n\n## Decisões\n\n- Fechar o roteiro até **sexta-feira**\n- Revisar as peças com o cliente na terça\n- Base: [[Proposta Atlas]] e [[Roteiro do vídeo]]\n- Separar orçamento para mídia paga\n\n## Próximos passos\n\n- [x] Enviar o briefing para a equipe\n- [ ] Marcar a gravação no estúdio\n- [ ] Conferir o calendário de entregas\n\nVer também [[Roteiro do vídeo]].\n\n#cliente #prazo'],
   ['Trabalho', 'Roteiro do vídeo', ['campanha'], 3 * H, '# Roteiro do vídeo\n\n**Duração:** 30 segundos\n\n1. Abertura com a praia ao amanhecer\n2. O produto aparece na mesa do café\n3. Depoimento curto da Ana\n4. Assinatura com o logo\n\n#campanha'],
-  ['Ideias', 'Lista de leitura', ['livros'], D, '# Lista de leitura\n\n- Dom Casmurro, de Machado de Assis\n- O Alienista\n- Iracema, de José de Alencar\n\nTodos já estão no Livreiro.\n\n#livros'],
+  ['Ideias', 'Lista de leitura', ['livros'], D, '# Lista de leitura\n\n- Dom Casmurro, de Machado de Assis\n- O Alienista\n- Iracema, de José de Alencar\n\nTodos já estão no Livreiro. Levar um na [[Viagem de janeiro]].\n\n#livros'],
   ['Pessoal', 'Viagem de janeiro', ['férias'], 2 * D, '# Viagem de janeiro\n\n- Passagens compradas\n- Reservar pousada em Paraty\n- Levar o livro que estou lendo\n\n#férias'],
   ['Trabalho', 'Proposta Atlas', ['cliente'], 4 * D, '# Proposta Atlas\n\nIdentidade visual e site com oito páginas. Entrega em seis semanas, duas rodadas de revisão.\n\n#cliente'],
   ['Ideias', 'Nomes para o produto', [], 6 * D, '# Nomes para o produto\n\n- Maré\n- Brisa\n- Farol'],
@@ -90,7 +90,7 @@ const commits = [['Ajusta o contraste dos títulos', 2 * H], ['Página de contat
 
 /* ---------- comandos ---------- */
 const M = {
-  settings_get: () => S, settings_set: (a) => { Object.assign(S, a?.settings || a?.s || a || {}); return null; },
+  settings_get: () => S, settings_set: (a) => Object.assign(S, a?.patch || {}),
   apps_ausentes: () => [], account_get: () => ({ name: 'Marina', email: 'marina@estudio.com', phone: '', has_pin: false, lock_min: 0 }),
   conta_sessao: () => ({ contas: [], ativa: '', entrada_ok: true }), get_stats: () => ({ tor: false, blocked: 1284, ram_mb: 205 }),
   perf_modo: () => '', tabs_snapshot: () => ({ tabs: [], active: null, tor: false, clean: false }), downloads_list: () => [], bookmarks_list: () => [],
@@ -99,6 +99,11 @@ const M = {
   notes_list: () => notes.map(({ body, ...n }) => n).sort((a, b) => b.modified - a.modified),
   notes_folders: () => ['Trabalho', 'Ideias', 'Pessoal'], notes_names: () => notes.map((n) => n.name),
   notes_tags: () => { const t = {}; notes.forEach((n) => n.tags.forEach((x) => t[x] = (t[x] || 0) + 1)); return Object.entries(t); },
+  notes_graph: () => { // como no app: cada [[nota]] citada liga as duas
+    const nodes = notes.map((n) => ({ id: n.name, path: n.path, links: 0 })), edges = [];
+    notes.forEach((n, i) => { for (const m of (n.body || '').matchAll(/\[\[([^\]|]+)/g)) { const j = notes.findIndex((x) => x.name.toLowerCase() === m[1].trim().toLowerCase()); if (j >= 0 && j !== i) { edges.push([i, j]); nodes[i].links++; nodes[j].links++; } } });
+    return { nodes, edges };
+  },
   notes_read: (a) => (notes.find((n) => n.path === a.path) || {}).body || '',
   notes_write: (a) => { let n = notes.find((x) => x.path === a.path); if (!n) { n = { path: a.path, name: a.path.split('/').pop().replace(/\.md$/, ''), folder: a.path.includes('/') ? a.path.split('/')[0] : '', tags: [], modified: now }; notes.push(n); } n.body = a.content ?? a.text ?? ''; n.modified = Math.floor(Date.now() / 1000); n.tags = [...new Set((n.body.match(/#([\wÀ-ú]+)/g) || []).map((x) => x.slice(1)))]; return null; },
   notes_create: (a) => { const name = a?.name || 'Nova nota', path = (a?.folder ? a.folder + '/' : '') + name + '.md'; notes.push({ path, name, folder: a?.folder || '', tags: [], modified: Math.floor(Date.now() / 1000), body: `# ${name}\n\n` }); return path; },
@@ -123,7 +128,7 @@ const M = {
       fs_info: (a) => ({ itens: (D[a.path] || []).length, tamanho: dir(pai(a.path)).find((e) => e.path === a.path)?.size || 0, criado: now - 9 * 86400, modificado: now - H }),
       fs_compactar: (a) => poe(pai(a.paths[0]), { name: (a.paths.length > 1 ? 'Arquivos' : nome(a.paths[0]).replace(/\.[^.]+$/, '')) + '.zip', size: 64000, kind: 'arquivo' }),
       fs_extrair: (a) => poe(pai(a.path), { name: nome(a.path).replace(/\.zip$/i, ''), is_dir: true, size: 0, kind: 'pasta' }),
-      asset_liberar: (a) => (/\.(jpe?g|png)$/i.test(a.path) ? 'praia.jpg' : a.path), mesa_vigiar: () => null,
+      asset_liberar: (a) => (/\.svg$/i.test(a.path) ? art('#f6d365', '#d97757', '<circle cx="200" cy="170" r="90" fill="#fff" fill-opacity=".85"/><path d="M0 300q100-60 200 0t200 0v100H0z" fill="#1f6f8b"/>') : /\.(jpe?g|png|psd)$/i.test(a.path) ? 'praia.jpg' : a.path), mesa_vigiar: () => null,
     };
   })(),
   fs_home: () => HOME, dropbox_connected: () => false, cloud_providers: () => [],
