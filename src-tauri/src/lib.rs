@@ -76,6 +76,7 @@ mod tor;
 mod taliesin;
 mod remux;
 mod taliesin_lib;
+mod taliesin_mini;
 mod bainha;
 mod xadrez;
 mod lan;
@@ -110,8 +111,16 @@ pub fn run() {
         .manage(AppState::default())
         .manage(escritorio::Motores::default())
         .on_window_event(|window, event| {
-            if let WindowEvent::Resized(_) = event {
-                let _ = browser::apply_layout(window.app_handle());
+            if window.label() != "main" {
+                return; // miniplayer do Taliesin
+            }
+            match event {
+                WindowEvent::Resized(_) => {
+                    let _ = browser::apply_layout(window.app_handle());
+                }
+                // sozinho, o miniplayer seguraria o Excalibur aberto
+                WindowEvent::Destroyed => taliesin_mini::fechar(window.app_handle()),
+                _ => {}
             }
         })
         .setup(|app| {
@@ -377,6 +386,10 @@ pub fn run() {
             system::perf_valor,
             system::perf_modo,
             taliesin::tl_info,
+            taliesin_mini::tl_mini_abrir,
+            taliesin_mini::tl_mini_estado,
+            taliesin_mini::tl_mini_fechar,
+            taliesin_mini::tl_mini_acao,
             taliesin::tl_scan,
             taliesin::tl_sub,
             taliesin::tl_history,
@@ -861,6 +874,7 @@ pub fn run() {
             selftest::selftest_download_in_tab,
             selftest::selftest_tab_state,
             selftest::selftest_make_wav,
+            selftest::selftest_mini,
         ])
         .build(tauri::generate_context!())
         .expect("erro ao construir o Excalibur");

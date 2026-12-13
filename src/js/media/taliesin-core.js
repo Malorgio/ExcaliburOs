@@ -196,3 +196,10 @@ export function caminhoDeToque(path, playable) {
   if (e === 'avi') return 'avi';
   return tipoMidia(path).toca ? 'toca' : 'nao';
 }
+
+/** Miniplayer (decisão #256): quando abrir ou fechar sozinho, dado o que mudou. */
+export function decidirMini({ escondido, antes, tocando, aberto, sozinho, auto }) {
+  if (escondido && !antes && tocando && auto && !aberto) return 'abrir';
+  if (!escondido && antes && aberto && sozinho) return 'fechar';
+  return '';
+}

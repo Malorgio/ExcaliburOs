@@ -10,6 +10,7 @@
     "js/media/taliesin-bib2.js",
     "js/media/taliesin-editor.js",
     "js/media/taliesin-fila.js",
+    "js/media/taliesin-mini.js",
     "js/media/taliesin-virtual.js",
     "js/media/taliesin.js",
     "styles/taliesin.css"

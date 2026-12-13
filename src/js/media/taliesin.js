@@ -15,6 +15,7 @@ import * as wm from '../windows/wm.js';
 import { tipoMidia, fmtTempo, paraVtt, legendasPara, proximo, embaralhar, limitarVelocidade, filtroVideo, extensao, nomeArquivo, VELOCIDADES, itemFila, caminhoDeToque } from './taliesin-core.js';
 import { criarBiblioteca, MIME } from './taliesin-bib.js';
 import { criarFila } from './taliesin-fila.js';
+import { criarMini } from './taliesin-mini.js';
 
 const T = window.__TAURI__;
 const PREFS = 'excalibur.taliesin'; // volume, velocidade padrão e tamanho da legenda (conveniência)
@@ -27,6 +28,7 @@ const IC = {
   mudo: SV('<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'),
   leg: SV('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M13 15h4M7 11.5h7"/>'),
   fila: SV('<path d="M4 6h12M4 11h12M4 16h7M17 14v6l4-3z"/>'),
+  mini: SV('<rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="11.5" y="12" width="7" height="4.5" rx="1" fill="currentColor" stroke="none"/>'),
   tela: SV('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
   repetir: SV('<path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/>'),
   aleatorio: SV('<path d="M3 7h3.5c4 0 6.5 10 11 10H21M3 17h3.5c1.6 0 2.8-1.6 3.9-3.6M14.6 9.6C15.7 8 16.6 7 18 7h3M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/>'),
@@ -75,6 +77,7 @@ export async function mount(root, ctx) {
   const bPlay = bot('Reproduzir (Espaço)', 'play', () => alternar(), 'grande');
   const bAnt = bot('Anterior (⌘←)', 'ant', () => irPara(-1)), bProx = bot('Próximo (⌘→)', 'prox', () => irPara(1));
   const bAle = bot('Aleatório', 'aleatorio', () => F.alternarAleatorio(), 'extra'), bRep = bot('Repetir: desligado', 'repetir', () => F.alternarRepetir(), 'extra');
+  const bMini = bot('Miniplayer, sempre à frente', 'mini', () => M.alternar());
   const bSom = bot('Sem som (m)', 'som', () => mudo());
   const vol = el('input', { type: 'range', min: '0', max: '100', value: String(Math.round(P.volume * 100)), class: 'tl-vol', 'aria-label': 'Volume', oninput: (e) => volume(Number(e.target.value) / 100, false) });
   const bVel = el('button', { class: 'tl-b texto', 'aria-label': 'Velocidade', title: 'Velocidade', text: '1×', hidden: true, onclick: (e) => menuVelocidade(e.currentTarget) }); // só aparece fora de 1×
@@ -89,14 +92,15 @@ export async function mount(root, ctx) {
     el('div', { class: 'tl-centro' },
       el('div', { class: 'tl-transporte' }, bAle, bAnt, bPlay, bProx, bRep),
       el('div', { class: 'tl-linha' }, tAtual, el('div', { class: 'tl-barra-caixa' }, barra, dica), tTotal)),
-    el('div', { class: 'tl-lateral' }, bVel, bLeg, bFila, bSom, vol, bMais, bTela));
+    el('div', { class: 'tl-lateral' }, bVel, bLeg, bFila, bMini, bSom, vol, bMais, bTela));
   const tela = el('div', { class: 'tl-tela' }, palco, titulo, osd);
   function menuMais(a) {
     const r = a.getBoundingClientRect(), tem = !!video.getAttribute('src'), v = tem && !box.classList.contains('musica');
     popMenu(r.right - 240, r.top - 8, [
       { label: 'Velocidade', disabled: !tem, items: VELOCIDADES.map((x) => ({ label: `${String(x).replace('.', ',')}×`, checked: video.playbackRate === x, action: () => velocidade(x) })) },
       { label: S.ab ? 'Parar a repetição A-B' : 'Repetir um trecho (A-B)', kbd: 'L', disabled: !tem, action: loopAB },
-      ...(v ? ['sep', { label: 'Imagem sobre imagem', action: pip }, { label: 'Ajustes de imagem…', action: () => { mostrarTela(); painelAjustes(); } }, { label: 'Capturar quadro', kbd: 'S', action: capturar }] : []),
+      'sep', ...itensMini(),
+      ...(v ? ['sep', { label: 'Ajustes de imagem…', action: () => { mostrarTela(); painelAjustes(); } }, { label: 'Capturar quadro', kbd: 'S', action: capturar }] : []),
       'sep',
       { label: 'Abrir arquivo…', kbd: '⌘O', action: escolher },
       { label: 'Parar', disabled: S.i < 0, action: pararTudo },
@@ -121,7 +125,7 @@ export async function mount(root, ctx) {
   function pintarMini() {
     const x = S.fila[S.i];
     osc.classList.toggle('parado', !x);
-    for (const b of [bPlay, bAnt, bProx, bInfo, bMais]) if (b !== bMais) b.disabled = !x;
+    for (const b of [bPlay, bAnt, bProx, bInfo, bMini, bMais]) if (b !== bMais) b.disabled = !x;
     bAnt.disabled = bProx.disabled = S.fila.length < 2;
     npT.textContent = x ? x.title : 'Nada tocando'; npS.textContent = x ? x.sub || '' : '';
     bInfo.setAttribute('aria-label', x ? `Tocando ${x.title}. Abrir ou fechar o player` : 'Nada tocando');
@@ -130,8 +134,16 @@ export async function mount(root, ctx) {
     const rep = { nao: 'Repetir: desligado', todos: 'Repetir: toda a fila', um: 'Repetir: este item' }[S.repetir];
     bRep.classList.toggle('on', S.repetir !== 'nao'); bRep.title = rep; bRep.setAttribute('aria-label', rep);
     bRep.replaceChildren(ico('repetir'), ...(S.repetir === 'um' ? [el('sup', { text: '1' })] : []));
-    B.marcar();
+    B.marcar(); M.mandar();
   }
+  // miniplayer sempre à frente (decisão #256)
+  const M = criarMini({ video, janela: () => box.closest('.win'), varios: () => S.fila.length > 1, auto: () => P.miniAuto !== false,
+    atual: () => { const x = S.fila[S.i]; return x && video.getAttribute('src') ? { titulo: x.title || nomeArquivo(x.path), sub: x.sub || '', capa: x.cover ? fileSrc(x.cover) : '', video: box.classList.contains('video') } : null; },
+    acoes: { alternar: () => alternar(), irPara: (p) => irPara(p), mostrar: () => { wm.restore(ctx.win.id); wm.focus(ctx.win.id); } } });
+  const itensMini = () => [
+    { label: 'Miniplayer', checked: M.aberto(), disabled: !video.getAttribute('src'), action: M.alternar },
+    { label: 'Abrir o miniplayer ao minimizar', checked: P.miniAuto !== false, action: () => { P.miniAuto = P.miniAuto === false; salvarPrefs(P); } },
+  ];
   function mostrarTela() { if (S.i < 0) return; box.classList.add('tocando'); box.focus(); }
 
   // ---------------- abrir
@@ -338,10 +350,6 @@ export async function mount(root, ctx) {
     else { S.ab = null; aviso('Repetição A-B desligada'); }
     pintarBarra();
   }
-  async function pip() {
-    try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); else await video.requestPictureInPicture(); }
-    catch { toast('Imagem sobre imagem não está disponível nesta janela.', true); }
-  }
   const telaInteira = () => { const id = ctx.win?.id; if (id) wm.toggleMax(id); box.classList.toggle('cheia'); };
   async function capturar() {
     if (!video.videoWidth) return aviso('Nada para capturar');
@@ -529,9 +537,10 @@ export async function mount(root, ctx) {
         'sep',
         { label: 'Sem som', kbd: 'M', checked: video.muted, action: mudo },
         'sep',
+        ...itensMini(),
+        'sep',
         { label: 'Vídeo', items: [
         { label: 'Tela inteira', kbd: 'F', disabled: !tem, action: telaInteira },
-        { label: 'Imagem sobre imagem', disabled: !tem, action: pip },
         { label: 'Ajustes de imagem…', disabled: !tem, action: painelAjustes },
         { label: 'Capturar quadro', kbd: 'S', disabled: !tem, action: capturar },
         'sep',
@@ -556,7 +565,8 @@ export async function mount(root, ctx) {
     enfileirar: (itens, seguir = false) => { F.adicionar(itens.map((x) => (typeof x === 'string' ? itemFila(x) : x)), seguir); if (!S.filaAberta) alternarFila(); },
     estado: () => ({ tocando: S.fila[S.i] || null, fila: S.fila.length, pausado: video.paused }),
     biblioteca: () => voltarBiblioteca(),
-    desmontar: async () => { await guardar(); registrarTempo(); V.parar(); document.removeEventListener('visibilitychange', aoVoltar); video.pause(); video.removeAttribute('src'); video.load(); espiao.removeAttribute('src'); espiao.load(); B.destruir(); invoke('tl_watch', { on: false }).catch(() => {}); if (S.remux) invoke('tl_remux_cancel').catch(() => {}); },
+    mini: M, janela: ctx.win.id,
+    desmontar: async () => { M.parar(); await guardar(); registrarTempo(); V.parar(); document.removeEventListener('visibilitychange', aoVoltar); video.pause(); video.removeAttribute('src'); video.load(); espiao.removeAttribute('src'); espiao.load(); B.destruir(); invoke('tl_watch', { on: false }).catch(() => {}); if (S.remux) invoke('tl_remux_cancel').catch(() => {}); },
   };
   B.ir('inicio');
   pintarSom(); pintarFila(); pintarMini();

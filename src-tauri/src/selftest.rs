@@ -214,3 +214,31 @@ pub fn selftest_make_wav(path: String, secs: f64) -> Result<(), String> {
         Err("Autoteste indisponível neste build.".into())
     }
 }
+
+/// Autoteste do miniplayer: clica num botão dele pelo nome acessível, minimiza ou restaura o Excalibur e diz como estão as
+/// duas janelas. Só no build de autoteste.
+#[tauri::command]
+pub async fn selftest_mini(app: AppHandle, clicar: Option<String>, minimizar: Option<bool>) -> Result<serde_json::Value, String> {
+    #[cfg(feature = "selftest")]
+    {
+        let es = |e: tauri::Error| e.to_string();
+        let main = app.get_window("main").ok_or("sem janela principal")?;
+        match minimizar {
+            Some(true) => main.minimize().map_err(es)?,
+            Some(false) => main.unminimize().map_err(es)?,
+            None => {}
+        }
+        let mini = app.get_webview_window("mini");
+        if let (Some(j), Some(b)) = (&mini, &clicar) {
+            let nome = serde_json::to_string(b).map_err(|e| e.to_string())?;
+            j.eval(format!("[...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === {nome}).click()")).map_err(es)?;
+        }
+        let topo = mini.as_ref().map(|j| j.is_always_on_top().unwrap_or(false) && j.is_visible().unwrap_or(false));
+        Ok(serde_json::json!({ "aberto": mini.is_some(), "topo": topo, "minimizada": main.is_minimized().map_err(es)? }))
+    }
+    #[cfg(not(feature = "selftest"))]
+    {
+        let _ = (app, clicar, minimizar);
+        Err("indisponível fora do build de autoteste".into())
+    }
+}

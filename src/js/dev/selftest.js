@@ -2716,6 +2716,44 @@ export async function runUi() {
     return `tocou ${tocou.toFixed(1)} s; pasta em ordem natural; histórico; MKV falso com aviso; caminhos fora do escopo e PNG falso recusados`;
   });
 
+  await step('Taliesin: miniplayer sempre à frente ao minimizar, comanda o player e a música não para', async () => {
+    const home = (await invoke('fs_places'))[0].path, dir = `${home}/Mini-teste`;
+    await invoke('fs_mkdir', { parent: home, name: 'Mini-teste' }).catch(() => {});
+    for (const n of ['um', 'dois']) await invoke('selftest_make_wav', { path: `${dir}/${n}.wav`, secs: 9 });
+    const wm = await import('../windows/wm.js'), mod = await import('../media/taliesin.js');
+    wm.ctxBase.openFile(`${dir}/um.wav`);
+    const w = await waitFor(() => focusedWin()?.getAttribute('aria-label') === 'Taliesin' && focusedWin(), 4000, 'janela do Taliesin');
+    const v = await waitFor(() => w.querySelector('video.tl-video'), 4000, 'player');
+    await waitFor(() => mod.player(), 4000, 'player montado');
+    await mod.player().tocar([`${dir}/um.wav`, `${dir}/dois.wav`]);
+    await waitFor(() => v.currentTime > 0.2 && !v.paused, 5000, 'tocando');
+    const id = mod.player().janela, mini = (x = {}) => invoke('selftest_mini', { clicar: null, minimizar: null, ...x });
+    assert(!(await mini()).aberto, 'miniplayer aberto sem pedir');
+    wm.minimize(id);
+    await waitFor(async () => (await mini()).topo, 5000, 'miniplayer à vista e sempre à frente');
+    assert(!v.paused, 'minimizar parou a música');
+    await sleep(900); // a página da janelinha carrega e recebe o estado
+    await mini({ clicar: 'Pausar' }); await waitFor(() => v.paused, 3000, 'Pausar no miniplayer');
+    await sleep(200); await mini({ clicar: 'Reproduzir' }); await waitFor(() => !v.paused, 3000, 'Reproduzir no miniplayer');
+    await mini({ clicar: 'Próximo' }); await waitFor(() => mod.player().estado().tocando?.path.endsWith('dois.wav') && !v.paused, 4000, 'Próximo no miniplayer');
+    await mini({ clicar: 'Voltar ao Taliesin' });
+    await waitFor(async () => !(await mini()).aberto && !w.classList.contains('min'), 4000, 'voltou ao Taliesin e fechou o miniplayer');
+    // o Excalibur inteiro minimizado: continua tocando e passa de faixa
+    await mod.player().tocar([`${dir}/um.wav`, `${dir}/dois.wav`]); await waitFor(() => v.currentTime > 0.2 && !v.paused, 4000, 'tocando de novo');
+    await mini({ minimizar: true });
+    await waitFor(async () => (await mini()).minimizada, 4000, 'Excalibur minimizado');
+    await waitFor(() => mod.player().estado().tocando?.path.endsWith('dois.wav') && v.currentTime > 0.3 && !v.paused, 15000, 'passou de faixa com o Excalibur minimizado');
+    if (!(await mini()).aberto) await mod.player().mini.abrir({ porConta: true, seMinimizada: true }); // a compilação de teste desliga o aviso de janela escondida do WebKit
+    assert((await mini()).topo, 'miniplayer não abriu com o Excalibur minimizado');
+    await mini({ minimizar: false });
+    await waitFor(async () => !(await mini()).minimizada, 4000, 'Excalibur de volta');
+    await mini({ clicar: 'Fechar o miniplayer (a música continua)' });
+    await waitFor(async () => !(await mini()).aberto, 3000, 'miniplayer fechado');
+    assert(!v.paused, 'fechar o miniplayer parou a música');
+    v.pause();
+    return 'abre ao minimizar, fica à frente, pausa, toca, passa de faixa e volta; com o Excalibur minimizado a fila segue';
+  });
+
   await step('Taliesin: vídeo MP4 toca com imagem', async () => {
     const home = (await invoke('fs_places'))[0].path;
     const mp4 = `${home}/Movies/amostra.mp4`;
@@ -2736,7 +2774,7 @@ export async function runUi() {
     assert(getComputedStyle(w.querySelector('.tl-dica')).display === 'none', 'miniatura da barra aparecendo sem o ponteiro em cima');
     const tocou = v.currentTime;
     v.pause();
-    return `${v.videoWidth}×${v.videoHeight}, tocou ${tocou.toFixed(1)} s`;
+    return `${v.videoWidth}×${v.videoHeight}, tocou ${tocou.toFixed(1)} s; imagem sobre imagem ${document.pictureInPictureEnabled ? 'liberada' : 'indisponível'}`;
   });
 
   await step('Taliesin: vídeo longo e pesado toca sem travar e avança', async () => {

@@ -1,3 +1,4 @@
+import * as core from '../../src/js/media/taliesin-core.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tipoMidia, fmtTempo, lerTempo, paraVtt, legendasPara, proximo, embaralhar, limitarVelocidade, filtroVideo, nomeArquivo } from '../../src/js/media/taliesin-core.js';
@@ -106,4 +107,14 @@ test('itens de fila e caminho de toque', () => {
   assert.equal(caminhoDeToque('/f/x.AVI', 0), 'avi');
   assert.equal(caminhoDeToque('/f/x.mp4', 1), 'toca');
   assert.equal(caminhoDeToque('/f/x.opus', 0), 'nao');
+});
+
+test('miniplayer: abre ao minimizar tocando e só se fecha sozinho quando abriu sozinho (#256)', () => {
+  const b = { escondido: true, antes: false, tocando: true, aberto: false, sozinho: false, auto: true };
+  assert.equal(core.decidirMini(b), 'abrir');
+  assert.equal(core.decidirMini({ ...b, tocando: false }), '', 'pausado não abre');
+  assert.equal(core.decidirMini({ ...b, auto: false }), '', 'desligado no menu');
+  assert.equal(core.decidirMini({ ...b, antes: true }), '', 'fechado pela pessoa não volta');
+  assert.equal(core.decidirMini({ ...b, escondido: false, antes: true, aberto: true, sozinho: true }), 'fechar');
+  assert.equal(core.decidirMini({ ...b, escondido: false, antes: true, aberto: true, sozinho: false }), '', 'aberto pelo botão fica');
 });
