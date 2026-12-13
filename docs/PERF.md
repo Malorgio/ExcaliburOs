@@ -121,6 +121,13 @@ da mesma janela sem maximizar, que era o que a janela maximizada empilhava até 
 | Avalon (faixa, barra da janela, abas, endereço) | 149 px | 65 px (faixa com título e –/▢/× + uma linha de abas e endereço) |
 | Avalon em modo foco (⌃⌘F) | — | 0 px (o cromo volta ao encostar o ponteiro na borda de cima) |
 
+## Miniplayer do Taliesin (2026-12-13, decisão #256)
+
+Aberto, custa **cerca de 36 MB** de RSS: um processo WebContent a mais (o do resto da interface ficou em 62 MB). Medido com
+`ps -axo pid=,rss=,comm=` a cada 0,4 s durante `EXC_SELFTEST_SO="Taliesin: miniplayer" tools/selftest.sh` (compilação de teste, M1),
+nas duas vezes em que ele abriu; na primeira, o processo sumiu depois de fechar. Sem miniplayer aberto não existe processo.
+CPU não medida.
+
 ## Ainda não medido
 A Mesa (#220) entra no boot depois da Avalon (módulo, CSS, um `fs_list` e um observador da pasta, sem timer): o custo em RAM e tempo não foi medido.
 
