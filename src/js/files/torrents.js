@@ -35,7 +35,9 @@ export async function mount(root, ctx) {
 
   async function remove(r) {
     if (!(await confirmBox(`Remover “${r.name}” da lista?`, { ok: 'Remover', danger: false }))) return;
-    const withFiles = r.progress > 0 && await confirmBox(`Mover também os arquivos de “${r.name}” para a Lixeira do Excalibur? Você pode restaurá-los depois.`, { ok: 'Mover para a Lixeira' });
+    // a linha pode ter até 2 s de atraso: pergunta pelos arquivos com o progresso de agora
+    const ja = (await invoke('torrent_list').catch(() => [])).find((x) => x.id === r.id) || r;
+    const withFiles = ja.progress > 0 && await confirmBox(`Mover também os arquivos de “${r.name}” para a Lixeira do Excalibur? Você pode restaurá-los depois.`, { ok: 'Mover para a Lixeira' });
     try {
       const n = await invoke('torrent_remove', { id: r.id, trashFiles: !!withFiles });
       toast(withFiles ? (n ? 'Removido; arquivos na Lixeira.' : 'Removido (nenhum arquivo encontrado).') : 'Removido da lista; arquivos mantidos.');
