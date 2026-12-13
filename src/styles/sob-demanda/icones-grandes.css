@@ -5,9 +5,12 @@
 .ig svg path { vector-effect: non-scaling-stroke; }
 span.ig.ig-pasta svg { width: calc(var(--ig) * .875); height: calc(var(--ig) * .73); }
 span.ig.ig-folha svg { width: calc(var(--ig) * .69); height: calc(var(--ig) * .83); }
-.ig-pasta svg path { fill: color-mix(in srgb, var(--accent) 22%, var(--s1)); stroke: color-mix(in srgb, var(--accent) 75%, var(--fg)); }
-.ig-pasta svg .tampa { fill: none; }
-.ig-folha svg path { fill: var(--s1); stroke: color-mix(in srgb, var(--fg) 38%, transparent); } .ig-folha svg .dobra { fill: var(--s2); }
+/* Mesmas cores da Mesa (#246) nos dois temas, sem o contorno forte: no escuro a pasta era um bloco fundo com linha viva e pesava na
+   grade (decisão #252). O corpo e a frente são dois tons claros da cor de destaque; a folha é papel. */
+:root[data-destaque] .ig { --mesa-pasta: var(--ac); }
+.ig-pasta svg path { fill: color-mix(in srgb, var(--mesa-pasta) 62%, var(--mesa-papel)); stroke: none; }
+.ig-pasta svg .tampa { fill: color-mix(in srgb, var(--mesa-pasta) 36%, var(--mesa-papel)); }
+.ig-folha svg path { fill: var(--mesa-papel); stroke: color-mix(in srgb, var(--mesa-traco) 45%, transparent); stroke-width: 1; } .ig-folha svg .dobra { fill: var(--mesa-dobra); }
 .ig .ext { position: absolute; left: 50%; bottom: calc(var(--ig) * .14); transform: translateX(-50%); padding: 1px 5px; border-radius: 4px;
   font-size: 9.5px; font-weight: 700; letter-spacing: .03em; line-height: 14px; color: #fff; background: var(--c, #5f6875); white-space: nowrap; }
 .ig[data-cat="pdf"] { --c: #c0392b; } .ig[data-cat="documento"] { --c: #2b6cb0; } .ig[data-cat="planilha"] { --c: #1d7a5a; }

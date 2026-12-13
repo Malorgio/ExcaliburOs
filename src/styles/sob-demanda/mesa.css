@@ -7,11 +7,8 @@
 .ms-app { display: grid; place-items: center; width: 48px; height: 48px; margin: 3px 0; border-radius: var(--radius-md); background: var(--tile); color: var(--sobre-img); box-shadow: var(--shadow-raise); }
 #mesa[data-tamanho="pequeno"] .ms-app { width: 38px; height: 38px; margin: 2px 0; } #mesa[data-tamanho="grande"] .ms-app { width: 64px; height: 64px; margin: 5px 0; }
 .ms-app svg { width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-/* pastas e documentos iguais em todo tema: papel branco e pasta clara, com contorno e sombra leve que os separam de qualquer imagem */
-:root[data-destaque] #mesa { --mesa-pasta: var(--ac); }
+/* pastas e documentos iguais em todo tema: papel branco e pasta clara, com a sombra leve que os separa de qualquer imagem (cores em icones-grandes.css) */
 #mesa .ig svg { filter: var(--mesa-sombra); }
-#mesa .ig-folha svg path { fill: var(--mesa-papel); stroke: var(--mesa-traco); stroke-width: 1; } #mesa .ig-folha svg .dobra { fill: var(--mesa-dobra); }
-#mesa .ig-pasta svg path { fill: color-mix(in srgb, var(--mesa-pasta) 42%, var(--mesa-papel)); stroke: color-mix(in srgb, var(--mesa-pasta) 58%, var(--mesa-traco)); } #mesa .ig-pasta svg .tampa { fill: color-mix(in srgb, var(--mesa-pasta) 24%, var(--mesa-papel)); }
 #mesa .ig.com-mini canvas { max-width: var(--ig); max-height: calc(var(--ig) * .875); border-radius: 4px; box-shadow: var(--shadow-raise); }
 .ms-nome { max-width: 100%; padding: 1px 6px; border-radius: 5px; font-size: 12px; line-height: 15px; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 #desktop.wp-img .ms-it { color: var(--sobre-img); } #desktop.wp-img .ms-nome { font-weight: var(--fw-medium); text-shadow: var(--sobre-img-halo); }

@@ -3,7 +3,7 @@
 .gf-top { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--s1); }
 .gf-search { display: flex; align-items: center; gap: 6px; flex: 1 1 220px; min-width: 120px; height: 36px; padding: 0 12px; border-radius: 10px; background: var(--s2); color: var(--muted); }
 .gf-search input { flex: 1; min-width: 0; border: 0; background: transparent; height: 100%; color: var(--text); font-size: 14px; outline: none; }
-.gf-search:focus-within { box-shadow: 0 0 0 2px var(--ac-text); }
+.gf-search:focus-within { box-shadow: 0 0 0 1px var(--ac-text), var(--ring); }
 .gf-sample { flex: 1 1 200px; min-width: 100px; height: 36px; border-radius: 10px; padding: 0 14px; }
 .gf-size { display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .gf-size input { width: 110px; min-width: 60px; accent-color: var(--accent); }
