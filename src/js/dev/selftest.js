@@ -3135,7 +3135,7 @@ export async function runUi() {
     assert(wm.espacos().atual === base && !notas.el.classList.contains('outra-mesa') && lixo.el.classList.contains('outra-mesa'), '⌃⌥← não voltou');
     tecla('ArrowUp'); await sleep(400);
     const visao = document.getElementById('visao');
-    assert(visao, 'visão geral não abriu'); assert(getComputedStyle(document.getElementById('menubar')).visibility === 'hidden', 'a Albion deveria sumir na visão geral (#240)');
+    assert(visao, 'visão geral não abriu'); await waitFor(() => getComputedStyle(document.getElementById('menubar')).visibility === 'hidden', 2000, 'a Albion some na visão geral (#240)');
     assert(visao.querySelectorAll('.mesa').length === 2, 'faixa deveria mostrar 2 mesas');
     const alvos = [...visao.querySelectorAll('.visao-alvo')].map((b) => b.getBoundingClientRect());
     const vis = wm.list().filter((w) => w.state !== 'min' && w.espaco === base).length;

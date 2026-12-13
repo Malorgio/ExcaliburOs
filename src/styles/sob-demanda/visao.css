@@ -4,7 +4,11 @@
 #windows.visao { pointer-events: auto; }
 #windows.visao .win { transform-origin: 0 0; transition: transform .24s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
 #windows .win.na-visao.arrastando { transition: none; z-index: 99990 !important; }
-body.visao :is(#menubar, #notch) { visibility: hidden; } /* a Albion sai de cena (#240); escondida assim, também sai do Tab */
+/* a Albion sai de cena (#240): recolhe para dentro da borda, como uma notch, e na volta desce e se abre. Escondida, também sai do Tab */
+.mb-notch { transform-origin: 50% 0; transition: transform calc(var(--dur-2) * 3) var(--ease-out), opacity var(--dur-2) var(--ease-out); }
+body.visao #menubar { visibility: hidden; transition: visibility 0s var(--dur-2); } body.visao #notch { visibility: hidden; }
+body.visao .mb-notch { transform: translateX(-50%) translateY(-100%) scaleX(.55); opacity: 0; transition: transform var(--dur-2) var(--ease-in), opacity var(--dur-2) var(--ease-in); }
+@media (prefers-reduced-motion: reduce) { .mb-notch, body.visao .mb-notch { transform: translateX(-50%); transition: opacity var(--dur-2); } }
 #visao { position: fixed; inset: 0; top: var(--menubar-h); z-index: 99990; outline: none; }
 .mesas { position: absolute; top: 14px; left: 0; right: 0; display: flex; justify-content: center; align-items: flex-start; gap: 14px; }
 .mesa-item { position: relative; }

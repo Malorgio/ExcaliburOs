@@ -104,7 +104,8 @@ function medirBarra(w) {
   if (w.state !== 'max') return;
   const notch = document.querySelector('#menubar .mb-notch');
   if (notch && !notchObs) { notchObs = new ResizeObserver(() => list().forEach((x) => x.state === 'max' && medirBarra(x))); notchObs.observe(notch); }
-  const n = notch?.getBoundingClientRect(), r = w.el.getBoundingClientRect();
+  // offset*: sem a escala da animação da Albion (#240); ela fica centrada em offsetLeft
+  const n = notch && { width: notch.offsetWidth, left: notch.offsetLeft - notch.offsetWidth / 2 }, r = w.el.getBoundingClientRect();
   const recuo = parseFloat(getComputedStyle(w.bar).paddingLeft) || 0;
   const esq = n?.width ? n.left - r.left - recuo - 16 : (r.width - recuo) / 2 - 70;
   w.el.style.setProperty('--wb-esq', Math.max(80, Math.round(esq)) + 'px');
