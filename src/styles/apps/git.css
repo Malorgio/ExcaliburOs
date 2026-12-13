@@ -10,7 +10,7 @@
 .rp-tval { font-size: 13px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rp-tbtn.busy { opacity: .75; cursor: progress; } .rp-tbtn.busy .rp-ti { animation: rpspin 1s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .rp-tbtn.busy .rp-ti { animation: none; } }
-.rp-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(250px, 320px) 1fr; }
+.rp-main { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--col-lista, minmax(250px, 320px)) minmax(0, 1fr); }
 .rp-left { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); }
 .rp-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); }
 .rp-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; }

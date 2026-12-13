@@ -3,7 +3,7 @@
 .fx-avatar.lg { width: 64px; height: 64px; font-size: 22px; }
 
 /* ---------- moldura: servidores | canais | conversa | fio */
-.arauto { display: grid; grid-template-columns: 64px 248px minmax(0, 1fr) auto; height: 100%; min-height: 0; }
+.arauto { display: grid; grid-template-columns: 64px min(var(--col-lado, 248px), 50%) minmax(0, 1fr) auto; height: 100%; min-height: 0; }
 @container (max-width: 700px) { .arauto { grid-template-columns: 56px 200px minmax(0, 1fr) auto; } .ar-fio { width: 280px; } }
 /* sem servidor aberto (boas-vindas, Agenda): não há coluna de canais (decisão #167) */
 .arauto.sem-lado { grid-template-columns: 64px minmax(0, 1fr) auto; }
@@ -92,7 +92,7 @@
 .ar-sugest .fx-avatar { width: 22px; height: 22px; font-size: 10px; }
 
 /* fio (painel da direita) */
-.ar-fio { width: 340px; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--border); background: var(--panel); }
+.ar-fio { width: min(var(--col-painel, 340px), 50%); display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--border); background: var(--panel); }
 .ar-fio .ar-lista { padding-top: 4px; }
 .ar-fio-raiz { border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 4px; }
 .ar-fio-qtd { margin: 4px 16px; font-size: 12px; color: var(--muted); }

@@ -1,7 +1,7 @@
 /* Coluna das suítes (Estúdio e Escritório, decisão #222). O item, o escolhido e o encolher são os de todas as colunas
    (lateral.css, encolher.css); aqui só a moldura, o documento aberto embaixo do aplicativo e as marcas. */
 .win-body > .su { flex-direction: row; container-type: inline-size; }
-.su-lado { width: 200px; box-sizing: border-box; }
+.su-lado { width: min(var(--col-lado, 200px), 50%); box-sizing: border-box; }
 .su-palco { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
 .su-area, .su-palco > .office-home { position: absolute; inset: 0; }
 .su-area { display: flex; flex-direction: column; min-height: 0; }

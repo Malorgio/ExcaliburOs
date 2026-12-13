@@ -47,12 +47,12 @@
 .lado-icones .lv-lado-nav { padding-left: 0 !important; padding-right: 0 !important; }
 
 /* as colunas que são trilhas de grade: a trilha também encolhe (sempre 52 px) */
-.notes:has(> .side.lado-encolhido) { grid-template-columns: 52px 260px 1fr; }
-.mail-cols:has(> .lado-encolhido) { grid-template-columns: 52px minmax(220px, 34%) 1fr; }
+.notes:has(> .side.lado-encolhido) { grid-template-columns: 52px min(var(--col-lista, 260px), 40%) minmax(0, 1fr); }
+.mail-cols:has(> .lado-encolhido) { grid-template-columns: 52px var(--col-lista, minmax(220px, 34%)) minmax(0, 1fr); }
 .ai:has(> .ai-side.lado-encolhido) { grid-template-columns: 52px 1fr; }
 .arauto:has(> .ar-side.lado-encolhido) { grid-template-columns: 64px 52px minmax(0, 1fr) auto; }
 .win-body > .ag:has(> .lado-encolhido) { grid-template-columns: 52px 1fr; }
-.bn:has(> .bn-side.lado-encolhido) { grid-template-columns: 52px minmax(240px, 300px) 1fr; }
+.bn:has(> .bn-side.lado-encolhido) { grid-template-columns: 52px var(--col-lista, minmax(240px, 300px)) minmax(0, 1fr); }
 .lv-estante:has(> .lado-encolhido) { grid-template-columns: 52px minmax(0, 1fr); }
 .win-body > .mz:has(> .lado-encolhido) { grid-template-columns: 52px 1fr; }
 .tl-bib:has(> .lado-encolhido) { grid-template-columns: 52px minmax(0, 1fr); }

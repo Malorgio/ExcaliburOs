@@ -4,7 +4,7 @@
 .gb-ic { display: inline-flex; } .gb-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 /* coluna do tabuleiro */
-.gb-lado { flex: none; width: 168px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; padding: 10px 6px; border-right: 1px solid var(--border); background: var(--s1); overflow-y: auto; }
+.gb-lado { flex: none; width: min(var(--col-lado, 168px), 50%); box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; padding: 10px 6px; border-right: 1px solid var(--border); background: var(--s1); overflow-y: auto; }
 .gb-aba { display: flex; align-items: center; font-size: 13px; text-align: left; }
 .gb-esq { --tam: 480px; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px; overflow: hidden; }
 .gb-jog { width: calc(var(--tam) + 22px); display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 40px; padding-left: 22px; }
@@ -60,7 +60,7 @@
 .gb-promo-b .gb-pc { width: 44px; height: 44px; }
 
 /* painel da partida */
-.gb-painel { flex: none; width: 304px; box-sizing: border-box; min-height: 0; display: flex; flex-direction: column; border-left: 1px solid var(--border); background: var(--s1); overflow: hidden; }
+.gb-painel { flex: none; width: min(var(--col-painel, 304px), 50%); box-sizing: border-box; min-height: 0; display: flex; flex-direction: column; border-left: 1px solid var(--border); background: var(--s1); overflow: hidden; }
 .gb-config { flex: none; max-height: 62%; overflow: auto; padding: 16px; border-bottom: 1px solid var(--border); }
 .gb-partida { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; }
 .gb-painel.so-opcoes .gb-config { flex: 1; max-height: none; border-bottom: 0; } .gb-painel.so-opcoes .gb-partida { display: none; }

@@ -52,7 +52,7 @@
 .es-status { height: 24px; flex: none; display: flex; gap: 14px; align-items: center; padding: 0 10px; border-top: 1px solid var(--border); color: var(--muted); white-space: nowrap; overflow: hidden; }
 .es-status input { width: 58px; height: 18px; font-size: 11px; padding: 0 4px; }
 .es-icones { width: 34px; flex: none; border-left: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 0; overflow: auto; scrollbar-width: none; }
-.es-dock { width: 264px; flex: none; border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden auto; }
+.es-dock { width: min(var(--col-painel, 264px), 50%); flex: none; border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden auto; }
 .es-icones[hidden], .es-dock[hidden], .es-abas[hidden] { display: none; }
 .sem-paineis > .es-opcoes, .sem-paineis .es-ferr, .sem-paineis .es-dock, .sem-paineis .es-icones, .sem-dock .es-dock, .sem-dock .es-icones { display: none; }
 .es-tela-cheia > .es-menus, .es-tela-cheia .es-abas { display: none; }

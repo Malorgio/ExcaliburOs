@@ -1,7 +1,7 @@
 /* Bainha — só tokens do design system (docs/DESIGN-SYSTEM.md do Excalibur). Prefixo .bn- para não colidir.
    Raios: controles 7px, cartões 10px, popovers 14px; superfícies planas com borda --bd; sombra só em popovers. */
 
-.bn { display: grid; grid-template-columns: 212px minmax(240px, 300px) 1fr; height: 100%; min-height: 0; background: var(--bg); }
+.bn { display: grid; grid-template-columns: min(var(--col-lado, 212px), 50%) var(--col-lista, minmax(240px, 300px)) minmax(0, 1fr); height: 100%; min-height: 0; background: var(--bg); }
 .bn > * { min-width: 0; min-height: 0; }
 
 /* barra lateral */

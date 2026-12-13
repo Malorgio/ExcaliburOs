@@ -8,7 +8,7 @@
 .cd-act-btn:hover, .cd-act-btn.on { color: var(--text); }
 .cd-act-btn.on::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; background: var(--ac); }
 .cd-act-btn:focus-visible { outline: 2px solid var(--ac-text); outline-offset: -3px; }
-.cd-side { width: 260px; flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--s1); border-right: 1px solid var(--border); }
+.cd-side { width: min(var(--col-lado, 260px), 50%); flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--s1); border-right: 1px solid var(--border); }
 .cd-side[hidden] { display: none; }
 .cd-side-title { height: 35px; display: flex; align-items: center; padding: 0 16px; font-size: 11px; letter-spacing: .04em; color: var(--muted); flex: none; }
 .cd-side-empty { padding: 4px 16px; display: flex; flex-direction: column; gap: 10px; }

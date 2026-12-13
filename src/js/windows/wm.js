@@ -1,4 +1,5 @@
 // Gerenciador de janelas: abrir, focar, arrastar, redimensionar, minimizar, maximizar, restaurar.
+import { preparar } from './colunas.js';
 import { el, errMsg, overlayHooks, usarCss } from '../util.js';
 import { invoke } from '../api.js';
 export { usarCss };
@@ -193,6 +194,7 @@ export function open(appId, opts = {}) {
   const top = Math.max(0, Math.min(14 + off, a.height - dockReserve - h));
   const node = el('div', { class: 'win', role: 'dialog', 'aria-label': app.title, 'data-app': appId, style: `left:${left}px;top:${top}px;width:${w}px;height:${h}px` },
     bar, body, ...['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map((d) => el('div', { class: 'rz ' + d, 'data-d': d })));
+  preparar(node, appId); // larguras de coluna lembradas (#235)
   const win = { id, appId, el: node, body, bar, bZ, titleEl, foco: false, state: 'normal', prev: null, z: ++zTop, mod: null, ctx: null, espaco: espacoAtual };
   wins.set(id, win);
   layer.append(node);

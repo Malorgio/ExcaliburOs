@@ -70,6 +70,7 @@ export function encolhivel(lado, app, rotulo = 'a barra lateral', { icones = fal
     b.setAttribute('aria-expanded', String(!fechado));
     b.setAttribute('aria-label', fechado ? `Mostrar ${rotulo}` : `Encolher ${rotulo}`);
     b.title = fechado ? `Mostrar ${rotulo}` : `Encolher ${rotulo}`;
+    b.setAttribute('aria-description', fechado ? '' : 'Setas esquerda e direita mudam a largura.');
     alinhar();
   };
   b.addEventListener('click', () => { fechado = !fechado; try { localStorage.setItem(k, fechado ? '1' : '0'); } catch { /* sem armazenamento */ } aplica(); aoMudar?.(fechado); });

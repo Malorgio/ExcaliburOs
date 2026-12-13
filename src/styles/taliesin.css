@@ -114,7 +114,7 @@
 /* ---------------- biblioteca (decisões #114 e #218): lateral | conteúdo */
 .tl-biblio { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
 .tl.tocando .tl-biblio { display: none; }
-.tl-bib { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 0; }
+.tl-bib { display: grid; grid-template-columns: min(var(--col-lado, 190px), 50%) minmax(0, 1fr); min-height: 0; }
 .tl-lado { display: flex; flex-direction: column; gap: 1px; padding: 10px 8px; overflow: auto; border-right: 1px solid var(--border); background: var(--s1); }
 .tl-lado .tl-lado-sec { margin: 14px 10px 4px; }
 .tl-lado-i { display: flex; align-items: center; text-align: left; color: var(--text); } .tl-lado-ic svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }

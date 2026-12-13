@@ -1,6 +1,6 @@
 /* mosaic: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
 /* ---------- Mosaico */
-.win-body > .mz { height: 100%; display: grid; grid-template-columns: 210px 1fr; min-height: 0; }
+.win-body > .mz { height: 100%; display: grid; grid-template-columns: min(var(--col-lado, 210px), 50%) minmax(0, 1fr); min-height: 0; }
 @container (max-width: 640px) { .win-body > .mz { grid-template-columns: 1fr; } .mz-side { display: none !important; } }
 .mz-side { padding: 10px 8px; border-right: 1px solid var(--border); background: var(--panel); overflow: auto; display: flex; flex-direction: column; gap: 2px; }
 .mz-col svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; width: 20px; height: 20px; }

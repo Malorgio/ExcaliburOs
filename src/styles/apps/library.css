@@ -1,6 +1,6 @@
 /* library: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
 /* estante no layout do app Kindle (decisão #46): barra lateral | conteúdo */
-.lv-estante { flex: 1; min-height: 0; height: 100%; display: grid; grid-template-columns: 240px minmax(0, 1fr); }
+.lv-estante { flex: 1; min-height: 0; height: 100%; display: grid; grid-template-columns: min(var(--col-lado, 240px), 50%) minmax(0, 1fr); }
 .lv-ic { display: inline-flex; flex: none; } .lv-ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .lv-lado { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); background: var(--s1); }
 .lv-busca { display: flex; align-items: center; gap: 8px; margin: 14px 12px 8px; padding: 0 10px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); }

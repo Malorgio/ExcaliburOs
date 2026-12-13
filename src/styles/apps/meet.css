@@ -1,7 +1,7 @@
 /* meet: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
 .meet-stage { flex: 1; min-height: 0; background: #000; color: #ccc; }
 /* ---------- Chamada (estilo Teams) */
-.win-body > .tm { height: 100%; display: grid; grid-template-columns: 68px 280px 1fr; min-height: 0; }
+.win-body > .tm { height: 100%; display: grid; grid-template-columns: 68px min(var(--col-lista, 280px), 50%) minmax(0, 1fr); min-height: 0; }
 @container (max-width: 720px) { .win-body > .tm { grid-template-columns: 60px 200px 1fr; } }
 .tm-rail { display: flex; flex-direction: column; gap: 4px; padding: 8px 6px; background: var(--panel); border-right: 1px solid var(--border); }
 .tm-rail-btn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border-radius: 8px; font-size: 11px; color: var(--muted); }

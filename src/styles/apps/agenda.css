@@ -1,6 +1,6 @@
 /* agenda: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
 /* ---------- Agenda */
-.win-body > .ag { height: 100%; display: grid; grid-template-columns: 240px 1fr; min-height: 0; outline: none; }
+.win-body > .ag { height: 100%; display: grid; grid-template-columns: min(var(--col-lado, 240px), 50%) minmax(0, 1fr); min-height: 0; outline: none; }
 @container (max-width: 760px) { .win-body > .ag { grid-template-columns: 1fr; } .ag-side { display: none !important; } }
 .ag-side { display: flex; flex-direction: column; gap: 14px; padding: 12px; border-right: 1px solid var(--border); background: var(--panel); overflow: auto; }
 .ag-mini .ib { width: 26px; height: 26px; border-radius: 6px; } .ag-mini strong { font-size: 13px; text-transform: capitalize; }

@@ -61,3 +61,8 @@ body.foco:not(.foco-ver) #menubar { transform: translateY(-100%); }
 .win.max .wb-doc { display: block; min-width: 0; margin: 0 10px 0 auto; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .win.max .wb-doc:empty { display: none; }
 .win.max .win-ctl { gap: 4px; margin-left: 0; } .win.max .win-ctl, .win.max .win-ctl button { height: 24px; } .win.max .win-ctl button { width: 30px; }
+
+/* borda de coluna que se arrasta (colunas.js, decisão #235) */
+.col-borda { box-shadow: inset -2px 0 0 var(--ac) !important; border-right-color: var(--ac) !important; } .col-borda.col-borda-esq { box-shadow: inset 2px 0 0 var(--ac) !important; border-left-color: var(--ac) !important; border-right-color: transparent !important; }
+.col-cursor, .col-cursor * { cursor: col-resize !important; }
+.col-arrasta * { user-select: none !important; -webkit-user-select: none !important; transition: none !important; } .col-arrasta iframe { pointer-events: none !important; }

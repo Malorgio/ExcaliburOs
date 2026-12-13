@@ -101,7 +101,7 @@
 .fluxo-board.fx-img, .fxq-tile.fx-img, .fxq-opcao.fx-img, .fxq-amostra.fx-img, .fxq-previa.fx-img { background-size: cover; background-position: center; background-color: var(--s2); }
 .fx-voltar { font-weight: 600; } .fx-btitle-in { font-size: 17px; font-weight: 700; height: 32px; min-width: 200px; }
 .fxq { display: flex; height: 100%; min-height: 0; }
-.fxq-lado { width: 176px; flex: none; padding: 16px 10px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--border); }
+.fxq-lado { width: min(var(--col-lado, 176px), 50%); flex: none; padding: 16px 10px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--border); }
 .fxq-aba { text-align: left; padding: 7px 10px; border-radius: 6px; color: var(--text); font-weight: 500; } .fxq-aba:hover { background: var(--s2); }
 .fxq-aba.on { background: var(--accent-soft); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); }
 .fxq-sec { flex: 1; min-width: 0; overflow: auto; padding: 18px 24px 28px; } .fxq-sec h2 { margin: 0 0 14px; font-size: 18px; }

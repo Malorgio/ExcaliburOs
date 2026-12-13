@@ -15,7 +15,7 @@
 
 .gf-body { flex: 1; min-height: 0; display: flex; }
 /* barra lateral: biblioteca, origens, pastas e coleções, em lista com nome (decisão #219); o item vem de lateral.css */
-.gf-drawer { width: 208px; flex: none; display: flex; flex-direction: column; gap: 1px; overflow: auto; padding: 10px 6px 16px; border-right: 1px solid var(--border); background: var(--s1); }
+.gf-drawer { width: min(var(--col-lado, 208px), 50%); flex: none; display: flex; flex-direction: column; gap: 1px; overflow: auto; padding: 10px 6px 16px; border-right: 1px solid var(--border); background: var(--s1); }
 .gf-bag[hidden] { display: none; }
 .gf-lugar { flex: none; display: flex; align-items: center; text-align: left; font-size: 13px; }
 .gf-lugar .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -96,7 +96,7 @@
 .gf-about h4 { margin: 12px 0 0; }
 .gf-license { white-space: pre-wrap; font-size: 12px; max-height: 320px; overflow: auto; background: var(--s2); padding: 12px; border-radius: 10px; }
 
-.gf-bag { width: 270px; flex: none; overflow: auto; padding: 12px 14px; border-left: 1px solid var(--border); background: var(--s1); display: flex; flex-direction: column; gap: 10px; }
+.gf-bag { width: min(var(--col-painel, 270px), 50%); flex: none; overflow: auto; padding: 12px 14px; border-left: 1px solid var(--border); background: var(--s1); display: flex; flex-direction: column; gap: 10px; }
 .gf-bag-h { display: flex; align-items: center; justify-content: space-between; }
 .gf-bag-h h3 { margin: 0; font-size: 14px; }
 .gf-bag-list { list-style: none; margin: 0; padding: 0; }
