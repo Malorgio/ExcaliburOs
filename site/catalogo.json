@@ -2,8 +2,8 @@
   "formato": 1,
   "gerado": "2026-12-13",
   "shell": {
-    "versao": "0.3.0",
-    "sha256": "a065a30b7da1b3bd48bab9f8269966e36ca53c67e69738836cbceed17b5f6236"
+    "versao": "0.4.0",
+    "sha256": "df60f01a41723d2dc1911187ccb3f67b1fcce7233346853f340117f957e9edb2"
   },
   "apps": [
     {
@@ -41,7 +41,7 @@
       "starter": true,
       "tag": "settings@0.1.0",
       "arquivos": 4,
-      "sha256": "2234bb15bac7e7699b8c02deabaf85a3c6aecbe35eb580e2b7e65d6f28b8d7fa",
+      "sha256": "e2ea26393146083f334baf545cf16b562aaa67526de19669d831d941e3e2fe27",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -54,8 +54,8 @@
       "versao": "0.1.0",
       "starter": false,
       "tag": "chat@0.1.0",
-      "arquivos": 3,
-      "sha256": "2f687d80a7b2b6f94c83e30b0c7607359dccedf5755375286e9a419e8fa2fca8",
+      "arquivos": 6,
+      "sha256": "8631b6a535981d516cf1aa3654766bcef86e54e3671671a59912dc0ff4a121e1",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -69,7 +69,7 @@
       "starter": true,
       "tag": "browser@0.1.0",
       "arquivos": 5,
-      "sha256": "aec861f2d386102e50516a47475d76ec1673a6ee62007d12df61e5b7f9d47f26",
+      "sha256": "6fcf78425cca881510b281f01aba23dd2c02affa8f6ad174a3d4793c424c0ea6",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -195,7 +195,7 @@
       "starter": false,
       "tag": "fluxo@0.1.0",
       "arquivos": 4,
-      "sha256": "5cdaa1f20530b93f37df2679cd6699b89350ef8337fb26cb98bfd26e7df22075",
+      "sha256": "0aadd3319521ba4aed6dd8b2ac51c0a656ae650f6abc0e3639ae77e3835b8991",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
@@ -390,8 +390,8 @@
       "versao": "0.1.0",
       "starter": false,
       "tag": "player@0.1.0",
-      "arquivos": 7,
-      "sha256": "7e63a4e4b36863d963b1f20e0372d165b491e8109e20caca5bf78073281f75ab",
+      "arquivos": 8,
+      "sha256": "a3f7d1fbafeb0e21097c81a635913ee18ea70f005072557246c78043d9abc5ed",
       "notas": {
         "versao": "0.1.0",
         "data": "2026-12-11",
