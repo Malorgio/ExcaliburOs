@@ -1,5 +1,5 @@
 // Renderizador Markdown mínimo e seguro (escapa HTML antes de transformar).
-// Suporta: títulos, negrito/itálico, código, listas, tabelas, citações, links, [[wikilinks]] e #tags.
+// Suporta: títulos, negrito/itálico, riscado, sublinhado, marca-texto, código, listas, tarefas, tabelas, citações, links, [[wikilinks]] e #tags.
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -21,6 +21,9 @@ function inline(text, names) {
   });
   s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" data-ext="1">$1</a>');
   s = s.replace(/(^|\s)#([\p{L}\p{N}_][\p{L}\p{N}_/-]*)/gu, '$1<span class="tag">#$2</span>');
+  s = s.replace(/~~([^~\n]+)~~(?![^<>]*>|[^<]*<\/code>)/g, '<s>$1</s>').replace(/&lt;u&gt;(.+?)&lt;\/u&gt;/g, '<u>$1</u>'); // só a tag nua, sem atributos
+  // fora de atributos e de <code>: todo `>` cru aqui é de tag, porque o texto já foi escapado
+  s = s.replace(/==(🟢|🔴|🔵|🟣)?([^=\n]+)==(?![^<>]*>|[^<]*<\/code>)/gu, (_, e, x) => `<mark class="mk ${{ '🟢': 'verde', '🔴': 'vermelho', '🔵': 'azul', '🟣': 'roxo' }[e] || 'amarelo'}">${x}</mark>`);
   return s;
 }
 
@@ -52,11 +55,12 @@ export function renderMarkdown(src, names, opts = {}) {
       i--;
       out.push('<table><thead><tr>' + head.map((h) => `<th>${inline(h, names)}</th>`).join('') + '</tr></thead><tbody>'
         + rows.map((r) => '<tr>' + r.map((c) => `<td>${inline(c, names)}</td>`).join('') + '</tr>').join('') + '</tbody></table>');
-    } else if ((m = /^(#{1,3})\s+(.*)$/.exec(line))) { closeList(); out.push(`<h${m[1].length}>${inline(m[2], names)}</h${m[1].length}>`); }
+    } else if ((m = /^(#{1,6})\s+(.*)$/.exec(line))) { closeList(); out.push(`<h${m[1].length}>${inline(m[2], names)}</h${m[1].length}>`); }
     else if ((m = /^\s*([-*]|\d+\.)\s+(.*)$/.exec(line))) {
       const tag = /\d/.test(m[1]) ? 'ol' : 'ul';
       if (list !== tag) { closeList(); out.push(`<${tag}>`); list = tag; }
-      out.push(`<li>${inline(m[2], names)}</li>`);
+      const tf = /^\[([ xX])\]\s+(.*)$/.exec(m[2]); // tarefa: só quem pede `opts.tarefas` ganha caixinha clicável
+      out.push(tf ? `<li class="tarefa"><input type="checkbox"${tf[1] === ' ' ? '' : ' checked'}${opts.tarefas ? ` data-linha="${i}"` : ' disabled'} aria-label="Tarefa"> ${inline(tf[2], names)}</li>` : `<li>${inline(m[2], names)}</li>`);
     }
     else if ((m = /^>\s?(.*)$/.exec(line))) { closeList(); out.push(`<blockquote>${inline(m[1], names)}</blockquote>`); }
     else if (/^---+$/.test(line.trim())) { closeList(); out.push('<hr>'); }

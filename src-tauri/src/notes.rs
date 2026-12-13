@@ -291,6 +291,44 @@ pub fn notes_graph() -> Graph {
     Graph { nodes, edges }
 }
 
+/// Pasta das imagens das notas, dentro do próprio vault (o Obsidian também a lê).
+fn anexos_dir() -> Result<PathBuf, String> {
+    let d = vault_dir().join("Anexos");
+    std::fs::create_dir_all(&d).map_err(es)?;
+    crate::files::scoped(&d.to_string_lossy())
+}
+
+/// Nome que cabe numa ligação Markdown: sem espaços nem parênteses. `None` se não for imagem.
+fn nome_anexo(nome: &str) -> Option<(String, String)> {
+    let p = Path::new(nome);
+    let ext = p.extension()?.to_str()?.to_lowercase();
+    if !["png", "jpg", "jpeg", "gif", "webp", "heic", "avif", "bmp"].contains(&ext.as_str()) {
+        return None;
+    }
+    let base: String = stem(p).chars().map(|c| if c.is_alphanumeric() || c == '_' { c } else { '-' }).collect();
+    let base = base.split('-').filter(|s| !s.is_empty()).collect::<Vec<_>>().join("-");
+    Some((if base.is_empty() { "imagem".into() } else { base }, ext))
+}
+
+/// Copia uma imagem para `Anexos/` e devolve o caminho relativo que vai na nota. Nunca sobrescreve.
+#[tauri::command(async)]
+pub fn notes_anexar(origem: String) -> Result<String, String> {
+    let de = crate::files::scoped(&origem)?;
+    let (base, ext) = nome_anexo(&de.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()).ok_or("Escolha uma imagem.")?;
+    let dir = anexos_dir()?;
+    let alvo = (1..10_000)
+        .map(|i| dir.join(if i == 1 { format!("{base}.{ext}") } else { format!("{base}-{i}.{ext}") }))
+        .find(|p| !p.exists())
+        .ok_or("Há imagens demais com esse nome.")?;
+    std::fs::copy(&de, &alvo).map_err(es)?;
+    Ok(format!("Anexos/{}", alvo.file_name().map(|n| n.to_string_lossy()).unwrap_or_default()))
+}
+
+#[tauri::command]
+pub fn notes_anexos() -> Result<String, String> {
+    Ok(anexos_dir()?.to_string_lossy().into())
+}
+
 #[tauri::command]
 pub fn vault_path() -> String {
     vault_dir().to_string_lossy().into()
@@ -312,6 +350,15 @@ mod tests {
         assert!(safe_path("../x.md").is_err());
         assert!(safe_path("/etc/passwd").is_err());
         assert!(safe_path("a/b.md").is_ok());
+    }
+
+    #[test]
+    fn anexo_vira_nome_que_cabe_no_markdown() {
+        let n = |s: &str| super::nome_anexo(s);
+        assert_eq!(n("Foto (1) praia.JPG"), Some(("Foto-1-praia".into(), "jpg".into())));
+        assert_eq!(n("((.png"), Some(("imagem".into(), "png".into())));
+        assert_eq!(n("a.svg"), None);
+        assert_eq!(n("sem-extensao"), None);
     }
 
     #[test]

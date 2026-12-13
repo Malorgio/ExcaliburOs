@@ -28,7 +28,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 |---|---|---|---|---|
 | `office` | **Escritório** | Documento (.docx), Planilha (.xlsx) e Apresentação (.pptx) sobre motores dedicados, em processo isolado; PDF com miniaturas, sumário, busca, anotações, assinatura visual e junção (#229); coluna para passar de um a outro (#222) | real | Imprimir PDF; navegação de PDF fora do macOS; régua, guias e mestre na Apresentação; motores embutidos no app instalado |
 | `editor` | **Editor de Texto** | Texto puro, Markdown e código leve | real | — |
-| `notes` | **Notas** | Notas em Markdown com links e etiquetas | real | — |
+| `notes` | **Notas** | Notas em Markdown com links e etiquetas (barra de formatação, marca-texto, tarefas, imagens e painel de informações, #236) | real | — |
 | `agenda` | **Agenda** | Calendário, lembretes, .ics | real | — |
 | `fluxo` | **Fluxo** | Quadros de tarefas: listas, cartões, etiquetas, checklists, modelos e fundos; quadro compartilhado com um servidor do Arauto na mesma rede (#233) | real | Compartilhar foi testado com duas instâncias no mesmo Mac, não entre duas máquinas; só rede local; anexos não viajam; sem papéis |
 | `expenses` | **Controle** | Finanças pessoais em centavos, categorias, 50/30/20, CSV | real | Metas por categoria |

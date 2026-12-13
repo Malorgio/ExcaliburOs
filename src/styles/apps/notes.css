@@ -1,7 +1,6 @@
 /* notes: regras saídas de components.css por tools/css-por-app.py (decisão #60); carregado pelo wm.js ao abrir o app */
 .ed-main { flex: 1; min-height: 0; position: relative; display: flex; }
 .ed-main textarea { flex: 1; border: 0; border-radius: 0; resize: none; padding: 18px 24px; font: 14px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); }
-.backlinks { border-top: 1px solid var(--border); padding: 10px 24px; max-height: 150px; overflow: auto; background: var(--panel); }
 .graph { position: absolute; inset: 0; background: var(--bg); } .graph canvas { width: 100%; height: 100%; display: block; }
 
 /* coluna com ícones (decisão #132) */
@@ -17,3 +16,23 @@
 /* Notas: três colunas viram duas e depois uma (a lista de pastas some primeiro, o editor fica) */
 @container (max-width: 760px) { .notes { grid-template-columns: 0 220px 1fr; } .notes > .side { padding: 0; overflow: hidden; border: 0; } }
 @container (max-width: 520px) { .notes { grid-template-columns: 0 0 1fr; } .notes > div:nth-child(2) { padding: 0; overflow: hidden; border: 0; } }
+
+/* Formatação no jeito do Bear (decisão #236): camada colorida sob o texto, barra embaixo, painel de informações */
+.notes .editor { position: relative; }
+.ed-folha { flex: 1; min-width: 0; position: relative; display: flex; } .ed-folha[hidden] { display: none; }
+.ed-folha textarea, .nt-camada { padding: 18px 24px 76px; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; letter-spacing: 0; tab-size: 4; }
+.ed-folha.colorida textarea { background: transparent; color: transparent; caret-color: var(--fg); position: relative; } .ed-folha.colorida textarea::selection { color: transparent; background: color-mix(in srgb, var(--ac) 28%, transparent); }
+.nt-camada { position: absolute; inset: 0; margin: 0; overflow: hidden; pointer-events: none; font: 14px/1.65 var(--mono); color: var(--fg); background: var(--bg); } .ed-folha:not(.colorida) .nt-camada { display: none; }
+.nt-camada .nm { font-style: inherit; font-weight: inherit; color: var(--muted); } .nt-camada .nh { font-weight: 700; } .nt-camada .nl { color: var(--ac-text); }
+.nt-camada .nc { color: var(--muted); } .nt-camada .nf { color: var(--muted); text-decoration: line-through; }
+.mk { color: inherit; border-radius: 3px; background: color-mix(in srgb, var(--mk, var(--mk-amarelo)) 34%, transparent); } .mk.verde { --mk: var(--ok); } .mk.vermelho { --mk: var(--danger); } .mk.azul { --mk: var(--mk-azul); } .mk.roxo { --mk: var(--mk-roxo); }
+.nb-ico { display: inline-grid; } .nb-ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.nt-barra { position: absolute; z-index: 4; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: calc(100% - 24px); box-sizing: border-box; display: flex; align-items: center; gap: 2px; padding: 4px 6px; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--s1); }
+.nt-barra[hidden] { display: none; } .nt-barra .nb-b { flex: none; color: var(--fg); } .nt-barra .com-seta { width: auto; min-width: 32px; padding: 0 4px; display: inline-flex; align-items: center; justify-content: center; } .nt-barra .nb-ico + .nb-ico svg { width: 12px; height: 12px; } .nb-sep { flex: none; width: 1px; height: 18px; margin: 0 6px; background: var(--border); }
+.nt-info { position: absolute; z-index: 8; top: 48px; right: 12px; width: min(300px, calc(100% - 24px)); max-height: calc(100% - 72px); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 14px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--s1); box-shadow: var(--shadow-panel); } .nt-info[hidden] { display: none; }
+.nif-t { margin: 0; text-align: center; font-size: 14px; font-weight: 600; } .nif-abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; border-radius: var(--radius-sm); background: var(--s2); }
+.nif-abas button { display: grid; place-items: center; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); } .nif-abas [aria-selected="true"] { background: var(--s1); color: var(--fg); }
+.nif-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .nif-d { margin-top: 8px; border-radius: var(--radius-md); overflow: hidden; display: grid; gap: 1px; }
+.nif-n { display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--s2); } .nif-g .nif-n { border-radius: var(--radius-md); } .nif-n b { font-size: 20px; font-weight: 600; } .nif-d .nif-n { gap: 2px; } .nif-d .nif-n b { font-size: 14px; } .nif-n span { font-size: 12px; color: var(--muted); }
+.nif-i { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 7px 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--fg); text-align: left; font-size: 13px; } .nif-i:hover { background: var(--s2); } .nif-i .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; } .nif-v { margin: 8px 4px; font-size: 13px; }
+.notes .preview img { max-width: 100%; border-radius: var(--radius-sm); } .notes .preview .tarefa { list-style: none; margin-left: -20px; } .notes .preview .tarefa:has(:checked) { color: var(--muted); text-decoration: line-through; } .notes .preview .tarefa input { margin-right: 6px; accent-color: var(--ac); }

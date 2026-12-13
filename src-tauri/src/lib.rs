@@ -302,6 +302,8 @@ pub fn run() {
             notes::notes_names,
             notes::notes_graph,
             notes::vault_path,
+            notes::notes_anexar,
+            notes::notes_anexos,
             // PDF
             pdf::pdf_prepare,
             pdf::pdf_text,

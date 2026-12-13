@@ -183,6 +183,61 @@ export async function run() {
     return rel;
   });
 
+  await step('Notas: formatar pela barra, desfazer, continuar lista, imagem, caixinha, informações e camada alinhada (#236)', async () => {
+    const wm = await import('../windows/wm.js'), path = 'Formatação.md';
+    await invoke('notes_write', { path, content: 'Primeira linha simples\n\nsegunda' });
+    await invoke('notes_write', { path: 'Aponta.md', content: 'Veja [[Formatação]] depois' });
+    document.querySelectorAll('#windows .win[data-app="notes"] .win-ctl .c').forEach((b) => b.click()); await sleep(250);
+    wm.open('notes', { query: 'open=' + encodeURIComponent(path) });
+    const w = await waitFor(() => focusedWin()?.dataset.app === 'notes' && focusedWin(), 4000, 'Notas');
+    const area = await waitFor(() => { const t = w.querySelector('.ed-folha textarea'); return t?.value.startsWith('Primeira') && t; }, 4000, 'nota aberta');
+    const bt = (n) => w.querySelector(`.nt-barra button[aria-label="${n}"]`), sel = (t) => { const i = area.value.indexOf(t); area.focus(); area.setSelectionRange(i, i + t.length); };
+    const menu = async (n, item) => { bt(n).click(); (await waitFor(() => [...document.querySelectorAll('.menu .it')].find((x) => x.querySelector('.lb').textContent === item), 2000, `${n} › ${item}`)).click(); await sleep(60); };
+    const linha = (n) => area.value.split('\n')[n];
+    sel('linha'); bt('Negrito').click();
+    assert(linha(0) === 'Primeira **linha** simples', linha(0));
+    document.execCommand('undo'); assert(linha(0) === 'Primeira linha simples', `desfazer: ${linha(0)}`);
+    sel('linha'); area.dispatchEvent(new KeyboardEvent('keydown', { key: 'i', metaKey: true, bubbles: true, cancelable: true }));
+    assert(linha(0) === 'Primeira *linha* simples', linha(0));
+    await menu('Título', 'Título 2'); assert(linha(0) === '## Primeira *linha* simples', linha(0));
+    sel('simples'); await menu('Marca-texto', 'Verde'); assert(linha(0).endsWith('==🟢simples=='), linha(0));
+    sel('segunda'); bt('Tarefa').click(); assert(linha(2) === '- [ ] segunda', linha(2));
+    area.setSelectionRange(area.value.length, area.value.length);
+    area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); document.execCommand('insertText', false, 'terceira');
+    assert(linha(3) === '- [ ] terceira', `Enter na lista: ${linha(3)}`);
+    // imagem: copiada para Anexos e mostrada na visualização
+    const c = document.createElement('canvas'); c.width = 8; c.height = 8; c.getContext('2d').fillRect(0, 0, 8, 8);
+    const png = new Uint8Array(await (await new Promise((r) => c.toBlob(r, 'image/png'))).arrayBuffer()), home = (await invoke('vault_path')).replace(/\/ExcaliburVault$/, '');
+    const orig = await invoke('fs_receber', png, { headers: { pasta: encodeURIComponent(home), nome: encodeURIComponent('foto da nota (1).png') } });
+    const rel = await invoke('notes_anexar', { origem: orig }), rel2 = await invoke('notes_anexar', { origem: orig });
+    assert(rel === 'Anexos/foto-da-nota-1.png' && rel2 === 'Anexos/foto-da-nota-1-2.png', `${rel} ${rel2}`);
+    await rejects(invoke('notes_anexar', { origem: '/etc/hosts' }), /./); await rejects(invoke('notes_anexar', { origem: home + '/ExcaliburVault/Aponta.md' }), /imagem/);
+    area.setSelectionRange(area.value.length, area.value.length); document.execCommand('insertText', false, `\n\n![foto](${rel})\n`); await menu('Mais formatos', 'Linha divisória');
+    // a camada colorida quebra as linhas igual ao campo, com negrito e itálico, em texto longo
+    document.execCommand('insertText', false, ('texto **em negrito** e *em itálico* com ==marca== e `código` '.repeat(12) + '\n\n').repeat(8)); await sleep(200);
+    const cam = w.querySelector('.nt-camada'); assert(getComputedStyle(cam).display !== 'none' && cam.textContent === area.value + '\n', 'camada com outro texto');
+    assert(Math.abs(cam.scrollHeight - area.scrollHeight) <= 24 && area.scrollHeight > area.clientHeight, `camada ${cam.scrollHeight} px, campo ${area.scrollHeight} px`);
+    area.scrollTop = 120; await sleep(80); assert(Math.abs(cam.scrollTop - area.scrollTop) <= 1, `rolagem ${cam.scrollTop} e ${area.scrollTop}`);
+    // painel de informações
+    const info = w.querySelector('button[aria-label="Informações da nota"]'); info.click();
+    const pn = w.querySelector('.nt-info'); assert(!pn.hidden, 'painel fechado');
+    await waitFor(() => /Palavras/.test(pn.textContent) && /Criado em/.test(pn.textContent) && !/—/.test(pn.textContent), 3000, `estatística com datas: ${pn.textContent}`);
+    pn.querySelector('[data-aba="sumario"]').click(); assert(pn.querySelector('.nif-i')?.textContent.startsWith('Primeira linha'), `sumário: ${pn.textContent}`);
+    pn.querySelector('[data-aba="volta"]').click(); await waitFor(() => /Aponta/.test(pn.textContent), 3000, 'nota que liga para esta');
+    info.click(); assert(pn.hidden, 'painel não fechou');
+    // visualização: imagem carregada e caixinha que muda o arquivo
+    w.querySelector('button[aria-label="Visualizar"]').click();
+    const img = await waitFor(() => { const i = w.querySelector('.preview img'); return i?.naturalWidth === 8 && i; }, 4000, 'imagem na visualização');
+    assert(img && w.querySelector('.preview mark.verde') && w.querySelector('.nt-barra').hidden, 'visualização');
+    w.querySelector('.preview .tarefa input').click();
+    await waitFor(async () => /- \[x\] segunda/.test(await invoke('notes_read', { path })), 4000, 'caixinha salva');
+    w.querySelector('button[aria-label="Editar"]').click();
+    w.querySelector('button[aria-label="Barra de formatação"]').click(); assert(w.querySelector('.nt-barra').hidden, 'barra some'); w.querySelector('button[aria-label="Barra de formatação"]').click(); assert(!w.querySelector('.nt-barra').hidden, 'barra volta');
+    w.querySelector('.win-ctl .c').click(); await sleep(300);
+    for (const p of [path, 'Aponta.md']) await invoke('notes_delete', { path: p });
+    return 'negrito, itálico, título, marca-texto, tarefa, imagem, caixinha, estatística, sumário e ligações';
+  });
+
   await step('Banco local: conversas, histórico, favoritos', async () => {
     const conv = await invoke('conv_new', { title: 'Teste' });
     const cl = await invoke('conv_list');

@@ -1,11 +1,13 @@
 // Obsidian Notes: vault de .md puros em ~/Documents/ExcaliburVault (compatível com Obsidian).
-import { invoke } from '../api.js';
+import { invoke, fileSrc } from '../api.js';
 import { el, clear, debounce, toast, errMsg, ask, confirmBox, encolhivel } from '../util.js';
 import { renderMarkdown } from '../md.js';
 import { exportMenuItems } from '../export.js';
 import { share } from '../share.js';
 import { popMenu } from '../desktop/menu.js';
 import { icon, iconBtn } from '../icons.js';
+import { aplicar, barraFormatar, painelInfo, iconeBiu, iconeMais } from './barra.js';
+import { colorir, alternarTarefa } from './formatar.js';
 
 let inst = null;
 
@@ -19,26 +21,35 @@ export async function mount(root, ctx) {
   const titleEl = el('span', { class: 'grow muted', text: 'Nenhuma nota aberta' });
   const area = el('textarea', { spellcheck: 'false', 'aria-label': 'Texto da nota', placeholder: 'Escreva em Markdown. Use [[Nome]] para ligar notas e #tags.' });
   const preview = el('div', { class: 'preview', hidden: true });
-  const back = el('div', { class: 'backlinks', hidden: true });
+  const camada = el('div', { class: 'nt-camada', 'aria-hidden': 'true' }), folha = el('div', { class: 'ed-folha' }, camada, area);
+  const fmt = barraFormatar(area);
+  const info = painelInfo({
+    dados: () => ({ texto: area.value, caminho: S.current, nome: nomeAtual() }), abrir: (p) => { info.fechar(); open(p); }, aoFechar: (foco) => { btnInfo.setAttribute('aria-expanded', 'false'); if (foco) btnInfo.focus(); },
+    irPara: (pos) => { info.fechar(); setMode('edit'); const fim = area.value.indexOf('\n', pos); area.focus(); area.setSelectionRange(pos, fim < 0 ? area.value.length : fim); rolarAte(pos); },
+  });
   const graphBox = el('div', { class: 'graph', hidden: true });
   const ac = el('div', { class: 'ac', hidden: true });
   const btnMode = iconBtn('eye', 'Visualizar', () => setMode(S.mode === 'edit' ? 'view' : 'edit'));
   const btnFav = iconBtn('star', 'Favoritar', toggleFav);
 
   const pintarFav = (on) => { btnFav.replaceChildren(icon('star', { filled: on })); btnFav.classList.toggle('on', on); btnFav.setAttribute('aria-pressed', String(on)); };
+  const barraLigada = () => { try { return localStorage.getItem('exc.notas.barra') !== '0'; } catch { return true; } };
+  const btnFmt = el('button', { class: 'icb', type: 'button', title: 'Barra de formatação', 'aria-label': 'Barra de formatação', onclick: () => {
+    try { localStorage.setItem('exc.notas.barra', barraLigada() ? '0' : '1'); } catch { /* sem armazenamento */ } mostrarBarra();
+  } }, iconeBiu());
+  const btnInfo = iconBtn('info', 'Informações da nota', () => { if (!S.current) return toast('Abra uma nota primeiro.', true); info.alternar(); btnInfo.setAttribute('aria-expanded', String(!info.no.hidden)); });
+  btnInfo.dataset.ntInfo = ''; btnInfo.setAttribute('aria-expanded', 'false');
+  const btnMais = el('button', { class: 'icb', type: 'button', title: 'Mais opções', 'aria-label': 'Mais opções', 'aria-haspopup': 'menu', onclick: () => {
+    const r = btnMais.getBoundingClientRect(), sem = !S.current;
+    popMenu(r.right - 230, r.bottom + 4, [
+      { label: 'Exportar como', disabled: sem, items: sem ? undefined : exportMenuItems(() => ({ md: area.value, title: titleEl.textContent })) },
+      { label: 'Enviar para…', disabled: sem, action: () => share({ from: 'notes', title: titleEl.textContent, text: area.value }) },
+      { label: 'Perguntar à Nova', disabled: sem, action: () => ctx.openApp('ai', { payload: { context: { label: 'Nota: ' + titleEl.textContent, text: area.value } } }) },
+      'sep', { label: 'Grafo das notas', action: toggleGraph }, 'sep', { label: 'Mover para a Lixeira…', disabled: sem, action: removeNote },
+    ]);
+  } }, iconeMais());
   const bar = el('div', { class: 'ed-bar' }, titleEl, btnFav, btnMode,
-    iconBtn('graph', 'Grafo: ligações entre as notas', toggleGraph),
-    iconBtn('download', 'Exportar como Word, PDF, Markdown ou HTML', (e) => {
-      if (!S.current) return toast('Abra uma nota primeiro.', true);
-      const r = e.currentTarget.getBoundingClientRect();
-      popMenu(r.left, r.bottom + 2, exportMenuItems(() => ({ md: area.value, title: titleEl.textContent })));
-    }),
-    iconBtn('share', 'Enviar para Arauto, Courier, Fluxo…', () => {
-      if (!S.current) return toast('Abra uma nota primeiro.', true);
-      share({ from: 'notes', title: titleEl.textContent, text: area.value });
-    }),
-    iconBtn('nova', 'Perguntar à Nova sobre esta nota', () => S.current ? ctx.openApp('ai', { payload: { context: { label: 'Nota: ' + titleEl.textContent, text: area.value } } }) : toast('Abra uma nota primeiro.', true)),
-    iconBtn('trash', 'Excluir nota', removeNote));
+    btnFmt, btnInfo, btnMais);
 
   // itens da coluna com ícone (decisão #132): encolhida, ela fica só com os ícones; Enter e Espaço também abrem
   const ICO_LADO = {
@@ -59,7 +70,22 @@ export async function mount(root, ctx) {
       el('div', { class: 'meta lado-some notas-secao', text: 'Pastas' }), folders,
       el('div', { class: 'meta lado-some notas-secao', text: 'Tags' }), tags), 'notas', 'as pastas', { icones: true }),
     el('div', {}, search, list),
-    el('div', { class: 'editor' }, bar, el('div', { class: 'ed-main' }, area, preview, graphBox, ac), back)));
+    el('div', { class: 'editor' }, bar, el('div', { class: 'ed-main' }, folha, preview, graphBox, ac), fmt, info.no)));
+
+  const nomeAtual = () => (S.current || '').split('/').pop().replace(/\.md$/, '');
+  function mostrarBarra() { const on = barraLigada(); btnFmt.setAttribute('aria-pressed', String(on)); btnFmt.classList.toggle('on', on); fmt.hidden = !on || S.mode !== 'edit' || !S.current || !graphBox.hidden; }
+  // camada colorida: mesmos caracteres, mesma fonte; nota muito longa fica em texto simples, para digitar sem atraso
+  let quadro = 0;
+  function pintarTexto() {
+    cancelAnimationFrame(quadro);
+    quadro = requestAnimationFrame(() => {
+      const on = area.value.length < 120000 && !!S.current; folha.classList.toggle('colorida', on);
+      if (on) { camada.innerHTML = colorir(area.value); camada.style.right = area.offsetWidth - area.clientWidth + 'px'; camada.scrollTop = area.scrollTop; } // colorir escapa tudo
+    });
+  }
+  area.addEventListener('scroll', () => { camada.scrollTop = area.scrollTop; }, { passive: true });
+  function rolarAte(pos) { area.scrollTop = Math.max(0, (area.value.slice(0, pos).split('\n').length - 3) * 23); }
+  mostrarBarra();
 
   ctx.getText = () => area.value;
 
@@ -100,7 +126,7 @@ export async function mount(root, ctx) {
     area.value = await invoke('notes_read', { path });
     titleEl.textContent = path.replace(/\.md$/, ''); titleEl.classList.remove('muted');
     pintarFav(favs().includes(path));
-    graphBox.hidden = true; setMode('edit'); paintList(); loadBacklinks();
+    graphBox.hidden = true; setMode('edit'); paintList(); pintarTexto(); info.fechar();
     ctx.win.setTitle(titleEl.textContent);
   }
 
@@ -109,7 +135,7 @@ export async function mount(root, ctx) {
     S.dirty = false;
     try { await invoke('notes_write', { path: S.current, content: area.value }); } catch (e) { S.dirty = true; toast('Falha ao salvar: ' + errMsg(e), true); }
   }
-  const autosave = debounce(async () => { await save(); refresh(); loadBacklinks(); }, 700);
+  const autosave = debounce(async () => { await save(); refresh(); info.lerDatas(); }, 700);
 
   async function newNote() {
     const name = await ask('Nome da nova nota');
@@ -119,7 +145,7 @@ export async function mount(root, ctx) {
   async function removeNote() {
     if (!S.current) return;
     if (!(await confirmBox(`Mover a nota “${titleEl.textContent}” para a Lixeira? Você pode restaurá-la depois.`, { ok: 'Mover para a Lixeira' }))) return;
-    try { await invoke('notes_delete', { path: S.current }); S.current = null; S.dirty = false; area.value = ''; titleEl.textContent = 'Nenhuma nota aberta'; await refresh(); toast('Nota movida para a Lixeira.'); } catch (e) { toast(errMsg(e), true); }
+    try { await invoke('notes_delete', { path: S.current }); S.current = null; S.dirty = false; area.value = ''; titleEl.textContent = 'Nenhuma nota aberta'; info.fechar(); pintarTexto(); mostrarBarra(); await refresh(); toast('Nota movida para a Lixeira.'); } catch (e) { toast(errMsg(e), true); }
   }
   function toggleFav() {
     if (!S.current) return;
@@ -128,18 +154,26 @@ export async function mount(root, ctx) {
     setFavs(f); pintarFav(i < 0); paintList();
   }
 
-  async function loadBacklinks() {
-    if (!S.current) { back.hidden = true; return; }
-    const hits = await invoke('notes_backlinks', { name: S.current.split('/').pop().replace(/\.md$/, '') });
-    clear(back).append(el('div', { class: 'muted', text: `BACKLINKS (${hits.length})` }));
-    hits.forEach((h) => back.append(el('div', { class: 'list-item', onclick: () => open(h.path) }, el('b', { text: h.name }), ' ', el('span', { class: 'muted', text: h.snippet }))));
-    back.hidden = false;
+  // imagens da nota: só as do próprio cofre de notas, liberadas uma a uma (files::scoped); as da internet ficam bloqueadas
+  const liberadas = new Map();
+  function verNota() {
+    const faltam = [];
+    preview.innerHTML = renderMarkdown(area.value, S.names, { tarefas: true, img: (s) => { // renderizador escapa o HTML
+      if (/^([a-z]+:|\/)/i.test(s) || s.split('/').includes('..')) return null;
+      if (!liberadas.has(s)) { faltam.push(s); return null; }
+      return liberadas.get(s);
+    } });
+    if (faltam.length) invoke('vault_path').then((v) => Promise.all(faltam.map((s) => invoke('asset_liberar', { path: `${v}/${decodeURI(s)}` }).then((p) => liberadas.set(s, fileSrc(p))).catch(() => liberadas.set(s, null))))).then(() => { if (S.mode === 'view') verNota(); });
   }
+  preview.addEventListener('change', (e) => {
+    const n = e.target.dataset?.linha; if (n == null) return;
+    area.value = alternarTarefa(area.value, +n); S.dirty = true; pintarTexto(); autosave();
+  });
 
   function setMode(m) {
-    S.mode = m; area.hidden = m !== 'edit'; preview.hidden = m === 'edit';
+    S.mode = m; folha.hidden = m !== 'edit'; mostrarBarra(); preview.hidden = m === 'edit';
     btnMode.replaceChildren(icon(m === 'edit' ? 'eye' : 'edit')); btnMode.title = m === 'edit' ? 'Visualizar' : 'Editar'; btnMode.setAttribute('aria-label', btnMode.title);
-    if (m === 'view') preview.innerHTML = renderMarkdown(area.value, S.names); // renderizador escapa o HTML
+    if (m === 'view') verNota(); else pintarTexto();
   }
 
   preview.addEventListener('click', (e) => {
@@ -172,25 +206,24 @@ export async function mount(root, ctx) {
   }
   function pick(k) {
     const name = acItems[k], pos = area.selectionStart, after = area.value.slice(pos);
-    area.value = area.value.slice(0, acStart) + '[[' + name + (after.startsWith(']]') ? '' : ']]') + after;
-    const caret = acStart + 2 + name.length + 2; area.setSelectionRange(caret, caret);
-    closeAc(); S.dirty = true; autosave();
+    const caret = acStart + 2 + name.length + 2, t = area.value.slice(0, acStart) + '[[' + name + (after.startsWith(']]') ? '' : ']]') + after;
+    aplicar(area, { t, a: caret, b: caret }); closeAc();
   }
-  area.addEventListener('input', () => { S.dirty = true; autosave(); updateAc(); });
+  area.addEventListener('input', () => { S.dirty = true; autosave(); updateAc(); pintarTexto(); if (!info.no.hidden) info.pintar(); });
   area.addEventListener('keydown', (e) => {
     if (ac.hidden) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); acSel = (acSel + (e.key === 'ArrowDown' ? 1 : -1) + acItems.length) % acItems.length; [...ac.children].forEach((c, k) => c.classList.toggle('sel', k === acSel)); }
     else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pick(acSel); }
     else if (e.key === 'Escape') closeAc();
-  });
+  }, true); // antes do Enter que continua listas
   area.addEventListener('blur', () => setTimeout(closeAc, 150));
 
   // ---------- grafo em <canvas>
   let raf = 0;
   async function toggleGraph() {
-    if (!graphBox.hidden) { graphBox.hidden = true; cancelAnimationFrame(raf); return; }
+    if (!graphBox.hidden) { graphBox.hidden = true; cancelAnimationFrame(raf); mostrarBarra(); return; }
     const g = await invoke('notes_graph');
-    clear(graphBox); graphBox.hidden = false;
+    clear(graphBox); graphBox.hidden = false; mostrarBarra();
     const canvas = el('canvas'); graphBox.append(canvas);
     drawGraph(canvas, g);
   }
@@ -229,7 +262,7 @@ export async function mount(root, ctx) {
     loop();
   }
 
-  inst = { open, save, stop: () => cancelAnimationFrame(raf) };
+  inst = { open, save, stop: () => { cancelAnimationFrame(raf); cancelAnimationFrame(quadro); info.fechar(); } };
   await refresh();
   const want = ctx.query.get('open');
   if (want) open(want);

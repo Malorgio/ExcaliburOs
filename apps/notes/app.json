@@ -6,6 +6,8 @@
   "starter": true,
   "modulo": "js/notes/notes.js",
   "arquivos": [
+    "js/notes/barra.js",
+    "js/notes/formatar.js",
     "js/notes/notes.js",
     "styles/apps/notes.css"
   ]
