@@ -2,6 +2,10 @@
 
 Uma entrada por instalador publicado, a mais nova no topo. Gerado por `tools/versao-sistema.mjs`.
 
+## 0.4.0 · 2026-12-13
+
+- Perfil único da conta no Arauto, no Fluxo e na web, com cartão da pessoa; convite por QR e página web nova para entrar no servidor pelo celular; edição do servidor; miniplayer do Taliesin sempre à frente; tela de bloqueio, pastas e foco dos campos mais leves.
+
 ## 0.3.0 · 2026-12-13
 
 - Árvore de pastas própria com Ajustes › Arquivos, app Grafo, barra de espaço com prévia de PDF e documentos, Notas com formatação e painel de informações, Mesa e Albion mais leves, buscador da Avalon nos Ajustes e quadros do Fluxo compartilhados na rede local.

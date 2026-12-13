@@ -1,7 +1,7 @@
 {
   "id": "shell",
   "nome": "Shell do Excalibur",
-  "versao": "0.3.0",
+  "versao": "0.4.0",
   "arquivos": [
     "assets/app-icon.svg",
     "assets/avatares/robo-0.svg",
