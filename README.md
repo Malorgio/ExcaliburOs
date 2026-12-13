@@ -18,7 +18,7 @@ Produtividade, criação, comunicação e privacidade, rodando no seu computador
 
 ## Visão geral
 
-O Excalibur OS é um **Ecossistema de Trabalho Leve**: reúne **32 aplicativos** numa única área de trabalho: barra superior, Dock, janelas com magnetismo, busca
+O Excalibur OS é um **Ecossistema de Trabalho Leve**: reúne **33 aplicativos** numa única área de trabalho: barra superior, Dock, janelas com magnetismo, busca
 universal e tela de bloqueio. Tudo é desenhado por um só WebView do sistema e servido por um núcleo em Rust. As "janelas" são
 elementos da interface, não processos. Cada app só é carregado quando você o abre.
 
