@@ -138,6 +138,9 @@ pub struct Member {
     pub me: bool,
     /// vem do servidor do Arauto com que o quadro está compartilhado
     pub team: bool,
+    /// avatar e matiz do perfil no servidor (vazio fora dele)
+    pub avatar: String,
+    pub color: u16,
 }
 
 /// Frente do cartão (o que aparece na lista).
@@ -368,15 +371,17 @@ fn labels(c: &Connection, board: i64) -> Result<Vec<Label>, String> {
 
 fn members(c: &Connection, board: i64) -> Result<Vec<Member>, String> {
     let meu = rede::meu_uid(c, board)?;
-    let team = match rede::info(c, board)? {
-        Some(s) => rede::equipe(c, &s.server)?,
+    let server = rede::info(c, board)?.map(|s| s.server);
+    let team = match &server {
+        Some(s) => rede::equipe(c, s)?,
         None => Default::default(),
     };
     let mut st = c.prepare("SELECT id, name, npub, uid FROM fluxo_members WHERE board=?1 ORDER BY ts, id").map_err(e)?;
     let mut v: Vec<Member> = st
         .query_map([board], |r| {
             let uid: String = r.get(3)?;
-            Ok(Member { id: r.get(0)?, name: r.get(1)?, npub: r.get(2)?, me: meu.as_ref() == Some(&uid), team: team.contains(&uid) })
+            let p = server.as_deref().map(|s| crate::arauto_perfil::ler(c, s, &uid)).unwrap_or_default();
+            Ok(Member { avatar: p.avatar, color: p.color, id: r.get(0)?, name: r.get(1)?, npub: r.get(2)?, me: meu.as_ref() == Some(&uid), team: team.contains(&uid) })
         })
         .map_err(e)?
         .collect::<Result<_, _>>()

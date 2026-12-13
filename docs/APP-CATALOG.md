@@ -45,7 +45,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | `studio` | **Estúdio** | Foto, Vetor e Página: editores com menus, ferramentas, painéis e atalhos completos | real (inventário: Foto 505/678, Vetor 560/719, Página 348/400 itens de menu; clique direito com submenus) | Itens de menu desabilitados (lista em `docs/studio/inventario-*.md`); CMYK e perfis de cor; módulos Som, Filme e Efeitos |
 | `typeface` | **Typo** | Gerenciador de fontes: biblioteca por origem, pasta e coleção, filtros de estilo e alfabeto, amostras, comparar, instalar | real | Exportar .zip |
 | `mosaic` | **Mosaico** | Referências visuais com coleções | real | — |
-| `player` | **Taliesin** | Biblioteca de músicas e filmes (artistas, álbuns, gêneros, anos, direção/elenco, pastas, estatísticas), busca com filtros, fila arrastável, listas e .m3u, editor de etiquetas, MKV por conversão sem recodificar, continuar de onde parou, legendas | real | Trilhas de áudio alternativas e capítulos; HEVC em MKV depende do Mac |
+| `player` | **Taliesin** | Biblioteca de músicas e filmes (artistas, álbuns, gêneros, anos, direção/elenco, pastas, estatísticas), busca com filtros, fila arrastável, listas e .m3u, editor de etiquetas, MKV por conversão sem recodificar, continuar de onde parou, legendas, miniplayer sempre à frente (#256) | real | Trilhas de áudio alternativas e capítulos; HEVC em MKV depende do Mac |
 
 ## Desenvolvimento
 
@@ -59,7 +59,7 @@ aparelho ou parte do escopo · `planejado` = ainda não existe.
 | id | Nome | Função | Estado | O que falta |
 |---|---|---|---|---|
 | `mail` | **Courier** | E-mail IMAP/SMTP com senha de app (Gmail, iCloud, Yahoo…): testa o login antes de guardar, pastas, rascunhos, anexos, HTML isolado | parcial | Teste com contas reais; Outlook (exige OAuth) |
-| `chat` | **Arauto** (ex-Morse, #152) | Chat de equipe 100% local no estilo do Slack: servidores sem administrador, canais, DMs, fios, reações, menções, busca; agenda de contatos | parcial | Rede local (#153: convites, sincronização assinada e cifrada, presença) testada com duas instâncias no mesmo Mac pelo Fluxo compartilhado (#233), não entre duas máquinas; arquivos, notificações; migração das equipes da Távola |
+| `chat` | **Arauto** (ex-Morse, #152) | Chat de equipe 100% local no estilo do Slack: servidores sem administrador, canais, DMs, fios, reações, menções, busca; convite por QR para o navegador ou por código para o Excalibur, com o servidor ligado em segundo plano (#254); perfil da conta com cartão da pessoa (#257); página web com canais, diretas, fios e perfil (#258, #259); agenda de contatos | parcial | Página web não testada em celular de verdade; sem aviso no celular (falta HTTPS); rede local (#153: convites, sincronização assinada e cifrada, presença) testada com duas instâncias no mesmo Mac pelo Fluxo compartilhado (#233), não entre duas máquinas; arquivos, notificações; migração das equipes da Távola |
 | `meet` | **Tavola** | Equipes, canais e chamadas de vídeo ponto a ponto | parcial | TURN, chamada com a Tavola fechada |
 | `elo` | **Elo** | O celular no computador | **congelado** (#216) | Fora do produto desde 2026-12-12; código na tag `elo-congelado` |
 | `rede` | **Rede** | Aparelhos na rede local (IP, MAC, fabricante, nome, histórico de presença), tráfego deste Mac, registro | parcial | Varredura no app instalado com a permissão de Rede Local do macOS; adaptadores para roteadores com API (MikroTik, UniFi, OpenWrt); aviso e revogação no celular |

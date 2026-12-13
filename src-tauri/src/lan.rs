@@ -21,6 +21,29 @@ pub fn ip_local() -> Ipv4Addr {
     escolher_ip(ip_da_rota(), &interfaces())
 }
 
+/// Nome deste computador na rede local (`mac-do-felipe.local`), que não muda quando o roteador troca o IP. None quando o
+/// sistema não diz um nome que sirva. Quem usa confere antes se o outro aparelho consegue resolver (no Android varia).
+pub fn nome_local() -> Option<String> {
+    static NOME: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    NOME.get_or_init(|| {
+        #[cfg(target_os = "macos")]
+        let n = std::process::Command::new("/usr/sbin/scutil").args(["--get", "LocalHostName"]).output().ok().map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
+        #[cfg(target_os = "windows")]
+        let n = std::env::var("COMPUTERNAME").ok();
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        let n = std::fs::read_to_string("/etc/hostname").ok();
+        host_local(&n?)
+    })
+    .clone()
+}
+
+/// `Mac-do-Felipe` → `mac-do-felipe.local`; só letras sem acento, números e hífen (vai num endereço e na CSP da página).
+fn host_local(n: &str) -> Option<String> {
+    let n = n.trim().trim_end_matches(".local").to_ascii_lowercase();
+    let ok = !n.is_empty() && n.len() <= 63 && n != "localhost" && !n.starts_with('-') && !n.ends_with('-') && n.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+    ok.then(|| format!("{n}.local"))
+}
+
 /// Com VPN ligada, a rota de saída é o túnel, e um aparelho do Wi‑Fi não chega nesse endereço: nesse caso vale o da placa de
 /// rede. `lista`: (interface, endereço).
 fn escolher_ip(rota: Ipv4Addr, lista: &[(String, Ipv4Addr)]) -> Ipv4Addr {
@@ -106,6 +129,15 @@ mod testes {
     fn qr_em_svg() {
         let s = qr_svg("exemplo://pair?h=1&p=2&s=3&k=4&v=1").unwrap();
         assert!(s.starts_with("<svg") && s.contains("<path") && !s.contains("exemplo://"));
+    }
+
+    #[test]
+    fn nome_local_so_com_nome_que_serve() {
+        assert_eq!(host_local("Mac-do-Felipe\n").as_deref(), Some("mac-do-felipe.local"));
+        assert_eq!(host_local("pc.local").as_deref(), Some("pc.local"));
+        for ruim in ["", "localhost", "meu mac", "a;script-src *", "-x", "joão"] {
+            assert_eq!(host_local(ruim), None, "{ruim}");
+        }
     }
 
     #[test]

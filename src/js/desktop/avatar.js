@@ -16,6 +16,15 @@ export function avatarConteudo(conta) {
   return ini ? el('span', { text: ini }) : null;
 }
 
+/** Matiz estável para quem não escolheu cor (contatos, versões antigas do Arauto): o mesmo nome dá sempre a mesma. */
+export const matizDe = (t) => [...String(t || '')].reduce((h, c) => (h * 31 + c.codePointAt(0)) % 360, 7);
+
+/** Círculo da pessoa nos apps de equipe (Arauto, Fluxo): o robô da conta ou as iniciais na cor dela. `p`: {name, avatar, color}. */
+export function avatarPessoa(p, { classe = '', dica = null } = {}) {
+  return el('span', { class: `fx-avatar ${classe}`.trim(), style: `--av-cor:${p?.color || matizDe(p?.name)}`, title: dica, role: dica ? 'img' : null, 'aria-label': dica, 'aria-hidden': dica ? null : 'true' },
+    avatarConteudo(p) || '?');
+}
+
 /** Diálogo com os 9 robôs e "Iniciais". Resolve com o avatar escolhido ('' = iniciais) ou null (cancelado). */
 export function escolherAvatar(conta, titulo = 'Escolha o avatar') {
   return new Promise((resolve) => {

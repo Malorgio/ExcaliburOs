@@ -10,10 +10,11 @@
 //! e mensagens diretas. Quem não participa de um canal privado nunca recebe o escopo dele, então não fica com buraco na
 //! sequência. Nada aqui fala com a rede (isso é `arauto_rede.rs`).
 use crate::arauto::{agora_ms, emoji_ok, eu, gravar_mencoes, id_ok, nome_canal, nome_servidor, normalizar, novo_id, texto_legivel, texto_ok};
+use crate::arauto_perfil as perfil;
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::collections::HashMap;
 
 // As tabelas (ar_events, ar_keys, ar_lww) estão no SCHEMA de arauto.rs, aplicado na abertura do banco.
@@ -186,11 +187,11 @@ pub fn garantir_membro(c: &Connection, server: &str, chave: &[u8; 32]) -> Result
         }
     }
     let nome: String = c.query_row("SELECT name FROM ar_members WHERE server=?1 AND id=?2", params![server, me], |r| r.get(0)).optional().map_err(es)?.unwrap_or_else(|| "Você".into());
+    let corpo = perfil::corpo(&nome, &pk, &perfil::meu(c, server)?);
     let ultimo: Option<String> =
         c.query_row("SELECT body FROM ar_events WHERE server=?1 AND author=?2 AND kind='member' ORDER BY ts DESC LIMIT 1", params![server, me], |r| r.get(0)).optional().map_err(es)?;
-    let igual = ultimo.and_then(|b| serde_json::from_str::<Value>(&b).ok()).is_some_and(|b| b["name"].as_str() == Some(nome.as_str()) && b["pubkey"].as_str() == Some(pk.as_str()));
-    if !igual {
-        let e = registrar(c, server, "member", None, "", json!({ "name": nome, "pubkey": pk }))?;
+    if ultimo.and_then(|b| serde_json::from_str::<Value>(&b).ok()).as_ref() != Some(&corpo) {
+        let e = registrar(c, server, "member", None, "", corpo)?;
         aplicar_local(c, &e)?;
     }
     Ok(())
@@ -258,6 +259,11 @@ pub fn aplicar(c: &Connection, e: &Evento) -> Result<Estado, String> {
             if vence(c, &e.server, "name", e)? {
                 c.execute("UPDATE ar_servers SET name=?2 WHERE id=?1", params![e.server, nome]).map_err(es)?;
             }
+            for campo in ["icon", "color", "description"] {
+                if b.get(campo).is_some() && vence(c, &e.server, campo, e)? {
+                    perfil::guardar_cara(c, &e.server, campo, &b)?;
+                }
+            }
         }
         "member" => {
             let pk = txt("pubkey");
@@ -275,6 +281,7 @@ pub fn aplicar(c: &Connection, e: &Evento) -> Result<Estado, String> {
             c.execute("INSERT OR IGNORE INTO ar_members(server, id, name, joined) VALUES(?1, ?2, ?3, ?4)", params![e.server, e.author, nome, e.ts]).map_err(es)?;
             if vence(c, &format!("{}/{}", e.server, e.author), "name", e)? {
                 c.execute("UPDATE ar_members SET name=?3 WHERE server=?1 AND id=?2", params![e.server, e.author, nome]).map_err(es)?;
+                perfil::guardar(c, &e.server, &e.author, &perfil::de_evento(&b))?;
             }
         }
         "channel" => {
@@ -659,13 +666,14 @@ pub fn entrar(c: &Connection, server: &str, nome: &str) -> Result<(), String> {
 pub fn esquecer_servidor(c: &Connection, server: &str) -> Result<(), String> {
     c.execute("DELETE FROM ar_events WHERE server=?1", [server]).map_err(es)?;
     c.execute("DELETE FROM ar_keys WHERE server=?1", [server]).map_err(es)?;
-    c.execute("DELETE FROM ar_settings WHERE key=?1", [format!("rede:{server}")]).map_err(es)?;
+    c.execute("DELETE FROM ar_settings WHERE key IN (?1, ?2)", [format!("rede:{server}"), format!("perfil:{server}")]).map_err(es)?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
     use crate::arauto::{abrir_dm, criar_canal, criar_servidor, editar, enviar, mensagens, reagir, visao, visao_servidor, SCHEMA as BASE};
 
     fn banco() -> Connection {

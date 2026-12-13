@@ -44,6 +44,14 @@ CREATE TABLE IF NOT EXISTS ar_events(id TEXT PRIMARY KEY, server TEXT NOT NULL, 
 CREATE INDEX IF NOT EXISTS ar_events_pend ON ar_events(server, applied);
 CREATE TABLE IF NOT EXISTS ar_keys(server TEXT NOT NULL, member TEXT NOT NULL, pubkey TEXT NOT NULL, PRIMARY KEY(server, member));
 CREATE TABLE IF NOT EXISTS ar_lww(obj TEXT NOT NULL, field TEXT NOT NULL, ts INTEGER NOT NULL, author TEXT NOT NULL, PRIMARY KEY(obj, field));
+-- até onde cada pessoa do navegador leu (o `last_read` do canal é do dono deste computador)
+CREATE TABLE IF NOT EXISTS ar_web_lido(member TEXT NOT NULL, channel TEXT NOT NULL REFERENCES ar_channels(id) ON DELETE CASCADE,
+  ts INTEGER NOT NULL, PRIMARY KEY(member, channel));
+-- perfil dos membros (JSON) e cara do servidor (arauto_perfil.rs, decisão #257)
+CREATE TABLE IF NOT EXISTS ar_profiles(server TEXT NOT NULL REFERENCES ar_servers(id) ON DELETE CASCADE, member TEXT NOT NULL,
+  body TEXT NOT NULL, PRIMARY KEY(server, member));
+CREATE TABLE IF NOT EXISTS ar_server_info(server TEXT PRIMARY KEY REFERENCES ar_servers(id) ON DELETE CASCADE,
+  icon TEXT NOT NULL DEFAULT '', color INTEGER NOT NULL DEFAULT 180, description TEXT NOT NULL DEFAULT '');
 ";
 
 pub const MAX_TEXTO: usize = 40_000;
@@ -210,11 +218,10 @@ pub fn eu(c: &Connection) -> rusqlite::Result<String> {
 }
 
 /// Mantém meu nome igual ao da Conta em todos os servidores.
-pub fn meu_nome(c: &Connection, nome: &str) -> rusqlite::Result<()> {
+pub fn meu_nome(c: &Connection, nome: &str) -> rusqlite::Result<bool> {
     let me = eu(c)?;
     let n = if nome.trim().is_empty() { "Você" } else { nome.trim() };
-    c.execute("UPDATE ar_members SET name=?2 WHERE id=?1 AND name<>?2", params![me, n])?;
-    Ok(())
+    c.execute("UPDATE ar_members SET name=?2 WHERE id=?1 AND name<>?2", params![me, n]).map(|n| n > 0)
 }
 
 // ---------------------------------------------------------------- estruturas
@@ -228,6 +235,8 @@ pub struct Servidor {
     pub mentions: i64,
     /// Servidor com chave de rede (convidou ou entrou por convite): sincroniza na rede local.
     pub shared: bool,
+    #[serde(flatten)]
+    pub cara: crate::arauto_perfil::Cara,
 }
 
 #[derive(Debug, Serialize, Clone, PartialEq)]
@@ -247,6 +256,8 @@ pub struct Membro {
     pub id: String,
     pub name: String,
     pub me: bool,
+    #[serde(flatten)]
+    pub perfil: crate::arauto_perfil::Perfil,
 }
 
 #[derive(Debug, Serialize, Clone, PartialEq)]
@@ -338,6 +349,21 @@ pub fn renomear_servidor(c: &Connection, id: &str, nome: &str) -> Result<(), Str
     let criado: i64 = c.query_row("SELECT created FROM ar_servers WHERE id=?1", [id], |r| r.get(0)).map_err(es)?;
     let tx = c.unchecked_transaction().map_err(es)?;
     let e = ev::registrar(&tx, id, "server", None, "", json!({ "name": nome, "created": criado }))?;
+    ev::aplicar_local(&tx, &e)?;
+    tx.commit().map_err(es)
+}
+
+/// Painel "Editar servidor": nome, ícone, cor e descrição. Qualquer membro edita (não há administrador do conteúdo).
+pub fn editar_servidor(c: &Connection, id: &str, nome: &str, cara: &crate::arauto_perfil::Cara) -> Result<(), String> {
+    let nome = nome_servidor(nome)?;
+    servidor_existe(c, id)?;
+    let criado: i64 = c.query_row("SELECT created FROM ar_servers WHERE id=?1", [id], |r| r.get(0)).map_err(es)?;
+    let tx = c.unchecked_transaction().map_err(es)?;
+    let corpo = json!({
+        "name": nome, "created": criado, "icon": crate::arauto_perfil::icone_ok(&cara.icon), "color": cara.color % 360,
+        "description": crate::arauto_perfil::linha(&cara.description, crate::arauto_perfil::MAX_DESCRICAO),
+    });
+    let e = ev::registrar(&tx, id, "server", None, "", corpo)?;
     ev::aplicar_local(&tx, &e)?;
     tx.commit().map_err(es)
 }
@@ -478,7 +504,17 @@ pub fn mudar_canal(c: &Connection, canal: &str, m: &MudancaCanal) -> Result<(), 
 // ---------------------------------------------------------------- leitura
 
 fn contagens(c: &Connection, canal: &str, me: &str) -> rusqlite::Result<(i64, i64)> {
-    let lido: i64 = c.query_row("SELECT last_read FROM ar_channels WHERE id=?1", [canal], |r| r.get(0))?;
+    let lido: i64 = if atuando() {
+        // pelo navegador: até onde ele leu; canal nunca aberto conta desde que ele entrou
+        c.query_row(
+            "SELECT COALESCE((SELECT ts FROM ar_web_lido WHERE member=?1 AND channel=?2),
+               (SELECT joined FROM ar_members m JOIN ar_channels k ON k.server=m.server WHERE m.id=?1 AND k.id=?2), 0)",
+            params![me, canal],
+            |r| r.get(0),
+        )?
+    } else {
+        c.query_row("SELECT last_read FROM ar_channels WHERE id=?1", [canal], |r| r.get(0))?
+    };
     let novas: i64 = c.query_row(
         "SELECT COUNT(*) FROM ar_messages WHERE channel=?1 AND parent IS NULL AND deleted=0 AND author<>?2 AND ts>?3",
         params![canal, me, lido],
@@ -490,6 +526,17 @@ fn contagens(c: &Connection, canal: &str, me: &str) -> rusqlite::Result<(i64, i6
         |r| r.get(0),
     )?;
     Ok((novas, mencoes))
+}
+
+/// Quem usa o navegador leu o canal até a última mensagem.
+pub fn lido_web(c: &Connection, canal: &str, me: &str) -> Result<(), String> {
+    c.execute(
+        "INSERT INTO ar_web_lido(member, channel, ts) SELECT ?1, ?2, COALESCE(MAX(ts), 0) FROM ar_messages WHERE channel=?2
+         ON CONFLICT(member, channel) DO UPDATE SET ts=MAX(ts, excluded.ts)",
+        params![me, canal],
+    )
+    .map_err(es)?;
+    Ok(())
 }
 
 /// (id, nome, tipo, tópico, arquivado)
@@ -523,7 +570,8 @@ pub fn visao(c: &Connection) -> Result<Visao, String> {
             mentions += if kind == "dm" { n } else { m };
         }
         let shared = ev::em_rede(c, &id)?;
-        servers.push(Servidor { id, name, created, unread, mentions, shared });
+        let cara = crate::arauto_perfil::cara(c, &id);
+        servers.push(Servidor { id, name, created, unread, mentions, shared, cara });
     }
     Ok(Visao { me, servers })
 }
@@ -541,7 +589,7 @@ pub fn visao_servidor(c: &Connection, server: &str) -> Result<VisaoServidor, Str
     let members = st
         .query_map([server], |r| {
             let id: String = r.get(0)?;
-            Ok(Membro { me: id == me, id, name: r.get(1)? })
+            Ok(Membro { me: id == me, name: r.get(1)?, perfil: crate::arauto_perfil::ler(c, server, &id), id })
         })
         .map_err(es)?
         .collect::<Result<_, _>>()
@@ -790,13 +838,20 @@ fn mudando<T>(app: &AppHandle, r: Result<T, String>) -> Result<T, String> {
     r
 }
 
+/// Nome, avatar e cor da conta do Excalibur valem em todos os servidores (arauto_perfil.rs).
+pub(crate) fn atualizar_conta(app: &AppHandle) -> Result<(), String> {
+    let nome = nome_da_conta(app);
+    let (avatar, cor) = crate::contas::rosto(app);
+    if run(app, |c| crate::arauto_perfil::sincronizar(c, &nome, &avatar, cor))? {
+        crate::arauto_rede::perfil_mudou(app)?;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub fn ar_state(app: AppHandle) -> Result<Visao, String> {
-    let nome = nome_da_conta(&app);
-    run(&app, |c| {
-        meu_nome(c, &nome).map_err(es)?;
-        visao(c)
-    })
+    atualizar_conta(&app)?;
+    run(&app, visao)
 }
 
 #[tauri::command]
@@ -813,6 +868,11 @@ pub fn ar_server_create(app: AppHandle, name: String) -> Result<String, String> 
 #[tauri::command]
 pub fn ar_server_rename(app: AppHandle, id: String, name: String) -> Result<(), String> {
     mudando(&app, run(&app, |c| renomear_servidor(c, &id, &name)))
+}
+
+#[tauri::command]
+pub fn ar_server_edit(app: AppHandle, id: String, name: String, icon: String, color: u16, description: String) -> Result<(), String> {
+    mudando(&app, run(&app, |c| editar_servidor(c, &id, &name, &crate::arauto_perfil::Cara { icon, color, description })))
 }
 
 #[tauri::command]

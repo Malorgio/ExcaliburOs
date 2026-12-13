@@ -2388,11 +2388,60 @@ export async function runUi() {
         assert(doCel && doCel.author_name === 'Celular de teste' && !doCel.mine, `mensagem do navegador: ${JSON.stringify(ms.slice(-2))}`);
         const ap = await invoke('ar_web_devices', { server: srv.id });
         assert(ap.length === 1 && ap[0].name === 'Celular de teste', JSON.stringify(ap));
+        // perfil escrito no navegador, conversa direta e volta como a mesma pessoa (#257 a #260)
+        const cel = async () => (await invoke('ar_server', { id: srv.id })).members.filter((m) => m.name === 'Celular de teste');
+        const [cel1] = await cel();
+        assert(cel1?.avatar === 'robo-4' && cel1.role === 'Campo' && cel1.email === 'cel@exemplo.com', `perfil da web: ${JSON.stringify(cel1)}`);
+        const direta = (await invoke('ar_server', { id: srv.id })).channels.find((c) => c.kind === 'dm' && c.members.includes(cel1.id));
+        assert(direta?.unread === 1, `direta do navegador: ${JSON.stringify(direta)}`);
+        assert(ap[0].out, 'quem saiu não aparece como fora');
+        const volta = await invoke('ar_web_return', { server: srv.id, id: ap[0].id });
+        assert(volta.svg.startsWith('<svg'), 'link de retorno sem QR');
+        assert(await invoke('ar_web_teste', { url: volta.web }) === cel1.id && (await cel()).length === 1, 'voltou como outra pessoa');
+        ap[0] = (await invoke('ar_web_devices', { server: srv.id }))[0];
+        assert(!ap[0].out, 'quem voltou continua como fora');
+        // cartão da pessoa pela tela: cargo, contato e Salvar na agenda
+        await waitFor(() => [...w.querySelectorAll('.ar-av')].some((b) => /Celular de teste/.test(b.getAttribute('aria-label'))), 4000, 'avatar do celular na conversa').catch(() => {});
+        w.querySelector('.ar-side [aria-current="page"], .ar-item')?.click();
+        const av = await waitFor(() => [...w.querySelectorAll('.ar-av')].find((b) => /Celular de teste/.test(b.getAttribute('aria-label'))), 4000, 'mensagem do celular com avatar');
+        assert(av.querySelector('img.av-robo'), 'avatar do robô não apareceu');
+        av.click();
+        const cart = await waitFor(() => document.querySelector('.ar-cartao'), 2000, 'cartão da pessoa');
+        assert(/Campo/.test(cart.textContent) && /cel@exemplo\.com/.test(cart.textContent), cart.textContent);
+        byText(cart, 'button', 'Salvar na agenda').click();
+        const salvo = await waitFor(async () => (await invoke('people_list')).find((x) => x.email === 'cel@exemplo.com'), 3000, 'contato na agenda');
+        await invoke('person_delete', { id: salvo.id });
         await invoke('ar_web_revoke', { server: srv.id, id: ap[0].id });
         assert(!(await invoke('ar_web_devices', { server: srv.id })).length, 'acesso não saiu');
         rede += '; celular pelo navegador entrou pelo QR, mandou mensagem (autor “Celular de teste”) e teve o acesso tirado';
       }
     }
+    // o meu perfil vem da conta; e-mail só aparece com a chave ligada, e só neste servidor
+    const antes = await invoke('account_get');
+    await invoke('account_set', { patch: { name: 'Pessoa Teste', email: 'eu@exemplo.com' } });
+    const eu = async () => (await invoke('ar_server', { id: srv.id })).members.find((m) => m.me);
+    await invoke('ar_profile_save', { server: srv.id, change: { role: 'Testes', status: 'rodando', seen: true } });
+    assert((await eu()).role === 'Testes' && !(await eu()).email, JSON.stringify(await eu()));
+    w.querySelector('.ar-eu').click();
+    const pf = await waitFor(() => document.querySelector('.ar-dialogo .ar-previa')?.closest('.ar-dialogo'), 3000, 'diálogo Meu perfil');
+    pf.querySelector('.ar-chave .sw').click();
+    assert(/eu@exemplo\.com/.test(pf.querySelector('.ar-previa').textContent), 'prévia sem o e-mail ligado');
+    byText(pf, 'button', 'Salvar').click();
+    await waitFor(async () => (await eu()).email === 'eu@exemplo.com', 4000, 'e-mail no cartão depois de ligar a chave');
+    await invoke('account_set', { patch: { name: antes.name, email: antes.email } });
+    // editar o servidor pela tela
+    await waitFor(() => !document.querySelector('.ar-dialogo'), 3000, 'diálogo fechado');
+    w.querySelector('[aria-label="Opções do servidor"]').click();
+    (await waitFor(() => byText(document, '.ar-dialogo button', 'Editar servidor…'), 3000, 'Editar servidor…')).click();
+    const ed = await waitFor(() => document.querySelector('.ar-dialogo .ar-cores')?.closest('.ar-dialogo'), 3000, 'diálogo Editar servidor');
+    ed.querySelector('.ar-cores [aria-label="Azul"]').click();
+    ed.querySelector('input[maxlength="8"]').value = '🚀';
+    ed.querySelector('textarea').value = 'Servidor do autoteste';
+    byText(ed, 'button', 'Salvar').click();
+    await waitFor(() => w.querySelector('.ar-srv.on')?.textContent.includes('🚀'), 4000, 'ícone novo na coluna');
+    const s2 = (await invoke('ar_state')).servers.find((s) => s.id === srv.id);
+    assert(s2.icon === '🚀' && s2.color === 215 && s2.description === 'Servidor do autoteste' && s2.name === 'Equipe Teste', JSON.stringify(s2));
+    rede += '; perfil da conta (e-mail só com a chave), cartão, link de retorno e edição do servidor';
     await invoke('ar_server_delete', { id: srv.id });
     assert(!(await invoke('ar_state')).servers.some((s) => s.id === srv.id), 'servidor não saiu');
     w.querySelector('.win-ctl .c').click();

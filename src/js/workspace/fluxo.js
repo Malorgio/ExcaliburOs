@@ -8,8 +8,9 @@ import { invoke, listen, pickFile } from '../api.js';
 import { el, clear, toast, errMsg, ask, confirmBox } from '../util.js';
 import { renderMarkdown } from '../md.js';
 import { share } from '../share.js';
+import { avatarPessoa } from '../desktop/avatar.js';
 import * as wm from '../windows/wm.js';
-import { dropIndex, dueState, fmtDue, initials, matchCard, filterActive, progress, since, fundo, resumoPessoas, situacao, estadoSinc, chegaram, avisoFim } from './fluxo-core.js';
+import { dropIndex, dueState, fmtDue, matchCard, filterActive, progress, since, fundo, resumoPessoas, situacao, estadoSinc, chegaram, avisoFim } from './fluxo-core.js';
 import { telaQuadros, gavetaFundo, janelaCriar } from './fluxo-quadros.js';
 
 const COLOR_NAME = { verde: 'Verde', amarelo: 'Amarelo', laranja: 'Laranja', vermelho: 'Vermelho', roxo: 'Roxo', azul: 'Azul', celeste: 'Celeste', lima: 'Lima', rosa: 'Rosa', preto: 'Preto' };
@@ -33,6 +34,7 @@ export async function mount(root, ctx) {
   const me = () => S.board?.members.find((m) => m.me);
   const cardById = (id) => { for (const l of S.board?.lists || []) for (const c of l.cards) if (c.id === id) return { card: c, list: l }; return null; };
   const labelById = (id) => S.board.labels.find((l) => l.id === id);
+  const autor = (x) => S.board.members.find((m) => m.name === x.author) || { name: x.author };
   const memberById = (id) => S.board.members.find((m) => m.id === id);
 
   // ---------- dados
@@ -169,7 +171,7 @@ export async function mount(root, ctx) {
     const draw = () => {
       const card = cardById(cardId)?.card || S.openCard;
       clear(list).append(...S.board.members.map((m) => el('button', { class: 'fx-mrow' + (card.members.includes(m.id) ? ' on' : ''), onclick: async () => { await toggleMember(cardId, m.id); draw(); } },
-        el('span', { class: 'fx-avatar', text: initials(m.name) }), el('span', { class: 'grow', text: m.name }), card.members.includes(m.id) ? el('span', { text: '✓' }) : null)));
+        avatarPessoa(m), el('span', { class: 'grow', text: m.name }), card.members.includes(m.id) ? el('span', { text: '✓' }) : null)));
     };
     const list = el('div', { class: 'fx-col' });
     popover(anchor, 'Membros', el('div', { class: 'fx-col' }, el('div', { class: 'fx-sub', text: 'Membros do quadro' }), list));
@@ -267,7 +269,7 @@ export async function mount(root, ctx) {
     card.cover ? el('div', { class: 'fx-cover fx-c-' + card.cover }) : null,
     el('div', { class: 'fx-cbody' }, labelRow, el('div', { class: 'fc-title', text: card.title }),
       badges.length || card.members.length ? el('div', { class: 'fx-badges' }, ...badges, el('div', { class: 'grow' }),
-        ...card.members.map((id) => memberById(id)).filter(Boolean).map((m) => el('span', { class: 'fx-avatar sm', text: initials(m.name), title: m.name }))) : null));
+        ...card.members.map((id) => memberById(id)).filter(Boolean).map((m) => avatarPessoa(m, { classe: 'sm', dica: m.name }))) : null));
     n.dataset.id = card.id;
     n.dataset.list = list.id;
     return n;
@@ -372,7 +374,7 @@ export async function mount(root, ctx) {
     // detalhes no topo: membros, etiquetas, datas
     const details = el('div', { class: 'fx-details' },
       c.members.length ? el('div', { class: 'fx-detail' }, el('div', { class: 'fx-sub', text: 'Membros' }), el('div', { class: 'row', style: 'gap:4px' },
-        ...c.members.map((id) => memberById(id)).filter(Boolean).map((m) => el('span', { class: 'fx-avatar', text: initials(m.name), title: m.name })),
+        ...c.members.map((id) => memberById(id)).filter(Boolean).map((m) => avatarPessoa(m, { dica: m.name })),
         el('button', { class: 'fx-add', text: '+', 'aria-label': 'Membros', 'data-pop-anchor': '1', onclick: (e) => membersPop(e.currentTarget, c.id) }))) : null,
       c.labels.length ? el('div', { class: 'fx-detail' }, el('div', { class: 'fx-sub', text: 'Etiquetas' }), el('div', { class: 'row', style: 'gap:4px;flex-wrap:wrap' },
         ...c.labels.map(labelById).filter(Boolean).map((l) => el('button', { class: 'fx-label wide fx-c-' + l.color, text: l.name, title: l.name || COLOR_NAME[l.color], 'data-pop-anchor': '1', onclick: (e) => labelsPop(e.currentTarget, c.id) })),
@@ -447,13 +449,13 @@ export async function mount(root, ctx) {
     const feed = [...c.comments_list.map((x) => ({ ...x, kind: 'comment' })), ...(S.showDetails ? c.activity.map((x) => ({ ...x, kind: 'act' })) : [])].sort((a, b) => b.ts - a.ts);
     const activity = section(ICON.comment, 'Atividade',
       el('button', { class: 'btn fx-details-toggle', text: S.showDetails ? 'Ocultar detalhes' : 'Mostrar detalhes', onclick: () => { S.showDetails = !S.showDetails; paintCardBack(); } }),
-      el('div', { class: 'fx-crow' }, el('span', { class: 'fx-avatar', text: initials(me()?.name) }), el('div', { class: 'grow col' }, comment, el('div', { class: 'row' }, saveC))),
+      el('div', { class: 'fx-crow' }, avatarPessoa(me() || {}), el('div', { class: 'grow col' }, comment, el('div', { class: 'row' }, saveC))),
       ...feed.map((x) => x.kind === 'comment'
-        ? el('div', { class: 'fx-crow' }, el('span', { class: 'fx-avatar', text: initials(x.author) }), el('div', { class: 'grow col', style: 'gap:2px' },
+        ? el('div', { class: 'fx-crow' }, avatarPessoa(autor(x)), el('div', { class: 'grow col', style: 'gap:2px' },
           el('div', {}, el('strong', { text: x.author }), el('span', { class: 'muted', style: 'font-size:11px;margin-left:6px', text: since(x.ts) })),
           el('div', { class: 'fx-ctext', text: x.text }),
           el('button', { class: 'fx-link sm', text: 'Excluir', onclick: async () => { if (await confirmBox('Excluir o comentário? Não há como desfazer.', { ok: 'Excluir comentário' })) { await call('fluxo_comment_delete', { id: x.id }); reload(); } } })))
-        : el('div', { class: 'fx-crow act' }, el('span', { class: 'fx-avatar sm', text: initials(x.author) }), el('div', {}, el('strong', { text: x.author + ' ' }), el('span', { text: x.text }), el('div', { class: 'muted', style: 'font-size:11px', text: since(x.ts) })))));
+        : el('div', { class: 'fx-crow act' }, avatarPessoa(autor(x), { classe: 'sm' }), el('div', {}, el('strong', { text: x.author + ' ' }), el('span', { text: x.text }), el('div', { class: 'muted', style: 'font-size:11px', text: since(x.ts) })))));
 
     const back = el('div', { class: 'fx-back', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Cartão ${c.title}` },
       c.cover ? el('div', { class: 'fx-bcover fx-c-' + c.cover }) : null,
@@ -495,7 +497,7 @@ export async function mount(root, ctx) {
       el('div', { class: 'fx-sub', text: 'Palavra-chave' }), text, el('span', { class: 'muted', style: 'font-size:11px', text: 'Pesquise cartões, membros, etiquetas e muito mais.' }),
       el('div', { class: 'fx-sub', text: 'Membros' }),
       chk(f.noMembers, 'Nenhum membro', () => { f.noMembers = !f.noMembers; }, el('span', { class: 'fx-avatar sm', text: '–' })),
-      ...S.board.members.map((m) => chk(f.members.includes(m.id), m.name, () => tog(f.members, m.id), el('span', { class: 'fx-avatar sm', text: initials(m.name) }))),
+      ...S.board.members.map((m) => chk(f.members.includes(m.id), m.name, () => tog(f.members, m.id), avatarPessoa(m, { classe: 'sm' }))),
       el('div', { class: 'fx-sub', text: 'Data de entrega' }),
       ...[['none', 'Sem datas'], ['overdue', 'Em atraso'], ['soon', 'Entrega no próximo dia'], ['week', 'Entrega na próxima semana'], ['complete', 'Marcado como concluído']]
         .map(([v, t]) => chk(f.due === v, t, () => { f.due = f.due === v ? '' : v; })),
@@ -511,7 +513,7 @@ export async function mount(root, ctx) {
     const name = el('input', { placeholder: 'Nome', 'aria-label': 'Nome do membro' });
     const npub = el('input', { placeholder: 'npub1… (opcional)', 'aria-label': 'Chave pública Nostr' });
     popover(anchor, 'Membros do quadro', el('div', { class: 'fx-col' },
-      ...S.board.members.map((m) => el('div', { class: 'fx-mrow' }, el('span', { class: 'fx-avatar', text: initials(m.name) }), el('span', { class: 'grow', text: m.name + (m.me ? ' (você)' : '') }),
+      ...S.board.members.map((m) => el('div', { class: 'fx-mrow' }, avatarPessoa(m), el('span', { class: 'grow', text: m.name + (m.me ? ' (você)' : '') }),
         !m.me && !m.team ? el('button', { class: 'ib', text: '×', 'aria-label': `Remover ${m.name}`, onclick: async () => { if (await confirmBox(`Remover ${m.name} do quadro e dos cartões?`, { ok: 'Remover' })) { await call('fluxo_member_remove', { id: m.id }); await reload(); membersBoardPop(anchor); } } }) : null)),
       el('div', { class: 'fx-sub', text: 'Adicionar membro' }), name, npub,
       el('button', { class: 'btn primary', text: 'Adicionar', onclick: async () => { if (!name.value.trim()) return; await call('fluxo_member_add', { board: S.board.id, name: name.value, npub: npub.value || null }); await reload(); membersBoardPop(anchor); } }),
@@ -561,7 +563,7 @@ export async function mount(root, ctx) {
       clear(corpo).append(...[
         el('p', { class: 'fx-nota', text: `Com ${s.server_name}, ${s.mine ? 'compartilhado por você' : `compartilhado por ${s.owner_name}`}. ${resumoPessoas(S.pessoas)}` }),
         el('div', { class: 'fx-col tight', role: 'list', 'aria-label': 'Pessoas com este quadro' }, ...S.pessoas.map((p) => el('div', { class: 'fx-mrow', role: 'listitem' },
-          el('span', { class: 'fx-avatar' + (p.viewing ? ' vendo' : ''), text: initials(p.name) }), el('span', { class: 'grow', text: p.name }), el('span', { class: 'fx-nota', text: situacao(p) })))),
+          avatarPessoa(p, { classe: p.viewing ? 'vendo' : '' }), el('span', { class: 'grow', text: p.name }), el('span', { class: 'fx-nota', text: situacao(p) })))),
         el('p', { class: 'fx-nota', role: 'status', text: r.texto }),
         r.tipo === 'cofre' ? el('button', { class: 'btn wide', text: 'Abrir o Cofre', onclick: () => { closePop(); ctx.openApp('vault'); } }) : null,
         el('button', { class: 'btn wide', text: 'Convidar pessoas no Arauto', onclick: () => { closePop(); ctx.openApp('chat', { payload: { server: s.server } }); } }),
@@ -585,8 +587,8 @@ export async function mount(root, ctx) {
   function pintarPessoas() {
     const box = main.querySelector('.fx-avatars');
     if (!box || !S.board) return;
-    const l = S.board.share && S.pessoas.length ? S.pessoas.map((p) => ({ name: p.name, vendo: p.viewing, dica: [p.name, situacao(p)].filter(Boolean).join(', ') })) : S.board.members.map((m) => ({ name: m.name, dica: m.name }));
-    clear(box).append(...l.slice(0, 5).map((p) => el('span', { class: 'fx-avatar sm' + (p.vendo ? ' vendo' : ''), text: initials(p.name), title: p.dica, role: 'img', 'aria-label': p.dica })));
+    const l = S.board.share && S.pessoas.length ? S.pessoas.map((p) => ({ ...p, vendo: p.viewing, dica: [p.name, situacao(p)].filter(Boolean).join(', ') })) : S.board.members.map((m) => ({ ...m, dica: m.name }));
+    clear(box).append(...l.slice(0, 5).map((p) => avatarPessoa(p, { classe: 'sm' + (p.vendo ? ' vendo' : ''), dica: p.dica })));
   }
 
   function boardMenu(anchor) {

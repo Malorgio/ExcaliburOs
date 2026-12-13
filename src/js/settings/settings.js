@@ -192,7 +192,7 @@ export async function mount(root, ctx) {
     accField('Nome', 'name', { maxlength: '80', autocomplete: 'name' }),
     accField('E-mail', 'email', { type: 'email', autocomplete: 'email' }),
     accField('Telefone (com DDD)', 'phone', { type: 'tel', autocomplete: 'tel', placeholder: '+55 11 98765-4321' }),
-    el('span', { class: 'muted st-ajuda', text: 'Usados pelo Courier (remetente), pelo Arauto (seu nome nos servidores) e nos documentos. Ficam só neste computador.' }),
+    el('span', { class: 'muted st-ajuda', text: 'O nome e o avatar aparecem para a equipe nos servidores do Arauto. E-mail e telefone servem ao Courier e aos documentos e ficam neste computador, a não ser que você os mostre em um servidor (Arauto › Meu perfil).' }),
     el('div', { class: 'col' }, el('span', { text: 'Tela de bloqueio' }),
       el('div', { class: 'row' },
         el('button', { class: 'btn' + (acc.has_pin ? '' : ' primary'), text: acc.has_pin ? 'Trocar senha' : 'Definir senha', onclick: setPin }),

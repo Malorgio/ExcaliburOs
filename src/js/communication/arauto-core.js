@@ -120,6 +120,16 @@ export function separarCanais(canais = []) {
   };
 }
 
+/** Botões de formatação: tipo, nome, atalho e desenho (SVG 24×24). Usados no app e na página do navegador. */
+export const FORMATOS = [
+  ['negrito', 'Negrito', '⌘B', '<path d="M7.5 5h5.2a3.4 3.4 0 0 1 0 6.8H7.5zM7.5 11.8h6a3.6 3.6 0 0 1 0 7.2h-6z"/>'],
+  ['italico', 'Itálico', '⌘I', '<path d="M10.5 5H17M7 19h6.5M14 5l-4 14"/>'],
+  ['riscado', 'Riscado', '', '<path d="M4.5 12h15M16.5 8c-.5-2-2.2-3-4.5-3-2.7 0-4.5 1.3-4.5 3.3 0 1.5.9 2.7 3 3.700M7.2 15.500c.4 2.2 2.2 3.5 4.9 3.500s4.7-1.3 4.7-3.500c0-.7-.2-1.3-.5-1.8"/>'],
+  ['codigo', 'Código', '⌘E', '<path d="M8.5 7.500L4 12l4.5 4.500M15.5 7.500L20 12l-4.5 4.5"/>'],
+  ['bloco', 'Bloco de código', '', '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 9.500L7 12l2.5 2.500M14.5 9.500L17 12l-2.5 2.5"/>'],
+  ['lista', 'Lista', '', '<path d="M9.5 6.500H20M9.5 12H20M9.5 17.500H20M4.5 6.500h.01M4.5 12h.01M4.5 17.500h.01"/>'],
+];
+
 const MARCAS = { negrito: '**', italico: '*', riscado: '~~', codigo: '`' };
 
 /**

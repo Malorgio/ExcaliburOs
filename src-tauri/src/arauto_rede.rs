@@ -435,11 +435,13 @@ pub fn retomar(app: &AppHandle) {
 
 /// Quem está online no servidor agora (eu entro na lista quando a rede está ligada).
 #[tauri::command]
-pub fn ar_presence(server: String) -> Vec<String> {
+pub fn ar_presence(app: AppHandle, server: String) -> Vec<String> {
     let t = agora();
+    let web = crate::arauto_web::online(&app, &server);
     com(|r| {
         let mut v = vec![r.me.clone()];
         v.extend(r.pares.iter().filter(|((s, _), p)| *s == server && t - p.visto < ONLINE_MS).map(|((_, m), _)| m.clone()));
+        v.extend(web);
         v
     })
     .unwrap_or_default()
@@ -454,6 +456,13 @@ fn preparar(app: &AppHandle) -> Result<(), String> {
         }
         ev::assinar_pendentes(c, &id).map(|_| ())
     })
+}
+
+/// O meu perfil mudou: com a rede ligada, o evento `member` novo sai na hora (desligada, sai quando ligar).
+pub fn perfil_mudou(app: &AppHandle) -> Result<(), String> {
+    preparar(app)?;
+    mudou(app);
+    Ok(())
 }
 
 /// Chamado depois de cada mudança local (arauto.rs): assina e avisa os outros na hora.

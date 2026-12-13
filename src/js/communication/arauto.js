@@ -4,14 +4,18 @@
 // servidor externo, SDK ou mensageiro de terceiros. Etapa 3 (decisão #153): convites por código/QR e sincronização com a
 // equipe na mesma rede local (src-tauri/src/arauto_rede.rs), ligada só enquanto esta janela está aberta.
 import { invoke, listen } from '../api.js';
-import { el, clear, toast, errMsg, confirmBox, ask, abrirModal, fecharModal, encolhivel } from '../util.js';
+import { el, clear, toast, errMsg, confirmBox, ask, encolhivel } from '../util.js';
 import { renderMarkdown } from '../md.js';
 import * as wm from '../windows/wm.js';
 import {
-  EMOJIS, iniciais, nomeCanal, nomeDm, paraEnvio, paraEdicao, mencoesHtml, sugestoes, hora, agrupar, resumoFio, separarCanais, rotuloDia, formatar,
+  EMOJIS, iniciais, nomeCanal, nomeDm, paraEnvio, paraEdicao, mencoesHtml, sugestoes, hora, agrupar, resumoFio, separarCanais, rotuloDia, formatar, FORMATOS,
 } from './arauto-core.js';
 import { corpoConvite } from './arauto-convite.js';
 import { destravarCofre } from '../cofre-ui.js';
+import { avatarPessoa } from '../desktop/avatar.js';
+import { onAccount } from '../desktop/lock.js';
+import { dialogo, campo } from './arauto-dialogo.js';
+import { abrirCartao, corServidor, editarServidor, faixaPerfil, fecharCartao, meuPerfil } from './arauto-perfil.js';
 
 const ULTIMO = 'exc.arauto.ultimo'; // preferência de tela (qual servidor/canal reabrir), não é dado sensível
 let inst = null;
@@ -19,36 +23,9 @@ let inst = null;
 const svg = (d) => { const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); v.innerHTML = d; return v; }; // SVG estático
 const ICO_CANAL = '<path d="M9.5 5L8 19M16 5l-1.5 14M5 9.5h14.5M4.5 14.5H19"/>';
 const ICO_PRIVADO = '<rect x="6" y="11" width="12" height="8.5" rx="2"/><path d="M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11"/>';
-const FORMATOS = [
-  ['negrito', 'Negrito', '⌘B', '<path d="M7.5 5h5.2a3.4 3.4 0 0 1 0 6.8H7.5zM7.5 11.8h6a3.6 3.6 0 0 1 0 7.2h-6z"/>'],
-  ['italico', 'Itálico', '⌘I', '<path d="M10.5 5H17M7 19h6.5M14 5l-4 14"/>'],
-  ['riscado', 'Riscado', '', '<path d="M4.5 12h15M16.5 8c-.5-2-2.2-3-4.5-3-2.7 0-4.5 1.3-4.5 3.3 0 1.5.9 2.7 3 3.700M7.2 15.500c.4 2.2 2.2 3.5 4.9 3.500s4.7-1.3 4.7-3.500c0-.7-.2-1.3-.5-1.8"/>'],
-  ['codigo', 'Código', '⌘E', '<path d="M8.5 7.500L4 12l4.5 4.500M15.5 7.500L20 12l-4.5 4.5"/>'],
-  ['bloco', 'Bloco de código', '', '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 9.500L7 12l2.5 2.500M14.5 9.500L17 12l-2.5 2.5"/>'],
-  ['lista', 'Lista', '', '<path d="M9.5 6.500H20M9.5 12H20M9.5 17.500H20M4.5 6.500h.01M4.5 12h.01M4.5 17.500h.01"/>'],
-];
 const ICO_AGENDA = '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c.8-3.4 3.6-5.2 7-5.2s6.2 1.8 7 5.2"/>';
 const lerUltimo = () => { try { return JSON.parse(localStorage.getItem(ULTIMO) || '{}'); } catch { return {}; } };
 const gravarUltimo = (o) => { try { localStorage.setItem(ULTIMO, JSON.stringify(o)); } catch { /* sem armazenamento */ } };
-
-/** Caixa de diálogo do Arauto (mesmo visual do confirmBox). `corpo` são nós; `ok()` devolve true para fechar. */
-function dialogo(titulo, corpo, { ok = 'Salvar', aoOk, extra = null, classe = '', aoFechar = null } = {}) {
-  const fechar = () => { if (overlay.isConnected) aoFechar?.(); fecharModal(overlay); };
-  const confirmar = async () => { if (await aoOk()) fechar(); };
-  const overlay = el('div', { class: 'share-overlay', onclick: (e) => { if (e.target === overlay) fechar(); } },
-    el('div', { class: `card col ar-dialogo ${classe}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo },
-      el('h3', { style: 'margin:0', text: titulo }), ...corpo,
-      el('div', { class: 'row', style: 'justify-content:flex-end' }, extra, el('div', { class: 'grow' }),
-        el('button', { class: 'btn', text: aoOk ? 'Cancelar' : 'Fechar', onclick: fechar }), aoOk ? el('button', { class: 'btn primary', text: ok, onclick: confirmar }) : null)));
-  overlay.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') fechar();
-    if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && aoOk) confirmar();
-  });
-  abrirModal(overlay);
-  overlay.querySelector('input, textarea, button')?.focus();
-  return fechar;
-}
-const campo = (rotulo, input, dica) => el('label', { class: 'col', style: 'gap:4px' }, el('span', { class: 'muted', text: rotulo }), input, dica || null);
 
 export async function mount(root, ctx) {
   const S = {
@@ -60,6 +37,9 @@ export async function mount(root, ctx) {
   const box = el('div', { class: 'arauto' });
   root.append(box);
   const membros = () => S.vs?.members || [];
+  const membro = (id) => membros().find((m) => m.id === id) || null;
+  /** A pessoa que dá cara a uma conversa direta: a outra, ou eu no espaço de anotações. Em grupo, só as iniciais. */
+  const daDireta = (c) => { const o = c.members.filter((id) => id !== S.me); return (o.length === 1 && membro(o[0])) || (!o.length && membro(S.me)) || { name: tituloCanal(c) }; };
   const canalAtual = () => S.vs?.channels.find((c) => c.id === S.canal) || null;
   const tituloCanal = (c) => (c.kind === 'dm' ? nomeDm(c, membros(), S.me) : c.name);
 
@@ -197,7 +177,8 @@ export async function mount(root, ctx) {
     const b = (s) => el('button', {
       class: 'ar-srv' + (s.id === S.srv && S.vista !== 'agenda' ? ' on' : ''), 'aria-label': `${s.name}${s.mentions ? `, ${s.mentions} menções` : s.unread ? ', mensagens não lidas' : ''}`,
       'aria-current': s.id === S.srv ? 'true' : null, title: s.name, onclick: () => abrirServidor(s.id),
-    }, iniciais(s.name), s.mentions ? el('i', { class: 'ar-pill', text: s.mentions > 99 ? '99+' : String(s.mentions) }) : s.unread && s.id !== S.srv ? el('i', { class: 'ar-ponto' }) : null);
+      ...corServidor(s),
+    }, s.icon || iniciais(s.name), s.mentions ? el('i', { class: 'ar-pill', text: s.mentions > 99 ? '99+' : String(s.mentions) }) : s.unread && s.id !== S.srv ? el('i', { class: 'ar-ponto' }) : null);
     return el('nav', { class: 'ar-rail', 'aria-label': 'Servidores' },
       ...S.servers.map(b),
       el('button', { class: 'ar-srv mais', title: 'Criar servidor ou entrar com convite', 'aria-label': 'Criar servidor ou entrar com convite', text: '+', onclick: maisServidor }),
@@ -216,7 +197,7 @@ export async function mount(root, ctx) {
         'aria-label': `${c.kind === 'dm' ? 'Mensagem direta com ' : c.kind === 'private' ? 'Canal privado ' : 'Canal '}${tituloCanal(c)}${c.mentions ? `, ${c.mentions} menções` : c.unread ? ', não lido' : ''}`,
         onclick: () => abrirCanal(c.id),
       },
-      c.kind === 'dm' ? el('span', { class: 'fx-avatar' + (c.members.some((id) => id !== S.me && online(id)) ? ' ar-on' : ''), style: 'width:20px;height:20px;font-size:9px;border-radius:5px', text: iniciais(tituloCanal(c)) })
+      c.kind === 'dm' ? avatarPessoa(daDireta(c), { classe: 'mini' + (c.members.some((id) => id !== S.me && online(id)) ? ' ar-on' : '') })
         : svg(c.kind === 'private' ? ICO_PRIVADO : ICO_CANAL),
       el('span', { class: 'nome', text: tituloCanal(c) }),
       c.mentions && !sel ? el('span', { class: 'ar-qtd', text: String(c.mentions) }) : null);
@@ -233,8 +214,11 @@ export async function mount(root, ctx) {
       dms.length ? null : el('div', { class: 'muted lado-some', style: 'font-size:12px;padding:2px 8px', text: 'Nenhuma conversa direta ainda.' }),
       arquivados.length ? el('details', { class: 'lado-so-aberta', style: 'padding:6px 2px 0' }, el('summary', { class: 'muted', style: 'font-size:12px;cursor:pointer;padding:0 6px', text: `Arquivados (${arquivados.length})` }), ...arquivados.map(item)) : null,
       el('div', { class: 'ar-side-pe lado-so-aberta' },
-        el('div', { class: 'row', style: 'gap:8px;padding:2px 6px' }, el('span', { class: 'fx-avatar', style: 'width:24px;height:24px;font-size:10px', text: iniciais(eu?.name) }),
-          el('span', { class: 'col', style: 'gap:0;min-width:0' }, el('strong', { style: 'font-size:13px', text: eu?.name || 'Você' }),
+        el('div', { class: 'row', style: 'gap:8px;padding:2px 6px' },
+          el('button', { class: 'ar-eu', type: 'button', title: 'Meu perfil', 'aria-label': 'Meu perfil', onclick: abrirMeuPerfil }, avatarPessoa(eu || {}, { classe: 'sm' })),
+          el('span', { class: 'col', style: 'gap:0;min-width:0' },
+            el('button', { class: 'ar-eu nome', type: 'button', tabindex: '-1', 'aria-hidden': 'true', title: 'Meu perfil', onclick: abrirMeuPerfil, text: eu?.name || 'Você' }),
+            eu?.status ? el('span', { class: 'muted ar-rede', text: eu.status }) : null,
             estadoRede()))));
     return encolhivel(nav, 'arauto', 'os canais', { icones: true });
   }
@@ -269,9 +253,9 @@ export async function mount(root, ctx) {
     return el('div', { class: 'ar-msg' + (compacta ? ' compacta' : '') + (meCita ? ' me-cita' : '') + (achado ? ' ar-achado' : ''), 'data-id': m.id, tabindex: achado ? '0' : null,
       onclick: achado ? () => abrirCanal(achado.canal, m.parent || null) : null, onkeydown: achado ? (e) => { if (e.key === 'Enter') abrirCanal(achado.canal, m.parent || null); } : null },
     achado ? el('div', { class: 'ar-achado-onde', text: achado.onde }) : null,
-    compacta ? el('span', { class: 'quando-c', text: hora(m.ts) }) : el('span', { class: 'fx-avatar', text: iniciais(m.author_name) }),
+    compacta ? el('span', { class: 'quando-c', text: hora(m.ts) }) : el('button', { class: 'ar-av', type: 'button', 'aria-label': `Perfil de ${m.author_name || 'Alguém'}`, onclick: (e) => { e.stopPropagation(); cartao(e.currentTarget, m.author); } }, avatarPessoa(membro(m.author) || { name: m.author_name })),
     el('div', { style: 'min-width:0' },
-      compacta ? null : el('div', { class: 'ar-msg-cab' }, el('strong', { text: m.author_name || 'Alguém' }), quando),
+      compacta ? null : el('div', { class: 'ar-msg-cab' }, el('strong', { text: m.author_name || 'Alguém' }), membro(m.author)?.role ? el('span', { class: 'ar-cargo', text: membro(m.author).role }) : null, quando),
       textoHtml(m), reacoes, fio),
     acoes);
   }
@@ -291,7 +275,7 @@ export async function mount(root, ctx) {
       if (!sug) return;
       caixa.append(el('div', { class: 'ar-sugest', role: 'listbox', 'aria-label': 'Mencionar' }, ...sug.lista.map((p, i) => el('button', {
         class: i === sel ? 'on' : '', role: 'option', 'aria-selected': String(i === sel), onmousedown: (e) => { e.preventDefault(); escolher(p); },
-      }, el('span', { class: 'fx-avatar', text: iniciais(p.name) }), el('span', { text: p.name + (p.me ? ' (você)' : '') })))));
+      }, avatarPessoa(p, { classe: 'mini' }), el('span', { text: p.name + (p.me ? ' (você)' : '') })))));
     };
     const escolher = (p) => {
       const fim = t.selectionStart;
@@ -433,7 +417,7 @@ export async function mount(root, ctx) {
       el('span', { class: 'ar-topico', title: c.topic || '', text: c.archived ? 'Arquivado: só leitura até ser reaberto.' : c.topic || '' }),
       c.kind === 'dm' ? null : el('button', { class: 'btn', style: 'padding:3px 10px', text: 'Detalhes', 'aria-label': 'Detalhes do canal', onclick: () => detalhesCanal(c) }),
       buscaInput);
-    const m = el('main', { class: 'ar-main', 'aria-label': `Conversa em ${tituloCanal(c)}` }, cab, corpo,
+    const m = el('main', { class: 'ar-main', 'aria-label': `Conversa em ${tituloCanal(c)}` }, cab, faixaPerfil(S.vs.server, membro(S.me), abrirMeuPerfil), corpo,
       c.archived ? el('div', { class: 'muted', style: 'padding:10px 16px 14px;font-size:13px', text: 'Este canal está arquivado. Reabra em Detalhes para voltar a escrever.' }) : compositor(c));
     if (S.rolar) requestAnimationFrame(() => { corpo.scrollTop = corpo.scrollHeight; });
     return m;
@@ -480,21 +464,32 @@ export async function mount(root, ctx) {
     try { const id = await invoke('ar_server_create', { name: nome }); await carregarVisao(); await abrirServidor(id); toast(`Servidor “${nome.trim()}” criado com o canal #geral.`); }
     catch (e) { toast(errMsg(e), true); }
   }
+  const recarregarServidor = async () => { await carregarVisao(); S.vs = await invoke('ar_server', { id: S.srv }); pintar(); };
+  async function conversarCom(id) {
+    try {
+      const canal = await invoke('ar_dm_open', { server: S.srv, members: id === S.me ? [] : [id] });
+      S.vs = await invoke('ar_server', { id: S.srv });
+      await abrirCanal(canal);
+    } catch (e) { toast(errMsg(e), true); }
+  }
+  function abrirMeuPerfil() { meuPerfil(S.vs.server, { aoMudar: recarregarServidor, abrirConta: () => ctx.openApp?.('settings', { payload: { section: 'conta' } }) }); }
+  function cartao(ancora, id) {
+    const m = membro(id);
+    if (!m) { toast('Esta pessoa não está mais na lista do servidor.', true); return; }
+    abrirCartao(ancora, m, { online: online(id), mensagem: () => conversarCom(id), perfil: abrirMeuPerfil, escrever: (to) => wm.open('mail', { payload: { compose: { to, subject: '', body: '' } } }) });
+  }
   function opcoesServidor() {
     const s = S.vs.server;
     const fechar = dialogo(s.name, [
-      el('p', { class: 'muted', style: 'margin:0;font-size:13px', text: `${membros().length} ${membros().length === 1 ? 'membro' : 'membros'} · criado em ${new Date(s.created).toLocaleDateString('pt-BR')}. Não há administrador: qualquer membro pode renomear ou criar canais.` }),
-      el('div', { class: 'ar-escolha', role: 'list', 'aria-label': 'Membros' }, ...membros().map((m) => el('span', { role: 'listitem', class: 'row', style: 'gap:8px' },
-        el('span', { class: 'fx-avatar' + (online(m.id) ? ' ar-on' : ''), style: 'width:22px;height:22px;font-size:10px', text: iniciais(m.name) }),
-        el('span', { text: m.name + (m.me ? ' (você)' : '') }), el('span', { class: 'muted', style: 'font-size:11px', text: online(m.id) ? 'online' : '' })))),
+      s.description ? el('p', { style: 'margin:0;font-size:13px', text: s.description }) : null,
+      el('p', { class: 'muted', style: 'margin:0;font-size:13px', text: `${membros().length} ${membros().length === 1 ? 'membro' : 'membros'} · criado em ${new Date(s.created).toLocaleDateString('pt-BR')}. Não há administrador: qualquer membro pode editar o servidor e criar canais.` }),
+      el('div', { class: 'ar-escolha', role: 'list', 'aria-label': 'Membros' }, ...membros().map((m) => el('div', { role: 'listitem' }, el('button', {
+        type: 'button', class: 'ar-membro', 'aria-label': `Perfil de ${m.name}`, onclick: () => { fechar(); if (m.me) abrirMeuPerfil(); else cartao(box.querySelector('.ar-side-cab') || box, m.id); },
+      }, avatarPessoa(m, { classe: 'mini' + (online(m.id) ? ' ar-on' : '') }),
+      el('span', { class: 'grow', text: m.name + (m.me ? ' (você)' : '') }), el('span', { class: 'muted', style: 'font-size:12px', text: m.role || (online(m.id) ? 'online' : '') }))))),
       el('div', { class: 'col', style: 'gap:6px' },
         el('button', { class: 'btn primary', text: 'Convidar pessoas…', onclick: () => { fechar(); convidar(); } }),
-        el('button', { class: 'btn', text: 'Renomear servidor…', onclick: async () => {
-          fechar();
-          const n = await ask('Novo nome do servidor', { value: s.name, ok: 'Renomear' });
-          if (!n?.trim() || n.trim() === s.name) return;
-          try { await invoke('ar_server_rename', { id: s.id, name: n }); await carregarVisao(); await abrirServidor(s.id, S.canal); } catch (e) { toast(errMsg(e), true); }
-        } }),
+        el('button', { class: 'btn', text: 'Editar servidor…', onclick: () => { fechar(); editarServidor(s, { aoMudar: recarregarServidor }); } }),
         el('button', { class: 'btn danger', text: 'Apagar servidor deste computador…', onclick: async () => {
           fechar();
           if (!(await confirmBox(`Apagar “${s.name}” deste computador? Todos os canais, mensagens e reações dele somem daqui e não dá para desfazer. Os quadros do Fluxo compartilhados nele viram cópias só deste computador. Quem continua no servidor não perde nada.`, { ok: 'Apagar servidor' }))) return;
@@ -505,14 +500,14 @@ export async function mount(root, ctx) {
             toast('Servidor apagado.');
           } catch (e) { toast(errMsg(e), true); }
         } })),
-    ], { aoOk: null });
+    ].filter(Boolean), { aoOk: null });
   }
   function escolhaDeMembros(marcados = []) {
     const outros = membros().filter((m) => !m.me);
     if (!outros.length) return { no: el('p', { class: 'muted', style: 'margin:0;font-size:12px', text: 'Por enquanto só você está neste servidor.' }), ids: () => [] };
     const caixas = outros.map((m) => { const c = el('input', { type: 'checkbox', value: m.id }); c.checked = marcados.includes(m.id); return [m, c]; });
     return {
-      no: el('div', { class: 'ar-escolha', role: 'group', 'aria-label': 'Pessoas' }, ...caixas.map(([m, c]) => el('label', {}, c, el('span', { class: 'fx-avatar', style: 'width:22px;height:22px;font-size:10px', text: iniciais(m.name) }), m.name))),
+      no: el('div', { class: 'ar-escolha', role: 'group', 'aria-label': 'Pessoas' }, ...caixas.map(([m, c]) => el('label', {}, c, avatarPessoa(m, { classe: 'mini' }), m.name))),
       ids: () => caixas.filter(([, c]) => c.checked).map(([m]) => m.id),
     };
   }
@@ -603,7 +598,7 @@ export async function mount(root, ctx) {
       el('header', { class: 'ar-cab' }, el('h3', { text: 'Agenda' }), el('span', { class: 'ar-topico', text: 'Contatos guardados neste computador' }),
         el('button', { class: 'btn primary', style: 'padding:3px 12px', text: 'Novo contato', onclick: () => editarPessoa() })),
       el('div', { class: 'ar-agenda' }, S.pessoas.length ? S.pessoas.map((p) => el('div', { class: 'ar-pessoa' },
-        el('span', { class: 'fx-avatar', text: iniciais(p.name) }),
+        avatarPessoa({ name: p.name }),
         el('div', { class: 'col' }, el('strong', { text: p.name }), el('span', { class: 'muted', text: [p.phone, p.email, p.npub ? 'npub (Távola)' : ''].filter(Boolean).join(' · ') })),
         p.email ? el('button', { class: 'btn', text: 'E-mail', title: 'Escrever no Courier', onclick: () => wm.open('mail', { payload: { compose: { to: p.email, subject: '', body: '' } } }) }) : null,
         el('button', { class: 'btn', text: 'Editar', onclick: () => editarPessoa(p) }),
@@ -657,9 +652,12 @@ export async function mount(root, ctx) {
       if (lista.includes(S.srv)) await aoMudarRede(S.srv); else if (lista.some(Boolean)) await aoMudarRede(null); else pintar();
     }, 300);
   };
+  // nome ou avatar trocado em Ajustes › Conta aparece aqui na hora
+  let contaVista = false;
+  const soltaConta = onAccount(() => { if (contaVista && vivo && S.vs) recarregarServidor().catch(() => {}); contaVista = true; });
   try { unl = await listen('arauto', aoAviso); } catch { /* sem eventos (prévia) */ }
   inst = { ctx, tratar, limpar: () => {
-    vivo = false; clearTimeout(tRede); unl?.();
+    vivo = false; clearTimeout(tRede); unl?.(); soltaConta(); fecharCartao();
     removeEventListener('keydown', teclas); document.querySelector('.ar-emojis')?.remove();
     invoke('ar_net_stop').catch(() => {}); // fechado = offline, a não ser que a pessoa mantenha o servidor ligado (ar_servir, #254)
   } };

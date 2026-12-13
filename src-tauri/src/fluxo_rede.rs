@@ -849,6 +849,8 @@ pub struct Pessoa {
     pub online: bool,
     /// com este quadro aberto agora
     pub viewing: bool,
+    pub avatar: String,
+    pub color: u16,
 }
 
 fn run<T>(app: &AppHandle, f: impl FnOnce(&Connection) -> Result<T, String>) -> Result<T, String> {
@@ -878,12 +880,12 @@ pub fn fluxo_share_people(app: AppHandle, board: i64) -> Result<Vec<Pessoa>, Str
     let (s, me, nomes) = run(&app, |c| {
         let s = ativo(c, board)?.ok_or("Este quadro não está compartilhado.")?;
         let me = eu(c).map_err(es)?;
-        let nomes = equipe(c, &s.server)?.into_iter().map(|m| Ok((nome_no_servidor(c, &s.server, &m, &me)?.unwrap_or_default(), m))).collect::<Result<Vec<_>, String>>()?;
+        let nomes = equipe(c, &s.server)?.into_iter().map(|m| Ok((nome_no_servidor(c, &s.server, &m, &me)?.unwrap_or_default(), crate::arauto_perfil::ler(c, &s.server, &m), m))).collect::<Result<Vec<_>, String>>()?;
         Ok((s, me, nomes))
     })?;
-    let online = crate::arauto_rede::ar_presence(s.server.clone());
+    let online = crate::arauto_rede::ar_presence(app.clone(), s.server.clone());
     let vendo = crate::arauto_rede::vendo(&s.server, &s.id);
-    let mut v: Vec<Pessoa> = nomes.into_iter().map(|(name, m)| Pessoa { name, me: m == me, online: online.contains(&m), viewing: vendo.contains(&m) }).collect();
+    let mut v: Vec<Pessoa> = nomes.into_iter().map(|(name, p, m)| Pessoa { name, avatar: p.avatar, color: p.color, me: m == me, online: online.contains(&m), viewing: vendo.contains(&m) }).collect();
     v.sort_by_key(|p| (!p.me, !p.viewing, !p.online, p.name.to_lowercase()));
     Ok(v)
 }

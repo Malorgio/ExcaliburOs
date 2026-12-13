@@ -48,7 +48,10 @@
 .ar-msg { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 0 10px; padding: 6px 16px 4px; }
 .ar-msg.compacta { padding-top: 1px; }
 .ar-msg:hover, .ar-msg:focus-within { background: var(--s1); }
-.ar-msg .fx-avatar { width: 36px; height: 36px; font-size: 13px; border-radius: 9px; }
+.ar-msg .fx-avatar { width: 36px; height: 36px; font-size: 13px; }
+.ar-av, .ar-eu { padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; align-self: start; display: grid; }
+.ar-eu.nome { border-radius: var(--r-sm); font-size: 13px; font-weight: 600; text-align: left; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ar-cargo { font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ar-msg .quando-c { font-size: 10.5px; color: var(--muted); text-align: right; padding-top: 4px; visibility: hidden; }
 .ar-msg.compacta:hover .quando-c { visibility: visible; }
 .ar-msg-cab { display: flex; align-items: baseline; gap: 8px; }
@@ -90,7 +93,6 @@
 .ar-sugest { position: absolute; left: 8px; bottom: calc(100% + 4px); min-width: 220px; max-width: 320px; padding: 4px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-menu); z-index: 5; }
 .ar-sugest button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border-radius: 6px; background: transparent; text-align: left; color: var(--text); }
 .ar-sugest button.on, .ar-sugest button:hover { background: var(--accent-soft); }
-.ar-sugest .fx-avatar { width: 22px; height: 22px; font-size: 10px; }
 
 /* fio (painel da direita) */
 .ar-fio { width: min(var(--col-painel, 340px), 50%); display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--border); background: var(--panel); }
@@ -136,6 +138,21 @@
 .ar-escolha { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--border); border-radius: 8px; padding: 4px; }
 .ar-escolha label { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; }
 .ar-escolha label:hover { background: var(--s2); }
+
+/* perfil, cartão da pessoa e servidor (#257, #260) */
+.fx-avatar.mini { width: 22px; height: 22px; font-size: 12px; font-weight: 600; letter-spacing: -.04em; border-width: 0; }
+.ar-srv[data-cor].on { box-shadow: 0 0 0 2px var(--s1), 0 0 0 4px var(--ac); }
+.ar-membro { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 6px; border-radius: var(--r-sm); background: none; text-align: left; } .ar-membro:hover { background: var(--s2); }
+.ar-faixa { display: flex; align-items: center; gap: 10px; margin: 10px 16px 0; padding: 8px 8px 8px 12px; border: 1px solid var(--bd); border-radius: var(--r-md); background: var(--s1); font-size: 13px; flex: none; flex-wrap: wrap; } .ar-faixa[hidden] { display: none; } .ar-faixa .grow { flex: 1 1 200px; }
+.ar-cartao { position: fixed; z-index: 100005; width: min(300px, calc(100vw - 16px)); box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--bd); border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--shadow-menu); font-size: 13px; }
+.ar-cartao .row { flex-wrap: wrap; gap: 8px; }
+.ar-rosto { display: flex; align-items: center; gap: 14px; min-width: 0; } .ar-rosto > .col { gap: 2px; min-width: 0; overflow-wrap: anywhere; font-size: 13px; } .ar-rosto strong { font-size: 16px; }
+.ar-contato { display: flex; gap: 10px; font-size: 13px; } .ar-contato .muted { flex: none; width: 64px; } .ar-contato .v { min-width: 0; overflow-wrap: anywhere; user-select: text; }
+.ar-previa { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--bd); border-radius: var(--r-md); background: var(--bg); }
+.ar-chaves { display: flex; flex-direction: column; gap: 12px; } .ar-chave { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 13px; } .ar-chave .muted { font-size: 12px; overflow-wrap: anywhere; }
+.ar-dialogo { max-height: calc(100vh - 48px); overflow-y: auto; }
+.ar-cores { display: flex; gap: 8px; } .ar-cores button { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid var(--s1); } .ar-cores .neutra { background: var(--s2); border-color: var(--bd); }
+.ar-cores [aria-checked="true"] { outline: 2px solid var(--ac-text); outline-offset: 1px; }
 
 /* agenda (contatos guardados neste computador) */
 .ar-agenda { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }

@@ -12,6 +12,7 @@ Excalibur OS é um **Ecossistema de Trabalho Leve**: uma área de trabalho compl
 | [VERSOES](VERSOES.md) | Uma entrada por instalador publicado |
 | [DESIGN-SYSTEM](DESIGN-SYSTEM.md) | Tokens, temas e componentes da interface |
 | [ECOSSISTEMA](ECOSSISTEMA.md) | Como os apps conversam entre si |
+| [PROPOSTA-PERFIL-E-WEB](PROPOSTA-PERFIL-E-WEB.md) | Arauto: avaliação e proposta de perfil, servidor e versão web (feita, #257 a #260) |
 | [DECISIONS](DECISIONS.md) | Decisões de projeto numeradas |
 | [PERF](PERF.md) · [AUDIT](AUDIT.md) | Medições de desempenho e auditoria técnica |
 

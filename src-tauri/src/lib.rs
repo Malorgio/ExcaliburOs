@@ -28,6 +28,7 @@ mod teams;
 mod agenda;
 mod arauto;
 mod arauto_eventos;
+mod arauto_perfil;
 mod arauto_rede;
 mod arauto_web;
 mod organizer;
@@ -555,6 +556,9 @@ pub fn run() {
             arauto::ar_server,
             arauto::ar_server_create,
             arauto::ar_server_rename,
+            arauto::ar_server_edit,
+            arauto_perfil::ar_profile,
+            arauto_perfil::ar_profile_save,
             arauto::ar_server_delete,
             arauto::ar_channel_create,
             arauto::ar_channel_update,
@@ -575,6 +579,7 @@ pub fn run() {
             arauto_rede::ar_invite,
             arauto_web::ar_web_devices,
             arauto_web::ar_web_revoke,
+            arauto_web::ar_web_return,
             arauto_web::ar_web_teste,
             arauto_rede::ar_join,
             conta::account_get,

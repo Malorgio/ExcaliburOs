@@ -509,6 +509,12 @@ pub fn conta_avatar(app: AppHandle, id: String, avatar: String) -> Result<ContaP
     Ok(publica(&app, &c))
 }
 
+/// Avatar e cor da conta ativa (o perfil do Arauto usa).
+pub fn rosto(app: &AppHandle) -> (String, u16) {
+    let Ok((base, ..)) = bases(app) else { return Default::default() };
+    ler(&base).contas.into_iter().find(|c| c.id == id_ativa()).map(|c| (c.avatar, c.cor % 360)).unwrap_or_default()
+}
+
 /// Remove uma conta (só a principal, nunca ela mesma). Confirmação: o nome da conta digitado. Pastas e dados vão para a
 /// Lixeira do Excalibur (podem ser restaurados até esvaziar a Lixeira).
 #[tauri::command]

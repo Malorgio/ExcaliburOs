@@ -5,6 +5,7 @@ import { invoke, listen } from '../api.js';
 import { el, clear, toast, errMsg, confirmBox } from '../util.js';
 import { destravarCofre } from '../cofre-ui.js';
 import { hora } from './arauto-core.js';
+import { dialogo } from './arauto-dialogo.js';
 
 const ICO = {
   celular: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
@@ -69,7 +70,7 @@ export function corpoConvite(servidor, { aoGerar = null } = {}) {
     quadro.innerHTML = c.svg; // SVG gerado no Rust a partir do QR (só <rect>/<path>, sem texto externo)
     return el('div', { class: 'col', style: 'gap:12px' },
       el('div', { class: 'ar-cv-qr' }, quadro, el('div', { class: 'col', style: 'gap:10px;min-width:0' },
-        passos('Conecte o aparelho ao mesmo Wi‑Fi deste computador.', 'Aponte a câmera para o QR e toque no endereço.', 'Escreva o nome e entre. Não precisa instalar nada.'),
+        passos('Conecte o aparelho ao mesmo Wi‑Fi deste computador.', 'Aponte a câmera para o QR e toque no endereço.', 'Escolha um avatar, escreva o nome e entre.'),
         el('p', { class: 'muted ar-cv-nota' }, `Vale até ${hora(c.expires)}, para quantas pessoas abrirem. `, el('button', { class: 'ar-link', text: 'Gerar outro', onclick: gerar })))),
       linha(c.web, 'Link do convite', 'Link'),
       el('details', { class: 'ar-cv-ajuda' }, el('summary', { text: 'O endereço não abre no aparelho?' }),
@@ -92,15 +93,30 @@ export function corpoConvite(servidor, { aoGerar = null } = {}) {
     });
     pe.append(el('label', { class: 'ar-cv-servir' }, el('span', { class: 'col', style: 'gap:2px' }, el('span', { text: 'Manter o servidor ligado com o Arauto fechado' }),
       el('span', { class: 'muted', id: 'ar-cv-servir', text: 'O servidor é este computador: a equipe conversa enquanto o Excalibur estiver aberto nele.' })), chave));
-    pintados = aparelhos.map((a) => a.id).join();
+    pintados = aparelhos.map((a) => a.id + a.out).join();
     if (aparelhos.length) {
       pe.append(el('div', { class: 'col', style: 'gap:4px' }, el('strong', { style: 'font-size:13px', text: 'Entraram pelo navegador' }), ...aparelhos.map((a) => el('div', { class: 'row', style: 'gap:8px;align-items:center' },
-        el('span', { style: 'flex:1', text: a.name }), el('span', { class: 'muted', style: 'font-size:12px', text: `visto ${new Date(a.seen).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` }),
+        el('span', { style: 'flex:1', text: a.name }), el('span', { class: 'muted', style: 'font-size:12px', text: `${a.out ? 'saiu' : 'visto'} ${new Date(a.seen).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` }),
+        el('button', { class: 'btn', text: 'Link de retorno', title: 'Para a pessoa voltar com o mesmo nome e histórico', onclick: () => retorno(a) }),
         el('button', { class: 'btn', text: 'Tirar acesso', onclick: async () => {
           if (!(await confirmBox(`Tirar o acesso de “${a.name}”? O aparelho sai do servidor; as mensagens dele continuam no histórico.`, { ok: 'Tirar acesso' }))) return;
           try { await invoke('ar_web_revoke', { server: servidor.id, id: a.id }); toast('Acesso removido.'); lerAparelhos(); } catch (e) { toast(errMsg(e), true); }
         } })))));
     }
+  }
+  /** Quem trocou de navegador ou perdeu o acesso volta como a mesma pessoa, em vez de virar um segundo membro. */
+  async function retorno(a) {
+    try {
+      const v = await invoke('ar_web_return', { server: servidor.id, id: a.id });
+      const quadro = el('div', { class: 'ar-qr', role: 'img', 'aria-label': `QR de retorno de ${a.name}` });
+      quadro.innerHTML = v.svg; // SVG gerado no Rust
+      dialogo(`${a.name} volta ao servidor`, [
+        el('div', { class: 'ar-cv-qr' }, quadro, el('div', { class: 'col', style: 'gap:10px;min-width:0' }, passos('Conecte o aparelho ao mesmo Wi‑Fi.', 'Aponte a câmera para o QR.', 'Toque em Continuar.'),
+          el('p', { class: 'muted ar-cv-nota', text: `Vale uma vez, até ${hora(v.expires)}. Quando for usado, o acesso antigo de ${a.name} deixa de valer.` }))),
+        linha(v.web, 'Link de retorno', 'Link'),
+        el('p', { class: 'ar-aviso', text: `Mande só para ${a.name}: quem abrir este link entra no lugar dessa pessoa.` }),
+      ], { aoOk: null, classe: 'ar-cv' });
+    } catch (e) { toast(errMsg(e), true); }
   }
   async function lerAparelhos() {
     try { aparelhos = await invoke('ar_web_devices', { server: servidor.id }); } catch { return; }
@@ -108,7 +124,7 @@ export function corpoConvite(servidor, { aoGerar = null } = {}) {
     const novos = conhecidos ? aparelhos.filter((a) => !conhecidos.has(a.id)) : [];
     conhecidos = new Set(aparelhos.map((a) => a.id));
     if (novos.length) toast(`${novos.map((a) => a.name).join(', ')} entrou no servidor.`);
-    const assinatura = aparelhos.map((a) => a.id).join();
+    const assinatura = aparelhos.map((a) => a.id + a.out).join();
     if (assinatura !== pintados && situacao === 'pronto') pintar();
   }
   listen('arauto', (e) => { if (vivo && e?.payload?.tipo === 'mudou' && e.payload.server === servidor.id) lerAparelhos(); }).then((u) => { if (vivo) unl = u; else u?.(); }).catch(() => {});

@@ -8,6 +8,8 @@
   "arquivos": [
     "js/communication/arauto-convite.js",
     "js/communication/arauto-core.js",
+    "js/communication/arauto-dialogo.js",
+    "js/communication/arauto-perfil.js",
     "js/communication/arauto.js",
     "styles/apps/chat.css"
   ]
